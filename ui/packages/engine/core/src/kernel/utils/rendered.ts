@@ -20,18 +20,22 @@ export function createRenderedProbe(): RenderedProbe {
   return (el) => {
     const win = el.ownerDocument.defaultView
     const own = win?.getComputedStyle(el)
+    // 自己是 visibility:hidden 或 collapse：不可见
     if (own && (own.visibility === 'hidden' || own.visibility === 'collapse'))
       return false
     const pending: Element[] = []
     let rendered = true
+    // 沿祖先链往上查，找到第一个已有结论的祖先就停
     for (let node: Element | null = el; node; node = node.parentElement) {
       const known = displayed.get(node)
+      // 这一层之前查过：沿用结论
       if (known !== undefined) {
         rendered = known
         break
       }
       pending.push(node)
       const style = node === el ? own : win?.getComputedStyle(node)
+      // 有 hidden 属性或 display:none：退出渲染树，这一层以下全都不可见
       if ((isHTMLElement(node) && node.hidden) || style?.display === 'none') {
         rendered = false
         break

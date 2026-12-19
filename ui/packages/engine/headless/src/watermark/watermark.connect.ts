@@ -66,6 +66,7 @@ function isWide(cp: number): boolean {
 /** 一行文字的宽度，单位是字宽；按码位逐个折算，不量真实字形。 */
 function advance(line: string): number {
   let units = 0
+  // 宽字（全角等）记 1 个字宽，其余按窄字折算
   for (const ch of line)
     units += isWide(ch.codePointAt(0) ?? 0) ? 1 : NARROW_ADVANCE
   return units
@@ -90,6 +91,7 @@ function toLines(text: string | readonly string[] | undefined): string[] {
   return raw.flatMap(item => item.split('\n')).filter(line => line.trim() !== '')
 }
 
+/** 取有限数并夹进 [min, max]；不是有限数时用 fallback。 */
 function clampOption(value: number | undefined, min: number, max: number, fallback: number): number {
   return clamp(finiteOr(value, fallback), min, max)
 }
@@ -208,8 +210,10 @@ export function planWatermarkRoot(props: WatermarkProps, imageData: string | nul
     opacity: props.opacity,
     fontFamily: props.fontFamily,
   }
+  // 有可用图片才交给图样
   if (image !== undefined)
     options.image = image
+  // 作者给了图片尺寸才交
   if (props.imageSize !== undefined)
     options.imageSize = props.imageSize
   const pattern = planWatermark(options)
@@ -226,8 +230,10 @@ export function planWatermarkRoot(props: WatermarkProps, imageData: string | nul
 
 /** 收了 image 却一张图都印不出来时说一声，免得作者对着一块空地找原因。 */
 function warnUnusableImage(image: string | undefined): void {
+  // 没写 image（或只有空白）：没什么可提醒的
   if (typeof image !== 'string' || image.trim() === '')
     return
+  // 内联图片或可取回的地址：能印，不提醒
   if (toInlineImage(image) !== undefined || toWatermarkImageAddress(image) !== undefined)
     return
   reportDiagnostic({

@@ -79,12 +79,14 @@ export type ChartPlotName
     | { readonly from: 'label', readonly value: string }
     | { readonly from: 'none' }
 
+/** 两个绘图区名字来源是否相同（来源与值都一致）。 */
 function samePlotName(a: ChartPlotName, b: ChartPlotName | undefined): boolean {
   return b != null && a.from === b.from && (a as { value?: string }).value === (b as { value?: string }).value
 }
 
 /** 按根节点的现状读出绘图区的名字来源：先看根的直接子节点里有没有 caption 部件，再看根上作者写的名字。 */
 export function readChartPlotName(root: Element): ChartPlotName {
+  // 名字来源的优先级：根的直接子节点里有 caption 部件 > aria-labelledby > aria-label > 没有名字
   if (root.querySelector(':scope > [data-part="caption"], :scope > [data-xh-part="caption"]'))
     return { from: 'caption' }
   const labelledBy = root.getAttribute('aria-labelledby')?.trim()
@@ -98,6 +100,7 @@ export function readChartPlotName(root: Element): ChartPlotName {
 
 /** 绘图区上的名字属性：引用 caption、照抄根上的名字，或者都不写。 */
 export function chartPlotNameAttrs(name: ChartPlotName, captionId: string): Record<string, string> {
+  // 按名字来源决定写哪个属性
   switch (name.from) {
     case 'caption':
       return { 'aria-labelledby': captionId }
@@ -206,6 +209,7 @@ export function sameChartDatum(a: ChartDatumRef | null, b: ChartDatumRef | null 
   return a === b || (a != null && b != null && a.seriesId === b.seriesId && a.index === b.index)
 }
 
+/** 两次悬停是否相同：同一数据引用且坐标一致。 */
 function sameHover(a: ChartHover | null, b: ChartHover | null | undefined): boolean {
   return a === b || (a != null && b != null && sameChartDatum(a.ref, b.ref) && a.x === b.x && a.y === b.y)
 }
@@ -215,12 +219,14 @@ export function sameChartSize(a: ChartSize | null, b: ChartSize | null | undefin
   return a === b || (a != null && b != null && a.width === b.width && a.height === b.height)
 }
 
+/** 两个偏移是否相同。 */
 function sameOffset(a: ChartOffset, b: ChartOffset | undefined): boolean {
   return b != null && a.x === b.x && a.y === b.y
 }
 
 /** 两个自变量键是否相同：日期按时间值比。 */
 export function sameChartKey(a: ChartKey | null, b: ChartKey | null | undefined): boolean {
+  // 日期按时间值比，其余按全等
   if (a instanceof Date && b instanceof Date)
     return a.valueOf() === b.valueOf()
   return a === b
@@ -228,8 +234,10 @@ export function sameChartKey(a: ChartKey | null, b: ChartKey | null | undefined)
 
 /** 激活的数据取自哪一路：指针压过键盘，Escape 收起后两路都不取。 */
 export function chartActiveSource(context: Pick<ChartBaseContext, 'hover' | 'focused' | 'focusWithin' | 'dismissed'>): 'pointer' | 'keyboard' | null {
+  // 按过 Escape 收起：指针与键盘两路都不取
   if (context.dismissed)
     return null
+  // 指针悬停优先于键盘
   if (context.hover != null)
     return 'pointer'
   return context.focusWithin && context.focused != null ? 'keyboard' : null
@@ -352,6 +360,7 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
   transition: ChartBaseTransition<S>
 }): Record<ChartBaseAction, ActionFn<S>> {
   return {
+    // 视口量测（RESIZE）：记尺寸与相对根的偏移；视口没有面积时 size 为 null
     setSize: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type !== 'RESIZE')
@@ -360,12 +369,14 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
       context.set('offset', e.offset)
     },
 
+    // 记下读到的度量（METRICS）
     setMetrics: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type === 'METRICS')
         context.set('metrics', e.metrics)
     },
 
+    // 记下绘图区的名字来源（NAME）
     setPlotName: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type === 'NAME')
@@ -374,6 +385,7 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
 
     bumpMeasurer: ({ context }) => context.set('measurerVersion', v => v + 1),
 
+    // 指针悬停到某个数据（HOVER）：记悬停、撤销上次的 Escape 收起，并把激活键换成悬停的这个
     setHover: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type !== 'HOVER')
@@ -383,6 +395,7 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
       context.set('activeKey', e.key)
     },
 
+    // 清掉悬停；键盘焦点也不在绘图区里时，激活键一并清掉
     clearHover: ({ context }) => {
       context.set('hover', null)
       // 键盘还在绘图区里时，激活键退回聚焦的那个数据，由连接层按锚点重算
@@ -390,6 +403,7 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
         context.set('activeKey', null)
     },
 
+    // 键盘焦点落到某个数据（DATUM.FOCUS）：记焦点与键盘可见性，没有指针悬停时激活键跟着焦点走
     setFocused: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type !== 'DATUM.FOCUS')
@@ -399,25 +413,30 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
       context.set('dismissed', false)
       // 方向键搬过去的焦点一定是键盘带来的；落地那一刻 focusin 再按 :focus-visible 核一次
       context.set('focusVisible', e.focus === true || e.visible === true)
+      // 有指针悬停时激活键归悬停，不被键盘抢走
       if (context.get('hover') == null)
         context.set('activeKey', e.key)
     },
 
+    // 设置键盘锚点（FOCUS.SET）：Tab 回来时落到这个数据，不改焦点是否在图内
     setAnchor: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type === 'FOCUS.SET')
         context.set('focused', e.ref)
     },
 
+    // 焦点离开绘图区（PLOT.BLUR）：清掉图内焦点标记；带 settle 时先等焦点转投完成再判断
     clearFocusWithin: ({ context, refs, event, flush }) => {
       // 锚点留着：清掉就意味着 Tab 回来永远落回第一个数据
       const clear = (): void => {
         context.set('focusWithin', false)
         context.set('focusVisible', false)
+        // 指针悬停还在时激活键归悬停，不清
         if (context.get('hover') == null)
           context.set('activeKey', null)
       }
       const e = event.current() as ChartBaseEvent
+      // 不是 PLOT.BLUR，或不要求等待：立刻清
       if (e.type !== 'PLOT.BLUR' || !e.settle) {
         clear()
         return
@@ -428,6 +447,7 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
         const root = refs.get('getRootEl')()
         const active = root?.ownerDocument.activeElement
         const plot = active?.closest('[data-part="plot"]')
+        // 焦点仍在本图的绘图区内（只是焦点代理被重绘换掉）：不清
         if (refs.get('alive') && root && plot && root.contains(plot))
           return
         clear()
@@ -436,12 +456,14 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
 
     dismiss: ({ context }) => context.set('dismissed', true),
 
+    // 数据被按下（PRESS）：回调 onDatumPress
     invokePress: ({ prop, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type === 'PRESS')
         prop('onDatumPress')?.(e.details)
     },
 
+    // 图例点击切换系列显隐（LEGEND.TOGGLE）：在 hiddenSeries 里加入或移除这个系列
     toggleSeries: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type !== 'LEGEND.TOGGLE')
@@ -450,18 +472,21 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
       context.set('hiddenSeries', toggleArrayValue(hidden, e.id))
     },
 
+    // 记图例悬停项（LEGEND.HOVER）
     setLegendHover: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type === 'LEGEND.HOVER')
         context.set('legendHover', e.id)
     },
 
+    // 记图例按压项（LEGEND.PRESS）
     setLegendPressed: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type === 'LEGEND.PRESS')
         context.set('legendPressed', e.id)
     },
 
+    // 记图例焦点项（LEGEND.FOCUS）
     setLegendFocus: ({ context, event }) => {
       const e = event.current() as ChartBaseEvent
       if (e.type === 'LEGEND.FOCUS')
@@ -475,11 +500,13 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
     focusDatum: (params) => {
       const { refs, context, event, flush } = params
       const e = event.current() as ChartBaseEvent
+      // 只处理带 focus 的 DATUM.FOCUS（方向键搬来的那一路）
       if (e.type !== 'DATUM.FOCUS' || !e.focus)
         return
       flush(() => {
         const root = refs.get('getRootEl')()
         const ref = context.get('focused')
+        // 机器已销毁，或根、锚点缺失：不搬
         if (!refs.get('alive') || !root || !ref)
           return
         const key = options.markKeyOf(params, ref)
@@ -488,12 +515,15 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
       })
     },
 
+    // 把 DOM 焦点搬到图例项（只认带 focus 的 LEGEND.FOCUS）：按 data-value 找带 aria-pressed 的那一项
     focusLegendItem: ({ refs, event, flush }) => {
       const e = event.current() as ChartBaseEvent
+      // 只处理带 focus 的 LEGEND.FOCUS
       if (e.type !== 'LEGEND.FOCUS' || !e.focus)
         return
       flush(() => {
         const root = refs.get('getRootEl')()
+        // 机器已销毁或根缺失：不搬
         if (!refs.get('alive') || !root)
           return
         const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(e.id) : e.id.replace(/["\\]/g, '\\$&')
@@ -523,15 +553,18 @@ export function trackChartViewport<S extends ChartViewportSchema>(options: { rea
     refs.set('alive', true)
 
     flush(() => {
+      // 已卸载：不量
       if (disposed)
         return
       const root = refs.get('getRootEl')()
       const viewport = refs.get('getViewportEl')()
+      // 根或视口节点还没就位：不量
       if (!root || !viewport)
         return
       const win = scope.getWin()
       // 可及名依次取自标题部件、根上的 aria-label / aria-labelledby；都没有时读屏只能念出「图」
       const scopeName = root.getAttribute('data-scope')
+      // 没有标题部件，根上也没写 aria-label / aria-labelledby：报诊断提醒图表缺可及名
       if (!root.querySelector(':scope > [data-part="caption"]') && !root.hasAttribute('aria-label') && !root.hasAttribute('aria-labelledby')) {
         reportDiagnostic({
           code: DIAGNOSTIC_CODES.chartMissingName,
@@ -544,8 +577,10 @@ export function trackChartViewport<S extends ChartViewportSchema>(options: { rea
       let last: { width: number, height: number, x: number, y: number } | null = null
       let frame = 0
 
+      // 量一次视口：尺寸或相对根的偏移变化达到 0.5px 才上报（先 METRICS 再 RESIZE）；没有面积时 size 报 null
       const measure = (): void => {
         frame = 0
+        // 已卸载：不量
         if (disposed)
           return
         const width = viewport.clientWidth
@@ -560,16 +595,19 @@ export function trackChartViewport<S extends ChartViewportSchema>(options: { rea
           || Math.abs(last.height - height) >= 0.5
           || Math.abs(last.x - x) >= 0.5
           || Math.abs(last.y - y) >= 0.5
+        // 与上次相比没有实质变化：不上报
         if (!changed)
           return
         last = { width, height, x, y }
         send({ type: 'METRICS', metrics: readChartMetrics(root) })
         send({ type: 'RESIZE', size: width > 0 && height > 0 ? { width, height } : null, offset: { x, y } })
       }
+      // 合并到下一帧再量；没有 requestAnimationFrame 就立刻量
       const schedule = (): void => {
         if (frame !== 0 || disposed)
           return
         frame = typeof win.requestAnimationFrame === 'function' ? win.requestAnimationFrame(measure) : 0
+        // 没有 requestAnimationFrame：立刻量
         if (frame === 0)
           measure()
       }
@@ -580,15 +618,18 @@ export function trackChartViewport<S extends ChartViewportSchema>(options: { rea
 
       // 密度换档改的是度量令牌，不一定改尺寸
       const remeasureMetrics = (): void => {
+        // 已卸载：不上报
         if (!disposed)
           send({ type: 'METRICS', metrics: readChartMetrics(root) })
       }
       const density = typeof win.MutationObserver === 'function' ? new win.MutationObserver(remeasureMetrics) : null
+      // 从根往上每一层都盯 data-density
       for (let el: Element | null = root; el; el = el.parentElement)
         density?.observe(el, { attributes: true, attributeFilter: ['data-density'] })
 
       // 绘图区的名字跟着 caption 进出、根上的命名改动走
       const readName = (): void => {
+        // 已卸载：不读
         if (!disposed)
           send({ type: 'NAME', name: readChartPlotName(root) })
       }
@@ -597,12 +638,15 @@ export function trackChartViewport<S extends ChartViewportSchema>(options: { rea
       readName()
 
       const measurer = text ? createCanvasMeasurer(root.ownerDocument) : null
+      // 建了文字度量器：登记它并通知机器可以排文字了
       if (measurer) {
         refs.set('measurer', measurer)
         send({ type: 'MEASURER.READY' })
       }
       const fonts = text ? root.ownerDocument.fonts : undefined
+      // 字体加载完成会改文字宽度：刷新度量器并通知重排
       const onFonts = (): void => {
+        // 已卸载，或没有文字度量器：不处理
         if (disposed || !measurer)
           return
         measurer.refresh()
@@ -618,6 +662,7 @@ export function trackChartViewport<S extends ChartViewportSchema>(options: { rea
         density?.disconnect()
         naming?.disconnect()
         fonts?.removeEventListener('loadingdone', onFonts)
+        // 还排着帧就取消
         if (frame !== 0 && typeof win.cancelAnimationFrame === 'function')
           win.cancelAnimationFrame(frame)
       }

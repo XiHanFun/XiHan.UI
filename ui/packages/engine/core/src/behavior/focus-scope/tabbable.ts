@@ -37,15 +37,18 @@ export function tabbableEdges(container: Element): { first: FocusableElement, la
   const rendered = createRenderedProbe()
   const tabbable = (el: FocusableElement): boolean => el.tabIndex >= 0 && rendered(el)
   let first: FocusableElement | null = null
+  // 从头找第一个可 tab 且已渲染的元素
   for (const el of els) {
     if (tabbable(el)) {
       first = el
       break
     }
   }
+  // 一个都没有：返回 null
   if (!first)
     return null
   let last = first
+  // 从末尾往前找最后一个；找不到别的就是第一个自己
   for (let index = els.length - 1; index >= 0; index--) {
     const el = els[index]!
     if (el === first || tabbable(el)) {
@@ -87,15 +90,18 @@ function isSelectableTextControl(el: FocusableElement): el is HTMLInputElement {
 
 /** 安全聚焦：不滚动；给了 select 时对单行文本类 input 整段选中，textarea 只落焦。已聚焦则跳过。 */
 export function focusSafely(el: FocusableElement | null | undefined, opts: FocusOptions = {}): void {
+  // 没有元素，或已经持有焦点：跳过
   if (!el || el === activeElementInRoot(el))
     return
   el.focus({ preventScroll: true })
+  // 要求选中时，单行文本输入整段选中
   if (opts.select && isSelectableTextControl(el))
     el.select()
 }
 
 /** 依次尝试聚焦，成功（变成 activeElement）即返回 true。 */
 export function focusFirst(els: FocusableElement[], opts: FocusOptions = {}): boolean {
+  // 逐个尝试，聚上（成为活动元素）就返回 true
   for (const el of els) {
     focusSafely(el, opts)
     if (activeElementInRoot(el) === el)

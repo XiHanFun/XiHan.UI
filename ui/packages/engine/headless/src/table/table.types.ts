@@ -834,9 +834,9 @@ export interface TableSchema<TRow extends object = TableRecord> extends MachineS
     | { type: 'COLUMN_DRAG.CANCEL' }
     /** 键盘换位：按一次即一次完整提交，不进入拖动态。 */
     | { type: 'COLUMN.MOVE_BY', columnId: string, target: DropTarget }
-    /** 按在行上：矩形快照与起点纵坐标由连接层测量后传入。此时只是按住，不视为拖动。 */
     /**
-     * 从专用的拖动把手开始：按下即拖动，不再等待激活距离。
+     * 按在行上：矩形快照与起点纵坐标由连接层测量后传入。此时只是按住，移动够激活距离才算拖动。
+     * activate 表示从专用的拖动把手开始：按下即拖动，不再等待激活距离。
      * 把手是不占 Tab 位的独立可触区域，意图无歧义，触屏路径也只经它。
      */
     | { type: 'ROW_DRAG.START', rowId: string, rects: DragRect[], originY: number, pointerId: number, activate?: boolean, source: HTMLElement | null }

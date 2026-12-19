@@ -52,6 +52,7 @@ export function XhSpinner({
 }: XhSpinnerProps): ReactNode {
   const ctx = useSpinner(withXhConfig('spinner', { label, size, variant, tone, orientation, delay, loading, overlay, fullscreen, translations }) as SpinnerProps)
   const { api } = ctx
+  // 单独使用：只渲一个转圈根节点
   if (!overlay) {
     return (
       <SpinnerProvider value={ctx}>

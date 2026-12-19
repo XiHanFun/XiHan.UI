@@ -39,6 +39,7 @@ export interface ComboboxContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 组合框的运行时：建 id 与 scope、状态机、退场闸门浮层，并把 api、各部件 ref 与候选上报函数打包成上下文。 */
 export function useCombobox(
   props: ComboboxSchema['props'],
   handlers: Pick<ComboboxSchema['props'], 'onValueChange' | 'onInputValueChange' | 'onOpenChange'> = {},
@@ -69,6 +70,7 @@ export function useCombobox(
       branches: () => [controlRef.value, positionerRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 机器创建后登记定位引擎与各部件的取节点函数，机器只经这些端口读 DOM
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取整个输入行
       service.refs.set('position', createDeferredPositionEngine())

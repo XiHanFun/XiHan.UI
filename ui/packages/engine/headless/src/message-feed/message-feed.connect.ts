@@ -17,6 +17,7 @@ const parts = messageFeedAnatomy.build()
 /** 焦点走出消息流时落到哪一侧。 */
 type ExitEdge = 'before' | 'after'
 
+/** 把消息流机器连成 DOM 属性与命令：返回状态读数、命令方法和各部件的属性生成器。 */
 export function connectMessageFeed<T extends PropTypes>(
   service: Service<MessageFeedSchema>,
   normalize: NormalizeProps<T>,
@@ -64,6 +65,7 @@ export function connectMessageFeed<T extends PropTypes>(
     const outside = getTabbables(doc.body).filter(el => !container.contains(el))
     const after = edge === 'after'
     let picked: FocusableElement | null = null
+    // 在流外可聚焦元素里挑落点：往后走取 root 之后的第一个；往前走一路覆盖，留下 root 之前的最后一个
     for (const el of outside) {
       const position = container.compareDocumentPosition(el)
       const isAfter = (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
@@ -77,6 +79,7 @@ export function connectMessageFeed<T extends PropTypes>(
         picked = el
       }
     }
+    // 流外没有可聚焦元素：焦点留在原处
     if (picked)
       focusItem(picked)
   }
@@ -93,8 +96,10 @@ export function connectMessageFeed<T extends PropTypes>(
     scrollToItem: (id) => {
       itemById(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     },
+    // 命令式聚焦某条消息：落焦后显式记一次锚点，不依赖 onFocus 是否触发
     focusItem: (id) => {
       const el = itemById(id)
+      // id 对不上任何在场的条目：忽略
       if (!el)
         return
       focusItem(el)
@@ -111,31 +116,38 @@ export function connectMessageFeed<T extends PropTypes>(
       'tabindex': focusedId == null ? 0 : -1,
       'data-state': status,
       'data-size': prop('size'),
+      // PageDown / PageUp 在条目间前后移动，Ctrl/Cmd+End / Home 把焦点移出消息流
       'onKeyDown': (event: KeyboardEvent) => {
+        // 带 Alt 或 Shift 的组合不归消息流管
         if (event.altKey || event.shiftKey)
           return
         const container = event.currentTarget as HTMLElement
         const mod = event.ctrlKey || event.metaKey
+        // PageDown：焦点移到下一条消息
         if (!mod && event.key === 'PageDown') {
           event.preventDefault()
           navigate(container, 'next')
           return
         }
+        // PageUp：焦点移到上一条消息
         if (!mod && event.key === 'PageUp') {
           event.preventDefault()
           navigate(container, 'prev')
           return
         }
+        // Ctrl/Cmd+End：焦点移出消息流，去往它之后的第一个可聚焦元素
         if (mod && event.key === 'End') {
           event.preventDefault()
           exit(container, 'after')
           return
         }
+        // Ctrl/Cmd+Home：焦点移出消息流，去往它之前的最后一个可聚焦元素
         if (mod && event.key === 'Home') {
           event.preventDefault()
           exit(container, 'before')
         }
       },
+      // root 自己得焦（Tab 从流外进入）时转投给锚点条目，没有锚点就给第一条
       'onFocus': (event: FocusEvent) => {
         const container = event.currentTarget as HTMLElement
         // 只接管从流外进来的焦点：流内 Shift+Tab 往外退时转投会把人困住
@@ -147,8 +159,10 @@ export function connectMessageFeed<T extends PropTypes>(
         const target = list.find(el => itemValue(el) === focusedId) ?? navigateItems(list, null, 'first', { loop })
         focusItem(target)
       },
+      // 焦点离开：去向不在流内时清掉锚点，让 root 重新认领 Tab 停靠位
       'onFocusOut': (event: FocusEvent) => {
         const container = event.currentTarget as HTMLElement
+        // 焦点只是在流内移动：不算离场
         if (contains(container, event.relatedTarget as Node | null))
           return
         send({ type: 'FEED.BLUR' })

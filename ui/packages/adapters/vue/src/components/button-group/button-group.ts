@@ -17,11 +17,15 @@ import { provideButtonGroupContext } from './context'
 /** 从实际调用推导 api 形状，避免再写一遍 normalize 的类型参数。 */
 type VueButtonGroupApi = ReturnType<typeof connectButtonGroup>
 
+/** 把插槽内容摊平：丢掉注释与文本节点，展开 Fragment，留下真正要渲染的各段。 */
 function flattenChildren(children: readonly VNode[]): VNode[] {
   const result: VNode[] = []
+  // 逐个子节点判断是跳过、展开还是保留
   for (const child of children) {
+    // 注释与文本节点不是段：跳过
     if (child.type === Comment || child.type === Text)
       continue
+    // Fragment：递归摊平里面的 VNode
     if (child.type === Fragment && Array.isArray(child.children)) {
       result.push(...flattenChildren(child.children.filter(value => typeof value === 'object') as VNode[]))
       continue
@@ -31,10 +35,13 @@ function flattenChildren(children: readonly VNode[]): VNode[] {
   return result
 }
 
+/** 摊平子节点；split 开启时在相邻两段之间插一条分隔线（装饰性，对读屏隐藏）。 */
 function renderChildren(children: readonly VNode[], api: VueButtonGroupApi): VNode[] {
   const nodes = flattenChildren(children)
+  // 不分段显示：直接用摊平后的子节点
   if (!api.split)
     return nodes
+  // 第一段前面不加；其余每段前插分隔线，线的方向与组的排列方向垂直
   return nodes.flatMap((node, index) => index === 0
     ? [node]
     : [h('span', {
@@ -58,6 +65,7 @@ export const XhButtonGroup = defineComponent({
     fullWidth: { type: Boolean, default: undefined },
     split: { type: Boolean, default: undefined },
   },
+  // 落在禁用的原生 fieldset 里按禁用渲染；向各段 provide 禁用与形态；渲染 div，子节点摊平后按需插分隔线
   setup(props, { slots }) {
     const fenced = useFieldsetDisabled()
     const configured = withXhConfig('button-group', props) as ButtonGroupProps

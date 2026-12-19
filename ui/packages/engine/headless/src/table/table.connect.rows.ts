@@ -24,6 +24,7 @@ const TRUNCATE_EDGE_TOLERANCE = 1
  * 只在指针移进来那一下的事件处理里量一次，不挂观察器：一张表几百格各盯一份尺寸不值当。
  */
 function truncatedText(el: HTMLElement): string | null {
+  // 没被裁掉：没有要提示的全文
   if (el.scrollWidth <= el.clientWidth + TRUNCATE_EDGE_TOLERANCE)
     return null
   const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -90,12 +91,14 @@ export function tableRowGetters<T extends PropTypes>(
    */
   const onRowItself = <E extends Event>(handler: (event: E) => void) => (event: E): void => {
     const target = event.target as HTMLElement | null
+    // 事件落在行内的控件或行选 / 展开把手上：不算行自己，忽略
     if (target?.closest(`input,textarea,select,button,a,[contenteditable],[role="button"],[role="checkbox"],${parts['row-select-trigger'].selector},${parts['expand-trigger'].selector}`))
       return
     handler(event)
   }
 
   return {
+    // 表尾行：行号排在数据行之后，按 level 往后数；没声明行数或层号超出时不报行号
     getFooterRowProps: (footer) => {
       // 行号空间是按 footerRows 算的。渲了表尾行却没声明行数，或层号越过了行数，报出去会与别的行撞号；
       // 此时宁可不报行号，也不给一个错的
@@ -111,6 +114,7 @@ export function tableRowGetters<T extends PropTypes>(
       })
     },
 
+    // 数据行：身份、选中、展开、禁用与焦点锚点都落在这里；键盘由表体收口，行自己只管声明与按压
     getRowProps: (row) => {
       const meta = metaOf(row.value)
       const selectable = mode !== 'none'
@@ -159,17 +163,20 @@ export function tableRowGetters<T extends PropTypes>(
         // 焦点是事实不是许可：禁用行被点到也记锚点，方向键才知道从哪儿起步。
         // 单元格级导航时只认落在行自己身上的焦点：React 的 onFocus 会冒泡，格子落焦不能把锚点拉回行
         'onFocus': (event: FocusEvent) => {
+          // 单元格级导航时格子自己的焦点会冒泡到行上：不让它把锚点从格子拉回行
           if (cellMode && event.target !== event.currentTarget)
             return
           send({ type: 'ROW.FOCUS', value: row.value })
         },
         // 行主操作：点中的那一格给出列 id。行内控件与把手各有自己的点击，拖动松手的那一次不算
         'onClick': onRowItself((event: MouseEvent) => {
+          // 刚拖动松手触发的那一次点击：吞掉，不当作行主操作
           if (service.refs.get('swallowClick')) {
             service.refs.set('swallowClick', false)
             return
           }
           const target = event.target as HTMLElement | null
+          // 非主键、行已禁用、或点在行拖拽把手上：不触发行主操作
           if (event.button !== 0 || isRowDisabled(row.value) || target?.closest(parts['row-drag-trigger'].selector))
             return
           const rowEl = event.currentTarget as HTMLElement
@@ -195,9 +202,11 @@ export function tableRowGetters<T extends PropTypes>(
           if (rowReorderReason(sort.length) != null)
             return
           const el = event.currentTarget as HTMLElement | null
+          // 按在行内的交互控件上：不起拖
           if (fromInlineControl(event.target, el))
             return
           const body = el?.closest<HTMLElement>('[data-scope="table"][data-part="body"]')
+          // 找不到所在的表体：不拖
           if (!body)
             return
           const rects = rowGroupRects(measureRowGroups(body))
@@ -205,6 +214,7 @@ export function tableRowGetters<T extends PropTypes>(
           // 无条件写回：这一下量出来能拖，就把上一次记下的原因清掉
           const blocked = rects.length !== dataRows.length ? 'virtualized' : null
           send({ type: 'ROW.REORDER_BLOCKED', reason: blocked })
+          // 行数对不上（虚拟化）：已记下原因，不起拖
           if (blocked)
             return
           send({
@@ -220,6 +230,7 @@ export function tableRowGetters<T extends PropTypes>(
       })
     },
 
+    // 单元格：被合并区盖住的格子（横向跨过的不渲染，下面行里合并区最左一列留占位）；合并起点带跨列跨行；其余按列定义给宽度、冻结与对齐
     getCellProps: (cell) => {
       const def = columnOf(cell.value)
       const sticky = stickyAttrs(def)
@@ -261,12 +272,15 @@ export function tableRowGetters<T extends PropTypes>(
             // 触屏没有悬停提示可出，不为它量
             'onPointerEnter': (event: PointerEvent) => {
               const el = event.currentTarget as HTMLElement | null
+              // 触屏、或节点已不在：不量
               if (!el || event.pointerType === 'touch')
                 return
               const text = truncatedText(el)
               send({ type: 'CELL.HINT', value: text == null ? null : { cell: hintKey, text } })
             },
+            // 指针离开：撤掉这一格的提示
             'onPointerLeave': () => {
+              // 提示还属于这一格才撤，别的格子的提示不动
               if (context.get('cellHint')?.cell === hintKey)
                 send({ type: 'CELL.HINT', value: null })
             },

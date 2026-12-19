@@ -51,14 +51,17 @@ export abstract class XhModalSurfaceElement<S extends DialogSchema | DrawerSchem
   /** 最近一次确认动作的错误。 */
   private actionErrorState: DialogConfirmErrorDetails | null = null
 
+  /** 确认动作是否正在进行。 */
   get pending(): boolean {
     return this.pendingState
   }
 
+  /** 最近一次确认失败的详情，没有则为 null。 */
   get actionError(): DialogConfirmErrorDetails | null {
     return this.actionErrorState
   }
 
+  /** 汇出对话框动作意图：确认、取消，以及进行中与失败状态的读写。 */
   private actionIntents(): DialogActionIntents {
     return {
       onConfirm: () => {
@@ -131,6 +134,7 @@ export abstract class XhModalSurfaceElement<S extends DialogSchema | DrawerSchem
     )
   }
 
+  /** 浮层搬到落点后的根，也算本宿主的角色根。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -146,6 +150,7 @@ export abstract class XhModalSurfaceElement<S extends DialogSchema | DrawerSchem
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进 content 的描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 接线：铺各部件；再按退场闸门决定可见性，同步 Portal 与懒挂载内容。 */
   protected wire(): void {
     this.descriptionWatch.watch(this.getPart('description'))
     const svc = this.ctrl.service
@@ -182,6 +187,7 @@ export abstract class XhModalSurfaceElement<S extends DialogSchema | DrawerSchem
     this.lazyContent.sync(this.contentNode, api.isContentMounted(visible))
   }
 
+  /** 断开：结清退场并拆 Portal；机器已收起时才强收内容。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     super.disconnectedCallback()

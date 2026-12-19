@@ -59,6 +59,7 @@ function itemStructure(node: ColorSwatchPickerNodeMeta): ColorSwatchPickerStruct
 export function colorSwatchPickerStructure(model: ColorSwatchPickerStructureModel, options: ColorSwatchPickerStructureOptions = {}): ColorSwatchPickerStructureNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: ColorSwatchPickerStructureNode[] = []
+  // 作者写了 label 插槽就留出插槽位；否则给了标题文字才铺 label
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

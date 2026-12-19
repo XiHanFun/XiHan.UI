@@ -58,8 +58,11 @@ export function createSoundEntry(create: () => SoundPlayer = createSoundPlayer):
       player: options.player ?? shared.getPlayer(),
       attachUnlock: attachDocumentSoundUnlock,
     }),
+    // 给目标的点击绑上提示音，返回解绑函数
     bindSoundPress(target, read) {
+      // 点击时读取当下的声音配置并播放
       const handler = (): void => {
+        // 目标被禁用：不发声
         if (isSoundTargetDisabled(target))
           return
         const { sound, volume, player } = read()

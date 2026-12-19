@@ -198,6 +198,7 @@ export class XhCartesianChartElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性与回调汇成机器的 props；每次宿主属性变化时重新取一遍。 */
   private machineProps(): Partial<CartesianChartSchema['props']> {
     return {
       data: this.data,
@@ -306,6 +307,7 @@ export class XhCartesianChartElement extends XhElement {
   /** 画布模式下生成的画布；svg 模式为 null。 */
   #canvas: HTMLCanvasElement | null = null
 
+  /** 接线：连接层的属性字典逐个写到作者声明的部件节点上，再按部件补生成的子节点；作者没写的部件跳过。 */
   protected wire(): void {
     const api = connectCartesianChart(this.ctrl.service, wcNormalize)
     const root = this.put('root', api.getRootProps())
@@ -313,27 +315,33 @@ export class XhCartesianChartElement extends XhElement {
     this.put('viewport', api.getViewportProps())
 
     const legend = this.put('legend', api.getLegendProps())
+    // 图例：生成按钮与色阶
     if (legend)
       this.#paintLegend(legend, api)
 
     const plot = this.put('plot', api.getPlotProps())
+    // 绘图区：先按渲染器补画布相关的垫层，再画纹理定义与场景标记
     if (plot) {
       this.#paintLayers(plot, api)
       this.#paintPlot(plot, api.layers.plot, api)
     }
 
     const slider = this.put('zoom-slider', api.getZoomSliderProps())
+    // 缩放条：生成轨道、窗口与手柄
     if (slider)
       this.#paintZoomSlider(slider, api)
 
     const tooltip = this.put('tooltip', api.getTooltipProps())
+    // 提示框：作者没填内容时写缺省内容
     if (tooltip)
       this.#paintTooltip(tooltip, api)
 
     const empty = this.put('empty', api.getEmptyProps())
+    // 空态：作者没填内容时写缺省文字
     if (empty)
       this.#paintOwnText(empty, api.emptyText)
 
+    // 根上追加读屏摘要与数据表
     if (root)
       this.#a11y.paint(root, api, this.spreader)
   }
@@ -344,11 +352,14 @@ export class XhCartesianChartElement extends XhElement {
    */
   #paintLayers(plot: Element, api: CartesianChartApi): void {
     const parent = plot.parentElement
+    // 绘图区还没挂进文档，没有可插入的位置
     if (!parent)
       return
     const doc = plot.ownerDocument
     const own = generatedChildren(parent).filter(node => node.getAttribute(GEN_ATTR) === UNDERLAY || node.getAttribute(GEN_ATTR) === CANVAS)
+    // 非画布模式：撤掉之前生成的垫层与画布
     if (api.renderer !== 'canvas') {
+      // 逐个撤掉生成的垫层与画布
       for (const node of own)
         node.remove()
       this.#canvas = null
@@ -356,6 +367,7 @@ export class XhCartesianChartElement extends XhElement {
     }
     let underlay = own.find(node => node.getAttribute(GEN_ATTR) === UNDERLAY)
     let canvas = own.find(node => node.getAttribute(GEN_ATTR) === CANVAS) as HTMLCanvasElement | undefined
+    // 垫层 svg 与画布缺哪个补哪个
     if (!underlay) {
       underlay = doc.createElementNS(SVG_NS, 'svg')
       underlay.setAttribute(GEN_ATTR, UNDERLAY)
@@ -364,6 +376,7 @@ export class XhCartesianChartElement extends XhElement {
       canvas = doc.createElement('canvas')
       canvas.setAttribute(GEN_ATTR, CANVAS)
     }
+    // 顺序不对（或刚建出来）就重新插到绘图区前面，保证垫层、画布、绘图区依次排列
     if (underlay.nextElementSibling !== canvas || canvas.nextElementSibling !== plot) {
       parent.insertBefore(underlay, plot)
       parent.insertBefore(canvas, plot)
@@ -385,11 +398,13 @@ export class XhCartesianChartElement extends XhElement {
     reconcile(parent, marks, this.#keys, mark => mark.key, (mark, reuse) => this.#paintMark(parent.ownerDocument, mark, reuse, api))
   }
 
+  /** 一个场景标记对应一个 SVG 图元：标签不同就重建，相同就复用旧节点；分组递归画子标记，文字标记写文字。 */
   #paintMark(doc: Document, mark: ChartMark, reuse: Element | undefined, api: CartesianChartApi): Element {
     const tag = api.markTag(mark)
     const node = reuse?.localName === tag ? reuse : doc.createElementNS(SVG_NS, tag)
     node.setAttribute(GEN_ATTR, '')
     this.spreader.spread(node as HTMLElement, api.getMarkProps(mark))
+    // 分组画子标记；文字标记只在文字变了时才写，避免无谓的重排
     if (mark.kind === 'group')
       this.#paintMarks(node, mark.children, api)
     else if (mark.kind === 'text' && node.textContent !== mark.text)
@@ -405,12 +420,14 @@ export class XhCartesianChartElement extends XhElement {
     // 纹理之后是缩放后的裁剪区：窗外的系列与注释按它裁掉
     const entries: (CartesianChartApi['patterns'][number] | null)[] = [...api.patterns, ...(api.clip ? [null] : [])]
     reconcile(defs, entries, this.#keys, pattern => pattern?.id ?? 'clip', (pattern, old) => {
+      // null 是裁剪区的占位：画 clipPath；其余是纹理
       if (!pattern)
         return this.#paintClip(doc, old, api)
       const node = old ?? doc.createElementNS(SVG_NS, 'pattern')
       node.setAttribute(GEN_ATTR, '')
       this.spreader.spread(node as HTMLElement, api.getPatternProps(pattern))
       let line = generatedChildren(node)[0]
+      // 纹理里的那条线，第一次才建
       if (!line) {
         line = doc.createElementNS(SVG_NS, 'path')
         line.setAttribute(GEN_ATTR, '')
@@ -428,6 +445,7 @@ export class XhCartesianChartElement extends XhElement {
     node.setAttribute(GEN_ATTR, '')
     this.spreader.spread(node as HTMLElement, api.getClipPathProps())
     let rect = generatedChildren(node)[0]
+    // 裁剪矩形，第一次才建
     if (!rect) {
       rect = doc.createElementNS(SVG_NS, 'rect')
       rect.setAttribute(GEN_ATTR, '')
@@ -441,6 +459,7 @@ export class XhCartesianChartElement extends XhElement {
   #paintZoomSlider(slider: Element, api: CartesianChartApi): void {
     const doc = slider.ownerDocument
     let track = generatedChildren(slider)[0] as HTMLElement | undefined
+    // 第一次接线才建轨道、窗口、手柄与缩略线，之后只刷新属性
     if (!track) {
       track = createGeneratedElement(doc, 'div')
       const win = createGeneratedElement(doc, 'div')
@@ -469,9 +488,11 @@ export class XhCartesianChartElement extends XhElement {
     const doc = legend.ownerDocument
     const entries: (CartesianLegendItem | null)[] = [...api.legendItems, null]
     reconcile(legend, entries, this.#keys, item => (item ? `item:${item.id}` : 'scale'), (item, reuse) => {
+      // null 是末尾色阶的占位
       if (!item)
         return this.#paintLegendScale(reuse ?? createGeneratedElement(doc, 'div'), api)
       const button = reuse instanceof HTMLButtonElement ? reuse : createGeneratedElement(doc, 'button')
+      // 新建的按钮补上色标与文字两个 span
       if (!reuse) {
         button.append(doc.createElement('span'), doc.createElement('span'))
       }
@@ -479,6 +500,7 @@ export class XhCartesianChartElement extends XhElement {
       this.spreader.spread(button, api.getLegendItemProps(item))
       this.spreader.spread(marker!, api.getLegendSwatchProps(item))
       this.spreader.spread(label!, api.getLegendLabelProps(item))
+      // 文字没变就不写
       if (label!.textContent !== item.name)
         label!.textContent = item.name
       return button
@@ -490,10 +512,12 @@ export class XhCartesianChartElement extends XhElement {
     const doc = node.ownerDocument
     this.spreader.spread(node as HTMLElement, api.getLegendScaleProps())
     const scale = api.legendScale
+    // 没有按值着色：清空色阶内容，节点保留
     if (!scale) {
       node.replaceChildren()
       return node
     }
+    // 节点不是四段（刚建出来）就补齐：名字、低端值、渐变条、高端值
     if (node.children.length !== 4)
       node.replaceChildren(...Array.from({ length: 4 }, () => doc.createElement('span')))
     const [name, min, bar, max] = Array.from(node.children) as HTMLElement[]
@@ -501,7 +525,9 @@ export class XhCartesianChartElement extends XhElement {
     this.spreader.spread(min!, api.getLegendScaleValueProps('min'))
     this.spreader.spread(bar!, api.getLegendScaleBarProps())
     this.spreader.spread(max!, api.getLegendScaleValueProps('max'))
+    // 三段文字只在变化时才写
     for (const [el, text] of [[name!, scale.name], [min!, scale.min], [max!, scale.max]] as const) {
+      // 文字没变就不写
       if (el.textContent !== text)
         el.textContent = text
     }
@@ -516,10 +542,13 @@ export class XhCartesianChartElement extends XhElement {
     const model = api.tooltip
     // 行上带着激活系列的标记，激活的系列换了也要重建
     const key = model ? JSON.stringify([model.header, api.active?.seriesId, model.rows.map(row => [row.seriesId, row.value, row.name, row.slot, row.tone])]) : ''
+    // 提示内容与上次一样，且生成节点的有无与模型一致：不重建
     if (key === this.#tooltipKey && (generatedChildren(tooltip).length > 0) === (model != null))
       return
     this.#tooltipKey = key
+    // 先清掉上次生成的节点
     for (const node of generatedChildren(tooltip)) node.remove()
+    // 提示框收起（没有模型）：只清不建
     if (!model)
       return
     const doc = tooltip.ownerDocument
@@ -545,10 +574,12 @@ export class XhCartesianChartElement extends XhElement {
 
   /** 作者没写内容的部件里放一段缺省文字。 */
   #paintOwnText(host: HTMLElement, text: string): void {
+    // 作者自己写了内容就归作者
     if (hasAuthorContent(host))
       return
     const [own] = generatedChildren(host)
     const span = own ?? host.appendChild(createGeneratedElement(host.ownerDocument, 'span'))
+    // 文字没变就不写
     if (span.textContent !== text)
       span.textContent = text
   }

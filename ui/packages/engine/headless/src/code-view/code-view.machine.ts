@@ -31,13 +31,18 @@ export const codeViewMachine = createMachine({
     unfolded: cell<number[]>(() => ({ defaultValue: [] })),
   }),
   initialState: () => 'idle',
+  // 代码或夹行阈值变了：折叠条可能随之消失，按压面要由机器收掉
   watch: ({ track, prop, action }) => track([() => prop('code'), () => prop('clamp')], () => action(['releaseWhenUnfoldable'])),
   states: {
+    // 唯一状态：没有业务状态，只承载按压通道、折叠集合与折叠钮的 Tab 停靠点
     idle: {
       on: {
+        // 按压：只有可折叠时才进
         'PRESS.START': { guard: 'canPress', actions: ['startPress'] },
         'PRESS.END': { actions: ['endPress'] },
+        // 切换某个语法块的折叠
         'FOLD.TOGGLE': { actions: ['toggleFold'] },
+        // 记下折叠钮组当前的 Tab 停靠点
         'FOLD.FOCUS': { actions: ['setFoldFocus'] },
       },
     },
@@ -48,15 +53,19 @@ export const codeViewMachine = createMachine({
     },
     actions: {
       ...pressChannelActions,
+      // 已不可折叠（代码变短或阈值没了）：松开按压面
       releaseWhenUnfoldable: ({ context, prop }) => {
+        // 仍可折叠：保持
         if (!isCodeViewFoldable(prop('code'), prop('clamp')))
           context.set('pressed', false)
       },
+      // 切换语法块：收起的展开、展开的收起，折叠集合按行号升序
       toggleFold: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'FOLD.TOGGLE')
           return
         const current = context.get('folded')
+        // 这个块现在是收起的：这一下是展开
         const opening = current.includes(e.line)
         const next = opening
           ? current.filter(line => line !== e.line)
@@ -66,6 +75,7 @@ export const codeViewMachine = createMachine({
           context.set('unfolded', [...context.get('unfolded'), e.line])
         context.set('folded', next)
       },
+      // 记下折叠钮的 Tab 停靠点
       setFoldFocus: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'FOLD.FOCUS')

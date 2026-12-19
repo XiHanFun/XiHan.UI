@@ -92,6 +92,7 @@ export const XhPopconfirmRoot = defineComponent({
     /** 说明，压过 description。 */
     description?: () => VNode[]
   }>,
+  // 依次：把机器的开合变化、确认出错、取消与退场结束转成 emit；从全局配置取按钮文案；建机器并提供给子部件；渲染作者插槽或标准结构
   setup(props, { slots, emit }) {
     const notify: PopconfirmNotifiers = {
       onOpenChange: (details) => {
@@ -136,6 +137,7 @@ export const XhPopconfirmTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 触发器：合并触发器属性与作者直通属性并登记触发器 ref；asChild 时把属性并到作者的子节点上
   setup(props, { slots, attrs }) {
     const ctx = usePopconfirmContext()
     return () => {
@@ -147,6 +149,7 @@ export const XhPopconfirmTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'popconfirm')
+        // 借到了作者的节点就用它；借不到退回自己渲染的 button
         if (merged)
           return merged
       }
@@ -163,6 +166,7 @@ export const XhPopconfirmPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 定位层：同时渲染面板的自绘滚动条，再整体搬到 portal 落点
   setup(props, { slots, attrs }) {
     const ctx = usePopconfirmContext()
     // 面板内容的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner；浮层里走 4px 档
@@ -179,6 +183,7 @@ export const XhPopconfirmPositioner = defineComponent({
 
 export const XhPopconfirmContent = defineComponent({
   name: 'XhPopconfirmContent',
+  // 内容面：收起时 hidden 与内联 display 要等退场闸门放行才落，内容按挂载策略决定渲不渲染
   setup(_, { slots }) {
     const ctx = usePopconfirmContext()
     return () => h('div', {
@@ -194,6 +199,7 @@ export const XhPopconfirmContent = defineComponent({
 
 export const XhPopconfirmTitle = defineComponent({
   name: 'XhPopconfirmTitle',
+  // 标题：渲染时登记「标题在场」，content 的 aria-labelledby 才会指向它
   setup(_, { slots }) {
     const ctx = usePopconfirmContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -203,6 +209,7 @@ export const XhPopconfirmTitle = defineComponent({
 
 export const XhPopconfirmDescription = defineComponent({
   name: 'XhPopconfirmDescription',
+  // 说明：读得出一句话时才进描述链，aria-describedby 才会指向它
   setup(_, { slots }) {
     const ctx = usePopconfirmContext()
     // 读不出一句话的说明不进描述链
@@ -213,6 +220,7 @@ export const XhPopconfirmDescription = defineComponent({
 
 export const XhPopconfirmConfirmTrigger = defineComponent({
   name: 'XhPopconfirmConfirmTrigger',
+  // 确认按钮：点击走确认闸门（回调返回异步结果时挂起，兑现后才收起）
   setup(_, { slots }) {
     const ctx = usePopconfirmContext()
     return () => h('button', ctx.api.value.getConfirmTriggerProps(), slots.default?.())
@@ -221,6 +229,7 @@ export const XhPopconfirmConfirmTrigger = defineComponent({
 
 export const XhPopconfirmCancelTrigger = defineComponent({
   name: 'XhPopconfirmCancelTrigger',
+  // 取消按钮：点击发取消回调并请求收起
   setup(_, { slots }) {
     const ctx = usePopconfirmContext()
     return () => h('button', ctx.api.value.getCancelTriggerProps(), slots.default?.())
@@ -229,6 +238,7 @@ export const XhPopconfirmCancelTrigger = defineComponent({
 
 export const XhPopconfirmArrow = defineComponent({
   name: 'XhPopconfirmArrow',
+  // 箭头：落点由定位引擎的结果给出
   setup() {
     const ctx = usePopconfirmContext()
     return () => h('div', ctx.api.value.getArrowProps())

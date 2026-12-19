@@ -18,6 +18,7 @@ export function relativeLuminance(color: Rgba): number {
 /** 半透明前景按 alpha 叠到不透明背景上。 */
 function composite(foreground: Rgba, background: Rgba): Rgba {
   const a = foreground.a
+  // 前景本来就不透明：不用叠
   if (a >= 1)
     return foreground
   return {
@@ -33,6 +34,7 @@ function composite(foreground: Rgba, background: Rgba): Rgba {
  * 前景半透明时先叠到背景上再算；背景必须不透明，否则结果取决于背景之下还有什么。
  */
 export function contrastRatio(foreground: Rgba, background: Rgba): number {
+  // 背景自己透明，对比度没有确定的结果
   if (background.a < 1)
     throw invalidArgument('对比度的背景必须不透明', { background })
   const a = relativeLuminance(composite(foreground, background))
@@ -65,8 +67,10 @@ const CVD_MATRICES: Readonly<Record<CvdKind, readonly number[]>> = {
  */
 export function simulateCvd(color: Rgba, kind: CvdKind, severity = 1): Rgba {
   const matrix = CVD_MATRICES[kind]
+  // 不是 protan / deutan / tritan 之一
   if (!matrix)
     throw invalidArgument('未知的色觉障碍类型', { kind })
+  // 严重度必须在 [0, 1] 内
   if (!(severity >= 0 && severity <= 1))
     throw invalidArgument('严重度必须在 [0, 1] 内', { severity })
   const [r, g, b] = toLinearRgb(color)

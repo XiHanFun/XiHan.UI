@@ -83,6 +83,7 @@ export class XhSortableElement extends XhElement {
   declare translations?: SortableSchema['props']['translations']
   declare partRoots?: HTMLElement[]
 
+  /** 作者显式交进来的部件根：嵌套 Light DOM 组合时，这些子树归本元素管。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.partRoots ?? []
   }
@@ -113,6 +114,7 @@ export class XhSortableElement extends XhElement {
     { scope: this.sortableScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性整理成机器的 props；ids 与禁用缺席时取空列表与 false。 */
   private machineProps(): Partial<SortableSchema['props']> {
     return {
       ids: this.ids ?? [],
@@ -154,24 +156,30 @@ export class XhSortableElement extends XhElement {
     return raw != null && raw !== 'false'
   }
 
+  /** 按当前状态给根、各项、把手、落点线与播报区铺上属性；播报区的文字由元素写。 */
   protected wire(): void {
     const api = connectSortable(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者写了根节点才铺
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
+    // 每一项按它自报的 id 与禁用状态铺
     for (const el of this.getParts('item'))
       this.spreader.spread(el, api.getItemProps({ id: this.partId(el), disabled: this.partDisabled(el) }))
 
+    // 每个拖动把手同样按所属项的 id 与禁用状态铺
     for (const el of this.getParts('item-drag-trigger'))
       this.spreader.spread(el, api.getItemDragTriggerProps({ id: this.partId(el), disabled: this.partDisabled(el) }))
 
     const indicator = this.getPart('drop-indicator')
+    // 作者写了落点线才铺
     if (indicator)
       this.spreader.spread(indicator, api.getDropIndicatorProps())
 
     const live = this.getPart('live-region')
+    // 作者写了播报区才铺，并把最新的一句播报写进去
     if (live) {
       this.spreader.spread(live, api.getLiveRegionProps())
       // 播报文案由元素写，不经属性铺开：它是文本内容不是属性

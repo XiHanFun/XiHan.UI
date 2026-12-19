@@ -118,41 +118,53 @@ type Predicate<R> = (row: R) => boolean
 
 const NEGATIVE_OPERATORS: ReadonlySet<FilterOperator> = new Set(['neq', 'notIn', 'notContains'])
 
+/** 读行上自有的字段；行不是对象、或没有这个字段时返回 undefined，不读原型链上的。 */
 function readOwn(row: unknown, field: string): unknown {
+  // 行不是对象、或字段不是自有的：当作缺失
   if (row === null || typeof row !== 'object' || !Object.hasOwn(row, field))
     return undefined
   return (row as Readonly<Record<string, unknown>>)[field]
 }
 
+/** 不需要归一化时用的原样返回。 */
 function identity(value: unknown): unknown {
   return value
 }
 
+/** 操作数是否为空：数组要每一项都缺失才算空。空操作数的条件会被忽略。 */
 function isEmptyOperand(value: unknown): boolean {
+  // 数组：每一项都缺失才算空
   if (Array.isArray(value))
     return value.every(item => isMissing(item))
   return isMissing(value)
 }
 
+/** 两个值是否同一类：都是 Date，或同为数字、字符串、布尔。大小比较只在同类之间进行。 */
 function sameKind(a: unknown, b: unknown): boolean {
+  // 只要有一个是 Date，就要求两个都是 Date
   if (a instanceof Date || b instanceof Date)
     return a instanceof Date && b instanceof Date
   return typeof a === typeof b && (typeof a === 'number' || typeof a === 'string' || typeof a === 'boolean')
 }
 
+/** 生成「操作数与运算符不匹配」的错误。 */
 function operandError(condition: FilterCondition): VizError {
   return new VizError('XH_VIZ_FILTER_OPERAND', '筛选条件的操作数与运算符不匹配', { condition })
 }
 
+/** 把一个条件编译成行谓词；操作数为空的条件返回 null，表示它不参与筛选。 */
 function compileCondition<R, C extends FilterCondition>(condition: C, options: CompileFilterOptions<R, C>): Predicate<R> | null {
   const { field, operator } = condition
   const read = options.read ?? readOwn
+  // 为空 / 不为空不需要操作数，直接判断字段是否缺失
   if (operator === 'isEmpty')
     return row => isMissing(read(row, field))
+  // 不为空
   if (operator === 'isNotEmpty')
     return row => !isMissing(read(row, field))
 
   const raw = options.operand ? options.operand(condition) : condition.value
+  // 操作数为空：这条条件不起作用，不收窄结果
   if (isEmptyOperand(raw))
     return null
 
@@ -161,31 +173,39 @@ function compileCondition<R, C extends FilterCondition>(condition: C, options: C
   const normalizeOperand = normalizer?.operand ?? identity
   const negative = NEGATIVE_OPERATORS.has(operator)
 
+  // 包装一个值测试：先读字段并归一化；字段缺失时不跑测试，否定类运算符（neq、notIn、notContains）算命中，其余不命中
   function predicate(test: (value: unknown) => boolean): Predicate<R> {
     return (row) => {
       const value = normalizeValue(read(row, field))
+      // 字段缺失
       if (isMissing(value))
         return negative
       return test(value)
     }
   }
 
+  // 取标量操作数：给了数组是用法错误
   function scalar(): unknown {
+    // 标量运算符不接受数组
     if (Array.isArray(raw))
       throw operandError(condition)
     return normalizeOperand(raw)
   }
 
+  // 取文本操作数：必须是字符串，ignoreCase 时统一转小写
   function text(): string {
+    // 不是字符串或给了数组：用法错误
     if (Array.isArray(raw) || typeof raw !== 'string')
       throw operandError(condition)
     return condition.ignoreCase ? raw.toLowerCase() : raw
   }
 
+  // 有序比较：只在同类值之间比，类型不同一律不命中
   function ordered(target: unknown, accept: (order: number) => boolean): (value: unknown) => boolean {
     return value => sameKind(value, target) && accept(compareMixed(value, target, options))
   }
 
+  // 按运算符生成判定函数
   switch (operator) {
     case 'eq':
     case 'neq': {
@@ -201,6 +221,7 @@ function compileCondition<R, C extends FilterCondition>(condition: C, options: C
     case 'lte':
       return predicate(ordered(scalar(), order => order <= 0))
     case 'between': {
+      // between 要 [下界, 上界] 两项；某一端缺失表示该端不设限
       if (!Array.isArray(raw) || raw.length !== 2)
         throw operandError(condition)
       const lower = isMissing(raw[0]) ? null : ordered(normalizeOperand(raw[0]), order => order >= 0)
@@ -224,6 +245,7 @@ function compileCondition<R, C extends FilterCondition>(condition: C, options: C
           ? (value: string) => value.endsWith(target)
           : (value: string) => value.includes(target)
       return predicate((value) => {
+        // 文本类运算只对字符串生效：非字符串在肯定类运算符下不命中，在 notContains 下算命中
         if (typeof value !== 'string')
           return negative
         return match(condition.ignoreCase ? value.toLowerCase() : value) !== negative
@@ -234,14 +256,18 @@ function compileCondition<R, C extends FilterCondition>(condition: C, options: C
   }
 }
 
+/** 把筛选树编译成行谓词：叶子是单个条件，分支按 logic 组合；所有子项都被忽略时返回 null。 */
 function compileNode<R, C extends FilterCondition>(node: FilterNode<C>, options: CompileFilterOptions<R, C>): Predicate<R> | null {
+  // 叶子节点：直接编译这条条件
   if (!('conditions' in node))
     return compileCondition(node, options)
   const parts = node.conditions
     .map(child => compileNode(child, options))
     .filter((part): part is Predicate<R> => part !== null)
+  // 所有子项都不起作用：这个分支也不起作用
   if (parts.length === 0)
     return null
+  // 只剩一个子项：不必再包一层 and / or
   if (parts.length === 1)
     return parts[0]!
   return node.logic === 'and'

@@ -136,6 +136,11 @@ function SelectHiddenSelect(): ReactNode {
 /** 标准结构开虚拟化时条目的预估高度（px），与 md 档的条目高度相当；渲出后按实测校正。 */
 const SELECT_VIRTUAL_ESTIMATE = 36
 
+/**
+ * 选择器根：按顺序做三件事——把 props 交给 useSelect 建机器与 api，
+ * 作者写了 children 就用 children（外加表单影子），没写就按数据铺标准结构，
+ * 最后用上下文与根节点包起来；开了 virtual 时再套一层虚拟化插槽。
+ */
 export function XhSelectRoot<V = string>({
   ariaLabel,
   collection,
@@ -270,6 +275,7 @@ export function XhSelectRoot<V = string>({
 XhSelectRoot.xhEvents = ['clear', 'value-change', 'open-change', 'retry', 'load-more'] as const
 
 export interface XhSelectLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 标题部件：渲出来就登记，可聚焦部件的 aria-labelledby 才会指向它 */
 export function XhSelectLabel({ children, ...rest }: XhSelectLabelProps): ReactNode {
   const ctx = useSelectContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -295,6 +301,7 @@ export function XhSelectControl({ children, ...rest }: XhSelectControlProps): Re
 }
 
 export interface XhSelectTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 触发按钮：字段的说明、校验状态与标签并进它的可及名，再挂上触发器 ref */
 export function XhSelectTrigger({ children, ...rest }: XhSelectTriggerProps): ReactNode {
   const ctx = useSelectContext()
   // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
@@ -326,6 +333,7 @@ export function XhSelectValueText({ children, ...rest }: XhSelectValueTextProps)
 }
 
 export interface XhSelectIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 触发器右侧的展开箭头，纯装饰 */
 export function XhSelectIndicator({ children, ...rest }: XhSelectIndicatorProps): ReactNode {
   const ctx = useSelectContext()
   return <span {...mergeReactProps(ctx.api.getIndicatorProps(), rest)}>{children}</span>
@@ -422,6 +430,7 @@ export function XhSelectPositioner({ children, container, ...rest }: XhSelectPos
 }
 
 export interface XhSelectContentProps extends ComponentPropsWithRef<'div'> {}
+/** 浮层内容壳：节点常驻，收起与否跟着退场闸门走；里面的内容挂不挂由 headless 判 */
 export function XhSelectContent({ children, ...rest }: XhSelectContentProps): ReactNode {
   const ctx = useSelectContext()
   return (
@@ -462,6 +471,7 @@ export function XhSelectList({ children, ...rest }: XhSelectListProps): ReactNod
 }
 
 export interface XhSelectFooterProps extends ComponentPropsWithRef<'div'> {}
+/** 浮层底部的操作区，是列表的兄弟，不在列表框的拥有关系里 */
 export function XhSelectFooter({ children, ...rest }: XhSelectFooterProps): ReactNode {
   const ctx = useSelectContext()
   return <div {...mergeReactProps(ctx.api.getFooterProps(), rest)}>{children}</div>
@@ -510,6 +520,7 @@ export function XhSelectGroup({ value, children, ...rest }: XhSelectGroupProps):
 }
 
 export interface XhSelectGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 分组标题，身份取所在分组 */
 export function XhSelectGroupLabel({ children, ...rest }: XhSelectGroupLabelProps): ReactNode {
   const ctx = useSelectContext()
   const group = useSelectGroupContext()
@@ -522,6 +533,7 @@ export interface XhSelectItemProps extends Omit<ComponentPropsWithRef<'div'>, 'v
   /** 默认交给 connect 查询 collection，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 条目：按 value 取身份与禁用，并在焦点持有期间向机器上报高亮、卸载上报丢失 */
 export function XhSelectItem({ value, disabled, children, ...rest }: XhSelectItemProps): ReactNode {
   const ctx = useSelectContext()
   const item = useMemo(() => ({ value, disabled }), [value, disabled])
@@ -537,15 +549,19 @@ export function XhSelectItem({ value, disabled, children, ...rest }: XhSelectIte
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // value 没变：不用重报
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器还没启动或已停机：不上报
     if (svc.getStatus() !== 'Started')
       return
     // 机器只认键：比对 collection 与上报高亮都用这条的键
     const key = valueKeyOf(svc.scope, value)
+    // 虚拟化且这个键仍在数据里：锚点由数据与桥决定，不按 DOM 重报
     if (svc.prop('virtualizer') && svc.prop('collection')?.some(node => node.value === key))
       return
+    // 只有本条目正持有焦点，才把它的新键重报为高亮锚点
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.HIGHLIGHT', value: key })
   }, [ctx.service, value])
@@ -553,8 +569,10 @@ export function XhSelectItem({ value, disabled, children, ...rest }: XhSelectIte
   // 卸载时上报条目丢失：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已停机：不上报
     if (svc.getStatus() !== 'Started')
       return
+    // 正持有焦点的条目被卸载：告诉机器锚点悬空，让它重挑
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.LOST' })
   }, [ctx.service, value])
@@ -576,6 +594,7 @@ export function XhSelectItem({ value, disabled, children, ...rest }: XhSelectIte
 }
 
 export interface XhSelectItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字 */
 export function XhSelectItemText({ children, ...rest }: XhSelectItemTextProps): ReactNode {
   const ctx = useSelectContext()
   const item = useSelectItemContext()
@@ -584,6 +603,7 @@ export function XhSelectItemText({ children, ...rest }: XhSelectItemTextProps): 
 
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏。 */
 export interface XhSelectItemPrefixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行首的作者内容，对读屏隐藏 */
 export function XhSelectItemPrefix({ children, ...rest }: XhSelectItemPrefixProps): ReactNode {
   const ctx = useSelectContext()
   const item = useSelectItemContext()
@@ -592,6 +612,7 @@ export function XhSelectItemPrefix({ children, ...rest }: XhSelectItemPrefixProp
 
 /** 条目行尾的作者内容（计数、徽标）。 */
 export interface XhSelectItemSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行尾的作者内容 */
 export function XhSelectItemSuffix({ children, ...rest }: XhSelectItemSuffixProps): ReactNode {
   const ctx = useSelectContext()
   const item = useSelectItemContext()
@@ -600,6 +621,7 @@ export function XhSelectItemSuffix({ children, ...rest }: XhSelectItemSuffixProp
 
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档。 */
 export interface XhSelectItemDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 条目的第二行副文本 */
 export function XhSelectItemDescription({ children, ...rest }: XhSelectItemDescriptionProps): ReactNode {
   const ctx = useSelectContext()
   const item = useSelectItemContext()
@@ -607,6 +629,7 @@ export function XhSelectItemDescription({ children, ...rest }: XhSelectItemDescr
 }
 
 export interface XhSelectItemIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 条目的选中对号 */
 export function XhSelectItemIndicator({ children, ...rest }: XhSelectItemIndicatorProps): ReactNode {
   const ctx = useSelectContext()
   const item = useSelectItemContext()
@@ -675,6 +698,7 @@ function renderDefaultStructure<V>(api: SelectApi<PropTypes, unknown>, content: 
   const parts = content.virtualParts ? { ...SELECT_PARTS, ...content.virtualParts } : SELECT_PARTS
   return renderStructure(nodes, parts, (node) => {
     const meta = node.data as SelectNodeMeta<V>
+    // 按插槽名取作者提供的渲染函数；条目文字缺省退回数据里的 label
     switch (node.slot?.name) {
       case 'label':
         return label

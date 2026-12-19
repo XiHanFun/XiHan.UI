@@ -23,6 +23,7 @@ function tidy(text: string | null | undefined): string {
  */
 export function overflowItemLabel(el: HTMLElement): string {
   const label = tidy(el.getAttribute('aria-label'))
+  // 按读屏取名的先后依次尝试：aria-label、aria-labelledby 指向的文字、自己的文字、title
   if (label)
     return label
   const ids = tidy(el.getAttribute('aria-labelledby'))
@@ -70,6 +71,7 @@ export interface OverflowMenuOptions {
  * 竖排贴在钮的侧面、与钮的底缘对齐，往上长。
  */
 function overflowPlacement(orientation: Orientation, dir: Direction | undefined): Placement {
+  // 横排落在下方；竖排按文字方向落到钮的右侧或左侧
   if (orientation !== 'vertical')
     return 'bottom-end'
   return dir === 'rtl' ? 'left-end' : 'right-end'

@@ -85,16 +85,20 @@ export const XhDateFieldRoot = defineComponent({
     default?: (props: DateFieldRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // 按顺序：把机器的变更事件转成 Vue 事件、跟随 fieldset 禁用、启动机器并提供上下文，最后返回渲染函数
   setup(props, { slots, emit }) {
+    // 同时发 value-change（带详情）与 update:value（裸串，供 v-model:value）
     const onValueChange: DateFieldProps['onValueChange'] = (details) => {
       emit('value-change', details)
       emit('update:value', details.value)
     }
     useFieldsetDisabled()
+    // 清空事件经 withHandlers 并入机器的回调
     const ctx = useDateField(withHandlers(withXhConfig('date-field', useFormControlProps(props)), { onClear: () => emit('clear') }) as DateFieldProps, { onValueChange })
     provideDateField(ctx)
     return () => {
       const api = ctx.api.value
+      // 作者写了默认插槽就交出值、分段投影与命令；没写则按标准结构铺（标题取属性或 label 插槽）
       return h('div', api.getRootProps(), slots.default
         ? slots.default({
             value: api.value,
@@ -115,6 +119,7 @@ export const XhDateFieldRoot = defineComponent({
 
 export const XhDateFieldLabel = defineComponent({
   name: 'XhDateFieldLabel',
+  // 渲染标题 span，并登记标题存在，段位的 aria-labelledby 才会指向它
   setup(_, { slots }) {
     const ctx = useDateFieldContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -126,6 +131,7 @@ export const XhDateFieldLabel = defineComponent({
 
 export const XhDateFieldControl = defineComponent({
   name: 'XhDateFieldControl',
+  // 控件外框：里面是段位容器与清空按钮
   setup(_, { slots }) {
     const ctx = useDateFieldContext()
     return () => h('div', ctx.api.value.getControlProps(), slots.default?.())
@@ -134,6 +140,7 @@ export const XhDateFieldControl = defineComponent({
 
 export const XhDateFieldSegmentGroup = defineComponent({
   name: 'XhDateFieldSegmentGroup',
+  // 段位容器：段位与段间分隔符都挂在这一层
   setup(_, { slots }) {
     const ctx = useDateFieldContext()
     return () => h('div', ctx.api.value.getSegmentGroupProps(), slots.default?.())
@@ -151,6 +158,7 @@ export const XhDateFieldSegment = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: DateFieldSegmentSlotProps) => VNode[]
   }>,
+  // 渲染一个段位：按下标或段名定位，内容取插槽或连接层算好的文本
   setup(props, { slots }) {
     const ctx = useDateFieldContext()
     return () => {
@@ -172,6 +180,7 @@ export const XhDateFieldSegment = defineComponent({
 
 export const XhDateFieldClearTrigger = defineComponent({
   name: 'XhDateFieldClearTrigger',
+  // 清空按钮
   setup(_, { slots }) {
     const ctx = useDateFieldContext()
     // 没有默认插槽时由皮肤画兜底字形
@@ -181,6 +190,7 @@ export const XhDateFieldClearTrigger = defineComponent({
 
 export const XhDateFieldHiddenInput = defineComponent({
   name: 'XhDateFieldHiddenInput',
+  // 隐藏输入：把值按 name 带进原生表单提交
   setup() {
     const ctx = useDateFieldContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

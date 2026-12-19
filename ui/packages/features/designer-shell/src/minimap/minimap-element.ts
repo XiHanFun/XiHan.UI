@@ -63,10 +63,12 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
     this.readonly = false
   }
 
+  /** 接入：设为读屏隐藏的装饰，监听指针按下；盯自身尺寸，尺寸变了记下新尺寸并重渲染 */
   override connectedCallback(): void {
     super.connectedCallback()
     this.setAttribute('aria-hidden', 'true')
     this.addEventListener('pointerdown', this.#onPointerDown)
+    // 环境有 ResizeObserver 才盯尺寸
     if (typeof ResizeObserver === 'function') {
       this.#resize = new ResizeObserver((entries) => {
         const { width, height } = entries.at(-1)!.contentRect
@@ -77,6 +79,7 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
     }
   }
 
+  /** 断开：撤掉监听与观察器，结束进行中的拖动 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.removeEventListener('pointerdown', this.#onPointerDown)
@@ -86,6 +89,7 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
     this.#endDrag()
   }
 
+  /** 渲染：算内容范围（宿主给的 bounds，没有就取全部矩形的并集）与此刻看得见的世界矩形；不在拖动时按「内容 + 可见区」适配到小地图尺寸；图形变了才重画；最后画视口框 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const { svg, world, frame } = this.#ensureParts()
@@ -93,9 +97,11 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
     const content = this.bounds ?? unionRects(shapes.flatMap(shape => shape.kind === 'rect' ? [shape.rect] : []))
     this.toggleAttribute('data-empty', shapes.length === 0 || !content)
     const size = this.#size ?? { width: this.clientWidth, height: this.clientHeight }
+    // 没有内容，或还没有尺寸：不画
     if (!content || size.width === 0 || size.height === 0)
       return
     const visible = this.viewport && this.canvasSize ? visibleWorldRect(this.viewport, this.canvasSize) : undefined
+    // 拖动中沿用原来的映射，免得指针拖着时地图自己在动；其余时候重新适配
     if (!this.#dragging || !this.#map) {
       const fitted = unionRects(visible ? [content, visible] : [content])!
       this.#map = fitRect(fitted, size, { padding: PADDING, maxZoom: 1, limits: { min: MIN_ZOOM, max: 1 } })
@@ -103,11 +109,13 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
     const { x, y, zoom } = this.#map
     setAttribute(svg, 'viewBox', `0 0 ${size.width} ${size.height}`)
     setAttribute(world, 'transform', `translate(${x} ${y}) scale(${zoom})`)
+    // 图形集合没变就不重画
     if (shapes !== this.#drawn) {
       this.#drawn = shapes
       this.#draw(world, shapes)
     }
     frame.style.display = visible ? '' : 'none'
+    // 有可见区才画视口框
     if (visible) {
       setRect(frame, {
         x: visible.x * zoom + x,
@@ -118,7 +126,9 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
     }
   }
 
+  /** 建骨架（svg、图形组、视口框）；还在自己的子树里就复用 */
   #ensureParts(): { svg: SVGSVGElement, world: SVGGElement, frame: SVGRectElement } {
+    // 骨架还在：复用
     if (this.#svg?.parentElement === this)
       return { svg: this.#svg, world: this.#world!, frame: this.#frame! }
     const doc = this.ownerDocument
@@ -145,6 +155,7 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
       const current = world.children[index]
       const tag = shape.kind === 'path' ? 'path' : 'rect'
       const element = current?.localName === tag ? current : doc.createElementNS(SVG_NS, tag)
+      // 路径图形写路径；矩形图形写位置、大小与语气
       if (shape.kind === 'path') {
         setAttribute(element, 'data-part', 'path')
         setAttribute(element, 'd', shape.d)
@@ -154,38 +165,48 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
         setAttribute(element, 'data-tone', shape.tone === 'muted' ? 'muted' : undefined)
         setRect(element as SVGRectElement, shape.rect)
       }
+      // 新建的节点插到原位置前
       if (element !== current)
         world.insertBefore(element, current ?? null)
+      // 种类不同被换下的旧节点移除
       if (current && element !== current)
         current.remove()
     })
+    // 多出来的旧节点移除
     while (world.children.length > shapes.length)
       world.lastElementChild!.remove()
   }
 
+  /** 屏幕坐标换算成世界坐标；还没有映射时为 undefined */
   #worldAt(clientX: number, clientY: number): Point | undefined {
+    // 还没算出映射
     if (!this.#map)
       return undefined
     const box = this.getBoundingClientRect()
     return screenToWorld(this.#map, { x: clientX - box.left, y: clientY - box.top })
   }
 
+  /** 请求把视口中心移到指针所指的世界位置（派发 navigate） */
   #navigate(clientX: number, clientY: number): void {
     const center = this.#worldAt(clientX, clientY)
     if (center)
       emitEvent(this, 'navigate', { center })
   }
 
+  /** 结束拖动：释放指针会话，并让内容恢复按最新状态适配 */
   #endDrag(): void {
     this.#session?.dispose()
     this.#session = undefined
+    // 本来就没在拖
     if (!this.#dragging)
       return
     this.#dragging = false
     this.requestUpdate()
   }
 
+  /** 主键按下：先跳到按下处，再开始指针会话，拖动时持续跳转，松手或取消时结束 */
   readonly #onPointerDown = (event: PointerEvent): void => {
+    // 非主键，或还没有映射：忽略
     if (event.button !== 0 || !this.#map)
       return
     event.preventDefault()
@@ -201,6 +222,7 @@ export class XhDesignerMinimapElement extends XhReactiveElement {
   }
 }
 
+/** 把矩形的位置与大小写到 SVG 矩形上 */
 function setRect(element: SVGRectElement, rect: Rect): void {
   setAttribute(element, 'x', String(rect.x))
   setAttribute(element, 'y', String(rect.y))
@@ -210,6 +232,7 @@ function setRect(element: SVGRectElement, rect: Rect): void {
 
 /** 值不同时才改写，undefined 时删掉。 */
 function setAttribute(element: Element, name: string, value: string | undefined): void {
+  // 没有值就去掉属性
   if (value === undefined)
     element.removeAttribute(name)
   else if (element.getAttribute(name) !== value)

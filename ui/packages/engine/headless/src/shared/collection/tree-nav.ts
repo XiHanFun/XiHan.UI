@@ -29,14 +29,19 @@ export function treeArrowIntent(
   row: TreeNavRow | undefined,
   firstChildOf: (value: string) => string | undefined,
 ): TreeArrowIntent | null {
+  // 往里键
   if (toward === 'forward') {
+    // 没有焦点行，或不是分支（叶子）：无事可做
     if (!row?.branch)
       return null
+    // 分支收起着：展开（禁用的分支展不开）
     if (!row.expanded)
       return row.disabled ? null : { kind: 'expand', value: row.value }
+    // 分支已展开：进入首个子项，没有子项则无事可做
     const child = firstChildOf(row.value)
     return child === undefined ? null : { kind: 'focus', value: child }
   }
+  // 往外键：展开的分支收起（禁用的收不起）；其余回到父项，根层无事可做
   if (row?.branch && row.expanded)
     return row.disabled ? null : { kind: 'collapse', value: row.value }
   return row?.parent == null ? null : { kind: 'focus', value: row.parent }

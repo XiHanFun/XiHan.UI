@@ -58,6 +58,7 @@ export interface XhRadioGroupRootProps<V = string> extends RootElementProps {
   children?: ReactNode
 }
 
+/** 根：建立单选组机器并接入表单字段与重置；不写 children 时按 collection 铺缺省结构。 */
 export function XhRadioGroupRoot<V = string>({
   ariaLabel,
   collection,
@@ -141,6 +142,7 @@ export function XhRadioGroupRoot<V = string>({
 XhRadioGroupRoot.xhEvents = ['value-change'] as const
 
 export interface XhRadioGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 标题：渲出来时登记它在场，根的 aria-labelledby 才会指过来。 */
 export function XhRadioGroupLabel({ children, ...rest }: XhRadioGroupLabelProps): ReactNode {
   const ctx = useRadioGroupContext()
   // 渲出来了才登记：根的 aria-labelledby 只在这个节点真在场时才指过来
@@ -172,11 +174,14 @@ export function XhRadioGroupItem({ value, disabled, children, ...rest }: XhRadio
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // 值没变：不用重报
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器还没启动或已停止：不送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 本条目当下持有焦点：把焦点锚点跟到新的值上
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       // 机器只认键
       svc.send({ type: 'ITEM.FOCUS', value: valueKeyOf(svc.scope, value) })
@@ -185,8 +190,10 @@ export function XhRadioGroupItem({ value, disabled, children, ...rest }: XhRadio
   // 卸载时上报整组失焦：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已停止：不送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 卸载的条目正持有焦点：上报整组失焦，锚点才不会停在已消失的条目上
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'GROUP.BLUR' })
   }, [ctx.service])
@@ -222,6 +229,7 @@ export function XhRadioGroupItemIcon({ children, ...rest }: XhRadioGroupItemIcon
 }
 
 export interface XhRadioGroupItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字：文案本体，可及名来自它。 */
 export function XhRadioGroupItemText({ children, ...rest }: XhRadioGroupItemTextProps): ReactNode {
   const ctx = useRadioGroupContext()
   const item = useRadioGroupItemContext()
@@ -236,6 +244,7 @@ export function XhRadioGroupItemDescription({ children, ...rest }: XhRadioGroupI
   return <span {...mergeReactProps(ctx.api.getItemDescriptionProps(item), rest)}>{children}</span>
 }
 
+/** 空函数：给只读的影子输入占一个变更出口。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件；条目里的表单影子与圆圈由 XhRadioGroupItem 自行装配，铺结构时去掉这两格。 */
@@ -250,10 +259,13 @@ const RADIO_GROUP_PARTS = {
 
 const SELF_ASSEMBLED = new Set(['hidden-input', 'indicator'])
 
+/** 去掉结构里由条目自行装配的部件（表单影子与圆圈），递归处理子节点。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 不是部件节点（如纯文本）：原样保留
     if (!('part' in node))
       return [node]
+    // 条目自行装配的部件：丢掉
     if (SELF_ASSEMBLED.has(node.part))
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]
@@ -271,6 +283,7 @@ function renderDefaultStructure<V>(api: RadioGroupApi<PropTypes, unknown>, label
   }
   const nodes = radioGroupStructure(api, { label: typeof label === 'string' ? label : undefined, slotted: name => slotted[name] === true })
   return renderStructure(withoutSelfAssembled(nodes), RADIO_GROUP_PARTS, (node) => {
+    // 按插槽名取内容：标题用 label，条目文字用 renderItem（没给就用数据里的 label），其余用结构自带的
     switch (node.slot?.name) {
       case 'label':
         return label

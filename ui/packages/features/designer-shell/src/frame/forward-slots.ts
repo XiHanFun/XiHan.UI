@@ -14,9 +14,11 @@ import { markForwarded } from '../internal/slots'
  */
 export function forwardFrameSlots(host: HTMLElement, frame: HTMLElement, names: readonly string[]): () => void {
   const wanted = new Set(names)
+  // 把宿主直接子元素里 slot 命中名单的搬进外框，并标记为已转交
   const move = (): void => {
     for (const child of Array.from(host.children)) {
       const slot = child.getAttribute('slot')
+      // 外框自己不搬，只搬 slot 命中名单的
       if (child !== frame && slot !== null && wanted.has(slot)) {
         markForwarded(child)
         frame.append(child)
@@ -25,6 +27,7 @@ export function forwardFrameSlots(host: HTMLElement, frame: HTMLElement, names: 
   }
   move()
   const Observer = host.ownerDocument.defaultView?.MutationObserver
+  // 环境没有 MutationObserver：只搬这一次，后来加进宿主的不再跟着搬
   if (!Observer)
     return () => {}
   const observer = new Observer(move)

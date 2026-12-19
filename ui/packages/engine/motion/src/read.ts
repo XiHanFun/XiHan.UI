@@ -28,6 +28,7 @@ export interface MotionReading {
 /** 解析 `200ms` / `0.2s` 形式的时长，返回毫秒；空串与其它写法返回 null。 */
 export function parseCssTime(raw: string | undefined): number | null {
   const match = raw?.trim().match(/^(\d+(?:\.\d+)?|\.\d+)(ms|s)$/)
+  // 不是 `数字 + ms / s` 的写法
   if (!match)
     return null
   const value = Number(match[1]) * (match[2] === 's' ? 1000 : 1)
@@ -47,15 +48,19 @@ export function readMotion(target: Element): MotionReading {
   const isReduced = (): boolean => (reduced ??= resolveMotionPreference(target) === 'reduce')
 
   return {
+    // 时长：优先读元素上的动效令牌，读不到再用内置缺省；减弱动效下用减弱版缺省
     duration(name) {
       const parsed = parseCssTime(style?.getPropertyValue(`--xh-motion-duration-${name}`))
+      // 令牌里读到了有效时长
       if (parsed !== null)
         return parsed
       return (isReduced() ? reducedMotionDurations : motionDurations)[name]
     },
+    // 缓动函数：把缓动令牌的 CSS 串解析成函数
     easing(name) {
       return resolveEasing(this.easingCss(name))
     },
+    // 缓动 CSS 串：优先读元素上的令牌，读不到用内置缺省
     easingCss(name) {
       return style?.getPropertyValue(`--xh-motion-ease-${name}`).trim() || motionEasings[name]
     },

@@ -118,6 +118,7 @@ export class XhPasswordInputElement extends XhElement {
 
   private readonly ctrl = new MachineController<PasswordInputSchema>(this, passwordInputMachine, () => this.machineProps())
 
+  /** 把元素上的 property 汇成机器的 props；禁用 / 只读 / 必填 / 无效先与外层字段、字段集合并，作者写没写 label 节点决定是否指向标题。 */
   private machineProps(): Partial<PasswordInputSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -151,6 +152,7 @@ export class XhPasswordInputElement extends XhElement {
     }
   }
 
+  /** 每轮更新把 connect 产出的各部件属性打到作者写的节点上，并维护大写锁定提示的文字。 */
   protected wire(): void {
     const api = connectPasswordInput(this.ctrl.service, wcNormalize)
 
@@ -167,6 +169,7 @@ export class XhPasswordInputElement extends XhElement {
     // 提示区的文字归元素写，作者把这个节点留空即可。
     // 只在真的不一样时才写：每一帧都重挂一次同样的文本会让活区域反复播报
     const hint = this.getPart('caps-lock-indicator')
+    // 提示节点在场且文字与当前不同才写
     if (hint && hint.textContent !== api.capsLockMessage)
       hint.textContent = api.capsLockMessage
   }

@@ -46,6 +46,7 @@ export interface XhAccordionRootProps extends RootElementProps {
   children?: ReactNode
 }
 
+/** 手风琴根：起状态机，把根属性与宿主引用合并到根节点；children 缺省时按 collection 铺标准结构。 */
 export function XhAccordionRoot({
   collection,
   value,
@@ -85,6 +86,7 @@ export function XhAccordionRoot({
     contentRole,
     onValueChange,
   } as AccordionProps)
+  // 作者没写子节点时，按 collection 数据铺出标准结构
   const body = children ?? renderDefaultStructure(ctx.api, renderContent)
   return (
     <AccordionProvider value={ctx}>
@@ -102,6 +104,7 @@ export interface XhAccordionItemProps extends Omit<ComponentPropsWithRef<'div'>,
   /** 默认交给 connect 查询 collection，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 条目：把 value 与 disabled 经上下文交给内部各部件，自己只渲染条目外壳。 */
 export function XhAccordionItem({ value, disabled, children, ...rest }: XhAccordionItemProps): ReactNode {
   const ctx = useAccordionContext()
   const item = useMemo(() => ({ value, disabled }), [value, disabled])
@@ -130,6 +133,7 @@ export function XhAccordionHeader({ children, ...rest }: XhAccordionHeaderProps)
 }
 
 export interface XhAccordionTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 标题按钮：属性、点击与方向键导航都来自 connect。 */
 export function XhAccordionTrigger({ children, ...rest }: XhAccordionTriggerProps): ReactNode {
   const ctx = useAccordionContext()
   const item = useAccordionItemContext()
@@ -137,6 +141,7 @@ export function XhAccordionTrigger({ children, ...rest }: XhAccordionTriggerProp
 }
 
 export interface XhAccordionContentProps extends ComponentPropsWithRef<'div'> {}
+/** 内容区：自带一个退场闸门，收起后等退场播完才真正隐藏；正文是否挂载由 connect 按 lazyMount / unmountOnExit 判断。 */
 export function XhAccordionContent({ children, ...rest }: XhAccordionContentProps): ReactNode {
   const ctx = useAccordionContext()
   const item = useAccordionItemContext()
@@ -167,6 +172,7 @@ export function XhAccordionContent({ children, ...rest }: XhAccordionContentProp
 }
 
 export interface XhAccordionIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 展开指示（箭头）：随条目开合变化，对读屏隐藏。 */
 export function XhAccordionIndicator({ children, ...rest }: XhAccordionIndicatorProps): ReactNode {
   const ctx = useAccordionContext()
   const item = useAccordionItemContext()

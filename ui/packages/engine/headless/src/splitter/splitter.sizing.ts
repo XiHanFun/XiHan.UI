@@ -27,6 +27,7 @@ export interface PanelConstraint {
   collapsedSize: number
 }
 
+/** 取两位小数。 */
 export function roundSize(value: number): number {
   return Math.round(value * PRECISION) / PRECISION
 }
@@ -40,10 +41,12 @@ function floorOf(c: PanelConstraint): number {
   return c.collapsible ? Math.min(c.collapsedSize, c.min) : c.min
 }
 
+/** 这块面板还能再撑大多少（到 max 为止）。 */
 function growRoom(size: number, c: PanelConstraint): number {
   return Math.max(0, c.max - size)
 }
 
+/** 这块面板还能再压小多少（到可压到的下限为止）。 */
 function shrinkRoom(size: number, c: PanelConstraint): number {
   return Math.max(0, size - floorOf(c))
 }
@@ -61,6 +64,7 @@ export function panelConstraint(spec: SplitterPanelProps | undefined): PanelCons
   }
 }
 
+/** 按面板数为作者给的约束补齐成等长的完整约束数组，没写的面板取缺省约束。 */
 export function panelConstraints(
   specs: readonly SplitterPanelProps[] | undefined,
   count: number,
@@ -70,6 +74,7 @@ export function panelConstraints(
 
 /** 等分。除不尽的零头落在最后一块上，总和仍是 100。 */
 export function equalSizes(count: number): number[] {
+  // 没有面板：返回空布局
   if (count <= 0)
     return []
   const each = roundSize(SPLITTER_TOTAL / count)
@@ -95,6 +100,7 @@ function spread(
   amount: number,
 ): number {
   let rest = amount
+  // 按给定次序依次吃：余量已小到可以忽略就停，约束或尺寸缺失的下标跳过
   for (const i of order) {
     if (Math.abs(rest) <= EPSILON)
       break
@@ -117,10 +123,12 @@ function spread(
 function settle(sizes: readonly number[], cs: readonly PanelConstraint[]): number[] {
   const out = sizes.map(roundSize)
   const diff = roundSize(SPLITTER_TOTAL - out.reduce((a, b) => a + b, 0))
+  // 没有零头（或没有面板）：直接返回
   if (diff === 0 || out.length === 0)
     return out
   // 从大到小找：零头落在最宽的那块上最不容易被看出来
   const order = out.map((_, i) => i).sort((a, b) => out[b]! - out[a]!)
+  // 从最宽的一块起找第一块放得下零头的补上，都放不下就保持原样
   for (const i of order) {
     const c = cs[i]
     if (!c)
@@ -142,6 +150,7 @@ function panelsAfter(index: number, count: number): number[] {
 /** 折叠/展开找得到谁就找谁：先问后面的，再回头问前面的（最后一块折叠时只剩前面的可问）。 */
 function neighbours(index: number, count: number): number[] {
   const before: number[] = []
+  // 前面的面板由近到远排在后面面板之后
   for (let i = index - 1; i >= 0; i--) before.push(i)
   return [...panelsAfter(index, count), ...before]
 }
@@ -160,6 +169,7 @@ function applyPanelSize(
   const out = [...sizes]
   const c = cs[index]
   const size = out[index]
+  // 下标越界：不调整，只做收尾归一
   if (!c || size == null)
     return settle(out, cs)
   const target = clamp(next, floorOf(c), c.max)
@@ -181,11 +191,13 @@ export function normalizeSizes(sizes: readonly number[], cs: readonly PanelConst
     : equalSizes(raw.length)
   const out = cs.map((c, i) => clamp(scaled[i] ?? 0, floorOf(c), c.max))
   const diff = SPLITTER_TOTAL - out.reduce((a, b) => a + b, 0)
+  // 夹进约束后总和不是 100：把差额摊出去
   if (Math.abs(diff) > EPSILON) {
     const all = out.map((_, i) => i)
     // 先找没折叠的面板要：把零头塞给一块折叠着的面板，等于替用户把它展开了
     const open = all.filter(i => !isCollapsed(out[i]!, cs[i]!))
     const done = spread(out, cs, open, diff)
+    // 展开着的面板吃不下的部分，只好让所有面板（含折叠着的）再分担
     if (Math.abs(diff - done) > EPSILON)
       spread(out, cs, all, diff - done)
   }
@@ -203,11 +215,13 @@ export function panelRange(
 ): { min: number, max: number } {
   const c = cs[index]
   const size = sizes[index]
+  // 下标越界：没有可走的区间
   if (!c || size == null)
     return { min: 0, max: 0 }
   const donors = panelsAfter(index, sizes.length)
   let donorGrow = 0
   let donorShrink = 0
+  // 累加后面各块能吸收（grow）与能让出（shrink）的总量，约束缺失的跳过
   for (const i of donors) {
     const dc = cs[i]
     const ds = sizes[i]
@@ -263,6 +277,7 @@ export function expandPanel(
   restore: number,
 ): number[] {
   const c = cs[index]
+  // 没有这块面板的约束：不改动，只做收尾归一
   if (!c)
     return settle([...sizes], cs)
   return applyPanelSize(sizes, index, clamp(restore, c.min, c.max), cs, neighbours(index, sizes.length))

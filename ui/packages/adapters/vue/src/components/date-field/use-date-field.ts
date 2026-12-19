@@ -21,6 +21,7 @@ export interface DateFieldContext {
   api: ComputedRef<DateFieldApi>
 }
 
+/** 创建日期输入：建 scope、标题计数与机器，并生成 connect 接口。 */
 export function useDateField(
   props: DateFieldSchema['props'],
   handlers: Pick<DateFieldSchema['props'], 'onValueChange'> = {},
@@ -28,6 +29,7 @@ export function useDateField(
   // scope id 走 Vue 的 useId，保证同页多实例的 IDREF 不相撞
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
+  // 标题部件的在场计数：大于 0 说明作者渲染了标题
   const labelCount = ref(0)
   const service = useMachine(dateFieldMachine, () => ({ ...props, labelled: labelCount.value > 0, ...handlers }), scope)
   const api = computed(() => connectDateField(service, vueNormalize))

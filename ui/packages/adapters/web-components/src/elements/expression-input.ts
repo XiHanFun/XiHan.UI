@@ -215,6 +215,7 @@ export class XhExpressionInputElement extends XhPortalHostElement {
     props: () => ({ size: 'sm' }),
   })
 
+  /** 汇总机器要的 props：字段给的控件状态、作者写的部件在场情况与宿主属性。 */
   private machineProps(): Partial<ExpressionInputSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -256,10 +257,12 @@ export class XhExpressionInputElement extends XhPortalHostElement {
     }
   }
 
+  /** 补全浮层会被搬进 Portal，查找部件时要把 Portal 里的根也算上。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
 
+  /** 给机器注册引用：浮层共用的那几项、定位引擎，以及浮层、输入框、镜像层的取节点入口。 */
   private injectRefs(svc: Service<ExpressionInputSchema>): void {
     this.overlay.inject(svc.refs, false)
     svc.refs.set('position', this.positionEngine)
@@ -271,6 +274,7 @@ export class XhExpressionInputElement extends XhPortalHostElement {
   /** 在光标处插入一段文本（替换选区），光标落在插入内容之后；例如宿主的「插入字段」按钮。 */
   insert(text: string): void {
     const api = this.api()
+    // 还没连接进文档、机器未建立：抛错
     if (!api)
       throw notConnected('insert')
     api.insert(text)
@@ -324,6 +328,7 @@ export class XhExpressionInputElement extends XhPortalHostElement {
   /** 条目种类的显示文字（变量 / 函数），随语言包。 */
   kindText(kind: ExpressionCompletionKind): string {
     const api = this.api()
+    // 还没连接进文档、机器未建立：抛错
     if (!api)
       throw notConnected('kindText')
     return api.kindText(kind)
@@ -332,6 +337,7 @@ export class XhExpressionInputElement extends XhPortalHostElement {
   /** 改写整段值；受控时只派 value-change，由宿主写回。 */
   setValue(value: string): void {
     const api = this.api()
+    // 还没连接进文档、机器未建立：抛错
     if (!api)
       throw notConnected('setValue')
     api.setValue(value)
@@ -340,11 +346,13 @@ export class XhExpressionInputElement extends XhPortalHostElement {
   /** 收起补全列表，值不变。 */
   close(): void {
     const api = this.api()
+    // 还没连接进文档、机器未建立：抛错
     if (!api)
       throw notConnected('close')
     api.close()
   }
 
+  /** 把机器状态投成各部件的属性，按次序：固定部件、输入框、浮层与内容、多实例部件（条目、分段、问题行）、最后同步显隐与 Portal */
   protected wire(): void {
     const api = connectExpressionInput(this.ctrl.service, wcNormalize)
 
@@ -367,11 +375,13 @@ export class XhExpressionInputElement extends XhPortalHostElement {
 
     // 生成的节点按身份属性找回自己那份数据：条目是 value（条目 key），分段与问题行是 index
     const itemOf = (el: HTMLElement): ExpressionInputItem | undefined => api.items.find(item => item.key === el.getAttribute('value'))
+    // 条目按 value 属性找回自己那份数据，找不到（已被筛掉）的跳过
     for (const el of this.getParts('item')) {
       const item = itemOf(el)
       if (!item)
         continue
       this.spreader.spread(el, api.getItemProps({ item }))
+      // 条目里的各小部件（种类、名字、细节、说明）取同一条数据
       for (const kind of this.partsIn(el, 'item-prefix'))
         this.spreader.spread(kind, api.getItemPrefixProps({ item }))
       for (const label of this.partsIn(el, 'item-text'))
@@ -381,6 +391,7 @@ export class XhExpressionInputElement extends XhPortalHostElement {
       for (const description of this.partsIn(el, 'item-description'))
         this.spreader.spread(description, api.getItemDescriptionProps({ item }))
     }
+    // 镜像层的分段与问题行按 index 属性找数据，序号越界的跳过
     for (const el of this.getParts('highlight-segment')) {
       const segment = api.segments[Number(el.getAttribute('index'))]
       if (segment)
@@ -400,10 +411,12 @@ export class XhExpressionInputElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 断开时先拆 Portal 与浮层，再收起补全内容。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     this.overlay.dispose()
+    // 不在打开态：保证内容节点保持收起
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
   }

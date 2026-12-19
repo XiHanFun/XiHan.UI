@@ -49,10 +49,12 @@ export function paginationPageSizeSelectProps(service: Service<PaginationSchema>
     // 整组禁用时下拉一并禁用；下拉铺在分页条里，与外层同在原生 fieldset 里
     disabled: prop('disabled'),
     ...forwardFieldsetDisabled(prop),
+    // 下拉换档：把选中的档位转成页大小事件送回翻页机
     onValueChange: ({ value }) => {
       // 清空是下拉自带的键盘动作（Delete / Backspace），而分页没有「不分页」这一档：
       // 落空即不发事件，受控的档位于是原样留着
       const next = Number(value[0])
+      // 读不出数字（下拉被清空）：不发事件
       if (Number.isFinite(next))
         send({ type: 'PAGE_SIZE.SET', pageSize: next })
     },
@@ -117,6 +119,7 @@ export const paginationMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // closed：折叠面板收着。悬停省略位进 opening 等待，点击省略位直接展开；整组禁用时都不响应
     closed: {
       on: {
         // 悬停先进等待态，停够时长才摊开；整组禁用时不摊开
@@ -125,6 +128,7 @@ export const paginationMachine = createMachine({
         'ELLIPSIS.TOGGLE': { guard: 'isEnabled', target: 'visible.open', actions: ['openEllipsis'] },
       },
     },
+    // opening：悬停等待展开。等够 openDelay 展开，等待中点击立即展开，离开或关闭则退回 closed
     opening: {
       effects: ['waitForOpenDelay'],
       on: {
@@ -143,6 +147,7 @@ export const paginationMachine = createMachine({
       effects: ['trackPosition'],
       exit: ['releasePress'],
       states: {
+        // open：面板已展开。指针离开转 closing；点同一侧省略位收起，点另一侧换过去
         open: {
           on: {
             'ELLIPSIS.LEAVE': { target: 'visible.closing' },
@@ -154,12 +159,14 @@ export const paginationMachine = createMachine({
             'ELLIPSIS.CLOSE': { target: 'closed', actions: ['clearEllipsis'] },
           },
         },
+        // closing：指针离开后等 closeDelay 再收起。期间指针回到省略位或面板则取消收起
         closing: {
           effects: ['waitForCloseDelay'],
           on: {
             'after.closeDelay': { target: 'closed', actions: ['clearEllipsis'] },
             // 等待期内指针落回省略位或浮层即撤销收起
             'ELLIPSIS.ENTER': { target: 'visible.open' },
+            // closing 时点击省略位：点同一侧就立即收起，点另一侧则回到展开并换侧
             'ELLIPSIS.TOGGLE': [
               { guard: 'isSameEllipsis', target: 'closed', actions: ['clearEllipsis'] },
               { target: 'visible.open', actions: ['openEllipsis'] },
@@ -220,6 +227,7 @@ export const paginationMachine = createMachine({
       }),
     },
     actions: {
+      // 没摊开时不认领，免得盖掉另一侧的登记
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -232,14 +240,18 @@ export const paginationMachine = createMachine({
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 整组被禁用：松开按压并收起省略位面板
       closeWhenDisabled: ({ prop, context, send }) => {
+        // 没被禁用：不处理
         if (!prop('disabled'))
           return
         context.set('pressed', null)
         send({ type: 'ELLIPSIS.CLOSE' })
       },
+      // 记下要展开的是哪一侧的省略位
       openEllipsis: ({ context, event }) => {
         const e = event.current()
+        // 事件里没带 side：保持原样
         if ((e.type === 'ELLIPSIS.ENTER' || e.type === 'ELLIPSIS.TOGGLE') && e.side)
           context.set('openEllipsis', e.side)
       },
@@ -253,10 +265,12 @@ export const paginationMachine = createMachine({
       // 换档要连页码一起改：先写页码再写档位，两条回调发出去时看到的是同一份新状态
       setPageSize: ({ context, prop, event }) => {
         const e = event.current()
+        // 换档：页码与档位一起改，之后回调才看到同一份新状态
         if (e.type !== 'PAGE_SIZE.SET')
           return
         const next = normalizePageSize(e.pageSize)
         const current = normalizePageSize(context.get('pageSize'))
+        // 档位没变：不动页码也不通知
         if (next === current)
           return
         context.set('page', pageForResize(context.get('page'), current, next))

@@ -14,6 +14,7 @@ import { formatNumberFieldValue, resolveNumberFieldPrecision } from './number-fi
 
 const parts = numberFieldAnatomy.build()
 
+/** 数字输入框的连接层：从机器状态算出各部件的属性，并把按压、键盘和输入事件送回机器。 */
 export function connectNumberField<T extends PropTypes>(
   service: Service<NumberFieldSchema>,
   normalize: NormalizeProps<T>,
@@ -72,6 +73,7 @@ export function connectNumberField<T extends PropTypes>(
   const pressProps = (direction: 1 | -1, enabled: boolean, part: NumberFieldPressedPart): Record<string, unknown> => {
     const held = press(part)
     return {
+      // 指针按下：主键且按钮可用时开始连发；同时进按压通道
       'onPointerDown': (event: PointerEvent) => {
         if (enabled && event.button === 0) {
           // 挡掉浏览器把按钮设为 activeElement 的默认行为，焦点留在输入框
@@ -204,7 +206,9 @@ export function connectNumberField<T extends PropTypes>(
       },
       'onFocus': () => send({ type: 'INPUT.FOCUS' }),
       'onBlur': () => send({ type: 'INPUT.BLUR' }),
+      // 键盘：↑↓步进一格，PageUp/PageDown 步进大步，Home/End 取最小/最大值，并拦下默认的光标移动与翻页
       'onKeyDown': (event: KeyboardEvent) => {
+        // 不可编辑，或带着 Ctrl / Meta / Alt（宿主快捷键）：交还浏览器
         if (!editable || hasCommandModifier(event))
           return
         // 组合期间的按键属于输入法候选框，组件一律不接
@@ -220,6 +224,7 @@ export function connectNumberField<T extends PropTypes>(
           End: max == null ? undefined : () => send({ type: 'VALUE.TO_MAX' }),
         }
         const run = handlers[event.key]
+        // 不是上面列的这几个键：放行
         if (!run)
           return
         // 拦下方向键的移动光标与翻页键的滚动页面

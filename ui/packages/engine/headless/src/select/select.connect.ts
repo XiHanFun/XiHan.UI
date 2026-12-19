@@ -47,6 +47,7 @@ export function connectSelect<T extends PropTypes, V = string>(
   } as SelectApi<T, V>
 }
 
+/** 选择器的连接层主体：把机器状态与键盘、指针行为投影成各部件的属性、事件与命令 */
 function connectSelectKeys<T extends PropTypes>(
   service: Service<SelectSchema>,
   normalize: NormalizeProps<T>,
@@ -63,6 +64,7 @@ function connectSelectKeys<T extends PropTypes>(
   // 非虚拟列表的落点：焦点连同高亮一起搬过去（roving tabindex）
   const highlightEl = (el: HTMLElement | null): void => {
     const next = itemValue(el)
+    // 取不到条目身份（不是条目）：忽略
     if (next == null)
       return
     focusItem(el)
@@ -157,14 +159,18 @@ function connectSelectKeys<T extends PropTypes>(
 
   /** 确认键：认高亮所在的条目，自报禁用的不认。 */
   const activate = (event: KeyboardEvent): void => {
+    // 没有高亮条目或控件不可交互：确认键不起作用
     if (highlighted == null || !interactive)
       return
+    // 虚拟列表：按数据判断高亮条目的禁用与上限拦截
     if (virtualizer) {
+      // 高亮条目自报禁用或已选满：不选
       if (metaOf.get(highlighted)?.disabled || blockedByLimit(highlighted))
         return
     }
     else {
       const el = highlightedItem()
+      // 普通列表：高亮条目的节点已不在，或节点自报禁用：不选
       if (!el || isItemDisabled(el))
         return
     }
@@ -250,10 +256,12 @@ function connectSelectKeys<T extends PropTypes>(
       'data-invalid': dataAttr(invalid),
       'data-placeholder': dataAttr(value.length === 0),
       'onClick': () => send({ type: 'TOGGLE', focus: 'selected' }),
+      // 收起态触发器的键盘：清空 → 方向键 / Enter / Space 展开 → 字符连打直接改值
       'onKeydown': (event: KeyboardEvent) => {
         // 收起态的键盘清空：Delete 清空全部，Backspace 单选清空、多选去掉最后一个
         if (canClear && (event.key === 'Delete' || event.key === 'Backspace')) {
           event.preventDefault()
+          // Delete 与单选下的 Backspace 清空全部；多选下 Backspace 只去掉最后一项
           if (event.key === 'Delete' || !multiple)
             send({ type: 'VALUE.CLEAR' })
           else
@@ -262,6 +270,7 @@ function connectSelectKeys<T extends PropTypes>(
         }
         // 纵向轴且不收 Home/End；返回 null 的按键不归导航管，不得 preventDefault
         const intent = navIntentFromKey(event, { axis: 'vertical', home: false })
+        // 方向键：按意图展开并把焦点落到对应条目
         if (intent) {
           event.preventDefault()
           send({ type: 'OPEN', focus: intent })
@@ -276,15 +285,18 @@ function connectSelectKeys<T extends PropTypes>(
         }
         // 收起态连打直接改选中值，不展开；缓冲区空时空格不算字符，落到下面按展开处理
         const query = isTypeaheadEvent(event) ? refs.get('typeahead').push(event.key) : null
+        // 连打命中字符：不展开，直接改选中值
         if (query != null) {
           event.preventDefault()
           const next = virtualizer || listDetached
             ? matchCollection(query, value.at(-1) ?? null)?.value ?? null
             : itemValue(match(query, value.at(-1) ?? null))
+          // 命中了条目且控件可交互才写值；多选追加（已选的不重复），单选替换
           if (next != null && interactive)
             send({ type: 'VALUE.SET', value: multiple ? (value.includes(next) ? value : [...value, next]) : [next] })
           return
         }
+        // 缓冲区为空时的空格：当作展开
         if (event.key === ' ') {
           event.preventDefault()
           send({ type: 'OPEN', focus: value.length ? 'selected' : 'first' })
@@ -346,6 +358,7 @@ function connectSelectKeys<T extends PropTypes>(
           pressed: pressedPart === 'clear-trigger',
           press: handlers,
           label: translations.clearTrigger,
+          // 清空按钮点击：先清值，再单独通知 onClear，最后把焦点还给触发器
           onClear: (event: MouseEvent) => {
             send({ type: 'VALUE.CLEAR' })
             // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -369,7 +382,6 @@ function connectSelectKeys<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -399,9 +411,11 @@ function connectSelectKeys<T extends PropTypes>(
       'aria-hidden': !open || undefined,
       // 收起时留在 DOM 只隐藏，不卸载作者节点
       'hidden': !open || undefined,
+      // 展开态浮层的键盘：方向键移高亮，Tab 关闭，Enter / Space 选中，其余字符连打检索
       'onKeydown': (event: KeyboardEvent) => {
         // 纵向列表：左右键返回 null，放行给页面滚动与读屏
         const intent = navIntentFromKey(event, { axis: 'vertical', dir })
+        // 方向键：移动高亮并把焦点带过去
         if (intent) {
           event.preventDefault()
           highlightBy(intent)
@@ -429,10 +443,13 @@ function connectSelectKeys<T extends PropTypes>(
         }
         // 连打只移高亮不选中；键已被检索吞掉，一律拦下默认行为，否则空格会滚页
         const query = isTypeaheadEvent(event) ? refs.get('typeahead').push(event.key) : null
+        // 命中字符：只移高亮、不选中
         if (query != null) {
           event.preventDefault()
+          // 虚拟列表按数据找目标，找到后高亮并把它滚进窗口交出焦点
           if (virtualizer) {
             const target = matchCollection(query, highlighted)
+            // 数据里没有匹配项：不动
             if (target) {
               send({ type: 'ITEM.HIGHLIGHT', value: target.value })
               focusVirtualIndex(virtualizer, target.index)
@@ -443,6 +460,7 @@ function connectSelectKeys<T extends PropTypes>(
           }
           return
         }
+        // 缓冲区为空时的空格：确认当前高亮条目
         if (event.key === ' ')
           activate(event)
       },
@@ -528,6 +546,7 @@ function connectSelectKeys<T extends PropTypes>(
       'hidden': !failed || undefined,
       // 按下不抢焦点：焦点留在浮层里，高亮锚点不丢
       'onPointerDown': (event: PointerEvent) => {
+        // 只拦主键按下：保持焦点留在浮层里
         if (event.button === 0)
           event.preventDefault()
       },
@@ -563,6 +582,7 @@ function connectSelectKeys<T extends PropTypes>(
         'data-pressed': dataAttr(pressedPart === 'item' && pressedValue === item.value),
         // roving tabindex：整组只有高亮条目留在 Tab 序列内；收起态无锚点
         'tabindex': highlighted === item.value ? 0 : -1,
+        // 条目点击：控件可交互且条目没禁用才选中
         'onClick': () => {
           if (interactive && !itemDisabled(item))
             send({ type: 'ITEM.SELECT', value: item.value })
@@ -578,6 +598,7 @@ function connectSelectKeys<T extends PropTypes>(
         // 指针划过即把焦点连同高亮一起搬来：不同步的话，鼠标停在 A 上、回车却提交了键盘高亮的 B；
         // 只聚焦不滚动，滚动留给键盘导航
         'onPointerMove': (event: PointerEvent) => {
+          // 条目禁用，或本来就是高亮的：不用再搬焦点
           if (itemDisabled(item) || highlighted === item.value)
             return
           const el = event.currentTarget as HTMLElement
@@ -591,12 +612,15 @@ function connectSelectKeys<T extends PropTypes>(
         // 触摸 tap 序列里的 leave 不作数
         'onPointerLeave': (event: PointerEvent) => {
           const el = event.currentTarget as HTMLElement
+          // 触屏的离开不算，也只处理由本条目 pointermove 点亮过的离开
           if (event.pointerType === 'touch' || !pointerHot.delete(el))
             return
+          // 高亮已经换到别的条目：不收
           if (highlighted !== item.value)
             return
           // list 认领着 listbox 的 id
           const list = el.ownerDocument.getElementById(ids.content)
+          // 指针只是移进了列表内部（含条目间的缝）：不算离开
           if (contains(list, event.relatedTarget as Node | null))
             return
           send({ type: 'HIGHLIGHT.CLEAR' })

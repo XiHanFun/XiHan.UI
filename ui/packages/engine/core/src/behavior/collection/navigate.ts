@@ -50,6 +50,7 @@ export function inlineArrowKeys(dir: Direction | undefined): InlineArrowKeys {
  * 传入事件对象时，带 Ctrl/Meta/Alt/Shift 的组合一律返回 null。
  */
 export function navIntentFromKey(key: string | NavKeyEventLike, options: NavKeyOptions = {}): NavIntent | null {
+  // 传入的是事件对象：带修饰键的组合键不归导航管（留给浏览器与快捷键）
   if (typeof key !== 'string') {
     if (key.ctrlKey || key.metaKey || key.altKey || key.shiftKey)
       return null
@@ -60,14 +61,17 @@ export function navIntentFromKey(key: string | NavKeyEventLike, options: NavKeyO
   const vertical = axis === 'vertical' || axis === 'both'
   const rtl = dir === 'rtl'
 
+  // 横向键跟着书写方向走：rtl 下 ArrowRight 是上一个，ArrowLeft 是下一个
   if (horizontal && key === 'ArrowRight')
     return rtl ? 'prev' : 'next'
   if (horizontal && key === 'ArrowLeft')
     return rtl ? 'next' : 'prev'
+  // 纵向键与书写方向无关：Down 下一个，Up 上一个
   if (vertical && key === 'ArrowDown')
     return 'next'
   if (vertical && key === 'ArrowUp')
     return 'prev'
+  // Home / End 去首项与末项（home 选项关掉时不处理）
   if (home && key === 'Home')
     return 'first'
   if (home && key === 'End')
@@ -88,6 +92,7 @@ export interface StepOptions {
  * from 传 -1（无当前项）时，next/prev 都从边界开始找第一个可停留项。
  */
 export function stepIndex(count: number, from: number, intent: NavIntent, options: StepOptions = {}): number {
+  // 空集合：无处可去
   if (count <= 0)
     return -1
   const { loop = true, skip } = options
@@ -96,12 +101,16 @@ export function stepIndex(count: number, from: number, intent: NavIntent, option
   // 从某个起点朝一个方向找第一个可停留项；不回绕时撞到边界即止。
   const seek = (start: number, delta: number): number => {
     let i = start
+    // 最多走 count 步，保证绕一圈也会停
     for (let taken = 0; taken < count; taken++) {
+      // 越过了任一端
       if (i < 0 || i >= count) {
+        // 不回绕：撞到边界就停，无处可去
         if (!loop)
           return -1
         i = i < 0 ? count - 1 : 0
       }
+      // 遇到可停留的就返回，被跳过的继续往前走
       if (!blocked(i))
         return i
       i += delta
@@ -109,10 +118,12 @@ export function stepIndex(count: number, from: number, intent: NavIntent, option
     return -1
   }
 
+  // first / last：从两端起找第一个可停留项，不读起点
   if (intent === 'first')
     return seek(0, 1)
   if (intent === 'last')
     return seek(count - 1, -1)
+  // 还没有当前项：next 从头找，prev 从尾找
   if (from < 0)
     return intent === 'next' ? seek(0, 1) : seek(count - 1, -1)
   return intent === 'next' ? seek(from + 1, 1) : seek(from - 1, -1)

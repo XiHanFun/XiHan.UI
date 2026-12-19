@@ -61,6 +61,7 @@ export function chartPatterns(
   pointSize: number,
 ): ChartPattern[] {
   const patterns = new Map<number, ChartPattern>()
+  // 每个纹理序号只定义一次；没有纹理序号的系列跳过
   for (const owner of owners) {
     const index = owner.pattern
     if (index == null || patterns.has(index))

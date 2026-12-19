@@ -314,6 +314,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     { scope: this.treeSelectScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 取当前机器的连接层 API；机器还没建好时返回 null。 */
   private api(): TreeSelectApi | null {
     const service = this.ctrl.service as Service<TreeSelectSchema> | undefined
     return service ? connectTreeSelect(service, wcNormalize) : null
@@ -411,6 +412,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     connectTreeSelect(this.ctrl.service, wcNormalize).retryBranch(value)
   }
 
+  /** 把元素属性与作者节点的状态整理成机器的 props，每次同步时重算。 */
   private machineProps(): Partial<TreeSelectSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -468,6 +470,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     }
   }
 
+  /** 浮层搬走的节点与虚拟窗口条目外壳里的节点，都要并进部件扫描范围 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     // 虚拟窗口里的节点住在 xh-virtualizer 的条目外壳里，嵌套元素的边界挡住了常规的角色扫描
     return [...this.portal.roots, ...(this.virtualizer?.getRenderedItemRoots() ?? [])]
@@ -502,10 +505,12 @@ export class XhTreeSelectElement extends XhPortalHostElement {
       return
     // 收起态无焦点锚点
     const focusedValue = context.get('focusedValue')
+    // 没有焦点锚点（收起或还没落点）：无事可报
     if (focusedValue == null)
       return
     const content = this.getPart('content')
     const active = scope.getActiveElement()
+    // 焦点还在浮层里：节点只是被换掉或重排，不必重选锚点
     if (content && active && content.contains(active))
       return
     // data-value 只写在 item 与 branch 上，行内的文本与标记离场不会误判
@@ -523,8 +528,10 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     return { value: source.getAttribute('value') ?? '' }
   }
 
+  /** 把机器状态投影到作者的节点上：先同步节点清单，再逐部件写属性与文字，最后收放浮层。 */
   protected wire(): void {
     const nodes = [...this.getParts('branch'), ...this.getParts('item')]
+    // 手写节点的数量变了：把现有节点的值整份同步给机器（空态与锚点据此判断）
     if (nodes.length !== this.renderedNodeCount) {
       this.renderedNodeCount = nodes.length
       this.ctrl.service.send({
@@ -541,9 +548,11 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     this.put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
+    // 每枚标签写上自己的属性，文字外面补一层 label
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
       const label = this.tagLabels.ensure(el)
+      // 作者自己写了标签内部结构：不补 label
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -554,9 +563,11 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     }
     // +N 那一枚：属性先落，文字填进 label；作者写了子节点就归作者
     const overflowTag = this.getPart('overflow-tag')
+    // 写了 +N 标签才处理；文字填进它的 label
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
       const label = this.tagLabels.ensure(overflowTag)
+      // 作者自己写了 +N 的内部结构：文字归作者，不填
       if (label) {
         this.spreader.spread(label, tagLabelProps)
         this.feedback.fillText(label, api.overflowText)
@@ -571,12 +582,14 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     this.put('tree', api.getTreeProps())
     this.put('footer', api.getFooterProps())
     const empty = this.feedback.ensure(this.getPart('content'), 'empty')
+    // 作者没写空态占位就在 content 末尾补一个；写了就用作者的
     if (empty) {
       this.spreader.spread(empty, api.getEmptyProps())
       // 搜索视图里的空是「没有匹配」，与整棵树没有节点分开说
       this.feedback.fillText(empty, api.searching ? api.translations.noMatch : api.translations.empty)
     }
     const loading = this.feedback.ensure(this.getPart('content'), 'loading')
+    // 在途占位同理
     if (loading) {
       this.spreader.spread(loading, api.getLoadingProps())
       this.feedback.fillText(loading, api.translations.loading)
@@ -588,6 +601,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
 
     // 属性先落，再填显示文字
     const valueText = this.getPart('value-text')
+    // 作者写了选中项文字部件才处理
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
       this.ownsValueText.fill(valueText, api.displayText)
@@ -596,6 +610,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     // 集合类 part 逐个 spread，身份由节点自报，不依赖下标。
     // wire 跑在事件之前，按键时 data-scope/data-part/data-value 已在 DOM 上供连接层现查。
     const putAll = (name: string, selector: string, get: (node: TreeSelectNodeProps) => unknown): void => {
+      // 每个节点按自己报出的 value 取属性，不依赖下标
       for (const el of this.getParts(name))
         this.spreader.spread(el, get(this.nodeOf(el, selector)) as Record<string, unknown>)
     }
@@ -612,8 +627,10 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     putAll('branch-indicator', BRANCH_SELECTOR, node => api.getBranchIndicatorProps(node))
     putAll('branch-text', BRANCH_SELECTOR, node => api.getBranchTextProps(node))
     putAll('branch-content', BRANCH_SELECTOR, node => api.getBranchContentProps(node))
+    // 逐个分支补它的加载反馈
     for (const branch of this.getParts('branch')) {
       const node = this.nodeOf(branch, BRANCH_SELECTOR)
+      // 该分支没发起过按需加载：不补反馈节点
       if (api.branchLoadState(node.value) == null)
         continue
       const feedback = [
@@ -622,8 +639,10 @@ export class XhTreeSelectElement extends XhPortalHostElement {
         ['branch-retry-trigger', 'button', api.getBranchRetryTriggerProps(node), api.translations.retry],
         ['branch-empty', 'div', api.getBranchEmptyProps(node), api.translations.branchEmpty],
       ] as const
+      // 在途、失败、重试、空结果四块各补一个，文字由库填缺省文案
       for (const [name, tag, props, text] of feedback) {
         const el = this.feedback.ensure(branch, name, tag, BRANCH_SELECTOR)
+        // 找不到可挂的节点：跳过
         if (!el)
           continue
         this.spreader.spread(el, props)
@@ -638,6 +657,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     this.setPartHidden(this.getPart('content'), !visible, { attribute: true })
     // 手写在 content 里 <template> 中的树与搜索框按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性
     this.lazyContent.sync(this.getPart('content'), api.isContentMounted(visible))
+    // 分支子层按展开态收放
     for (const el of this.getParts('branch-content'))
       this.setPartHidden(el, !api.isExpanded(this.nodeOf(el, BRANCH_SELECTOR).value))
 
@@ -645,11 +665,13 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 依次：撤掉浮层搬运、停机、结清退场动画 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 机器已不在展开态：立刻收起 content，免得留着一份已撤掉 data-state 的节点
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层随机器停机一并撤掉，此处不再管

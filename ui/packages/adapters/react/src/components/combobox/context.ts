@@ -25,8 +25,10 @@ export const useComboboxGroupContext = groupCtx.use
 
 export const useComboboxItemContext = itemCtx.use
 
+/** 取所在标签代表的选中值；只能在 XhComboboxTag 里用。 */
 export function useComboboxTagContext(): unknown {
   const tag = useContext(TagCtx)
+  // 不在标签里：删除钮无从知道要删哪个值，直接报错
   if (tag === undefined)
     throw new Error('[xh] XhComboboxItemDeleteTrigger 要放在 XhComboboxTag 里')
   return tag.value

@@ -64,6 +64,7 @@ const DROPPED = /^(?:class|style|data-.*|on.*|aria-.*|role|tabindex)$/
 const MAX_CANVAS_SIDE = 32767
 const MAX_CANVAS_AREA = 268_435_456
 
+/** 带 foreignObject 的 SVG 画进画布后导不出 PNG，统一在这里抛错。 */
 function rejectForeignObject(): never {
   throw new TypeError('[xh] svg-export 不支持 foreignObject：带它的 SVG 画进画布后导不出 PNG，请把其中的内容画成 SVG 元素')
 }
@@ -79,13 +80,17 @@ function opacityText(value: number): string {
  */
 function presentationOf(style: CSSStyleDeclaration): Record<string, string> {
   const values: Record<string, string> = {}
+  // 先取白名单里每个表现属性的计算值
   for (const name of Object.keys(PRESENTATION))
     values[name] = style.getPropertyValue(name)
+  // 填充与描边：颜色换成 #rrggbb，自带的透明度乘进对应的透明度属性
   for (const [paint, opacity] of Object.entries(PAINT_OPACITY)) {
     const color = colorParse(values[paint]!)
+    // 认不出的颜色写法（如 lab、display-p3）保持原样
     if (!color)
       continue
     values[paint] = colorRgbaToHex(color)
+    // 颜色半透明时，把透明度并入 fill-opacity 或 stroke-opacity
     if (color.a < 1)
       values[opacity] = opacityText(Number.parseFloat(values[opacity] || '1') * color.a)
   }
@@ -113,24 +118,31 @@ export interface StandaloneSvgOptions {
 export function standaloneSvg(source: SVGSVGElement, options: StandaloneSvgOptions = {}): SVGSVGElement {
   const include = options.include ?? (() => true)
   const initial = PRESENTATION as Readonly<Record<string, string | undefined>>
+  // 递归克隆一个元素：inherited 是父元素已经写出的表现属性值，用来判断子元素能不能省掉
   const copy = (element: Element, inherited: Readonly<Record<string, string | undefined>>): Element | undefined => {
+    // 被调用方排除的元素不进克隆
     if (!include(element))
       return undefined
+    // foreignObject 画进画布后导不出 PNG，直接拒绝
     if (element.localName === 'foreignObject')
       rejectForeignObject()
     const style = getComputedStyle(element)
+    // 计算出不显示的元素整个不进克隆
     if (style.display === 'none')
       return undefined
     const clone = element.ownerDocument.createElementNS(SVG_NS, element.localName)
+    // 复制原有属性，去掉依赖页面样式表、脚本与交互的那些
     for (const attribute of Array.from(element.attributes)) {
       if (!DROPPED.test(attribute.name))
         clone.setAttribute(attribute.name, attribute.value)
     }
     const values = presentationOf(style)
+    // 表现属性按计算值写成属性：值为空不写；会继承的与父元素相同、不继承的等于初始值时省掉
     for (const [name, value] of Object.entries(values)) {
       if (value !== '' && value !== (INHERITED.has(name) ? inherited[name] : initial[name]))
         clone.setAttribute(name, value)
     }
+    // 文字节点原样复制，子元素递归克隆，被排除的子元素直接略过
     for (const child of Array.from(element.childNodes)) {
       if (child.nodeType === Node.TEXT_NODE) {
         clone.append(child.textContent ?? '')
@@ -138,12 +150,14 @@ export function standaloneSvg(source: SVGSVGElement, options: StandaloneSvgOptio
       }
       if (child instanceof Element) {
         const next = copy(child, values)
+        // 递归时以当前元素的计算值作为子元素的「继承来的值」
         if (next)
           clone.append(next)
       }
     }
     return clone
   }
+  // 根元素被排除或不显示时，退回一个空的 svg
   return copy(source, initial) as SVGSVGElement | undefined ?? source.ownerDocument.createElementNS(SVG_NS, 'svg')
 }
 
@@ -153,6 +167,7 @@ export function standaloneSvg(source: SVGSVGElement, options: StandaloneSvgOptio
  * 不在 SVG 命名空间里的元素抛 TypeError。
  */
 export function serializeSvg(svg: SVGSVGElement): string {
+  // 序列化器只认 SVG 命名空间里的元素
   if (svg.namespaceURI !== SVG_NS)
     throw new TypeError('[xh] serializeSvg 只收 SVG 命名空间里的 <svg> 元素')
   return new XMLSerializer().serializeToString(svg)
@@ -177,6 +192,7 @@ export interface RasterizeSvgOptions {
 /** 根的宽高：先看 viewBox，没有再看 width / height 属性。 */
 function intrinsicSize(svg: SVGSVGElement): { width: number, height: number } {
   const viewBox = (svg.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number)
+  // 有四个有效数字的 viewBox 就用它的宽高；否则读 width、height 属性
   if (viewBox.length === 4 && viewBox.every(Number.isFinite))
     return { width: viewBox[2]!, height: viewBox[3]! }
   return { width: Number.parseFloat(svg.getAttribute('width') ?? ''), height: Number.parseFloat(svg.getAttribute('height') ?? '') }
@@ -197,15 +213,18 @@ export async function rasterizeSvg(svg: SVGSVGElement | string, options: Rasteri
   const element = typeof svg === 'string'
     ? new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement as unknown as SVGSVGElement
     : svg
+  // 带 foreignObject 的 SVG 无法栅格化
   if (element.localName === 'foreignObject' || element.getElementsByTagNameNS(SVG_NS, 'foreignObject').length > 0)
     rejectForeignObject()
   const size = intrinsicSize(element)
   const width = options.width ?? size.width
   const height = options.height ?? size.height
   let scale = options.scale ?? 1
+  // 宽、高、倍率必须都是正数（取不到尺寸时是 NaN，也在这里被拦下）
   if (!(width > 0 && height > 0 && scale > 0))
     throw new RangeError(`[xh] rasterizeSvg 需要正的宽高与倍率，得到 ${width} × ${height} × ${scale}`)
   const fitting = fittingScale(width, height, scale)
+  // 画布超过浏览器上限：oversize 为 shrink 时把倍率降到刚好放得下，否则报错
   if (fitting < scale) {
     if (options.oversize !== 'shrink')
       throw new RangeError(`[xh] rasterizeSvg 的画布 ${Math.round(width * scale)} × ${Math.round(height * scale)} 超过浏览器上限，可以调小倍率或给 oversize: 'shrink'`)
@@ -213,6 +232,7 @@ export async function rasterizeSvg(svg: SVGSVGElement | string, options: Rasteri
   }
   const text = typeof svg === 'string' ? svg : serializeSvg(svg)
   const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }))
+  // 把 SVG 当图片载入、画到画布、导出 PNG；不管成败都要释放临时地址
   try {
     const image = new Image()
     image.src = url
@@ -221,8 +241,10 @@ export async function rasterizeSvg(svg: SVGSVGElement | string, options: Rasteri
     canvas.width = Math.max(1, Math.floor(width * scale))
     canvas.height = Math.max(1, Math.floor(height * scale))
     const context = canvas.getContext('2d')
+    // 拿不到 2d 画布
     if (!context)
       throw new Error('[xh] rasterizeSvg 拿不到 2d 画布')
+    // 先铺底色，没给底色就保持透明
     if (options.background !== undefined) {
       context.fillStyle = options.background
       context.fillRect(0, 0, canvas.width, canvas.height)

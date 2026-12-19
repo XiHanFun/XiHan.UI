@@ -55,15 +55,19 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 /** 一条命令：行首、文字、副文本、快捷键、行尾，没有的格不铺；item 插槽只接管条目文字。 */
 function itemStructure(node: CommandNodeMeta, slotted: StructureSlotted): CommandStructureNode {
   const children: CommandStructureNode[] = []
+  // 作者给了行首内容才铺这一格
   if (slotted('item-prefix', node.value))
     children.push({ key: 'prefix', tag: 'span', part: 'item-prefix', slot: { name: 'item-prefix', key: node.value }, data: node })
   children.push(slotted('item', node.value)
     ? { key: 'text', tag: 'span', part: 'item-text', slot: { name: 'item', key: node.value }, data: node }
     : { key: 'text', tag: 'span', part: 'item-text', text: node.label })
+  // 有副文本才铺
   if (node.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: node.description })
+  // 有快捷键才铺
   if (node.shortcut != null)
     children.push({ key: 'shortcut', tag: 'span', part: 'item-shortcut', text: node.shortcut })
+  // 作者给了行尾内容才铺这一格
   if (slotted('item-suffix', node.value))
     children.push({ key: 'suffix', tag: 'span', part: 'item-suffix', slot: { name: 'item-suffix', key: node.value }, data: node })
   return { key: `item:${node.value}`, tag: 'div', part: 'item', attrs: { value: node.value }, children }

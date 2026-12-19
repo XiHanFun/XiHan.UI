@@ -26,6 +26,7 @@ export function useHeatmapMonth(): string | undefined {
   return useContext(MonthCtx)
 }
 
+/** 取所在行的身份（矩阵形态里格子靠它定位行）；不在行内时为 undefined。 */
 export function useHeatmapRow(): string | undefined {
   return useContext(RowCtx)
 }

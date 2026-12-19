@@ -41,6 +41,7 @@ export interface XhReasoningRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<ReasoningRootSlotProps>
 }
 
+/** 思考过程根：并入全局配置后建机器，经上下文下发给子部件，渲染根容器并把开合、用时、状态文案交给插槽。 */
 export function XhReasoningRoot({
   streaming,
   startTime,
@@ -113,6 +114,7 @@ export function XhReasoningRoot({
 XhReasoningRoot.xhEvents = ['open-change'] as const
 
 export interface XhReasoningTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 开关按钮：属性（含按压通道与点击切换）全部来自 connect。 */
 export function XhReasoningTrigger({ children, ...rest }: XhReasoningTriggerProps): ReactNode {
   const ctx = useReasoningContext()
   return <button {...mergeReactProps(ctx.api.getTriggerProps(), rest)}>{children}</button>
@@ -126,6 +128,7 @@ export function XhReasoningIcon({ children, ...rest }: XhReasoningIconProps): Re
 }
 
 export interface XhReasoningIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 开合箭头：纯装饰，对读屏隐藏。 */
 export function XhReasoningIndicator({ children, ...rest }: XhReasoningIndicatorProps): ReactNode {
   const ctx = useReasoningContext()
   return <span {...mergeReactProps(ctx.api.getIndicatorProps(), rest)}>{children}</span>
@@ -143,12 +146,14 @@ export function XhReasoningLabel({ children, ...rest }: XhReasoningLabelProps): 
 }
 
 export interface XhReasoningDurationProps extends ComponentPropsWithRef<'span'> {}
+/** 用时部位：属性来自 connect，内容由作者放。 */
 export function XhReasoningDuration({ children, ...rest }: XhReasoningDurationProps): ReactNode {
   const ctx = useReasoningContext()
   return <span {...mergeReactProps(ctx.api.getDurationProps(), rest)}>{children}</span>
 }
 
 export interface XhReasoningContentProps extends ComponentPropsWithRef<'div'> {}
+/** 折叠内容区：收起后等退场动画播完才真正隐藏。 */
 export function XhReasoningContent({ children, ...rest }: XhReasoningContentProps): ReactNode {
   const ctx = useReasoningContext()
   return (

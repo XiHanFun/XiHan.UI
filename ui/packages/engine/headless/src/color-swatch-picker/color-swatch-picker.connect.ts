@@ -17,6 +17,7 @@ const parts = colorSwatchPickerAnatomy.build()
 // 格子查询描述符；只在事件处理器里查活 DOM，渲染期不得调用
 const ITEM_QUERY: ItemQuery = { scope: colorSwatchPickerAnatomy.name, part: 'item' }
 
+/** 把色板机器连成 api：算出根、标题、格子、色块、选中标记与表单影子的属性，交互只转成事件送给机器。 */
 export function connectColorSwatchPicker<T extends PropTypes>(
   service: Service<ColorSwatchPickerSchema>,
   normalize: NormalizeProps<T>,
@@ -62,19 +63,26 @@ export function connectColorSwatchPicker<T extends PropTypes>(
   // 渲染期没给 swatches 时格子的串只在渲染各格时才知道，按颜色逐格比；给了 swatches 就先在数据里
   // 定下那一格，同色异写的两格只让第一格认领 Tab 位。事件里则在活 DOM 上找那一格
   const claimsAnchor = (candidate: string): boolean => {
+    // 有焦点值：焦点所在那一格就是锚点
     if (focusedValue != null)
       return focusedValue === candidate
+    // 没有选中值：没有格子认领 Tab 位
     if (value === null)
       return false
+    // 给了 swatches：在数据里定下选中那一格，同色异写的只让第一个认领
     if (swatches.length)
       return swatches.find(meta => isSelected(meta.value))?.value === candidate
     return isSelected(candidate)
   }
+  /** 在活 DOM 的格子里找锚点：焦点值优先，否则第一个选中的格子的值；都没有返回 null。 */
   const anchorIn = (items: readonly HTMLElement[]): string | null => {
+    // 有焦点值：直接用
     if (focusedValue != null)
       return focusedValue
+    // 没有焦点值：按 DOM 次序找
     for (const el of items) {
       const candidate = itemValue(el)
+      // 这一格被选中（按颜色比）
       if (candidate != null && isSelected(candidate))
         return candidate
     }
@@ -103,7 +111,9 @@ export function connectColorSwatchPicker<T extends PropTypes>(
     'data-invalid': dataAttr(invalid),
   })
 
+  /** 选中某格：这一格禁用或整组只读时不选。 */
   const select = (item: ColorSwatchPickerItemProps): void => {
+    // 这一格没禁用且整组不是只读
     if (!isDisabled(item) && !readOnly)
       send({ type: 'ITEM.SELECT', value: item.value })
   }
@@ -133,6 +143,7 @@ export function connectColorSwatchPicker<T extends PropTypes>(
       // 焦点在组外时容器可 Tab，进入后让位给格子。
       // 判据只能用 focusedValue：anchor 可能指向一个已不存在的值，那时没有格子认领 tabindex=0
       'tabindex': focusedValue == null ? 0 : -1,
+      // 容器得焦时把焦点转给锚点格子
       'onFocus': (e: FocusEvent) => {
         const container = e.currentTarget as HTMLElement
         // 只接管从组外进来的焦点
@@ -142,13 +153,17 @@ export function connectColorSwatchPicker<T extends PropTypes>(
         const items = queryItems(container, ITEM_QUERY)
         focusItem(anchorItem(items, anchorIn(items)) ?? navigateItems(items, null, 'first'))
       },
+      // 焦点离开整组时上报失焦，清掉焦点值
       'onFocusOut': (e: FocusEvent) => {
         const container = e.currentTarget as HTMLElement
+        // 焦点还在组内：不算离开
         if (contains(container, e.relatedTarget as Node | null))
           return
         send({ type: 'GROUP.BLUR' })
       },
+      // 方向键在格子间移动焦点并同时选中，到头绕一圈
       'onKeyDown': (e: KeyboardEvent) => {
+        // 整组禁用：不响应
         if (groupDisabled)
           return
         // 四个方向键都响应（格子常排成多行），不接 Home/End
@@ -160,10 +175,12 @@ export function connectColorSwatchPicker<T extends PropTypes>(
         const items = queryItems(e.currentTarget as HTMLElement, ITEM_QUERY)
         const target = navigateItems(items, anchorIn(items), intent, { loop: true })
         const next = itemValue(target)
+        // 没有可去的格子
         if (next == null)
           return
         // 方向键移动焦点的同时选中；只读时焦点照走，只是不落值
         focusItem(target)
+        // 只读：焦点照走，不落值
         if (!readOnly)
           send({ type: 'ITEM.SELECT', value: next })
       },
@@ -194,6 +211,7 @@ export function connectColorSwatchPicker<T extends PropTypes>(
         'onClick': () => select(item),
         // 禁用格子被聚焦也记锚点
         'onFocus': () => send({ type: 'ITEM.FOCUS', value: item.value }),
+        // Space 选中该格并驱动按压面，Enter 在这里不起作用
         'onKeyDown': (e: KeyboardEvent) => {
           // role=radio 只有 Space 是激活键：Enter 在这里什么都不做，也就没有按压面可言
           if (e.key !== 'Enter')

@@ -79,6 +79,7 @@ export class XhSwitchElement extends XhElement {
 
   private readonly ctrl = new MachineController<SwitchSchema>(this, switchMachine, () => this.machineProps())
 
+  /** 把元素上的属性整理成机器 props；禁用 / 只读 / 校验态与所在字段或 fieldset 合并后取值。 */
   private machineProps(): Partial<SwitchSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -103,9 +104,11 @@ export class XhSwitchElement extends XhElement {
     }
   }
 
+  /** 把 connect 的属性铺到作者写的 root、thumb、hidden-input、label、text 节点上。 */
   protected wire(): void {
     const api = connectSwitch(this.ctrl.service, wcNormalize)
     const root = this.getPart('root')
+    // 作者写了哪个部件就接哪个，没写的跳过（下同）
     if (root)
       this.spreader.spread(root, api.getRootProps())
     const thumb = this.getPart('thumb')

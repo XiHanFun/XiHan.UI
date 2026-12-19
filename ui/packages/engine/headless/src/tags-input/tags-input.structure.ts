@@ -60,6 +60,7 @@ function itemStructure(value: string, editable: boolean, slotted: StructureSlott
       { key: 'delete', tag: 'button', component: 'tag', part: 'item-delete-trigger' },
     ],
   }]
+  // 开了就地编辑才带编辑框
   if (editable)
     children.push({ key: 'input', tag: 'input', part: 'item-input' })
   return { key: `item:${value}`, tag: 'div', part: 'item', attrs: { value }, children }
@@ -73,6 +74,7 @@ function itemStructure(value: string, editable: boolean, slotted: StructureSlott
 export function tagsInputStructure(model: Pick<TagsInputApi, 'value' | 'showCount' | 'clearable'>, options: TagsInputStructureOptions = {}): TagsInputNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: TagsInputNode[] = []
+  // 标题：作者提供内容就留出插槽位，只给了文字就铺文字标题，都没有就不铺
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -81,9 +83,11 @@ export function tagsInputStructure(model: Pick<TagsInputApi, 'value' | 'showCoun
     ...model.value.map(value => itemStructure(value, options.editable ?? false, slotted)),
     { key: 'input', tag: 'input', part: 'input' },
   ]
+  // 没关 clearable 才铺清空钮
   if (model.clearable)
     control.push({ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' })
   nodes.push({ key: 'control', tag: 'div', part: 'control', children: control })
+  // 开了 showCount 才铺计数
   if (model.showCount)
     nodes.push({ key: 'count', tag: 'span', part: 'count' })
   nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })

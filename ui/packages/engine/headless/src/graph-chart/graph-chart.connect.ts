@@ -64,6 +64,7 @@ export function graphMarkTag(mark: Mark): GraphMarkTag {
   return mark.kind === 'group' ? 'g' : mark.kind === 'text' ? 'text' : 'path'
 }
 
+/** 把机器状态与管线模型投成各部件的属性与交互处理，每次渲染重新调用。 */
 export function connectGraphChart<T extends PropTypes>(
   service: Service<GraphChartSchema>,
   normalize: NormalizeProps<T>,
@@ -109,8 +110,10 @@ export function connectGraphChart<T extends PropTypes>(
   const activeNode = active ? graphNodeOf(model, active.ref) : undefined
   const keptNodes = new Set<string>()
   const keptLinks = new Set<number>()
+  // 指着一个节点：保留它、与它相连的线，以及这些线另一端的节点
   if (activeNode) {
     keptNodes.add(activeNode.node.id)
+    // 找出连着激活节点的线
     for (const l of model.derived.links) {
       if (l.source === activeNode.node.id || l.target === activeNode.node.id) {
         keptLinks.add(l.index)
@@ -120,10 +123,12 @@ export function connectGraphChart<T extends PropTypes>(
     }
   }
   else if (legendHover != null) {
+    // 悬停着图例项：保留这一组的节点
     for (const n of model.derived.nodes) {
       if (n.group === legendHover)
         keptNodes.add(n.id)
     }
+    // 以及至少一端在这一组里的连线
     for (const l of model.derived.links) {
       if (keptNodes.has(l.source) || keptNodes.has(l.target))
         keptLinks.add(l.index)
@@ -138,6 +143,7 @@ export function connectGraphChart<T extends PropTypes>(
 
   /** 提示框的落点：指针触发时取指针位置，键盘与联动取节点中心。 */
   const tip = ((): ReturnType<typeof placeChartTooltip> | null => {
+    // 没有激活的节点、还没量过尺寸，或正在拖动：不给提示框落点
     if (!details || !size || drag)
       return null
     const hover = context.get('hover')
@@ -148,9 +154,11 @@ export function connectGraphChart<T extends PropTypes>(
   /** 指针在绘图区里的坐标：按绘图区的实际显示尺寸换算，祖先有缩放时也对得上。 */
   const pointerAt = (event: PointerEvent | MouseEvent): { x: number, y: number } | null => {
     const el = event.currentTarget as Element | null
+    // 取不到当前元素，或还没量过尺寸：换算不了
     if (!el || !size)
       return null
     const rect = el.getBoundingClientRect()
+    // 绘图区被隐藏（宽或高为 0）：没法按比例换算
     if (rect.width === 0 || rect.height === 0)
       return null
     return {
@@ -159,25 +167,35 @@ export function connectGraphChart<T extends PropTypes>(
     }
   }
 
+  /** 把焦点锚点移到某节点；visible 决定画不画焦点环，focus 为 true 时机器还要把真实焦点移过去。 */
   const focusTo = (ref: ChartDatumRef, visible: boolean, focus: boolean): void => {
     const g = graphNodeOf(model, ref)
+    // 节点已不在图里：不移动
     if (g)
       send({ type: 'DATUM.FOCUS', ref, key: g.node.id, focus, visible })
   }
 
-  /** 以 at 为锚点缩放：锚点下的内容不动。回到 1 倍时平移归零。 */
-  /** 缩放一档。at 给了是跟手的滚轮（以指针为中心、当场落定），没给是键盘（以绘图区中心、补间过去）。 */
+  /**
+   * 缩放一档，锚点下的内容不动；回到 1 倍时平移归零。
+   * at 给了是跟手的滚轮（以指针为中心、当场落定），没给是键盘（以绘图区中心、补间过去）。
+   */
   const zoomBy = (factor: number, at?: { x: number, y: number }): void => {
+    // 没开缩放或还没量过尺寸：不缩放
     if (!zoomable || !size)
       return
     const k = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view.k * factor))
+    // 倍数已到上下限、没有变化：不发事件
     if (k === view.k)
       return
+    // 滚轮以指针为锚点，键盘以绘图区中心为锚点
     const p = at ?? { x: size.width / 2, y: size.height / 2 }
+    // 回到最小倍数时平移归零，否则让锚点下的内容不动
     const next = k === ZOOM_MIN ? { k, x: 0, y: 0 } : { k, x: p.x - (p.x - view.x) * (k / view.k), y: p.y - (p.y - view.y) * (k / view.k) }
+    // 滚轮跟手：当场落定（VIEW.SET）；键盘缩放走补间（VIEW.ANIMATE）
     send(at ? { type: 'VIEW.SET', view: next } : { type: 'VIEW.ANIMATE', view: next })
   }
 
+  /** 图例项的按压反馈：按下记入 legendPressed，松开清掉；按着的那一项带 data-pressed。 */
   const legendHandlers = (item: GraphLegendItem): Record<string, unknown> => ({
     'data-pressed': dataAttr(context.get('legendPressed') === item.id),
     ...chartLegendPressHandlers(
@@ -186,6 +204,7 @@ export function connectGraphChart<T extends PropTypes>(
     ),
   })
 
+  /** 结束拖动：只认开始拖动的那根指针，别的指针抬起不管。 */
   const endPointer = (event: PointerEvent): void => {
     if (drag && drag.pointerId === event.pointerId)
       send({ type: 'DRAG.END' })
@@ -298,26 +317,33 @@ export function connectGraphChart<T extends PropTypes>(
       'data-draggable': dataAttr(draggable),
       'data-dragging': dataAttr(drag != null),
       'data-zoomed': dataAttr(view.k > 1),
+      // 滚轮：Ctrl / ⌘ + 滚轮以指针为中心缩放
       'onWheel': (event: WheelEvent) => {
         // 滚轮只在按住 Ctrl（⌘）时缩放：不按时让页面照常滚动
         if (!zoomable || !(event.ctrlKey || event.metaKey))
           return
         const at = pointerAt(event)
+        // 指针坐标换算不出来：忽略这次滚轮
         if (!at)
           return
         event.preventDefault()
+        // 滚轮向上（位移为负）放大，向下缩小，按位移量指数缩放
         const delta = wheelPixels(event).y
         zoomBy(Math.exp(-delta * WHEEL_ZOOM_RATE), at)
       },
+      // 左键按下：点在可拖动节点上就开始拖节点；点在空白且已放大就开始平移画布
       'onPointerDown': (event: PointerEvent) => {
+        // 不是左键，或还没排好版：不处理
         if (event.button !== 0 || !layout)
           return
         const at = pointerAt(event)
+        // 坐标换算不出来：不处理
         if (!at)
           return
         const hit = graphHitTest(model, at.x, at.y, event.pointerType)
         const node = hit ? graphNodeOf(model, hit) : undefined
         const target = event.currentTarget as Element
+        // 按在节点上且布局允许拖（仅力导向）：接管指针并开始拖节点
         if (node && draggable) {
           target.setPointerCapture?.(event.pointerId)
           send({ type: 'DRAG.START', drag: { pointerId: event.pointerId, id: node.node.id, from: at, view: shown }, at })
@@ -332,11 +358,15 @@ export function connectGraphChart<T extends PropTypes>(
         }
       },
       'onPointerUp': endPointer,
+      // 指针移动：正在拖动就移动节点或平移画布，否则按悬停处理
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
+        // 这根指针正是开始拖动的那根
         if (drag && drag.pointerId === event.pointerId) {
+          // 坐标换算不出来：忽略
           if (!at)
             return
+          // 拖的是节点：交给机器移动节点；否则是平移画布，从按下时的视图加上指针位移
           if (drag.id != null)
             send({ type: 'DRAG.MOVE', at })
           else
@@ -345,6 +375,7 @@ export function connectGraphChart<T extends PropTypes>(
         }
         const hit = at ? graphHitTest(model, at.x, at.y, event.pointerType) : null
         const node = hit ? graphNodeOf(model, hit) : undefined
+        // 指针没落在任何节点上：已有悬停才清除
         if (!hit || !at || !node) {
           if (context.get('hover') != null)
             send({ type: 'HOVER.CLEAR' })
@@ -358,15 +389,18 @@ export function connectGraphChart<T extends PropTypes>(
         endPointer(event)
         send({ type: 'HOVER.CLEAR' })
       },
+      // 点击：按当前悬停的节点报「按下」
       'onClick': () => {
         // 拖动过节点或画布：松手后浏览器补派的 click 不算按下
         if (refs.get('dragMoved'))
           return
         const hover = context.get('hover')
         const pressed = hover ? graphDetails(model, hover.ref) : null
+        // 悬停的节点还在图里才报
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },
+      // 键盘：Escape 收起提示；+ / - / 0 缩放；Enter / 空格按下节点；方向键与 Home / End 在节点间移动焦点
       'onKeyDown': (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           // 不 preventDefault：外层浮层的关闭仍归它自己
@@ -374,10 +408,13 @@ export function connectGraphChart<T extends PropTypes>(
             send({ type: 'DISMISS' })
           return
         }
+        // 带命令修饰键的组合不归绘图区管
         if (hasCommandModifier(event))
           return
+        // 开了缩放：+ / = 放大，- / _ 缩小，0 回到原样
         if (zoomable && (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '_' || event.key === '0')) {
           event.preventDefault()
+          // 0：补间回到 1 倍
           if (event.key === '0')
             send({ type: 'VIEW.ANIMATE', view: { k: 1, x: 0, y: 0 } })
           else
@@ -385,6 +422,7 @@ export function connectGraphChart<T extends PropTypes>(
           return
         }
         const from = focused && focusWithin && graphNodeOf(model, focused) ? focused : anchor
+        // Enter / 空格：按下当前聚焦的节点（没聚焦时取 Tab 锚点）；没有可按的节点就放行
         if (event.key === 'Enter' || event.key === ' ') {
           const own = from ? graphDetails(model, from) : null
           if (!own)
@@ -399,17 +437,21 @@ export function connectGraphChart<T extends PropTypes>(
           return
         event.preventDefault()
         const next = graphNavTarget(model, from, intent)
+        // 该方向没有可去的节点：焦点原地不动
         if (next)
           focusTo(next, true, true)
       },
+      // 焦点落到某个节点上：记为锚点，并按 :focus-visible 决定要不要画焦点环
       'onFocusIn': (event: FocusEvent) => {
         const target = event.target as Element
         const visible = typeof target.matches === 'function' && target.matches(':focus-visible')
         const key = target.getAttribute('data-key')
         const g = key?.startsWith('node:') ? layout?.byId.get(key.slice('node:'.length)) : undefined
+        // 落点不是节点元素：不处理
         if (g)
           focusTo(graphNodeRef(g), visible, false)
       },
+      // 焦点离开绘图区：收起提示与高亮
       'onFocusOut': (event: FocusEvent) => {
         // 绘图区内部换焦点不算离场，提示框要跟着焦点继续显示
         if (contains(event.currentTarget as Element, event.relatedTarget as Node | null))
@@ -418,10 +460,12 @@ export function connectGraphChart<T extends PropTypes>(
       },
     }),
 
+    // 把场景标记投成 SVG 属性：文字标记、连线与箭头、节点各一路，其余是装饰
     getMarkProps: (mark) => {
       const part = parts[mark.part as keyof typeof parts]
       // 焦点环由 Chart 家族配方画：投影家族部件名
       const base = part ? { ...part.attrs, 'data-xh-chart-part': mark.part === 'focus-ring' ? mark.part : undefined } : {}
+      // 文字标记（节点名或连线文字）：只给眼睛看，强调时没被保留的一并淡出
       if (mark.kind === 'text') {
         const text = mark as TextMark
         // 连线上的字随它那条线淡出，节点名字随它的节点淡出
@@ -444,6 +488,7 @@ export function connectGraphChart<T extends PropTypes>(
         d: chartMarkPath(mark),
         opacity: mark.opacity,
       }
+      // 连线与箭头：只是装饰，随强调高亮或淡出
       if (mark.part === 'link' || mark.part === 'arrow') {
         const index = mark.datum?.index ?? -1
         const g = layout?.links.find(l => l.link.index === index)
@@ -458,8 +503,10 @@ export function connectGraphChart<T extends PropTypes>(
           props.style = { '--xh-_graph-link-width': `${g.width}px` }
         return normalize.element(props)
       }
+      // 节点：在场的有角色、可及名与 Tab 位
       if (mark.part === 'node') {
         const g = graphNodeOf(model, mark.datum)
+        // 退场中的替身，或节点已不在布局里：对读屏隐藏、不可聚焦
         if (mark.exiting || !g) {
           props['aria-hidden'] = true
           props['data-xh-chart-slot'] = mark.paint?.slot == null ? undefined : String(mark.paint.slot)

@@ -156,6 +156,7 @@ export class XhSliderElement extends XhElement {
     { scope: this.sliderScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性与作者写下的节点情况整理成机器的 props。 */
   private machineProps(): Partial<SliderSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -211,6 +212,7 @@ export class XhSliderElement extends XhElement {
   /** 值气泡的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。 */
   private readonly ownsValueText = createOwnedText()
 
+  /** 按当前状态给作者写下的各个部件节点铺上属性；值气泡节点还会填入内建文字。 */
   protected wire(): void {
     const api = connectSlider(this.ctrl.service, wcNormalize)
 
@@ -227,9 +229,11 @@ export class XhSliderElement extends XhElement {
     for (const el of this.getParts('tick-label'))
       this.spreader.spread(el, api.getTickLabelProps({ value: Number(el.getAttribute('value')) }))
 
+    // 逐个拇指铺属性，拇指里的影子输入与值气泡跟着取同一个下标
     for (const el of this.getParts('thumb')) {
       const index = this.thumbIndex(el)
       this.spreader.spread(el, api.getThumbProps(index))
+      // 拇指里写了影子输入才铺
       for (const input of this.partsIn(el, 'hidden-input'))
         this.spreader.spread(input, api.getHiddenInputProps(index))
       // 属性先落，再填显示文字；作者自己写了内容就归作者，元素不再改写

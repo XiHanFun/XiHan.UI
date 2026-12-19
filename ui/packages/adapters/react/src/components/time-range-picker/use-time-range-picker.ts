@@ -35,6 +35,7 @@ export interface TimeRangePickerContext extends OverlayWiring {
   contentRef: RefObject<HTMLElement | null>
 }
 
+/** 建出时间范围选择器的整套接线：机器、浮层层栈与定位引擎、各部件的节点引用，以及 connect 产出的 api。 */
 export function useTimeRangePicker(props: TimeRangePickerSchema['props']): TimeRangePickerContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -62,6 +63,7 @@ export function useTimeRangePicker(props: TimeRangePickerSchema['props']): TimeR
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 机器建好后登记定位引擎与几个取节点的函数，机器据此定位浮层、归还焦点
     refs: (service: Service<MachineSchema>) => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取整个输入行
       service.refs.set('position', createDeferredPositionEngine())

@@ -28,10 +28,13 @@ export interface TweenSpec {
  * 按 0 处理会让补间永远停在起点，按满格至少能收在终点上。
  */
 export function tweenProgress(elapsed: number, duration: number): number {
+  // 时长非正或非有限：一步到位
   if (!Number.isFinite(duration) || duration <= 0)
     return 1
+  // 已用时间非有限（时钟读数坏了）：按走完处理
   if (!Number.isFinite(elapsed))
     return 1
+  // 还没开始
   if (elapsed <= 0)
     return 0
   return elapsed >= duration ? 1 : elapsed / duration
@@ -53,6 +56,7 @@ export function tweenValueAt(spec: TweenSpec, elapsed: number): number {
   const to = Number.isFinite(spec.to) ? spec.to : 0
   const from = Number.isFinite(spec.from) ? spec.from : to
   const progress = tweenProgress(elapsed, spec.duration)
+  // 走完：直接返回终点本身，不用曲线算近似值
   if (progress >= 1)
     return to
   return from + (to - from) * resolveEasing(spec.easing)(progress)

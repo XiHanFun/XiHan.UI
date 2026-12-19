@@ -42,12 +42,16 @@ const SEED_KEY = /^default[A-Z]/
 
 /** 初值按内容比：作者再给一份内容相同的新数组 / 对象，不算换了初值。 */
 function sameSeed(a: unknown, b: unknown): boolean {
+  // 引用相同
   if (Object.is(a, b))
     return true
+  // 数组逐项比
   if (Array.isArray(a) && Array.isArray(b))
     return a.length === b.length && a.every((item, i) => sameSeed(item, b[i]))
+  // 日期比时间戳
   if (a instanceof Date && b instanceof Date)
     return Object.is(a.getTime(), b.getTime())
+  // 普通对象逐键比
   if (isPlainObject(a) && isPlainObject(b)) {
     const keys = Object.keys(a)
     return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && sameSeed(a[key], b[key]))
@@ -55,6 +59,7 @@ function sameSeed(a: unknown, b: unknown): boolean {
   return false
 }
 
+/** 取出 props 里所有 default* 初值。 */
 function seedsOf(props: object): Map<string, unknown> {
   const seeds = new Map<string, unknown>()
   for (const [key, value] of Object.entries(props)) {
@@ -64,6 +69,7 @@ function seedsOf(props: object): Map<string, unknown> {
   return seeds
 }
 
+/** 任何一个 default* 初值与记下的比起来变了就算变了。 */
 function seedsChanged(seeds: ReadonlyMap<string, unknown>, props: object): boolean {
   for (const [key, value] of Object.entries(props)) {
     if (SEED_KEY.test(key) && !sameSeed(seeds.get(key), value))
@@ -122,6 +128,7 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
    */
   private config(): { config: XhConfig, fieldset: boolean } {
     const generation = xhConfigGeneration()
+    // 配置代号没变就复用缓存，变了才重新沿祖先链解析
     if (this.resolved === undefined || this.resolvedAt !== generation) {
       this.resolvedAt = generation
       this.resolved = resolveXhConfigFor(this.host instanceof Element ? this.host : null)
@@ -129,6 +136,7 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
     return this.resolved
   }
 
+  /** 建机器：新建运行时与服务，记下 default* 初值，标记为「还没被写过」。 */
   private build(): void {
     this.runtime = createElementRuntime(this.host)
     this.service = createService(this.machine, { props: this.props, runtime: this.runtime, scope: this.opts.scope })
@@ -143,6 +151,7 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
     this.settledState = this.service.state.get()
   }
 
+  /** 连接到文档：首次或旧机器已停机则重建并挂载，否则只恢复挂载。 */
   hostConnected(): void {
     // 换过位置就是换了一条祖先链，缓存的配置作废；首次接上也从这里起算
     this.resolved = undefined
@@ -169,12 +178,15 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
    * 从那以后 default* 只作 reset 与表单重置的落点，与 Vue / React 里「初值只取一次」一致。
    */
   private reseed(): void {
+    // 已经被写过、没连上或机器还没建：不管
     if (this.live || !this.connected || this.runtime === undefined)
       return
+    // 机器被写过（状态变了，或对外报告的 cell 被改）：此后 default* 不再触发重建
     if (this.runtime.written() || this.service.state.get() !== this.settledState) {
       this.live = true
       return
     }
+    // 初值没变：不重建
     if (!seedsChanged(this.seeds, this.rawProps()))
       return
     // 与断开再接上走同一条路：停掉旧机器（撤 effect），按当下 props 从 initialState 建起。
@@ -186,20 +198,24 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
 
   /** 元素自己就是锚点（Light DOM）。重连时重建，指向新的状态机。 */
   private attachFormReset(): void {
+    // 已经接过表单重置，或机器没声明表单重置：不接
     if (this.formReset || !declaresFormReset(this.machine))
       return
     const host = this.host as unknown
+    // 宿主不是元素：没有锚点，不接
     if (!(host instanceof Element))
       return
     this.formReset = createServiceFormResetBridge(() => this.service, () => host)
   }
 
+  /** 每轮更新前：先看初值是否需要重建，再让 tracker 比对依赖。 */
   hostUpdate(): void {
     // 排在 trackers 之前：重建了就由新机器的 trackers 接着跑
     this.reseed()
     this.runtime?.runTrackers()
   }
 
+  /** 断开：取消表单重置桥并卸载运行时。 */
   hostDisconnected(): void {
     this.connected = false
     this.formReset?.dispose()

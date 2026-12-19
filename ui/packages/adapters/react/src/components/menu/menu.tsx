@@ -101,6 +101,7 @@ export interface XhMenuRootProps {
   children?: SlotChildren<MenuRootSlotProps>
 }
 
+/** 菜单根：起一台 menu 状态机并经上下文发给各部件；给了 children 就把开合与勾选状态交给它自己摆放，没给则按标准结构铺整套。 */
 export function XhMenuRoot({
   trigger,
   triggerAsChild,
@@ -140,6 +141,7 @@ export function XhMenuRoot({
 XhMenuRoot.xhEvents = ['open-change', 'item-select', 'checkbox-value-change', 'radio-value-change'] as const
 
 export interface XhMenuTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
+/** 触发器：合入机器给的触发器属性，并把节点记为定位锚点与焦点归还目标；asChild 时借用作者的子节点。 */
 export function XhMenuTrigger({ children, asChild, ...rest }: XhMenuTriggerProps): ReactNode {
   const ctx = useMenuContext()
   const props = mergePartProps(
@@ -178,6 +180,7 @@ export function XhMenuPositioner({ children, container, ...rest }: XhMenuPositio
 }
 
 export interface XhMenuContentProps extends ComponentPropsWithRef<'div'> {}
+/** 内容面：收起跟着退场闸门走，退场播完才真正隐藏；里面的条目挂不挂由 headless 判定。 */
 export function XhMenuContent({ children, ...rest }: XhMenuContentProps): ReactNode {
   const ctx = useMenuContext()
   // content 自身得焦时清锚点，收的是不冒泡的 DOM focus：合成事件挂在冒泡的 focusin 上，
@@ -213,6 +216,7 @@ interface MenuItemImplProps extends ComponentPropsWithRef<'div'> {
   item: MenuAnyItemProps
 }
 
+/** 三种条目共用的实现：按 kind 取对应的 headless 属性，接上聚焦与指针的原生监听，焦点条目换 value 或卸载时向机器上报。 */
 function MenuItemImpl({ item, children, ...rest }: MenuItemImplProps): ReactNode {
   const ctx = useMenuContext()
   const itemEl = useRef<HTMLElement | null>(null)
@@ -232,11 +236,14 @@ function MenuItemImpl({ item, children, ...rest }: MenuItemImplProps): ReactNode
   useEffect(() => {
     const prev = previous.current
     previous.current = item.value
+    // value 没变：不用重报
     if (prev === item.value)
       return
     const svc = ctx.service
+    // 根机器已停机（整棵菜单一起卸载）：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 只有本节点此刻持有焦点才按新 value 重报，别的条目的焦点不受影响
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.FOCUS', value: item.value })
   }, [ctx.service, item.value])
@@ -244,8 +251,10 @@ function MenuItemImpl({ item, children, ...rest }: MenuItemImplProps): ReactNode
   // 卸载时上报焦点丢失：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 根机器已停机（整棵菜单一起卸载）：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 卸载的正是持有焦点的那个节点：通知机器锚点条目没了，让它重挑
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.LOST' })
   }, [ctx.service])
@@ -266,18 +275,21 @@ function MenuItemImpl({ item, children, ...rest }: MenuItemImplProps): ReactNode
   )
 }
 
+/** 普通条目：声明 kind 为 item。 */
 export function XhMenuItem({ value, disabled, children, ...rest }: XhMenuItemProps): ReactNode {
   const item = useMemo<MenuAnyItemProps>(() => ({ value, disabled, kind: 'item' }), [value, disabled])
   return <MenuItemImpl item={item} {...rest}>{children}</MenuItemImpl>
 }
 
 export interface XhMenuCheckboxItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, MenuCheckboxItemProps {}
+/** 勾选条目：声明 kind 为 checkbox，可单独指定选中后是否收起菜单。 */
 export function XhMenuCheckboxItem({ value, disabled, closeOnSelect, children, ...rest }: XhMenuCheckboxItemProps): ReactNode {
   const item = useMemo<MenuAnyItemProps>(() => ({ value, disabled, closeOnSelect, kind: 'checkbox' }), [value, disabled, closeOnSelect])
   return <MenuItemImpl item={item} {...rest}>{children}</MenuItemImpl>
 }
 
 export interface XhMenuRadioItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, Omit<MenuRadioItemProps, 'group'> {}
+/** 单选条目：声明 kind 为 radio，所属分组取自外层分组上下文。 */
 export function XhMenuRadioItem({ value, disabled, closeOnSelect, children, ...rest }: XhMenuRadioItemProps): ReactNode {
   const group = useMenuGroupContext()
   const item = useMemo<MenuAnyItemProps>(() => ({ value, disabled, closeOnSelect, kind: 'radio', group: group.value }), [value, disabled, closeOnSelect, group.value])
@@ -335,6 +347,7 @@ export function XhMenuItemSuffix({ children, ...rest }: XhMenuItemSuffixProps): 
 export interface XhMenuGroupProps extends ComponentPropsWithRef<'div'> {
   value: string
 }
+/** 分组容器：把组标识放进上下文，供组标题与单选条目认领。 */
 export function XhMenuGroup({ value, children, ...rest }: XhMenuGroupProps): ReactNode {
   const ctx = useMenuContext()
   const group = useMemo<MenuGroupProps>(() => ({ value }), [value])
@@ -348,6 +361,7 @@ export function XhMenuGroup({ value, children, ...rest }: XhMenuGroupProps): Rea
 export interface XhMenuRadioGroupProps extends ComponentPropsWithRef<'div'> {
   value: string
 }
+/** 单选分组：与普通分组一样提供组上下文，节点属性多带 data-value。 */
 export function XhMenuRadioGroup({ value, children, ...rest }: XhMenuRadioGroupProps): ReactNode {
   const ctx = useMenuContext()
   const group = useMemo<MenuGroupProps>(() => ({ value }), [value])
@@ -359,6 +373,7 @@ export function XhMenuRadioGroup({ value, children, ...rest }: XhMenuRadioGroupP
 }
 
 export interface XhMenuGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 分组标题：id 由 headless 按组标识派生，分组节点靠 aria-labelledby 指向它。 */
 export function XhMenuGroupLabel({ children, ...rest }: XhMenuGroupLabelProps): ReactNode {
   const ctx = useMenuContext()
   const group = useMenuGroupContext()
@@ -366,12 +381,14 @@ export function XhMenuGroupLabel({ children, ...rest }: XhMenuGroupLabelProps): 
 }
 
 export interface XhMenuSeparatorProps extends ComponentPropsWithRef<'div'> {}
+/** 条目之间的分隔线。 */
 export function XhMenuSeparator({ children, ...rest }: XhMenuSeparatorProps): ReactNode {
   const ctx = useMenuContext()
   return <div {...mergeReactProps(ctx.api.getSeparatorProps(), rest)}>{children}</div>
 }
 
 export interface XhMenuArrowProps extends ComponentPropsWithRef<'div'> {}
+/** 指向锚点的箭头，纯装饰。 */
 export function XhMenuArrow({ children, ...rest }: XhMenuArrowProps): ReactNode {
   const ctx = useMenuContext()
   return <div {...mergeReactProps(ctx.api.getArrowProps(), rest)}>{children}</div>
@@ -429,12 +446,14 @@ export function XhMenuSub({ value, label, icon, disabled, children, ...props }: 
     fitAvailableHeight: props.fitAvailableHeight ?? parent.service.prop('fitAvailableHeight'),
   } as MenuProps, parent.tree)
 
+  // 触发条目与子菜单部件靠它拿到父层、条目身份与禁用声明
   const handle = useMemo(() => ({ parent, value, disabled }), [parent, value, disabled])
 
   // 父层收起（Escape、外点、选中）时本层跟着收，层层传导
   const parentOpen = parent.api.open
   const setOpenRef = useLatest(ctx.api.setOpen)
   useEffect(() => {
+    // 父层已经收起：把本层也收掉
     if (!parentOpen)
       setOpenRef.current(false)
   }, [parentOpen])
@@ -453,6 +472,7 @@ export function XhMenuSub({ value, label, icon, disabled, children, ...props }: 
 }
 
 export interface XhMenuSubTriggerProps extends ComponentPropsWithRef<'div'> {}
+/** 子菜单触发条目：同一个节点既是父菜单里的一条，又是子菜单的触发器，两份属性合并后挂上，并作为子菜单的定位锚点。 */
 export function XhMenuSubTrigger({ children, ...rest }: XhMenuSubTriggerProps): ReactNode {
   const handle = useMenuSubContext()
   const ctx = useMenuContext()
@@ -484,6 +504,7 @@ export function XhMenuSubTrigger({ children, ...rest }: XhMenuSubTriggerProps): 
 function MenuStructureItem({ value, children }: { value: string, children?: ReactNode }): ReactNode {
   const ctx = useMenuContext()
   const meta = ctx.api.collection.find(node => node.value === value)
+  // 按 collection 里记的 kind 选部件：勾选、单选各用自己的，其余按普通条目
   if (meta?.kind === 'checkbox')
     return <XhMenuCheckboxItem value={value} closeOnSelect={meta.closeOnSelect}>{children}</XhMenuCheckboxItem>
   if (meta?.kind === 'radio')
@@ -534,6 +555,7 @@ function itemContent(renderers: MenuItemRenderers, lookup: (value: string) => Me
   return (node) => {
     const name = node.slot?.name
     const render = name === 'item' ? renderers.item : name === 'item-prefix' ? renderers.prefix : name === 'item-suffix' ? renderers.suffix : undefined
+    // 作者没有接管这一格：交回默认铺法
     if (!render)
       return undefined
     const meta = (node.data as MenuNodeMeta | undefined) ?? lookup(node.slot!.key ?? '')
@@ -541,6 +563,7 @@ function itemContent(renderers: MenuItemRenderers, lookup: (value: string) => Me
   }
 }
 
+/** 判断某一格是否被作者的渲染函数接管，结构铺设时据此决定要不要为它留出位置。 */
 function slottedBy(renderers: MenuItemRenderers): (name: string) => boolean {
   return name => (name === 'item' ? renderers.item : name === 'item-prefix' ? renderers.prefix : name === 'item-suffix' ? renderers.suffix : undefined) != null
 }

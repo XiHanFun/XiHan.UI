@@ -45,6 +45,7 @@ export const DESIGNER_SHELL_ELEMENTS = {
 /** 标签名 → 元素实例类型。 */
 export type DesignerShellTagMap = { [K in keyof typeof DESIGNER_SHELL_ELEMENTS]: InstanceType<(typeof DESIGNER_SHELL_ELEMENTS)[K]> }
 
+/** 先注册这个元素依赖的其它元素，再登记它自己 */
 function register(tag: string, ctor: ShellElementClass): void {
   ctor.defineDependencies?.()
   registerElement(tag, ctor)

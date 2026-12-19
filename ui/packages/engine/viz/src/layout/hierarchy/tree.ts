@@ -21,6 +21,7 @@ export interface TreeOptions<T = unknown> {
   readonly separation?: TreeSeparation<T>
 }
 
+/** 缺省的兄弟间距：同一父节点下为 1，不同父节点（表亲）为 2。 */
 export function defaultSeparation<T>(a: HierarchyNode<T>, b: HierarchyNode<T>): number {
   return a.parent === b.parent ? 1 : 2
 }
@@ -44,6 +45,7 @@ interface Walker<T> {
   defaultAncestor: Walker<T> | null
 }
 
+/** 建一个排布工作节点（Reingold–Tilford 算法）：prelim 是相对兄弟的初步位置，mod 是要累加给整棵子树的偏移，thread 是轮廓线上的线索。 */
 function walker<T>(node: HierarchyNode<T> | null, parent: Walker<T> | null, index: number): Walker<T> {
   const w = { node, parent, children: [] as Walker<T>[], index, prelim: 0, mod: 0, change: 0, shift: 0, thread: null, defaultAncestor: null } as unknown as Walker<T>
   w.ancestor = w
@@ -57,6 +59,7 @@ function wrap<T>(root: HierarchyNode<T>): Walker<T> {
   const first = walker(root, top, 0)
   top.children.push(first)
   stack.push([root, first])
+  // 逐个把层级节点包成工作节点，保持子节点次序
   while (stack.length > 0) {
     const [node, w] = stack.pop()!
     node.children?.forEach((child, i) => {
@@ -68,10 +71,12 @@ function wrap<T>(root: HierarchyNode<T>): Walker<T> {
   return top
 }
 
+/** 子树左轮廓的下一个节点：有子节点取最左的，否则沿线索走。 */
 function nextLeft<T>(v: Walker<T>): Walker<T> | null {
   return v.children.length > 0 ? v.children[0]! : v.thread
 }
 
+/** 子树右轮廓的下一个节点：有子节点取最右的，否则沿线索走。 */
 function nextRight<T>(v: Walker<T>): Walker<T> | null {
   return v.children.length > 0 ? v.children[v.children.length - 1]! : v.thread
 }
@@ -90,6 +95,7 @@ function moveSubtree<T>(left: Walker<T>, right: Walker<T>, shift: number): void 
 function executeShifts<T>(v: Walker<T>): void {
   let shift = 0
   let change = 0
+  // 自右向左累加兑现
   for (let i = v.children.length - 1; i >= 0; i--) {
     const w = v.children[i]!
     w.prelim += shift
@@ -106,6 +112,7 @@ function nextAncestor<T>(vim: Walker<T>, v: Walker<T>, fallback: Walker<T>): Wal
 
 /** 把 v 这棵子树与它左边已经排好的兄弟子树对齐：沿两边的轮廓逐层比较，撞上就把 v 右移。 */
 function apportion<T>(v: Walker<T>, w: Walker<T> | null, fallback: Walker<T>, separation: TreeSeparation<T>): Walker<T> {
+  // 没有左邻兄弟：不用对齐
   if (!w)
     return fallback
   let vip: Walker<T> | null = v
@@ -119,11 +126,13 @@ function apportion<T>(v: Walker<T>, w: Walker<T> | null, fallback: Walker<T>, se
   let ancestor = fallback
   vim = nextRight(vim)
   vip = nextLeft(vip)
+  // 沿左兄弟子树的右轮廓与 v 子树的左轮廓往下，逐层比较最小间距
   while (vim && vip) {
     vom = nextLeft(vom)!
     vop = nextRight(vop)!
     vop.ancestor = v
     const shift = vim.prelim + sim - (vip.prelim + sip) + separation(vim.node!, vip.node!)
+    // 间距不够：把 v 子树右移 shift
     if (shift > 0) {
       moveSubtree(nextAncestor(vim, v, ancestor), v, shift)
       sip += shift
@@ -136,10 +145,12 @@ function apportion<T>(v: Walker<T>, w: Walker<T> | null, fallback: Walker<T>, se
     vim = nextRight(vim)
     vip = nextLeft(vip)
   }
+  // 左兄弟子树更深：给 v 子树的外轮廓接一条线索，后面的兄弟还能沿它继续比较
   if (vim && !nextRight(vop)) {
     vop.thread = vim
     vop.mod += sim - sop
   }
+  // v 子树更深：给左兄弟子树的外轮廓接线索，并让 v 成为默认祖先
   if (vip && !nextLeft(vom)) {
     vom.thread = vip
     vom.mod += sip - som
@@ -153,6 +164,7 @@ export function tree<T>(root: HierarchyNode<T>, options: TreeOptions<T>): Hierar
   const separation = options.separation ?? defaultSeparation
   const fixed = options.nodeSize
   const size = fixed ?? options.size ?? [1, 1]
+  // 尺寸必须是非负数
   if (!(size[0] >= 0) || !(size[1] >= 0))
     throw invalidArgument('树的尺寸必须是非负数', { size })
   const top = wrap(root)
@@ -160,18 +172,23 @@ export function tree<T>(root: HierarchyNode<T>, options: TreeOptions<T>): Hierar
   // 后序：排出每棵子树的相对位置
   const post: Walker<T>[] = []
   const stack = [top.children[0]!]
+  // 先把全部工作节点按先序收进 post，倒着扫就是后序
   while (stack.length > 0) {
     const v = stack.pop()!
     post.push(v)
+    // 子节点入栈
     for (const c of v.children) stack.push(c)
   }
+  // 后序：先排子树，再排它与左兄弟
   for (let i = post.length - 1; i >= 0; i--) {
     const v = post[i]!
     const siblings = v.parent!.children
     const w = v.index > 0 ? siblings[v.index - 1]! : null
+    // 有子节点：先兑现子树内的移动量，再把 v 放在最左与最右子节点的中点
     if (v.children.length > 0) {
       executeShifts(v)
       const mid = (v.children[0]!.prelim + v.children[v.children.length - 1]!.prelim) / 2
+      // 有左兄弟：位置紧贴左兄弟，偏移 mod 补上与中点的差
       if (w) {
         v.prelim = w.prelim + separation(v.node!, w.node!)
         v.mod = v.prelim - mid
@@ -190,13 +207,16 @@ export function tree<T>(root: HierarchyNode<T>, options: TreeOptions<T>): Hierar
   // 先序：把累计的偏移加下去
   top.mod = -top.children[0]!.prelim
   const order = [top.children[0]!]
+  // 先序：把父节点累计的偏移加给每个子孙
   while (order.length > 0) {
     const v = order.pop()!
     v.node!.x = v.prelim + v.parent!.mod
     v.mod += v.parent!.mod
+    // 子节点入栈
     for (const c of v.children) order.push(c)
   }
 
+  // 给了固定的节点尺寸：x 按尺寸缩放，y 按深度
   if (fixed) {
     root.eachBefore((node) => {
       node.x *= fixed[0]
@@ -209,10 +229,13 @@ export function tree<T>(root: HierarchyNode<T>, options: TreeOptions<T>): Hierar
   let right = root
   let bottom = root
   root.eachBefore((node) => {
+    // 找最左、最右与最深的节点
     if (node.x < left.x)
       left = node
+    // 更靠右
     if (node.x > right.x)
       right = node
+    // 更深
     if (node.depth > bottom.depth)
       bottom = node
   })

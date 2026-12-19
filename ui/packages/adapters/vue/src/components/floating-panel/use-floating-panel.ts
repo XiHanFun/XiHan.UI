@@ -38,6 +38,7 @@ export type FloatingPanelNotifiers = Pick<
   'onOpenChange' | 'onPositionChange' | 'onDimensionsChange' | 'onWindowStateChange' | 'onDragStart' | 'onDragEnd'
 >
 
+/** 建面板的机器、连接层与退场闸门，并算出 portal 落点；语义事件回调经 notifiers 交给机器。 */
 export function useFloatingPanel(
   props: FloatingPanelSchema['props'],
   notifiers: FloatingPanelNotifiers = {},
@@ -59,6 +60,7 @@ export function useFloatingPanel(
 
   // 服务端没有 DOM、也就没有退场：config 传 null 时闸门退化成「跟着展开态」
   let config: RuntimeConfig | null = null
+  // 只有浏览器环境才建运行时配置，服务端保持 null
   if (typeof document !== 'undefined')
     config = createRuntimeConfig({ scope, idGenerator: idGen })
 

@@ -21,6 +21,7 @@ export interface TransferContext {
   rootRef: RefObject<HTMLDivElement | null>
 }
 
+/** 建穿梭框机器并接上表单重置，返回 connect 出的 api、服务与根节点引用。 */
 export function useTransfer(props: TransferSchema['props']): TransferContext {
   const scope = useReactScope()
   // 两侧集合全由 collection + value + 搜索串推导，适配器不必注入 refs

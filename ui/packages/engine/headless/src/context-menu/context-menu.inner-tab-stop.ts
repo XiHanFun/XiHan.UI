@@ -15,8 +15,10 @@ const OBSERVED_ATTRIBUTES = ['tabindex', 'disabled', 'hidden', 'inert', 'content
 function isTabStop(el: Element): boolean {
   const html = el as HTMLElement
   const tabIndex = !el.hasAttribute('tabindex') && html.isContentEditable ? 0 : html.tabIndex
+  // tabindex 为负（或取不到）的不在 Tab 序列里
   if (tabIndex == null || tabIndex < 0)
     return false
+  // 被禁用的原生控件不可聚焦
   if (el.matches(':disabled'))
     return false
   return !(el.localName === 'input' && (el as HTMLInputElement).type === 'hidden')
@@ -27,6 +29,7 @@ function isTabStop(el: Element): boolean {
  * 菜单自己的定位层与内容（作者把浮层嵌在触发区里时）不算。只按 DOM 判，不看 CSS 是否显示。
  */
 export function hasInnerTabStop(trigger: Element, ownSelector: string): boolean {
+  // 找到第一个真正的 Tab 位：自身可聚焦、不在 hidden / inert 子树里、也不属于菜单自己的浮层
   for (const el of trigger.querySelectorAll(CANDIDATE)) {
     if (isTabStop(el) && !el.closest('[hidden], [inert]') && !el.closest(ownSelector))
       return true
@@ -44,6 +47,7 @@ export function watchInnerTabStop(trigger: HTMLElement, ownSelector: string, onC
   const observer = win && typeof win.MutationObserver === 'function'
     ? new win.MutationObserver(() => {
         const next = hasInnerTabStop(trigger, ownSelector)
+        // 结果没变就不通知
         if (next === current)
           return
         current = next

@@ -37,11 +37,13 @@ export const XhSpinner = defineComponent({
     fullscreen: Boolean,
     translations: { type: Object as PropType<Partial<SpinnerTranslations>> },
   },
+  // 建机器并提供上下文；单独使用渲一个转圈根节点，遮罩形态渲容器、内容与盖在上面的遮罩
   setup(props, { slots }) {
     const ctx = useSpinner(withXhConfig('spinner', props) as SpinnerProps)
     provideSpinner(ctx)
     return () => {
       const api = ctx.api.value
+      // 单独使用：只渲一个转圈根节点
       if (!props.overlay)
         return h('span', api.getRootProps(), slots.default?.())
       return h('div', api.getContainerProps(), [
@@ -57,6 +59,7 @@ export const XhSpinner = defineComponent({
 /** 可见文案节点。作者未写内容时显示解析后的 label，屏幕上看到的与读屏朗读的因此是同一段文字。 */
 export const XhSpinnerLabel = defineComponent({
   name: 'XhSpinnerLabel',
+  // 可见文案部件：作者不写内容就显示解析后的 label
   setup(_, { slots }) {
     const ctx = useSpinnerContext()
     return () => h(

@@ -17,11 +17,13 @@ export interface ItemsSyncService {
 export function useItemsSync(service: ItemsSyncService): () => void {
   const scheduled = useRef(false)
   return useCallback(() => {
+    // 本轮已排好上报：同一批候选进出合并成一次
     if (scheduled.current)
       return
     scheduled.current = true
     queueMicrotask(() => {
       scheduled.current = false
+      // 机器已启动才送；还没启动或已停机就丢弃
       if (service.getStatus() === 'Started')
         service.send({ type: 'ITEMS.SYNC' })
     })

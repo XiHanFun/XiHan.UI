@@ -74,11 +74,13 @@ export const XhPaginationRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: PaginationRootSlotProps) => VNode[]
   }>,
+  // setup 按顺序：把翻页和换档转成 page-change / page-size-change 与 update:* 事件，建机器并注入子部件，最后渲染 nav 根（没写默认插槽时铺标准结构）
   setup(props, { slots, emit }) {
     const notify: PaginationProps['onPageChange'] = (details) => {
       emit('page-change', details)
       emit('update:page', details.page)
     }
+    // 换档会同时改页码：除换档事件外也补发 update:page，v-model:page 才跟得上
     const notifyPageSize: PaginationProps['onPageSizeChange'] = (details) => {
       emit('page-size-change', details)
       emit('update:pageSize', details.pageSize)
@@ -118,6 +120,7 @@ export const XhPaginationRoot = defineComponent({
 /** 跳到首页；按需放在上一页之前，没写内容时由皮肤画双箭头。 */
 export const XhPaginationFirstTrigger = defineComponent({
   name: 'XhPaginationFirstTrigger',
+  // 首页按钮
   setup(_, { slots }) {
     const ctx = usePaginationContext()
     return () => h('button', ctx.api.value.getFirstTriggerProps(), slots.default?.())
@@ -126,6 +129,7 @@ export const XhPaginationFirstTrigger = defineComponent({
 
 export const XhPaginationPrevTrigger = defineComponent({
   name: 'XhPaginationPrevTrigger',
+  // 上一页按钮
   setup(_, { slots }) {
     const ctx = usePaginationContext()
     return () => h('button', ctx.api.value.getPrevTriggerProps(), slots.default?.())
@@ -134,6 +138,7 @@ export const XhPaginationPrevTrigger = defineComponent({
 
 export const XhPaginationNextTrigger = defineComponent({
   name: 'XhPaginationNextTrigger',
+  // 下一页按钮
   setup(_, { slots }) {
     const ctx = usePaginationContext()
     return () => h('button', ctx.api.value.getNextTriggerProps(), slots.default?.())
@@ -143,6 +148,7 @@ export const XhPaginationNextTrigger = defineComponent({
 /** 跳到末页；按需放在下一页之后，没写内容时由皮肤画双箭头。 */
 export const XhPaginationLastTrigger = defineComponent({
   name: 'XhPaginationLastTrigger',
+  // 末页按钮
   setup(_, { slots }) {
     const ctx = usePaginationContext()
     return () => h('button', ctx.api.value.getLastTriggerProps(), slots.default?.())
@@ -155,6 +161,7 @@ export const XhPaginationItem = defineComponent({
     // 这一项对应的页码，兼收字符串
     value: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 页码按钮：value 转成页码交给 connect
   setup(props, { slots }) {
     const ctx = usePaginationContext()
     return () => h(
@@ -171,6 +178,7 @@ export const XhPaginationEllipsisTrigger = defineComponent({
     /** 该省略位所在的一侧：首页与窗口之间是 start，窗口与末页之间是 end。 */
     side: { type: String as PropType<PaginationEllipsisSide>, default: 'start' },
   },
+  // 省略位按钮：side 决定是首页侧还是末页侧
   setup(props, { slots }) {
     const ctx = usePaginationContext()
     // 摊开的那一个是定位锚点；两个省略位共用一份定位层，谁开着谁认领
@@ -178,7 +186,9 @@ export const XhPaginationEllipsisTrigger = defineComponent({
       const open = ctx.api.value.openEllipsis === props.side
       return h('button', {
         ...ctx.api.value.getEllipsisTriggerProps({ side: props.side }),
+        // ref 回调：只有摊开的那个省略位登记为定位锚点，两个省略位共用一份定位层
         ref: (el: unknown) => {
+          // 没摊开时不认领，免得盖掉另一侧的登记
           if (open)
             ctx.ellipsisRef.value = el as HTMLElement
         },
@@ -193,6 +203,7 @@ export const XhPaginationSummary = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: { summaryText: string, start: number, end: number, count: number }) => VNode[]
   }>,
+  // 信息区：有默认插槽按插槽，没有就写 summaryText
   setup(_, { slots }) {
     const ctx = usePaginationContext()
     return () => {
@@ -216,6 +227,7 @@ export const XhPaginationSummary = defineComponent({
 /** 跳页输入框：输入页码按回车即跳转 */
 export const XhPaginationJumper = defineComponent({
   name: 'XhPaginationJumper',
+  // 跳页输入框：属性与回车跳转都来自 connect
   setup() {
     const ctx = usePaginationContext()
     return () => h('input', ctx.api.value.getJumperProps())
@@ -237,6 +249,7 @@ export const XhPaginationPageSizeSelect = defineComponent({
   },
   // 渲染出来是「挂载点 + 被搬走的浮层」两截，作者写的 class 与 style 得自己接住落到挂载点上
   inheritAttrs: false,
+  // 每页条数下拉：按 api.pageSizeSelect 铺一套 select 的触发器，和搬到 Portal 的选项列表
   setup(props, { attrs }) {
     const ctx = usePaginationContext()
     return () => {
@@ -292,6 +305,7 @@ export const XhPaginationPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 折叠页码的定位层：搬到 Portal，同时带上自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = usePaginationContext()
     // 折叠页码列表的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner
@@ -312,6 +326,7 @@ export const XhPaginationContent = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: { pages: number[] }) => VNode[]
   }>,
+  // 折叠页码的面板：按摊开的那一侧取出折起来的页，交给插槽；收起时跟着退场闸门走
   setup(_, { slots }) {
     const ctx = usePaginationContext()
     return () => {

@@ -94,6 +94,7 @@ export class XhAnchorElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性整理成机器的 props。 */
   private machineProps(): Partial<AnchorSchema['props']> {
     return {
       value: this.value,
@@ -117,12 +118,14 @@ export class XhAnchorElement extends XhElement {
     svc.refs.set('getTargetEl', () => this.target ?? null)
   }
 
+  /** 每次更新后把 connect 算出的属性写回各部件；链接按作者写的 value 认身份。 */
   protected wire(): void {
     const api = connectAnchor(this.ctrl.service, wcNormalize)
 
     this.put('root', api.getRootProps())
     this.put('list', api.getListProps())
 
+    // 条目可以有多个，逐个写属性
     for (const el of this.getParts('item'))
       this.spreader.spread(el, api.getItemProps())
 
@@ -132,10 +135,12 @@ export class XhAnchorElement extends XhElement {
       this.spreader.spread(el, props)
     }
 
+    // 链接文字载体同样逐个写
     for (const el of this.getParts('link-text'))
       this.spreader.spread(el, api.getLinkTextProps())
 
     const indicator = this.getPart('indicator')
+    // 指示条是可选部件，作者没写就跳过
     if (indicator) {
       const props = api.getIndicatorProps()
       this.spreader.spread(indicator, props)

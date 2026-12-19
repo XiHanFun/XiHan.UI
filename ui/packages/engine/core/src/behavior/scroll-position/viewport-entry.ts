@@ -26,6 +26,7 @@ export interface ViewportEntryOptions {
 export function createViewportEntry(o: ViewportEntryOptions): Disposable | null {
   const Observer = o.scope.getWin().IntersectionObserver
   const target = o.target()
+  // 宿主没有 IntersectionObserver，或哨兵还没渲染：不观察
   if (typeof Observer !== 'function' || !target)
     return null
 
@@ -34,6 +35,7 @@ export function createViewportEntry(o: ViewportEntryOptions): Disposable | null 
 
   const observer = new Observer(
     (entries) => {
+      // 已释放
       if (disposed)
         return
       // 只认"进入"这一边：离开可视区不是一次新的触发
@@ -49,7 +51,9 @@ export function createViewportEntry(o: ViewportEntryOptions): Disposable | null 
   observer.observe(target)
 
   return {
+    // 释放：断开观察，重复调用无副作用
     dispose() {
+      // 已释放
       if (disposed)
         return
       disposed = true

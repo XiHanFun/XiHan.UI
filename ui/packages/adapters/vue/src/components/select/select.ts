@@ -39,6 +39,7 @@ export type SelectRootSlotProps<V = string> = Pick<
  */
 const SelectHiddenSelect = /* @__PURE__ */ defineComponent({
   name: 'XhSelectHiddenSelect',
+  // 取上下文，按已选值逐个生成选项，渲染原生 select 作表单出口
   setup() {
     const ctx = useSelectContext()
     return () => {
@@ -136,6 +137,7 @@ const XhSelectRootImpl = /* @__PURE__ */ defineComponent({
     /** 只接管行尾那一格（计数、徽标、次级图标），其余槽照旧由数据铺 */
     'item-suffix'?: (node: SelectNodeMeta<unknown>) => VNode[]
   }>,
+  // 按顺序：转发事件 → 虚拟化占位 → 建上下文 → 提供给子部件 → 渲染（有默认插槽用它，没有就铺标准结构）
   setup(props, { slots, emit }) {
     const notifyValue: SelectProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -157,6 +159,7 @@ const XhSelectRootImpl = /* @__PURE__ */ defineComponent({
       Object.defineProperty(handlers, 'virtualizer', { enumerable: true, get: () => virtual.view.value?.api.value.collectionVirtualizer })
     useFieldsetDisabled()
     const ctx = useSelect(withHandlers(withXhConfig('select', useFormControlProps(props)), handlers) as unknown as SelectProps, notifyValue, notifyOpen)
+    // 开了虚拟化才向子部件提供视口登记位
     if (virtual)
       provideStructureVirtual(virtual)
     provideSelect(ctx)
@@ -164,6 +167,7 @@ const XhSelectRootImpl = /* @__PURE__ */ defineComponent({
     return () => {
       const api = ctx.api.value
       const rootProps = api.getRootProps()
+      // 作者没写默认插槽：按数据铺标准结构
       if (!slots.default)
         return h('div', rootProps, renderDefaultStructure(api, { label: props.label, empty: props.empty, clearable: props.clearable, virtualItems: virtual ? (virtual.view.value?.api.value.virtualItems ?? []) : undefined }, slots))
       return h('div', rootProps, [
@@ -220,6 +224,7 @@ export const XhSelectRoot = XhSelectRootImpl as unknown as XhSelectRootComponent
 
 export const XhSelectLabel = /* @__PURE__ */ defineComponent({
   name: 'XhSelectLabel',
+  // 渲出来即登记标题，可聚焦部件的 aria-labelledby 才会指向它
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -230,6 +235,7 @@ export const XhSelectLabel = /* @__PURE__ */ defineComponent({
 
 export const XhSelectControl = /* @__PURE__ */ defineComponent({
   name: 'XhSelectControl',
+  // 字段盒：触发器与清空钮并排在里面，ref 回填给上下文
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 盒：触发器与清空按钮在里面并排，描边、底色与聚焦环都长在它上面
@@ -242,6 +248,7 @@ export const XhSelectControl = /* @__PURE__ */ defineComponent({
 
 export const XhSelectTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhSelectTrigger',
+  // 触发器按钮：并入字段的说明、校验与标签，ref 回填给上下文
   setup(_, { slots }) {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -258,6 +265,7 @@ export const XhSelectTrigger = /* @__PURE__ */ defineComponent({
 
 export const XhSelectValueText = /* @__PURE__ */ defineComponent({
   name: 'XhSelectValueText',
+  // 选中值文字；作者给了插槽用插槽，否则显示选中文本或占位
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 有插槽用插槽，否则显示选中项文本或 placeholder
@@ -271,6 +279,7 @@ export const XhSelectValueText = /* @__PURE__ */ defineComponent({
 
 export const XhSelectIndicator = /* @__PURE__ */ defineComponent({
   name: 'XhSelectIndicator',
+  // 展开箭头
   setup(_, { slots }) {
     const ctx = useSelectContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -279,6 +288,7 @@ export const XhSelectIndicator = /* @__PURE__ */ defineComponent({
 
 export const XhSelectClearTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhSelectClearTrigger',
+  // 清空按钮
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 节点常挂，清不了时靠 hidden 藏掉
@@ -288,6 +298,7 @@ export const XhSelectClearTrigger = /* @__PURE__ */ defineComponent({
 
 export const XhSelectTagList = /* @__PURE__ */ defineComponent({
   name: 'XhSelectTagList',
+  // 标签行
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 标签行：可见标签与 +N 那一枚在里面并排；无选中时连接层给 hidden，value-text 回来显示占位文字
@@ -298,6 +309,7 @@ export const XhSelectTagList = /* @__PURE__ */ defineComponent({
 /** 标签文字所在的块（tag 的 label）：截断规则挂在这一层。 */
 export const XhSelectTagLabel = /* @__PURE__ */ defineComponent({
   name: 'XhSelectTagLabel',
+  // 标签文字块
   setup(_, { slots }) {
     const ctx = useSelectContext()
     return () => h('span', ctx.api.value.getTagLabelProps(), slots.default?.())
@@ -310,8 +322,10 @@ export const XhSelectTagLabel = /* @__PURE__ */ defineComponent({
  * 库自身填入的文字（+N，没有折叠时是空串）恒包 label，三个适配器渲染出同一棵树。
  */
 function tagChildren(content: VNode[] | string | undefined): VNode[] | string | undefined {
+  // 纯字符串内容：包 label
   if (typeof content === 'string')
     return [h(XhSelectTagLabel, null, () => content)]
+  // 作者只写了文字：包 label；写了节点：原样放行
   return slotIsPlainText(content) ? [h(XhSelectTagLabel, null, () => content)] : content
 }
 
@@ -322,6 +336,7 @@ export const XhSelectTag = /* @__PURE__ */ defineComponent({
     /** 它代表哪个选中值，与根上的值同类型（标签插槽里的 tag.value 原样交回来）。 */
     value: { type: null as unknown as PropType<unknown>, required: true },
   },
+  // 提供标签身份给其内的删除钮，渲染一枚标签
   setup(props, { slots }) {
     const ctx = useSelectContext()
     provideSelectTag({ value: () => props.value })
@@ -333,6 +348,7 @@ export const XhSelectTag = /* @__PURE__ */ defineComponent({
 /** 折叠的标签合成的一个标签：同样是 tag 的 root；有插槽时使用插槽，否则显示 +N。没有折叠的标签时连接层写 hidden。 */
 export const XhSelectOverflowTag = /* @__PURE__ */ defineComponent({
   name: 'XhSelectOverflowTag',
+  // 折叠标签：有插槽用插槽，否则显示 +N
   setup(_, { slots }) {
     const ctx = useSelectContext()
     return () => h(
@@ -346,6 +362,7 @@ export const XhSelectOverflowTag = /* @__PURE__ */ defineComponent({
 /** 标签中的删除按钮：即所在标签那份 tag 的 close-trigger（data-scope="tag"），可及名使用 translations.deleteItem；点按移除所在标签的选中值。 */
 export const XhSelectItemDeleteTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhSelectItemDeleteTrigger',
+  // 取所在标签的值，渲染删除按钮
   setup(_, { slots }) {
     const ctx = useSelectContext()
     const tag = useSelectTagContext()
@@ -361,6 +378,7 @@ export const XhSelectPositioner = /* @__PURE__ */ defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 浮层壳：搬到 Portal 落点，同时挂自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useSelectContext()
     // 列表的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner，条子走浮层 4px 档
@@ -379,6 +397,7 @@ export const XhSelectPositioner = /* @__PURE__ */ defineComponent({
 
 export const XhSelectContent = /* @__PURE__ */ defineComponent({
   name: 'XhSelectContent',
+  // 浮层内容壳：节点常驻，收起跟着退场闸门走
   setup(_, { slots }) {
     const ctx = useSelectContext()
     return () => h('div', {
@@ -395,6 +414,7 @@ export const XhSelectContent = /* @__PURE__ */ defineComponent({
 
 export const XhSelectList = /* @__PURE__ */ defineComponent({
   name: 'XhSelectList',
+  // 列表框本体
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 列表框本体：条目放这里面。滚动也在这一层，底部操作区因此不随条目滚走
@@ -407,6 +427,7 @@ export const XhSelectList = /* @__PURE__ */ defineComponent({
 
 export const XhSelectFooter = /* @__PURE__ */ defineComponent({
   name: 'XhSelectFooter',
+  // 底部操作区
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 浮层底部的操作区：是 list 的兄弟，不进列表框的拥有关系，
@@ -417,6 +438,7 @@ export const XhSelectFooter = /* @__PURE__ */ defineComponent({
 
 export const XhSelectEmpty = /* @__PURE__ */ defineComponent({
   name: 'XhSelectEmpty',
+  // 空态占位
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 空态占位：写在 content 里、list 的兄弟，不进列表框的拥有关系。
@@ -427,6 +449,7 @@ export const XhSelectEmpty = /* @__PURE__ */ defineComponent({
 
 export const XhSelectLoading = /* @__PURE__ */ defineComponent({
   name: 'XhSelectLoading',
+  // 在途占位
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 在途占位：与空态占位同一个位置，取数期间顶上来；没写内容时显示 translations.loading
@@ -436,6 +459,7 @@ export const XhSelectLoading = /* @__PURE__ */ defineComponent({
 
 export const XhSelectError = /* @__PURE__ */ defineComponent({
   name: 'XhSelectError',
+  // 取数失败提示
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 整表取数失败的提示：与空态、在途占位同一个位置；没写内容时显示 translations.loadError
@@ -445,6 +469,7 @@ export const XhSelectError = /* @__PURE__ */ defineComponent({
 
 export const XhSelectRetryTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhSelectRetryTrigger',
+  // 重试按钮
   setup(_, { slots }) {
     const ctx = useSelectContext()
     // 重试钮：没写内容时显示 translations.retry
@@ -457,6 +482,7 @@ export const XhSelectGroup = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 提供分组身份给组内的标题，渲染分组容器
   setup(props, { slots }) {
     const ctx = useSelectContext()
     const group = computed<SelectGroupProps>(() => ({ value: props.value }))
@@ -468,6 +494,7 @@ export const XhSelectGroup = /* @__PURE__ */ defineComponent({
 
 export const XhSelectGroupLabel = /* @__PURE__ */ defineComponent({
   name: 'XhSelectGroupLabel',
+  // 分组标题
   setup(_, { slots }) {
     const ctx = useSelectContext()
     const { group } = useSelectGroupContext()
@@ -483,6 +510,7 @@ export const XhSelectItem = /* @__PURE__ */ defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 条目：监听 value 变化与卸载，按需向机器上报高亮或丢失
   setup(props, { slots }) {
     const ctx = useSelectContext()
     const item = computed<SelectItemProps<unknown>>(() => ({ value: props.value, disabled: props.disabled }))
@@ -490,9 +518,11 @@ export const XhSelectItem = /* @__PURE__ */ defineComponent({
     // 本条目持有焦点时，value 变更重报高亮条目，卸载时上报条目丢失
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const svc = ctx.service
+      // 机器还没启动或已停机：不上报
       if (svc.getStatus() !== 'Started')
         return
       // 机器只认键
@@ -501,9 +531,11 @@ export const XhSelectItem = /* @__PURE__ */ defineComponent({
     })
     onBeforeUnmount(() => {
       const { service } = ctx
+      // 机器已停机：不上报
       if (service.getStatus() !== 'Started')
         return
       const key = valueKeyOf(service.scope, props.value)
+      // 虚拟化且这个键仍在数据里：锚点由数据与桥决定，不按 DOM 上报
       if (service.prop('virtualizer') && service.prop('collection')?.some(node => node.value === key))
         return
       // 按「本节点当下正持有焦点」判定，不按 value 比对
@@ -520,6 +552,7 @@ export const XhSelectItem = /* @__PURE__ */ defineComponent({
 
 export const XhSelectItemText = /* @__PURE__ */ defineComponent({
   name: 'XhSelectItemText',
+  // 条目文字
   setup(_, { slots }) {
     const ctx = useSelectContext()
     const { item } = useSelectItemContext()
@@ -530,6 +563,7 @@ export const XhSelectItemText = /* @__PURE__ */ defineComponent({
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏 */
 export const XhSelectItemPrefix = /* @__PURE__ */ defineComponent({
   name: 'XhSelectItemPrefix',
+  // 条目行首
   setup(_, { slots }) {
     const ctx = useSelectContext()
     const { item } = useSelectItemContext()
@@ -540,6 +574,7 @@ export const XhSelectItemPrefix = /* @__PURE__ */ defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhSelectItemSuffix = /* @__PURE__ */ defineComponent({
   name: 'XhSelectItemSuffix',
+  // 条目行尾
   setup(_, { slots }) {
     const ctx = useSelectContext()
     const { item } = useSelectItemContext()
@@ -550,6 +585,7 @@ export const XhSelectItemSuffix = /* @__PURE__ */ defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhSelectItemDescription = /* @__PURE__ */ defineComponent({
   name: 'XhSelectItemDescription',
+  // 条目副文本
   setup(_, { slots }) {
     const ctx = useSelectContext()
     const { item } = useSelectItemContext()
@@ -559,6 +595,7 @@ export const XhSelectItemDescription = /* @__PURE__ */ defineComponent({
 
 export const XhSelectItemIndicator = /* @__PURE__ */ defineComponent({
   name: 'XhSelectItemIndicator',
+  // 条目选中对号
   setup(_, { slots }) {
     const ctx = useSelectContext()
     const { item } = useSelectItemContext()
@@ -609,6 +646,7 @@ interface SelectStructureSlots {
 function renderDefaultStructure(api: SelectApi<PropTypes, unknown>, options: { label?: string, empty?: string, clearable: boolean, virtualItems?: readonly StructureVirtualItem[] }, slots: SelectStructureSlots): VNode[] {
   const nodes = selectStructure(api, { ...options, slotted: name => slots[name as keyof SelectStructureSlots] != null })
   return renderStructure(nodes, SELECT_PARTS, (node) => {
+    // 按插槽名取作者提供的插槽；条目文字缺省退回数据里的 label
     switch (node.slot?.name) {
       case 'label':
         return slots.label?.()

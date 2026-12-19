@@ -127,11 +127,13 @@ export class XhCodeViewElement extends XhElement {
   /** 元素替作者写进 file-name 部件的文字；作者自己写了内容就不再碰它。 */
   #fileNameText?: string
 
+  /** 连接时订阅默认着色包的到达，到了就重渲一轮 */
   override connectedCallback(): void {
     super.connectedCallback()
     this.#releaseHighlighter = defaultHighlighter.subscribe(() => this.requestUpdate())
   }
 
+  /** 断开时退订 */
   override disconnectedCallback(): void {
     this.#releaseHighlighter?.()
     this.#releaseHighlighter = undefined
@@ -143,13 +145,16 @@ export class XhCodeViewElement extends XhElement {
    * 否则作者在连接之后才写下的 highlighter: null 已经晚了一步。请求放在 wire 里。
    */
   private resolvedHighlighter(): HighlighterPort | undefined {
+    // 显式 null：关闭着色
     if (this.highlighter === null)
       return undefined
+    // 作者给了实现：以作者的为准
     if (this.highlighter !== undefined)
       return this.highlighter
     return defaultHighlighter.read() ?? undefined
   }
 
+  /** 机器的 props：代码文本、语言与各项开关取自元素，着色实现按上面的规则解析，折叠与夹行变化经事件发出。 */
   private viewProps(): CodeViewProps {
     return {
       code: this.code ?? '',
@@ -180,6 +185,7 @@ export class XhCodeViewElement extends XhElement {
     }
   }
 
+  /** 把机器状态接到作者的节点上：先按需请求默认着色包，再写各部件属性，最后铺代码行。 */
   protected wire(): void {
     // 作者没给着色实现才去请求默认的可选包；模块到达后经 subscribe 重渲一轮
     if (this.highlighter === undefined)
@@ -204,12 +210,15 @@ export class XhCodeViewElement extends XhElement {
    */
   #fillFileName(api: CodeViewApi): void {
     const el = this.getPart('file-name')
+    // 没有 file-name 部件：不处理
     if (!el)
       return
     const ours = this.#fileNameText
+    // 作者自己写了内容（首次见到就有内容，或内容已不是我们写的那份）：不碰
     if (el.childNodes.length > 0 && (ours === undefined || el.textContent !== ours))
       return
     const text = api.fileName ?? ''
+    // 文字没变就不写
     if (el.textContent !== text)
       el.textContent = text
     this.#fileNameText = text
@@ -221,6 +230,7 @@ export class XhCodeViewElement extends XhElement {
    */
   #paint(api: CodeViewApi): void {
     const host = this.getPart('code')
+    // 没有 code 部件：清掉铺设记录，不铺
     if (!host) {
       this.#painted = undefined
       this.#folding = []
@@ -229,6 +239,7 @@ export class XhCodeViewElement extends XhElement {
     const signature = `${api.lineNumbers}|${api.foldRegions.map(region => region.start).join(',')}|${api.lines
       .map((line, index) => `${api.lineNumberAt(index)} ${line.tokens.map(t => `${t.kind}${t.text}`).join('')} ${line.text}`)
       .join('')}`
+    // 内容与上次铺的一样：不重铺，只就地刷新折叠相关属性
     if (signature === this.#painted) {
       this.#refold(api)
       return
@@ -253,6 +264,7 @@ export class XhCodeViewElement extends XhElement {
       this.spreader.spread(content, api.getLineContentProps({ index }))
       // 块头的折叠钮放在正文最前面，由皮肤定位到正文让出的那一列里；不是块头的行不建
       let trigger: HTMLElement | null = null
+      // 只有语法块的块头行才建折叠钮
       if (api.isFoldStart(index)) {
         trigger = doc.createElement('button')
         this.spreader.spread(trigger, api.getLineFoldTriggerProps({ index }))
@@ -265,6 +277,7 @@ export class XhCodeViewElement extends XhElement {
           content.append(line.text)
       }
       else {
+        // 有着色结果时逐个记号铺一个 span
         for (const token of line.tokens) {
           const span = doc.createElement('span')
           this.spreader.spread(span, api.getTokenProps(token))
@@ -274,6 +287,7 @@ export class XhCodeViewElement extends XhElement {
       }
       row.appendChild(content)
       frame.appendChild(row)
+      // 有可折叠的语法块时记下每行的节点，供 #refold 就地改写
       if (api.foldRegions.length > 0)
         folding.push({ index, row, content, trigger })
     })
@@ -286,9 +300,11 @@ export class XhCodeViewElement extends XhElement {
    * 不重铺节点——重铺会把焦点从刚按下的那颗钮上摘掉。
    */
   #refold(api: CodeViewApi): void {
+    // 逐行刷新：行与行内容属性，块头行再加折叠钮
     for (const { index, row, content, trigger } of this.#folding) {
       this.spreader.spread(row, api.getLineProps({ index }))
       this.spreader.spread(content, api.getLineContentProps({ index }))
+      // 不是块头的行没有折叠钮
       if (trigger)
         this.spreader.spread(trigger, api.getLineFoldTriggerProps({ index }))
     }

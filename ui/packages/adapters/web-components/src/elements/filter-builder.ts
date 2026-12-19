@@ -115,7 +115,9 @@ export class XhFilterBuilderElement extends XhElement {
   }
 
   static override structure: ElementStructure<XhFilterBuilderElement> = {
+    // 元素自己生成结构：按当前条件树与文案出结构，条件行的扩展位由作者的 slot 决定
     build: (host) => {
+      // 状态机还没建好：先不生成
       if (!host.ctrl.service)
         return undefined
       return filterBuilderStructure(connectFilterBuilder(host.ctrl.service, wcNormalize), filterBuilderTranslations(host.ctrl.service.prop), {
@@ -161,6 +163,7 @@ export class XhFilterBuilderElement extends XhElement {
 
   private readonly ctrl = new MachineController<FilterBuilderSchema>(this, filterBuilderMachine, () => this.machineProps())
 
+  /** 把元素的属性汇成机器的 props；禁用、只读、无效先与外层表单、字段的状态合并。 */
   private machineProps(): Partial<FilterBuilderSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -226,6 +229,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 改组的逻辑。 */
   setLogic(path: FilterPath, logic: FilterGroup['logic']): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('setLogic')
     api.setLogic(path, logic)
@@ -234,6 +238,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 在组里加一个条件。 */
   addCondition(groupPath: FilterPath): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('addCondition')
     api.addCondition(groupPath)
@@ -242,6 +247,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 在组里加一个子组。 */
   addGroup(groupPath: FilterPath): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('addGroup')
     api.addGroup(groupPath)
@@ -250,6 +256,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 删除一个条件或子组。 */
   removeNode(path: FilterPath): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('removeNode')
     api.remove(path)
@@ -258,6 +265,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 在同组里挪一个条件或子组，delta 是挪几位。 */
   move(path: FilterPath, delta: number): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('move')
     api.move(path, delta)
@@ -266,6 +274,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 换条件的字段。 */
   setField(path: FilterPath, field: string): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('setField')
     api.setField(path, field)
@@ -274,6 +283,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 换条件的运算符。 */
   setOperator(path: FilterPath, operator: FilterOperator): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('setOperator')
     api.setOperator(path, operator)
@@ -282,6 +292,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 改条件的操作数。 */
   setOperand(path: FilterPath, value: unknown): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('setOperand')
     api.setOperand(path, value)
@@ -290,6 +301,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 切操作数的来源：字面值或参数引用。 */
   setSource(path: FilterPath, source: Parameters<FilterBuilderApi['setSource']>[1]): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('setSource')
     api.setSource(path, source)
@@ -298,6 +310,7 @@ export class XhFilterBuilderElement extends XhElement {
   /** 开关忽略大小写。 */
   setIgnoreCase(path: FilterPath, value: boolean): void {
     const api = this.api()
+    // 元素还没进文档：抛错
     if (!api)
       throw notConnected('setIgnoreCase')
     api.setIgnoreCase(path, value)
@@ -310,19 +323,24 @@ export class XhFilterBuilderElement extends XhElement {
     return key === null ? undefined : api.nodePath(key)
   }
 
+  /** 把状态机的属性与处理器写到各部件上：根与标题直接写，组与条件部件按所属组或条件的路径取各自的属性。 */
   protected wire(): void {
     const api = connectFilterBuilder(this.ctrl.service, wcNormalize)
+    // 部件存在才写
     const put = (el: HTMLElement | null, props: unknown): void => {
       if (el)
         this.spreader.spread(el, props as Record<string, unknown>)
     }
     put(this.getPart('root'), api.getRootProps())
     put(this.getPart('label'), api.getLabelProps())
+    // 组节点：路径取自它的 value
     for (const el of this.getParts('group')) {
       const path = this.ownerPath(el, GROUP_SELECTOR, api)
+      // 路径查不到（树里没有这个节点）：跳过
       if (path)
         put(el, api.getGroupProps(path))
     }
+    // 组内的头部、逻辑、增删钮等部件，按所属组的路径取属性
     for (const [part, getter] of GROUP_PARTS) {
       for (const el of this.getParts(part)) {
         const path = this.ownerPath(el, GROUP_SELECTOR, api)
@@ -330,11 +348,14 @@ export class XhFilterBuilderElement extends XhElement {
           put(el, api[getter](path))
       }
     }
+    // 条件节点：路径取自它的 value
     for (const el of this.getParts('condition')) {
       const path = this.ownerPath(el, CONDITION_SELECTOR, api)
+      // 路径查不到：跳过
       if (path)
         put(el, api.getConditionProps(path))
     }
+    // 条件内的字段、运算符、操作数等部件，按所属条件的路径取属性
     for (const [part, getter] of CONDITION_PARTS) {
       for (const el of this.getParts(part)) {
         const path = this.ownerPath(el, CONDITION_SELECTOR, api)
@@ -342,6 +363,7 @@ export class XhFilterBuilderElement extends XhElement {
           put(el, api[getter](path))
       }
     }
+    // 区间分隔符不属于某个路径，每个都按同一份属性写
     for (const el of this.getParts('range-separator'))
       put(el, api.getRangeSeparatorProps())
     put(this.getPart('empty'), api.getEmptyProps())

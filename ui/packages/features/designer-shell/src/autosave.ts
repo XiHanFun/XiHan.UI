@@ -67,12 +67,14 @@ export function createDesignerAutosave(options: DesignerAutosaveOptions): Design
 
   const win = (): Window | undefined => options.root.ownerDocument.defaultView ?? undefined
 
+  // 草稿的存储键：前缀 + 设计器种类 + 宿主给的键；宿主没给键就按当前页面地址区分
   const storageKey = (): string => {
     const own = options.key()
     const place = win()?.location
     return `${DRAFT_PREFIX}:${options.kind}:${own ?? (place ? `${place.pathname}${place.search}${place.hash}` : '')}`
   }
 
+  // 取本地存储；隐私模式或被禁用时访问会抛错，这里当作没有存储
   const storage = (): Storage | undefined => {
     try {
       return win()?.localStorage
@@ -82,12 +84,15 @@ export function createDesignerAutosave(options: DesignerAutosaveOptions): Design
     }
   }
 
+  // 读出本页的草稿；没存过、内容损坏或结构不对都返回 undefined
   const read = (): DesignerDraft | undefined => {
     try {
       const raw = storage()?.getItem(storageKey())
+      // 没存过草稿
       if (raw === null || raw === undefined)
         return undefined
       const value: unknown = JSON.parse(raw)
+      // 内容不是「时间戳 + 合法 JSON 文档」的草稿结构：当作没有
       if (typeof value !== 'object' || value === null || typeof (value as DesignerDraft).savedAt !== 'number' || !isJsonValue((value as DesignerDraft).document))
         return undefined
       return value as DesignerDraft
@@ -97,6 +102,7 @@ export function createDesignerAutosave(options: DesignerAutosaveOptions): Design
     }
   }
 
+  // 计时到点：把设计器此刻的快照写进存储；存储满了或不可用时静默放弃，不影响编辑
   const write = (): void => {
     timer = undefined
     try {
@@ -105,6 +111,7 @@ export function createDesignerAutosave(options: DesignerAutosaveOptions): Design
     catch {}
   }
 
+  // 删除本页的草稿；存储不可用时忽略
   const remove = (): void => {
     try {
       storage()?.removeItem(storageKey())
@@ -112,6 +119,7 @@ export function createDesignerAutosave(options: DesignerAutosaveOptions): Design
     catch {}
   }
 
+  // 取消还没到点的保存计时
   const cancel = (): void => {
     if (timer !== undefined)
       clearTimeout(timer)
@@ -123,21 +131,28 @@ export function createDesignerAutosave(options: DesignerAutosaveOptions): Design
     new Intl.DateTimeFormat(resolveXhConfig(options.root).locale, { dateStyle: 'medium', timeStyle: 'short' }).format(savedAt)
 
   return {
+    // 设计器的未保存状态变了：先撤掉已排的保存，再按新状态决定删草稿还是重新排一次
     changed(dirty) {
       cancel()
+      // 已经没有未保存的改动：草稿没用了，删掉
       if (!dirty) {
         remove()
         return
       }
+      // 仍有改动且开着自动保存：延时 delay 后写草稿，连续修改会不断推后（防抖）
       if (options.enabled())
         timer = setTimeout(write, delay)
     },
+    // 文档加载完时调用：存储里有和当前文档不同的草稿，就询问用户恢复还是丢弃
     loaded(document) {
+      // 已经在询问了：复用同一次询问，不重复弹窗
       if (asking)
         return asking
       const draft = read()
+      // 没有草稿，无需询问
       if (!draft)
         return Promise.resolve()
+      // 草稿与刚加载的文档一样：没有恢复价值，顺手清掉
       if (jsonEquals(draft.document, document)) {
         remove()
         return Promise.resolve()
@@ -145,6 +160,7 @@ export function createDesignerAutosave(options: DesignerAutosaveOptions): Design
       const t = options.translations()
       asking = options.confirm({ title: t.draftFound(timeOf(draft.savedAt)), content: t.draftFoundDescription, okText: t.draftRestore, cancelText: t.draftDiscard })
         .then((restore) => {
+          // 用户选了恢复就用草稿替换当前文档，否则丢弃草稿
           if (restore)
             options.restore(draft.document)
           else
@@ -155,6 +171,7 @@ export function createDesignerAutosave(options: DesignerAutosaveOptions): Design
         })
       return asking
     },
+    // 设计器销毁：取消待写的保存
     dispose() {
       cancel()
     },

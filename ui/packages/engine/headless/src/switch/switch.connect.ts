@@ -13,6 +13,7 @@ import { switchAnatomy } from './switch.anatomy'
 
 const parts = switchAnatomy.build()
 
+/** 把开关机器的状态投影成 root、thumb、hidden-input、label、text 部件的属性与命令式方法。 */
 export function connectSwitch<T extends PropTypes>(
   service: Service<SwitchSchema>,
   normalize: NormalizeProps<T>,
@@ -33,7 +34,9 @@ export function connectSwitch<T extends PropTypes>(
   const dragging = context.get('dragging')
   const settling = context.get('settling')
 
+  // 命令式设定勾选态：目标与当前不同才切换
   const setChecked = (next: boolean): void => {
+    // 已经是目标状态：不重复切换
     if (next !== checked)
       send({ type: 'TOGGLE' })
   }
@@ -79,6 +82,7 @@ export function connectSwitch<T extends PropTypes>(
       'data-dragging': dataAttr(dragging),
       // 横向拖动归滑块，纵向留给页面滚动：不这样的话触屏一横划就被浏览器当成平移收走
       'style': { touchAction: interactive ? 'pan-y' : '' },
+      // 点击（含键盘激活后的补发）切换开关
       'onClick': () => {
         // 刚拖完：开关态已由松手的落点决定，浏览器补派的这一下不再切换
         if (context.get('swallowClick')) {
@@ -91,6 +95,7 @@ export function connectSwitch<T extends PropTypes>(
       'onKeyDown': press.onKeyDown,
       'onKeyUp': press.onKeyUp,
       'onBlur': press.onBlur,
+      // 先交给按压跟踪，再在可操作时登记一次可能的拖动（真正接管要等横向移动过激活距离）
       'onPointerDown': (event: PointerEvent) => {
         press.onPointerDown(event)
         // 只认主键；按下先不算拖动，横向移动过激活距离才接管，点按照常经 click 切换

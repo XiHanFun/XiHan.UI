@@ -180,6 +180,7 @@ export class XhTabsElement extends XhPortalHostElement {
   /** 条目的禁用声明：connect 每帧把 aria-disabled 写回条目，回读时跳过这些写回值，只认作者写的；没写为 undefined。 */
   private readonly declaredDisabled = createDisabledDeclarations()
 
+  /** 把元素上的属性收成机器的 props：布尔项缺省落 false，回调接到各个 notify。 */
   private machineProps(): Partial<TabsSchema['props']> {
     return {
       collection: this.collection,
@@ -214,6 +215,7 @@ export class XhTabsElement extends XhPortalHostElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 当前没有焦点标签：无需上报
     if (focusedValue == null)
       return
     // 只在持有焦点的那个条目离场时上报
@@ -222,10 +224,9 @@ export class XhTabsElement extends XhPortalHostElement {
   }
 
   /**
-   * 取把手所属标签的身份：向上查找本宿主内最近的 trigger，没有包裹层时退回读取节点自身。
+   * 把手所属的那个 trigger 节点：向上查找本宿主内最近的 trigger，没有包裹层时退回把手自身。
    * 越出本宿主的 trigger 不计：嵌套 xh-tabs 的内层把手不会识别外层的标签。
    */
-  /** 把手所属的那个 trigger 节点；把手自己就写在 trigger 上时即它本身。 */
   private triggerElOf(el: HTMLElement): HTMLElement {
     const owner = el.closest<HTMLElement>(TRIGGER_SELECTOR)
     return owner && owner !== this && this.contains(owner) ? owner : el
@@ -241,18 +242,21 @@ export class XhTabsElement extends XhPortalHostElement {
   private syncTemplateContent(panel: HTMLElement, mounted: boolean): void {
     const template = Array.from(panel.children).find((child): child is HTMLTemplateElement => child instanceof HTMLTemplateElement)
     const current = this.stamped.get(panel)
+    // 该渲染且还没克隆过：把模板内容克隆进面板
     if (mounted && !current && template) {
       const nodes = Array.from((template.content.cloneNode(true) as DocumentFragment).childNodes)
       template.after(...nodes)
       this.stamped.set(panel, nodes)
     }
     else if (!mounted && current) {
+      // 该卸掉且之前克隆过：撤走克隆出来的节点
       for (const node of current)
         node.parentNode?.removeChild(node)
       this.stamped.delete(panel)
     }
   }
 
+  /** 把机器状态按部件铺到作者写的节点上：根、标签带、指示条、标签、关闭钮、面板、新增钮与「更多」钮。 */
   protected wire(): void {
     const api = connectTabs(this.ctrl.service, wcNormalize)
 
@@ -262,6 +266,7 @@ export class XhTabsElement extends XhPortalHostElement {
     // 播报区收作者写的那个节点：root 自己不带角色，作者把它放在 root 里、与 list 部件平级即可，
     // 不必由元素代建。没写就是不要读屏播报，跳过。
     const live = this.getPart('live-region')
+    // 作者写了播报区才处理
     if (live) {
       this.spreader.spread(live, api.getLiveRegionProps())
       // 播报文案由元素写，不经属性铺开：它是文本内容不是属性
@@ -270,6 +275,7 @@ export class XhTabsElement extends XhPortalHostElement {
 
     // 指示条的 style 是对象（主轴的落点与长度），spreader 会逐条写成内联样式
     const indicator = this.getPart('indicator')
+    // 作者写了指示条才处理
     if (indicator) {
       const props = api.getIndicatorProps()
       this.spreader.spread(indicator, props)
@@ -277,16 +283,19 @@ export class XhTabsElement extends XhPortalHostElement {
       this.setPartHidden(indicator, props.hidden === true)
     }
 
+    // 分隔线可以有多条，各自铺同一份属性
     for (const el of this.getParts('separator'))
       this.spreader.spread(el, api.getSeparatorProps())
 
     // 翻页钮：放得下时 hidden，按本帧产出的 hidden 用内联 display 收起（与 indicator 同一路）
     const prevProps = api.getPrevTriggerProps()
+    // 翻页钮可以有多只，各自铺同一份属性
     for (const prev of this.getParts('prev-trigger')) {
       this.spreader.spread(prev, prevProps)
       this.setPartHidden(prev, prevProps.hidden === true)
     }
     const nextProps = api.getNextTriggerProps()
+    // 翻页钮可以有多只，各自铺同一份属性
     for (const next of this.getParts('next-trigger')) {
       this.spreader.spread(next, nextProps)
       this.setPartHidden(next, nextProps.hidden === true)
@@ -336,6 +345,7 @@ export class XhTabsElement extends XhPortalHostElement {
 
     // 新增钮：root 里、标签带之后的一颗钮，addable 关闭时按本帧产出的 hidden 用内联 display 收起（与关闭钮同一路）
     const add = this.getPart('add-trigger')
+    // 作者写了新增钮才处理
     if (add) {
       const props = api.getAddTriggerProps()
       this.spreader.spread(add, props)
@@ -346,6 +356,7 @@ export class XhTabsElement extends XhPortalHostElement {
     this.overflowMenu.wire(api.getOverflowTriggerProps())
   }
 
+  /** 元素移出文档：先收掉「更多」菜单的浮层，再走基类清理，最后结清未播完的退场。 */
   override disconnectedCallback(): void {
     this.overflowMenu.disposePortal()
     super.disconnectedCallback()

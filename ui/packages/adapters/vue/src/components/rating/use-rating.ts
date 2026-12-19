@@ -24,6 +24,7 @@ export interface RatingContext {
   service: Service<RatingSchema>
 }
 
+/** 建立评分机器；返回响应式 api、service 与标题计数。 */
 export function useRating(
   props: RatingSchema['props'],
   callbacks: Pick<RatingSchema['props'], 'onValueChange' | 'onHoverChange'> = {},

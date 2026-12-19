@@ -52,6 +52,7 @@ const TIME_COLUMN_SELECTOR = dateRangePickerAnatomy.build()['time-column'].selec
  */
 function trimTrailingHoles(value: readonly string[]): string[] {
   const out = [...value]
+  // 尾部的空串一律裁掉，前面的空缺留着
   while (out.length > 0 && out[out.length - 1] === '')
     out.pop()
   return out
@@ -74,6 +75,7 @@ function normalizeRange(next: readonly string[]): string[] {
 
 /** 解析日期（时间）串；写坏的给 null。 */
 function parseDateTime(value: string): PlainDateTime | null {
+  // 日期串写坏了不抛错，按解析不了处理
   try {
     return PlainDateTime.from(value)
   }
@@ -86,6 +88,7 @@ function parseDateTime(value: string): PlainDateTime | null {
 export function compareDateRangeEnds(a: string, b: string): number {
   const pa = parseDateTime(a)
   const pb = parseDateTime(b)
+  // 有一端解析不了：解析得了的排前面，两端都不行视为相等
   if (!pa || !pb)
     return pa ? -1 : pb ? 1 : 0
   return PlainDateTime.compare(pa, pb)
@@ -102,9 +105,11 @@ function normalizeDateTimeRange(next: readonly string[]): string[] {
 // 数组按位比：受控时每次读都归一成新数组，用默认的 Object.is 会把每次读写都判成变更。
 // 空串是占位，与该位缺席算同一件事：对外通知过滤掉空串，回写的那一份短一截
 function sameValues(a: string[], b: string[] | undefined): boolean {
+  // 对方没有值：算不相等
   if (!b)
     return false
   const len = Math.max(a.length, b.length)
+  // 按位比较，缺的一位当作空串
   for (let i = 0; i < len; i += 1) {
     if ((a[i] ?? '') !== (b[i] ?? ''))
       return false
@@ -119,8 +124,10 @@ function sameValues(a: string[], b: string[] | undefined): boolean {
  */
 const filledByValue = new WeakMap<readonly string[], string[]>()
 const filledByOwner = new WeakMap<object, string[]>()
+/** 先看缓存；没有就把空串剔掉、取日期段重算，keepSameDates 为真且日期与上一份相同时沿用上一份的引用 */
 function filledOf(owner: object, value: readonly string[], keepSameDates: boolean): string[] {
   const cached = filledByValue.get(value)
+  // 同一份底层值已算过：直接用缓存，保证引用不变
   if (cached)
     return cached
   const dates = value.filter(v => v !== '').map(datePickerDatePart)
@@ -152,6 +159,7 @@ function writeRangeAt(current: readonly string[], index: 0 | 1, value: string | 
   return next[0] === '' && next[1] === '' ? [] : next
 }
 
+/** 取作者指定的时区，没指定用本机时区。 */
 function timeZoneOf(service: Service<DateRangePickerSchema>): string {
   return service.prop('timeZone') ?? getLocalTimeZone()
 }
@@ -296,6 +304,7 @@ export function dateRangePickerFieldEndProps(service: Service<DateRangePickerSch
  * 不能改用 queryItems：容器是本组件的 content、格子属于 calendar scope，归属过滤会把格子全滤掉。
  */
 export function findDateRangePickerCellEl(container: HTMLElement | null, value: string | null): HTMLElement | null {
+  // 容器还没挂上，或没有要找的日期：没有格子
   if (!container || value == null)
     return null
   const cells = [...container.querySelectorAll<HTMLElement>(CELL_TRIGGER_SELECTOR)]
@@ -367,6 +376,7 @@ export const dateRangePickerMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setMoveFocusIn', 'setReturnFocus', 'setEntryIndex', 'invokeOnOpen'] },
           { target: 'open', actions: ['setMoveFocusIn', 'setReturnFocus', 'setEntryIndex', 'invokeOnOpen'] },
         ],
+        // 收起态的 TOGGLE 与 OPEN 同路：受控时只通知宿主，非受控转到 open；展开前定先编辑哪一端并安排落焦与归还焦点
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setMoveFocusIn', 'setReturnFocus', 'setEntryIndex', 'invokeOnOpen'] },
           { target: 'open', actions: ['setMoveFocusIn', 'setReturnFocus', 'setEntryIndex', 'invokeOnOpen'] },
@@ -382,10 +392,12 @@ export const dateRangePickerMachine = createMachine({
       // 定位只服务逻辑展开；行为资源由顶层 effect 延后到真实退场释放。
       effects: ['trackPosition', 'trackColumnScroll'],
       on: {
+        // 展开态收起：受控时只通知宿主，非受控转到 closed；一并安排把焦点还回去
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
         ],
+        // 展开态的 TOGGLE 与 CLOSE 同路
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
@@ -417,10 +429,13 @@ export const dateRangePickerMachine = createMachine({
        */
       closesOnSelect: ({ prop, event }) => {
         const e = event.current()
+        // 只认日历与快捷选项两路写值
         if (e.type !== 'VALUE.SET' || (e.src !== 'calendar' && e.src !== 'preset'))
           return false
+        // showTime 按天挑：挑完日子还要挑时刻，收口交给确认按钮
         if (prop('showTime') && (prop('granularity') ?? 'day') === 'day')
           return false
+        // 作者关了 closeOnSelect：不自动收起
         if ((prop('closeOnSelect') ?? true) === false)
           return false
         return e.value.filter(v => v !== '').length >= 2
@@ -439,10 +454,12 @@ export const dateRangePickerMachine = createMachine({
       // 转入禁用一律松开；只读松开触发钮与确认钮以外的；清空钮在两端都清空时藏起，随之松开（与 connect 的 canClear 同口径）
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
+        // 没有按住任何部件：不用管
         if (pressed == null)
           return
         const empty = context.get('value').every(v => v === '')
         const readOnlyHit = prop('readOnly') && pressed !== 'trigger' && pressed !== 'confirm'
+        // 按着的途中控件变得不可操作：整体禁用、只读时按的不是触发钮与确认钮、清空钮已没有值可清或被关掉，都替它松开
         if (prop('disabled') || readOnlyHit || (pressed === 'clear' && (empty || prop('clearable') === false)))
           context.set('pressed', null)
       },
@@ -455,6 +472,7 @@ export const dateRangePickerMachine = createMachine({
           return
         context.set('writeSource', e.src ?? null)
         const positional = e.src === 'field' || e.src === 'field-end' || e.src === 'time'
+        // 段位与时间列来的值按位落：只留前两端，不排序不去重
         if (positional) {
           context.set('value', e.value.slice(0, 2))
           return
@@ -473,15 +491,18 @@ export const dateRangePickerMachine = createMachine({
        */
       syncFocusedValue: ({ context, event }) => {
         const e = event.current()
+        // 日历与时间列两路不改聚焦日
         if (e.type !== 'VALUE.SET' || e.src === 'calendar' || e.src === 'time')
           return
         const values = context.get('value')
         const end = valueAt(values, 1)
         const next = e.src === 'field-end' ? (end == null ? null : datePickerDatePart(end)) : firstValue(values)
+        // 没有可跟的日期（终点为空、或区间全空）：聚焦日不动
         if (next != null)
           context.set('focusedValue', next)
       },
 
+      // 改写当前编辑的是哪一端
       setActiveIndex: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ACTIVE_INDEX.SET')
@@ -520,12 +541,15 @@ export const dateRangePickerMachine = createMachine({
       // 落点显式指定为聚焦日那一格，交给 Tab 序列探测会停在第一个可聚焦元素。
       // 每次求值都现查：content 仍带 hidden 的那一帧返回 null，焦点域会重试到 DOM 就位
       trackLayer: pickerTrackLayer<DateRangePickerSchema>({
+        // 展开后的初始落点：先看是否有从输入行交接来的焦点，否则取聚焦日那一格
         initialFocus: (params) => {
           const { refs, context, scope } = params
           const handedOff = pickerHandOffFocus(params)
+          // 焦点本来就在输入行的某个段位上：原样交回，不搬走
           if (handedOff)
             return handedOff
           const cell = findDateRangePickerCellEl(refs.get('getContentEl')(), context.get('focusedValue'))
+          // 格子还不能接焦点（content 仍隐藏）时返回 null，焦点域稍后重试
           return canTakeFocus(cell, scope) ? cell : null
         },
       }),

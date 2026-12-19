@@ -17,6 +17,7 @@ import { buildPageItems, buildPageSequence, clampPage, normalizeCount, normalize
 
 const parts = paginationAnatomy.build()
 
+/** 分页的连接层：从翻页机与内嵌下拉的状态算出各部件属性，并把点击、按压、悬停与键盘送回机器。 */
 export function connectPagination<T extends PropTypes>(
   services: PaginationServices,
   normalize: NormalizeProps<T>,
@@ -146,14 +147,17 @@ export function connectPagination<T extends PropTypes>(
       'data-xh-field-size': prop('size') ?? 'md',
       'data-variant': 'outline',
       'data-disabled': dataAttr(totalPages === 0 || disabled),
+      // 跳页框：回车按输入的页码跳转，空串与非数字忽略，小数取整，越界由机器夹回
       'onKeydown': (event: KeyboardEvent) => {
         // 输入法组合中的 Enter 是在选字，不是在跳页
         if (event.key !== 'Enter' || isComposingEvent(event))
           return
         const raw = (event.currentTarget as HTMLInputElement).value.trim()
+        // 框里是空的：不跳
         if (raw === '')
           return
         const next = Number(raw)
+        // 不是有限数字：不跳
         if (!Number.isFinite(next))
           return
         event.preventDefault()

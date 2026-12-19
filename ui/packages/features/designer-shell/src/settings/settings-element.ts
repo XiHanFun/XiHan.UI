@@ -230,6 +230,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
   /** 打开对话框，给了分区 id 就显示那一页。 */
   show(section?: string): void {
     this.#pendingCommand = undefined
+    // 指定了分区就切到那一页
     if (section !== undefined)
       this.section = section
     this.open = true
@@ -237,6 +238,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
 
   /** 帮助页等的钮：对话框开着时先收起，等它退场、焦点回到打开它的元素再派发 settings-command；关着时当场派发。 */
   #runCommand(command: string): void {
+    // 对话框关着：当场派发；开着：先记下命令、收起对话框，等它退场完成再派发
     if (this.open !== true) {
       emitEvent(this, 'settings-command', { command })
       return
@@ -245,13 +247,16 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     this.open = false
   }
 
+  /** 断开：丢掉待派发的命令，销毁各行的编辑器。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.#pendingCommand = undefined
+    // 行里的自定义编辑器要自己释放资源
     for (const row of this.#rows.values())
       row.destroy?.()
   }
 
+  /** 渲染：更新标题与页签，按宿主策略与当前设置刷新每个条目，最后让对话框的开合对齐 open。 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const parts = this.#ensureParts()
@@ -263,12 +268,15 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     this.#syncPages(parts, sections)
     const resolved = resolveSettings(sections, this.settings)
     const active = sections.some(section => section.id === this.section) ? this.section! : sections[0]?.id
+    // 当前页与页签里的不同才切
     if (active !== undefined && parts.tabs.value !== active)
       parts.tabs.value = active
+    // 逐个条目刷新：被宿主隐藏的跳过，其余刷新值、标题、说明与只读（宿主锁定或条件不满足时只读）
     for (const section of sections) {
       for (const item of section.items) {
         const key = settingKey(section, item)
         const policy = settingPolicy(this.policy, section, item)
+        // 被宿主隐藏：不刷新
         if (policy === 'hidden')
           continue
         const description = item.meta?.description
@@ -280,6 +288,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
         })
       }
     }
+    // 对话框的开合与 open 对齐
     if (parts.dialog.open !== (this.open === true))
       parts.dialog.open = this.open === true
   }
@@ -288,14 +297,19 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
   #visibleSections(t: DesignerSettingsTranslations): DesignerSettingsSection[] {
     const own = this.general === false ? [] : [designerGeneralSettings(t)]
     own.push(designerLanguageSettings(t))
+    // 布局页：外框有面板才出
     if ((this.frame?.panelEntries().length ?? 0) > 0)
       own.push(designerLayoutSettings(t))
+    // 工具栏页：没关闭就出，给了 toolbar 对象时再带按钮表
     if (this.toolbar !== false)
       own.push(designerToolbarSettings(t, { layout: this.toolbar !== undefined }))
+    // 帮助页：配置了才出
     if (this.help)
       own.push(designerHelpSettings(t, this.help))
+    // 快捷键页：配置了才出
     if (this.shortcuts)
       own.push(designerShortcutSettings(t, this.shortcuts))
+    // 关于页：配置了才出
     if (this.about)
       own.push(designerAboutSettings(t, this.about))
     return sortSettingsSections([...own, ...this.sections ?? []])
@@ -303,6 +317,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
       .filter(section => section.items.length > 0)
   }
 
+  /** 内部结构已建好且还挂在本元素下就复用，否则建出对话框与竖排页签，并装好事件。 */
   #ensureParts(): Parts {
     if (this.#parts?.dialog.parentElement === this)
       return this.#parts
@@ -325,6 +340,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     ])
     dialog.addEventListener('exit-complete', (event) => {
       const command = this.#pendingCommand
+      // 只处理自己这个对话框的退场；有待派发的命令就在退场完成后派发
       if (event.target !== dialog || command === undefined)
         return
       this.#pendingCommand = undefined
@@ -336,12 +352,14 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
         return
       event.stopPropagation()
       const { open } = (event as CustomEvent<{ open: boolean }>).detail
+      // 与当前状态一致：不重复派发
       if (open === (this.open === true))
         return
       this.open = open
       emitEvent(this, 'open-change', { open })
     })
     tabs.addEventListener('value-change', (event) => {
+      // 页里别处冒上来的 value-change 不是页签切换：忽略
       if (event.target !== tabs)
         return
       event.stopPropagation()
@@ -357,15 +375,18 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
   /** 分区或条目变了就重铺页与条目；只换值时只刷新。 */
   #syncPages(parts: Parts, sections: readonly DesignerSettingsSection[]): void {
     const key = JSON.stringify(sections.map(section => [section.id, section.label, section.items.map(item => [settingKey(section, item), item.control, item.required === true])]))
+    // 分区与条目的结构没变：只刷新页签标题，不重铺
     if (key === this.#pagesKey) {
       for (const section of sections) {
         const page = this.#pages.get(section.id)
+        // 这一页还在
         if (page)
           setText(page.trigger, section.label)
       }
       return
     }
     this.#pagesKey = key
+    // 结构变了：销毁旧行，整体重建
     for (const row of this.#rows.values())
       row.destroy?.()
     this.#rows.clear()
@@ -373,6 +394,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     const doc = this.ownerDocument
     const triggers: HTMLElement[] = []
     const contents: HTMLElement[] = []
+    // 每个分区建一个页签触发器与一页内容
     for (const section of sections) {
       const trigger = createAuthoredElement(doc, 'button', { 'data-xh-part': 'trigger', 'type': 'button', 'value': section.id }, [section.label])
       const rows = section.items.map(item => this.#createRow(section, item))
@@ -387,6 +409,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     parts.root.replaceChildren(parts.list, ...contents)
   }
 
+  /** 按条目的控件种类选行：只显示的、布局表、工具栏表、内建控件，其余走自定义编辑器。 */
   #createRow(section: DesignerSettingsSection, item: DesignerSettingItem): Row {
     const key = settingKey(section, item)
     const write = (value: JsonValue | undefined): void => this.#write(key, value)
@@ -404,6 +427,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     return row
   }
 
+  /** 内建控件：用属性字段，值写回设置，没有封口这一步。 */
   #builtinRow(key: string, item: DesignerSettingItem, label: string, write: (value: JsonValue | undefined) => void): Row {
     const field: PropertyField = createPropertyField({
       ownerDocument: this.ownerDocument,
@@ -429,6 +453,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
       descriptor: item,
       target: this.settings ?? {},
       readonly,
+      // 只读时不写入
       setValue: (next) => {
         if (!readonly)
           write(next)
@@ -441,10 +466,12 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     placeAsGroup(row, body)
     return {
       element: row.element,
+      // 记下最新值与只读，刷新行，并让编辑器更新；没登记编辑器时只显示值的 JSON
       update: (state) => {
         value = state.value
         readonly = state.readonly
         refreshFieldRow(row, { label: state.label, hint: state.hint, required: item.required === true, readonly })
+        // 登记了编辑器：交给它更新
         if (instance)
           instance.update?.(context())
         else
@@ -461,6 +488,7 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     placeAsGroup(row, editor.element)
     return {
       element: row.element,
+      // 刷新行，并把文字方向与文案传给面板表
       update: (state) => {
         refreshFieldRow(row, { label: state.label, hint: state.hint, required: item.required === true, readonly: state.readonly })
         const rtl = this.ownerDocument.defaultView?.getComputedStyle(this).direction === 'rtl'
@@ -477,9 +505,11 @@ export class XhDesignerSettingsElement extends XhReactiveElement {
     const element = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'display', 'data-setting': key }, [label, content])
     return {
       element,
+      // 标签只在给了时显示；钮类内容随宿主锁定禁用
       update: (state) => {
         setText(label, item.label === undefined ? '' : state.label)
         label.hidden = item.label === undefined
+        // 只有「钮」类内容受锁定影响
         if (content.getAttribute('data-part') === 'action')
           (content as HTMLElement & { disabled?: boolean }).disabled = state.readonly
       },

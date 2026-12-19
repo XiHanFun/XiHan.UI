@@ -95,6 +95,7 @@ export function connectSideNav<T extends PropTypes>(
 
   // 选中项的祖先链：侧栏要一直亮着「当前在哪一枝」
   const activeChain = new Set<string>()
+  // 沿着选中项的父链一路向上，把所有祖先分支记下来
   for (let cursor = value != null ? metaOf(value)?.parent ?? null : null; cursor != null; cursor = metaOf(cursor)?.parent ?? null)
     activeChain.add(cursor)
   const isActiveBranch = (v: string): boolean => activeChain.has(v)
@@ -136,13 +137,18 @@ export function connectSideNav<T extends PropTypes>(
     blur: () => void
     keydown: (event: KeyboardEvent) => void
   }
+  // 行上的指针与焦点转给内嵌提示机的一组处理器
   const rowHint = (v: string): RowHint | null => {
+    // 没交提示机，或这一行不属于名称提示的对象：这一行不接提示
     if (!tooltip || !hintable(v))
       return null
+    // 把提示对象切到这一行
     const target = (): void => {
+      // 已经对着这一行：不用再切
       if (context.get('tooltipValue') === v)
         return
       send({ type: 'TOOLTIP.TARGET', value: v })
+      // 提示已经开着：原地换锚到新行，不收一下再开
       if (tooltip.state.matches('visible'))
         tooltip.refs.get('reanchor')?.()
     }
@@ -161,7 +167,9 @@ export function connectSideNav<T extends PropTypes>(
         service.refs.set('hintPressed', v)
         tooltip.send({ type: 'POINTER.DOWN' })
       },
+      // 聚焦：先切对象，再通知提示机
       focus: () => {
+        // 这一行刚被按下：随按下而来的聚焦不开提示
         if (service.refs.get('hintPressed') === v)
           return
         const shown = tooltip.state.matches('visible')
@@ -173,6 +181,7 @@ export function connectSideNav<T extends PropTypes>(
           send({ type: 'TOOLTIP.OPEN_CHANGE', open: true })
       },
       blur: () => tooltip.send({ type: 'BLUR' }),
+      // 键盘动作：之后的聚焦算键盘聚焦；提示还在等延时时，Escape 取消它
       keydown: (event) => {
         // 动了键盘，之后的聚焦都算键盘聚焦
         service.refs.set('hintPressed', null)
@@ -185,7 +194,9 @@ export function connectSideNav<T extends PropTypes>(
 
   // 内嵌提示机的两个部件取 Tooltip 连接层的原样产出，再改成对读屏隐藏
   const tooltipParts = tooltip ? connectTooltip(tooltip, normalizeProps) : null
+  // 取内嵌提示机的部件；没交提示机就是用法错误，直接报错
   const requireTooltip = (): NonNullable<typeof tooltipParts> => {
+    // 没交提示机
     if (!tooltipParts)
       throw new Error('[xh] SideNav 的名称提示需要内嵌的提示机：connectSideNav 的第三个参数没给')
     return tooltipParts
@@ -199,9 +210,11 @@ export function connectSideNav<T extends PropTypes>(
 
   /** 弹出某顶层分支：开着别的分支时先关再开，效应随状态重挂换锚。 */
   const openPopout = (v: string, focus: 'first' | 'none'): void => {
+    // 整个侧栏禁用：不弹出
     if (disabled)
       return
     const current = livePopout()
+    // 已经开着另一枝：先关掉再开新的
     if (current != null && current !== v)
       send({ type: 'POPOUT.CLOSE' })
     send({ type: 'POPOUT.OPEN', value: v, focus })
@@ -210,8 +223,10 @@ export function connectSideNav<T extends PropTypes>(
   /** 可见行对应的行元素，按可见序排列，只在事件那一刻读活 DOM。 */
   const visibleEls = (root: HTMLElement): HTMLElement[] => {
     const byValue = new Map<string, HTMLElement>()
+    // 分支按钮与链接都扫进来
     for (const el of [...queryItems(root, sideNavTriggerQuery), ...queryItems(root, sideNavLinkQuery)]) {
       const v = itemValue(el)
+      // 同一个 value 只认第一个节点
       if (v != null && !byValue.has(v))
         byValue.set(v, el)
     }
@@ -222,8 +237,10 @@ export function connectSideNav<T extends PropTypes>(
 
   const rootElOf = (el: HTMLElement): HTMLElement | null => el.closest<HTMLElement>(parts.root.selector)
 
+  // 把真实焦点和机器里的焦点锚点一起挪到这一行
   const focusValue = (el: HTMLElement | null): void => {
     const next = itemValue(el)
+    // 节点没有身份：忽略
     if (next == null)
       return
     focusItem(el)
@@ -240,6 +257,7 @@ export function connectSideNav<T extends PropTypes>(
 
   /** 分支行与链接共用的方向键：上下走行、Home/End 到两端、左右管层级。 */
   const onNodeKeydown = (event: KeyboardEvent, v: string): void => {
+    // 事件已被别处处理过：不重复处理
     if (event.defaultPrevented)
       return
     const meta = metaOf(v)
@@ -251,13 +269,16 @@ export function connectSideNav<T extends PropTypes>(
     // 这一段必须排在取侧栏根之前：面板已搬到浮层落点，从它里面往上找不到 root
     if (popoutEnabled && !isTopLevel(v)) {
       const panel = (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-part="branch-content"][data-popout]')
+      // 当前行在弹出面板里：键盘只在面板内部走，不再往下处理
       if (panel) {
+        // 收起键：收回面板，焦点还给触发按钮
         if (event.key === collapseKey) {
           event.preventDefault()
           send({ type: 'POPOUT.CLOSE', src: 'keyboard' })
           return
         }
         const intent = navIntentFromKey(event, { axis: 'vertical', dir })
+        // 上下键：在面板内行间移动，不循环
         if (intent) {
           event.preventDefault()
           focusItem(navigateItems(panelRows(panel), itemValue(event.currentTarget as HTMLElement), intent, { loop: false }))
@@ -267,23 +288,28 @@ export function connectSideNav<T extends PropTypes>(
     }
 
     const root = rootElOf(event.currentTarget as HTMLElement)
+    // 找不到侧栏根：忽略
     if (!root)
       return
 
     // 折叠态：顶层分支的确认/展开键弹出面板并落焦第一行，收起键收面板
     if (branch && isPopoutTrigger(v)) {
+      // 确认键或展开键：弹出这一枝的面板
       if (event.key === expandKey || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
+        // 面板还没开：弹出并把焦点落到第一行
         if (popoutValue !== v) {
           openPopout(v, 'first')
           return
         }
         // 已开着再按：进面板第一行
         const panel = root.ownerDocument.getElementById(contentId(v))
+        // 面板已经开着：焦点进面板第一行
         if (panel)
           focusItem(navigateItems(panelRows(panel), null, 'first'))
         return
       }
+      // 收起键且这一枝正开着：收回面板
       if (event.key === collapseKey && popoutValue === v) {
         event.preventDefault()
         send({ type: 'POPOUT.CLOSE', src: 'keyboard' })
@@ -291,8 +317,10 @@ export function connectSideNav<T extends PropTypes>(
       }
     }
 
+    // 展开键：未展开的分支先展开；已展开的进第一个子行
     if (event.key === expandKey) {
       event.preventDefault()
+      // 分支还没展开：展开它
       if (branch && !isExpanded(v)) {
         send({ type: 'BRANCH.EXPAND', value: v })
         return
@@ -300,23 +328,28 @@ export function connectSideNav<T extends PropTypes>(
       if (branch && isExpanded(v)) {
         // 已展开再按：进第一个子行
         const firstChild = rows.find(row => row.parent === v)
+        // 有子行才落焦
         if (firstChild)
           focusOn(root, firstChild.value)
       }
       return
     }
+    // 收起键：已展开的分支先收起；否则回到父行
     if (event.key === collapseKey) {
       event.preventDefault()
+      // 分支已展开：收起它
       if (branch && isExpanded(v)) {
         send({ type: 'BRANCH.COLLAPSE', value: v })
         return
       }
       const parent = meta?.parent
+      // 有父行才回去
       if (parent != null)
         focusOn(root, parent)
       return
     }
     const intent = navIntentFromKey(event, { axis: 'vertical', dir })
+    // 上下键与 Home / End：在可见行之间移动
     if (intent) {
       event.preventDefault()
       focusBy(root, intent)
@@ -338,7 +371,9 @@ export function connectSideNav<T extends PropTypes>(
     setExpandedValue: next => send({ type: 'EXPANDED.SET', value: next }),
     expand: v => send({ type: 'BRANCH.EXPAND', value: v }),
     collapse: v => send({ type: 'BRANCH.COLLAPSE', value: v }),
+    // 外部命令：弹出某个顶层分支的面板，不移动焦点
     openPopout: (v) => {
+      // 不是弹出触发按钮：忽略
       if (isPopoutTrigger(v))
         openPopout(v, 'none')
     },
@@ -388,6 +423,7 @@ export function connectSideNav<T extends PropTypes>(
       'onInput': (event: Event) => {
         send({ type: 'INPUT.CHANGE', value: (event.target as HTMLInputElement).value })
       },
+      // 搜索框键盘：Escape 先清词，下方向键与 Enter 把焦点交给导航行
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的按键属于输入法候选框，组件一律不接；带修饰键的组合归浏览器
         if (isComposingEvent(event) || hasCommandModifier(event))
@@ -404,8 +440,10 @@ export function connectSideNav<T extends PropTypes>(
         if (event.key === 'ArrowDown' || event.key === 'Enter') {
           event.preventDefault()
           const root = rootElOf(event.currentTarget as HTMLElement)
+          // 找不到侧栏根：忽略
           if (!root)
             return
+          // 正在搜索：落在剩下的第一行；否则落回 Tab 锚点
           if (searching)
             focusBy(root, 'first')
           else if (anchor != null)
@@ -457,6 +495,7 @@ export function connectSideNav<T extends PropTypes>(
       'hidden': !isShown(v) || undefined,
     }),
 
+    // 分支入口按钮：按折叠态分三种形态投影属性与事件
     getBranchTriggerProps: ({ value: v }) => {
       // 折叠态三种形态：顶层分支=弹出触发按钮；面板内嵌套分支=静态展开的组头；平铺照旧
       const popoutTrigger = isPopoutTrigger(v)
@@ -490,14 +529,18 @@ export function connectSideNav<T extends PropTypes>(
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
         'data-pressed': dataAttr(pressedPart === 'branch-trigger' && pressedValue === v),
         'tabindex': anchor === v ? 0 : -1,
+        // 点击：弹出触发按钮切换面板；面板内静态展开的组头不响应；平铺分支切换展开
         'onClick': () => {
+          // 弹出触发按钮：面板开着就关，没开就弹出
           if (popoutTrigger) {
+            // 面板已开着这一枝：再点就关；否则弹出
             if (popoutValue === v)
               send({ type: 'POPOUT.CLOSE', src: 'select' })
             else
               openPopout(v, 'none')
             return
           }
+          // 面板内静态展开的组头：点击无效
           if (staticOpen)
             return
           send({ type: 'BRANCH.TOGGLE', value: v })
@@ -505,12 +548,15 @@ export function connectSideNav<T extends PropTypes>(
         // 悬停延时弹出，等待归机器；触摸没有悬停，tap 走 click
         'onPointerenter': (event: PointerEvent) => {
           hint?.enter()
+          // 不是弹出触发按钮、触屏（走 click）或这一行禁用：悬停不弹出
           if (!popoutTrigger || event.pointerType === 'touch' || isDisabled(v))
             return
           send({ type: 'POPOUT.HOVER', value: v })
         },
+        // 指针离开：通知提示机，并取消还在等待的悬停弹出
         'onPointerleave': () => {
           hint?.leave()
+          // 只有弹出触发按钮才有悬停弹出的等待
           if (popoutTrigger)
             send({ type: 'POPOUT.HOVER_END' })
         },
@@ -592,6 +638,7 @@ export function connectSideNav<T extends PropTypes>(
       })
     },
 
+    // 按排布分三种：弹出面板的内容层、面板内静态展开的子层、平铺子层（按展开态收放）
     getBranchContentProps: ({ value: v }) => {
       // 折叠态：顶层子层是弹出面板的内容层，定位归 positioner；
       // 面板内的嵌套子层静态常开
@@ -649,7 +696,9 @@ export function connectSideNav<T extends PropTypes>(
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；与当前页互相独立
         'data-pressed': dataAttr(pressedPart === 'link' && pressedValue === v),
         'tabindex': anchor === v ? 0 : -1,
+        // 点击：禁用行拦下默认跳转；否则选中这个链接
         'onClick': (event: MouseEvent) => {
+          // 禁用行：阻止默认行为，不选中
           if (isDisabled(v)) {
             event.preventDefault()
             return
@@ -706,11 +755,15 @@ export function connectSideNav<T extends PropTypes>(
 
 /** 从原始树里取某条叶子的 href；索引层不带它，就地找一次。 */
 function collectionHref(collection: readonly SideNavNode[], target: string): string | undefined {
+  // 在树里递归找这条叶子，找到返回它的地址；整棵树都没有返回 undefined
   for (const node of collection) {
+    // 命中这一条：返回它的地址（可能没有）
     if (node.value === target)
       return node.href
+    // 分支：到子树里继续找
     if (node.children) {
       const hit = collectionHref(node.children, target)
+      // 子树里找到了就返回
       if (hit !== undefined)
         return hit
     }

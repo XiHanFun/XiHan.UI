@@ -90,6 +90,7 @@ function itemNode(model: FieldArrayStructureModel, item: FieldArrayItem): FieldA
 export function fieldArrayStructure(model: FieldArrayStructureModel): FieldArrayNode[] {
   const rows = model.items.map(item => itemNode(model, item))
   const add: FieldArrayNode = { key: 'add-trigger', tag: 'button', part: 'add-trigger', text: model.translations.addTrigger }
+  // 列表排布：行直接排在根里，新增把手在最后
   if (model.layout !== 'table')
     return [...rows, add]
   return [

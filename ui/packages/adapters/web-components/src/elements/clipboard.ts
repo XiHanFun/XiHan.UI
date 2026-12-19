@@ -73,6 +73,7 @@ export class XhClipboardElement extends XhElement {
 
   private readonly ctrl = new MachineController<ClipboardSchema>(this, clipboardMachine, () => this.machineProps())
 
+  /** 机器的 props：元素上的各项声明，标题是否在场按作者有没有写 label 节点定。 */
   private machineProps(): Partial<ClipboardSchema['props']> {
     return {
       // 作者写没写 label 角色节点决定可聚焦部件的 aria-labelledby 指不指过去
@@ -89,6 +90,7 @@ export class XhClipboardElement extends XhElement {
     }
   }
 
+  /** 把机器状态接到作者的节点上：根、标题、外框、输入、复制钮、播报区与各个指示器。 */
   protected wire(): void {
     const api = connectClipboard(this.ctrl.service, wcNormalize)
 
@@ -101,10 +103,13 @@ export class XhClipboardElement extends XhElement {
     // 播报区是可选角色节点；作者没写内容时由宿主填那一句，写了就以作者的为准。
     // 「作者写没写」只认头一回见到它那一刻——第二帧起读到的可能是宿主自己填的
     const status = this.getPart('status')
+    // 播报区：写属性，并决定里面的文字由谁写
     if (status) {
       this.spreader.spread(status, api.getStatusProps())
+      // 第一次见到这个节点：记下作者有没有自己写内容
       if (!this.authoredStatus.has(status))
         this.authoredStatus.set(status, status.textContent!.trim().length > 0)
+      // 作者没写内容：由元素填复制成功的回执文字（平时是空串）
       if (!this.authoredStatus.get(status))
         status.textContent = api.announcement
     }

@@ -13,14 +13,13 @@ import { anchorItemQuery } from './anchor.anatomy'
 
 const { createMachine } = setup<AnchorSchema>()
 
-/** 判定线默认贴着滚动容器视口的顶边。 */
-
 /**
  * 指示条的出没：落点从有到无时先在原处淡出、播完才清（连接层这时才写 hidden）；之前落过位、又从无到有时原地淡入。
  * 第一次写落点时建好放进 refs，之后的落点都经它写
  */
 function indicatorPresenceOf({ refs, context, flush }: Params<AnchorSchema>): IndicatorPresence<AnchorIndicatorRect> {
   let presence = refs.get('indicatorPresence')
+  // 还没建过：第一次写落点时建好放进 refs
   if (!presence) {
     presence = createIndicatorPresence<AnchorIndicatorRect>({
       el: () => refs.get('getListEl')()?.querySelector<HTMLElement>(`[data-scope='anchor'][data-part='indicator']`) ?? null,
@@ -33,6 +32,7 @@ function indicatorPresenceOf({ refs, context, flush }: Params<AnchorSchema>): In
   return presence
 }
 
+/** 判定线默认贴着滚动容器视口的顶边。 */
 export const ANCHOR_DEFAULT_OFFSET = 0
 
 /** 压线判定的容差（px）。布局尺寸带小数，平滑滚动停稳时目标顶边常落在 offset+0.34 这类位置，严格比较会判成还没到。 */
@@ -64,13 +64,16 @@ export function resolveActiveAnchor(
   atEnd: boolean,
   bounds: number = ANCHOR_DEFAULT_BOUNDS,
 ): string | null {
+  // 页面里没有任何目标区块：没有哪一节算当前
   if (targets.length === 0)
     return null
   // 已滚到底：末尾几节可能都很短，谁也越不过判定线，不特判则末条永远高亮不了
   if (atEnd)
     return targets[targets.length - 1]!.value
   let active: string | null = null
+  // 文档序里最后一个压线或已越过判定线的区块算当前
   for (const target of targets) {
+    // 区块顶边到判定线的距离不超过容差：已压线或已越过
     if (target.top - offset <= bounds)
       active = target.value
   }
@@ -90,6 +93,7 @@ export function anchorNodeMetas(collection: AnchorSchema['props']['collection'])
 
 /** 目标 id 清单：优先用作者给的，否则按渲染出来的链接现查。 */
 function collectTargetIds(targets: AnchorSchema['props']['collection'], list: HTMLElement | null): string[] {
+  // 作者给了目录数据就以它为准，否则按渲染出来的链接现查
   if (targets && targets.length > 0)
     return anchorNodeMetas(targets).map(node => node.value)
   return queryItems(list, anchorItemQuery)
@@ -99,7 +103,9 @@ function collectTargetIds(targets: AnchorSchema['props']['collection'], list: HT
 
 /** 滚动容器是否已经到底；内容撑不满容器时（scrollHeight == clientHeight）视为未到底，否则空页面会恒判到底。 */
 function isScrolledToEnd(container: HTMLElement | null, win: Window): boolean {
+  // 在滚动容器里：用容器自己的高度与滚动量判断
   if (container) {
+    // 内容撑不满容器：无从滚到底
     if (container.scrollHeight <= container.clientHeight)
       return false
     return container.scrollTop + container.clientHeight >= container.scrollHeight - EDGE_TOLERANCE
@@ -108,6 +114,7 @@ function isScrolledToEnd(container: HTMLElement | null, win: Window): boolean {
   // 而 scrollHeight 不含它，口径一混、页面一出横向滚动条就会提前十几像素判成到底
   const doc = win.document.documentElement
   const viewport = doc.clientHeight
+  // 整页内容撑不满视口：同样无从滚到底
   if (doc.scrollHeight <= viewport)
     return false
   return win.scrollY + viewport >= doc.scrollHeight - EDGE_TOLERANCE
@@ -149,10 +156,13 @@ export const anchorMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 空闲：由观察器报告当前节；点击链接时按是否开了平滑滚动决定要不要进 scrolling
     idle: {
       on: {
+        // 观察器报告当前节：直接采用
         'SPY.RESOLVE': { actions: ['setValue'] },
         // 点击当场切换激活值，不等观察器
+        // 点击链接：开了平滑滚动就转 scrolling 并开始滚；否则只切换激活值，由浏览器原生跳转
         'LINK.CLICK': [
           { guard: 'isSmooth', target: 'scrolling', actions: ['setValue', 'scrollToTarget'] },
           { actions: ['setValue'] },
@@ -160,12 +170,14 @@ export const anchorMachine = createMachine({
         'VALUE.SET': { actions: ['setValue'] },
       },
     },
+    // 平滑滚动中：锁住观察器的结果，滚到目标、被改写或停稳后才回到 idle
     scrolling: {
       effects: ['waitForScrollSettle'],
       on: {
         // 滚到目标才解锁，途中扫过的区块不采信
         'SPY.RESOLVE': { guard: 'isTargetReached', target: 'idle' },
         // 锁定期间再点别处：换目标重新滚，reenter 重新从头判定停稳
+        // 锁定期间再点链接：仍是平滑滚动就换目标重滚，否则解锁回 idle 并只切换激活值
         'LINK.CLICK': [
           { guard: 'isSmooth', target: 'scrolling', reenter: true, actions: ['setValue', 'scrollToTarget'] },
           { target: 'idle', actions: ['setValue'] },
@@ -189,6 +201,7 @@ export const anchorMachine = createMachine({
       canPress: ({ event }) => event.current().type === 'PRESS.START',
     },
     actions: {
+      // 记下正被按住的是哪一条链接
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -197,11 +210,14 @@ export const anchorMachine = createMachine({
       // 只收自己那一下：另一条链接的 keyup 不该把正按着的这条松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的正是按着的那一条才清掉
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
+      // 写入激活项：观察器结算、点击链接与程序化设值三路都走这里
       setValue: ({ context, event }) => {
         const e = event.current()
+        // 其余事件不带 value：不处理
         if (e.type === 'SPY.RESOLVE' || e.type === 'LINK.CLICK' || e.type === 'VALUE.SET')
           context.set('value', e.value)
       },
@@ -212,6 +228,7 @@ export const anchorMachine = createMachine({
         if (e.type !== 'LINK.CLICK')
           return
         const target = findTargetEl(scope, e.value)
+        // 目标区块还没渲染出来：不滚
         if (!target)
           return
         const offset = prop('offset') ?? ANCHOR_DEFAULT_OFFSET
@@ -219,6 +236,7 @@ export const anchorMachine = createMachine({
         const container = refs.get('getTargetEl')()
         // 减弱动效档下降成瞬移，与 back-top 走同一条归一化；按滚动目标所在的作用域判断
         const behavior = resolveScrollBehavior('smooth', scope, container ?? scope.getDoc().scrollingElement)
+        // 在容器里滚：按容器自己的顶边算位移，否则滚整个窗口
         if (container) {
           const delta = top - container.getBoundingClientRect().top - offset
           container.scrollTo?.({ top: container.scrollTop + delta, behavior })
@@ -234,12 +252,14 @@ export const anchorMachine = createMachine({
        */
       measureIndicator: (params) => {
         const { refs, prop, context, flush } = params
+        // 量一次指示条落点：没有激活项或找不到对应链接时落点为空，指示条淡出
         const run = (): void => {
           const list = refs.get('getListEl')()
           const value = context.get('value')
           // 量到的落点交给液态指示器：液态档下选中项一变，两沿走弹簧过去；其余直接落定
           const place = (box: AnchorIndicatorRect | null): void => {
             const liquid = refs.get('liquidIndicator')
+            // 液态指示器已建好：交给它走弹簧到新落点
             if (liquid) {
               liquid.place(box, value)
             }
@@ -249,11 +269,13 @@ export const anchorMachine = createMachine({
               context.set('indicatorInstant', true)
             }
           }
+          // 目录还没挂上或没有激活项：不显示指示条
           if (!list || value == null) {
             place(null)
             return
           }
           const link = queryItems(list, anchorItemQuery).find(el => itemValue(el) === value)
+          // 激活值对应的链接不在目录里：同样不显示
           if (!link) {
             place(null)
             return
@@ -273,6 +295,7 @@ export const anchorMachine = createMachine({
         const liquid = createLiquidIndicator({
           axis: () => (prop('orientation') === 'vertical' ? 'block' : 'inline'),
           host: () => refs.get('getListEl')(),
+          // 液态指示器每一帧回报：写落点、拉伸比例与是否直接到位
           onFrame: (box, stretch, instant) => {
             indicatorPresenceOf(params).set(box)
             context.set('indicatorStretch', stretch)
@@ -296,9 +319,11 @@ export const anchorMachine = createMachine({
         // 与滚动观察器同一时机：React 的祖先 ref 在子组件 layout effect 之后才附着，延到提交后的微任务再取
         flush(() => {
           win.queueMicrotask(() => {
+            // 等到微任务执行时效应已清理：不再挂监听
             if (disposed)
               return
             const list = refs.get('getListEl')()
+            // 目录列表还没挂上：没有要观察的东西
             if (!list)
               return
             stop = trackIndicatorLayout(win, {
@@ -326,6 +351,7 @@ export const anchorMachine = createMachine({
         let still = 0
         return frameLoop(win, () => {
           const now = read()
+          // 位置变了：记下滚动过，并把静止帧数清零
           if (now !== last) {
             moved = true
             still = 0
@@ -333,6 +359,7 @@ export const anchorMachine = createMachine({
             return
           }
           still++
+          // 连续静止够久才算停稳：滚动过的少等，一直没动过的多等一些帧
           if (still >= (moved ? SETTLE_FRAMES : IDLE_FRAMES))
             send({ type: 'SCROLL.SETTLE' })
         })
@@ -344,18 +371,23 @@ export const anchorMachine = createMachine({
         let detach: (() => void) | undefined
         const win = scope.getWin()
 
+        // 量各区块顶边，结算出当前该是哪一节并报给机器
         const resolve = (): void => {
+          // 效应已清理：迟到的回调作废
           if (disposed)
             return
           const ids = collectTargetIds(prop('collection'), refs.get('getListEl')())
+          // 没有可追踪的目标：不结算
           if (ids.length === 0)
             return
           const container = refs.get('getTargetEl')()
           // 判定原点：整页滚动时是视口顶边，容器滚动时是容器自己的顶边
           const originTop = container ? container.getBoundingClientRect().top : 0
           const offsets: AnchorTargetOffset[] = []
+          // 逐个量目标区块顶边（相对判定原点）
           for (const id of ids) {
             const el = findTargetEl(scope, id)
+            // 区块尚未渲染：跳过
             if (el)
               offsets.push({ value: id, top: el.getBoundingClientRect().top - originTop })
           }
@@ -377,12 +409,14 @@ export const anchorMachine = createMachine({
         flush(() => {
           // React 的祖先 ref 在子组件 layout effect 之后才附着；延到提交后的微任务再解析。
           win.queueMicrotask(() => {
+            // 等到微任务执行时效应已清理：不再监听
             if (disposed)
               return
             const source: EventTarget = refs.get('getTargetEl')() ?? win
             const onScroll = (): void => resolve()
             // 窗口尺寸变化后归属与指示条位置都要重算
             const onResize = (): void => {
+              // 效应已清理后迟到的 resize：忽略
               if (disposed)
                 return
               resolve()

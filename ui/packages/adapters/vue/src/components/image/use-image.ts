@@ -18,6 +18,7 @@ export interface ImageContext {
   api: ComputedRef<ImageApi>
 }
 
+/** 起图片状态机，返回服务与随状态重算的 api。 */
 export function useImage(
   props: ImageSchema['props'],
   onStatusChange?: ImageSchema['props']['onStatusChange'],

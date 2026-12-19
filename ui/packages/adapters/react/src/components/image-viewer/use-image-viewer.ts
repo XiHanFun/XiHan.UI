@@ -30,6 +30,7 @@ function layer(): Omit<Layer, 'id' | 'node' | 'surfaces'> {
   }
 }
 
+/** 起看片层状态机，并接入浮层机制：内容与遮罩的进出场、层叠登记、模态资源；返回服务、api 与两个节点 ref。 */
 export function useImageViewer(props: ImageViewerSchema['props']): ImageViewerContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()

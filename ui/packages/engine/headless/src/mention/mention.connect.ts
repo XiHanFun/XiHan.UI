@@ -36,6 +36,7 @@ function caretOf(el: MentionInputEl): number {
   return el.selectionStart ?? el.value.length
 }
 
+/** 把机器状态投影成提及的 api：开合、触发信息、候选与正文，以及根、标题、输入框、浮层、候选各部件的属性与事件。每次渲染重新调用，自身不存状态。 */
 export function connectMention<T extends PropTypes>(
   service: Service<MentionSchema>,
   normalize: NormalizeProps<T>,
@@ -126,6 +127,7 @@ export function connectMention<T extends PropTypes>(
   const highlightBy = (intent: NavIntent): void => {
     const el = navigateItems(items(), highlighted, intent, { loop })
     const next = itemValue(el)
+    // 没有可移动到的候选（列表为空或全被禁用）：高亮不动
     if (next == null)
       return
     send({ type: 'ITEM.HIGHLIGHT', value: next })
@@ -134,9 +136,11 @@ export function connectMention<T extends PropTypes>(
 
   /** 确认键：认高亮所在的候选，自报禁用的不认。返回是否真提交了。 */
   const commitHighlighted = (): boolean => {
+    // 没有高亮：没有可提交的候选
     if (highlighted == null)
       return false
     const el = items().find(item => itemValue(item) === highlighted)
+    // 高亮的节点不在可见列表里，或自己报了禁用：不提交
     if (!el || isItemDisabled(el))
       return false
     // 文本在事件这一刻取好带给机器，插入后条目立刻会被过滤掉
@@ -246,9 +250,11 @@ export function connectMention<T extends PropTypes>(
        * 照它重算会把刚插完提及的位置又认成一次触发。
        */
       'onKeyUp': (event: KeyboardEvent) => {
+        // 只有纯移动光标的按键才重新上报位置
         if (CARET_KEYS.has(event.key))
           syncCaret(event.currentTarget as MentionInputEl)
       },
+      // 输入框失焦：焦点还在组件内部（点了候选）不算离场，否则收起浮层
       'onBlur': (event: FocusEvent) => {
         const el = event.currentTarget as HTMLElement
         const root = el.closest<HTMLElement>(parts.root.selector)
@@ -257,6 +263,7 @@ export function connectMention<T extends PropTypes>(
           return
         send({ type: 'CLOSE', src: 'interact-outside' })
       },
+      // 键盘分三段：先处理整条删除提及（与开合无关）；浮层没开就不再接管；展开时方向键移高亮，Enter 提交高亮或收起，Escape 交给消解层，Tab 收起并放行焦点
       'onKeyDown': (event: KeyboardEvent) => {
         // 插入的提及是一个整体：光标紧贴它时 Backspace（在它之后）/ Delete（在它之前）整条删掉，不逐字退格。
         // 与开合无关；有选区、组合输入、带修饰键（删一个词那类）时照常交给浏览器
@@ -267,6 +274,7 @@ export function connectMention<T extends PropTypes>(
           // 框里的字与机器记的正文不一致（受控写回还没落到框上）时位置对不上，不接管
           if (caret != null && caret === el.selectionEnd && el.value === value) {
             const hit = mentions.find(m => (event.key === 'Backspace' ? m.end : m.start) === caret)
+            // 光标紧贴一条提及：整条删掉，不逐字退格
             if (hit) {
               event.preventDefault()
               send({ type: 'MENTION.DELETE', start: hit.start })
@@ -285,6 +293,7 @@ export function connectMention<T extends PropTypes>(
           return
         const key = event.key
 
+        // 上下方向键移动高亮，并拦掉默认的移光标 / 滚页面
         if (key === 'ArrowDown') {
           event.preventDefault()
           highlightBy('next')
@@ -331,7 +340,6 @@ export function connectMention<T extends PropTypes>(
       'data-readonly': dataAttr(readOnly),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -421,6 +429,7 @@ export function connectMention<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 点击候选：整个控件或这条候选被禁用、节点被隐藏时不理；否则带着候选文字提交
         'onClick': (event: MouseEvent) => {
           const el = event.currentTarget as HTMLElement
           if (disabled || itemDisabled(item) || el.hidden)
@@ -429,6 +438,7 @@ export function connectMention<T extends PropTypes>(
         },
         // 指针划过即高亮：不同步的话，鼠标停在 A 上、回车却插进了键盘高亮的 B
         'onPointerMove': (event: PointerEvent) => {
+          // 节点可见、候选可用且还不是高亮：把高亮同步到指针下这一条
           if (!(event.currentTarget as HTMLElement).hidden && !disabled && !itemDisabled(item) && highlighted !== item.value)
             send({ type: 'ITEM.HIGHLIGHT', value: item.value })
         },

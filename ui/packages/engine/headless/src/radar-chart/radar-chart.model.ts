@@ -55,6 +55,7 @@ export interface RadarSpec {
   readonly warnings: readonly ChartSpecIssue[]
 }
 
+/** 指标声明归一：缺标题就用键，下限 / 上限不是有限数字时记为 null（由数据决定）。 */
 function indicatorSpecs(indicators: readonly RadarIndicator[] | undefined): RadarIndicatorSpec[] {
   return (indicators ?? []).map(ind => ({
     key: ind.key,
@@ -70,6 +71,7 @@ export function normalizeRadarSpec(
   nameField: string | undefined,
   indicators: readonly RadarIndicator[] | undefined,
 ): RadarSpec {
+  // 步骤一：取指标；还没给指标按空态处理，个数不对或量程无效记为错误
   const rows = data ?? []
   const inds = indicatorSpecs(indicators)
   const issues: ChartSpecIssue[] = []
@@ -78,21 +80,27 @@ export function normalizeRadarSpec(
   // 自定义元素常在脚本赋值之前就已连接、建好机器，这时报「指标个数不对」是误报
   if (inds.length === 0)
     return { data: rows, indicators: inds, series: [], issues, warnings }
+  // 个数不在允许范围内
   if (inds.length < RADAR_MIN_INDICATORS || inds.length > RADAR_MAX_INDICATORS)
     issues.push({ code: DIAGNOSTIC_CODES.chartIndicatorCount, message: `雷达图要 ${RADAR_MIN_INDICATORS}–${RADAR_MAX_INDICATORS} 个指标，给了 ${inds.length} 个`, detail: { count: inds.length } })
   for (const ind of inds) {
+    // 下限不小于上限：量程无效
     if (ind.min != null && ind.max != null && ind.min >= ind.max)
       issues.push({ code: DIAGNOSTIC_CODES.chartInvalidRange, message: `指标 ${ind.key} 的下限不小于上限`, detail: { key: ind.key, min: ind.min, max: ind.max } })
   }
+  // 步骤二：没数据、没给名字字段或已有错误：不产出系列，图按空态或错误处理
   if (rows.length === 0 || !nameField || issues.length > 0)
     return { data: rows, indicators: inds, series: [], issues, warnings }
+  // 步骤三：名字字段与各指标字段都得在数据里出现过
   for (const field of [nameField, ...inds.map(ind => ind.key)]) {
+    // 这个字段在任何一行里都没出现
     if (!rows.some(row => row != null && field in row))
       issues.push({ code: DIAGNOSTIC_CODES.chartUnknownField, message: `字段 ${field} 在数据里不存在`, detail: { field } })
   }
   if (issues.length > 0)
     return { data: rows, indicators: inds, series: [], issues, warnings }
 
+  // 步骤四：每行数据一个系列，名字取名字字段，色槽按行次序循环分配，各指标取数值（取不到为 null）
   const series: RadarSeriesSpec[] = rows.map((row, i) => ({
     id: String(row[nameField] ?? ''),
     name: String(row[nameField] ?? ''),
@@ -100,12 +108,16 @@ export function normalizeRadarSpec(
     row: i,
     values: inds.map(ind => chartNumber(row[ind.key])),
   }))
+  // 步骤五：检查实体名与数量；超过色槽数是错误，超过 3 个只是提醒
   const seen = new Set<string>()
+  // 实体名当 id 用，重名会让图例、显隐与焦点对不上
   for (const s of series) {
+    // 这个名字已经出现过
     if (seen.has(s.id))
       issues.push({ code: DIAGNOSTIC_CODES.chartDuplicateSeries, message: `实体名 ${s.id} 重复`, detail: { name: s.id } })
     seen.add(s.id)
   }
+  // 实体多到分类色不够用
   if (series.length > CHART_SLOT_COUNT)
     issues.push({ code: DIAGNOSTIC_CODES.chartTooManySeries, message: `有 ${series.length} 个实体，分类色只有 ${CHART_SLOT_COUNT} 个`, detail: { count: series.length } })
   else if (series.length > RADAR_SAFE_SERIES)
@@ -125,6 +137,7 @@ export interface RadarDerived {
 
 /** 网格圈数：取整数，夹在 2–10 之间，缺省 4。 */
 export function radarRingCount(rings: number | undefined): number {
+  // 没给或不是有限数：用缺省圈数
   if (rings == null || !Number.isFinite(rings))
     return RING_LEVELS
   return Math.min(10, Math.max(2, Math.round(rings)))
@@ -132,12 +145,14 @@ export function radarRingCount(rings: number | undefined): number {
 
 /** 取整到刻度上：上限按圈数取整，下限不动（缺省是 0）。 */
 function niceMax(lo: number, hi: number, rings: number): number {
+  // 上下限重合或倒置（比如没有数据）：给一个单位的量程
   if (!(hi > lo))
     return lo + 1
   const [, top] = scaleLinear({ domain: [lo, hi], range: [0, 1] }).nice(rings).domain
   return top!
 }
 
+/** 派生：算出可见系列与各指标轴的量程。量程按全部系列算，隐藏系列不改变其余的形状。 */
 export function deriveRadar(spec: RadarSpec, hidden: readonly string[], scale: RadarScale, rings = RING_LEVELS): RadarDerived {
   const off = new Set(hidden)
   const visible = spec.series.filter(s => !off.has(s.id))
@@ -148,6 +163,7 @@ export function deriveRadar(spec: RadarSpec, hidden: readonly string[], scale: R
     const hi = ind.max ?? niceMax(lo, Math.max(lo, ...values), rings)
     return [lo, hi]
   })
+  // 各轴独立量程（或没有指标）：各取各的
   if (scale === 'independent' || own.length === 0)
     return { spec, visible, domains: own }
   // 共用量程：取各指标量程的并，上限再取整一次；作者写了上下限的指标以写的为准
@@ -163,6 +179,7 @@ export interface RadarFormats {
   readonly value: (value: number) => string
 }
 
+/** 数值格式化：作者给了函数就直接用，否则按语言与格式规格建一个。 */
 export function radarFormats(locale: string, format: NumberFormatSpec | ((value: number) => string) | undefined): RadarFormats {
   return { value: typeof format === 'function' ? format : createNumberFormat(locale, format ?? {}) }
 }
@@ -219,6 +236,7 @@ export interface RadarLayout {
   readonly font: FontSpec
 }
 
+/** 从圆心出发，沿给定角度走一段半径后的坐标。 */
 function at(cx: number, cy: number, angle: number, radius: number): RadarPoint {
   const [x, y] = pointRadial(angle, radius)
   return { x: cx + x, y: cy + y }
@@ -227,11 +245,13 @@ function at(cx: number, cy: number, angle: number, radius: number): RadarPoint {
 /** 各指标的量程是不是同一个：只有这时一根轴上的刻度才代表全部轴。 */
 function sharedDomain(domains: readonly (readonly [number, number])[]): readonly [number, number] | null {
   const first = domains[0]
+  // 没有指标
   if (!first)
     return null
   return domains.every(d => d[0] === first[0] && d[1] === first[1]) ? first : null
 }
 
+/** 布局：算出半径、各轴角度、指标名摆位、各系列的顶点与圈数值标注。 */
 export function layoutRadar(
   derived: RadarDerived,
   options: RadarLayoutOptions,
@@ -245,6 +265,7 @@ export function layoutRadar(
   const font = metrics.font
   const { indicators } = derived.spec
   const n = indicators.length
+  // 步骤一：给指标名留位，最宽不超过绘图区宽度的一定比例
   const maxLabel = Math.max(0, width * LABEL_WIDTH_SHARE)
   const labelWidth = Math.min(maxLabel, Math.max(0, ...indicators.map(ind => measurer.measure(ind.label, font).width)))
   // 左右留出最宽的指标名，上下各留一行字
@@ -252,9 +273,11 @@ export function layoutRadar(
     width / 2 - labelWidth - metrics.labelGap - metrics.gap,
     height / 2 - font.lineHeight - metrics.labelGap - metrics.gap,
   ))
+  // 步骤二：圆心取绘图区正中，各轴的角度把一周按指标个数等分，12 点方向起、顺时针
   const cx = width / 2
   const cy = height / 2
   const angles = indicators.map((_, j) => (j * TAU) / Math.max(1, n))
+  // 步骤三：指标名摆在轴端外侧，对齐方式按它落在哪个象限定
   const labels = indicators.map((ind, j): RadarLabelLayout => {
     const angle = angles[j]!
     const p = at(cx, cy, angle, radius + metrics.labelGap)
@@ -270,6 +293,7 @@ export function layoutRadar(
     }
   })
   const points = new Map<string, readonly RadarPoint[]>()
+  // 步骤四：每个可见系列在每根轴上的点，距圆心的比例是值在该轴量程里的位置；缺失值落在圆心
   for (const s of derived.visible) {
     points.set(s.id, s.values.map((value, j) => {
       const [lo, hi] = derived.domains[j]!
@@ -277,6 +301,7 @@ export function layoutRadar(
       return at(cx, cy, angles[j]!, radius * t)
     }))
   }
+  // 步骤五：圈数值标注只在打开且各轴量程相同时才给
   const domain = options.ringLabels && formats ? sharedDomain(derived.domains) : null
   const ringLabels: RadarRingLabel[] = domain
     ? Array.from({ length: options.rings }, (_, i) => {
@@ -305,6 +330,7 @@ function circlePath(cx: number, cy: number, r: number): string {
   return `M${cx},${cy - r}A${r},${r},0,1,1,${cx},${cy + r}A${r},${r},0,1,1,${cx},${cy - r}Z`
 }
 
+/** 把布局变成场景：背景层放网格圈、轴线、指标名与圈数值，数据层每个系列一组（面积、轮廓、顶点）。 */
 export function radarScene(layout: RadarLayout, version: number): RadarScene {
   const { cx, cy, radius, angles, metrics } = layout
   const { indicators } = layout.derived.spec
@@ -312,6 +338,7 @@ export function radarScene(layout: RadarLayout, version: number): RadarScene {
   const data: Mark[] = []
   // 网格：等分的几圈与每个指标一根轴，都只给眼睛看
   const rings = layout.options.rings
+  // 网格圈：圆形网格画整圆，多边形网格画连各轴同一半径点的闭合折线
   for (let k = 1; k <= rings; k++) {
     const r = (radius * k) / rings
     const ring: LineMark | PathMark = layout.options.shape === 'circle'
@@ -332,16 +359,19 @@ export function radarScene(layout: RadarLayout, version: number): RadarScene {
 
   const curve = layout.options.curve === 'catmull-rom' ? 'catmullRomClosed' : 'linearClosed'
   const pointSize = Math.PI * (metrics.pointSize / 2) ** 2
+  // 数据层：每个可见系列一组，里面按面积、轮廓、顶点的次序叠放
   for (const s of layout.derived.visible) {
     const points = layout.points.get(s.id) ?? []
     const keyed = points.map((p, j) => ({ key: indicators[j]!.key, x: p.x, y: p.y }))
     const paint = { slot: s.slot, pattern: s.slot }
     const children: Mark[] = []
+    // 开了面积才画填充
     if (layout.options.area)
       children.push({ kind: 'line', key: `${s.id}:area`, part: 'area-fill', curve, points: keyed, paint })
     children.push({ kind: 'line', key: `${s.id}:line`, part: 'line', curve, points: keyed, paint })
     // 顶点：缺失的值不画，也不进焦点次序
     points.forEach((p, j) => {
+      // 缺失的值没有顶点
       if (s.values[j] == null)
         return
       const point: SymbolMark = {
@@ -368,11 +398,15 @@ export function radarScene(layout: RadarLayout, version: number): RadarScene {
 export function radarEntryScene(target: Scene): Scene {
   const cx = target.bounds.x + target.bounds.width / 2
   const cy = target.bounds.y + target.bounds.height / 2
+  // 把一个标记收到圆心：分组递归、线的各点与顶点符号都移到圆心，其余原样
   const collapse = (mark: Mark): Mark => {
+    // 分组：递归收拢子标记
     if (mark.kind === 'group')
       return { ...mark, children: mark.children.map(collapse) }
+    // 折线：所有点并到圆心
     if (mark.kind === 'line')
       return { ...mark, points: mark.points.map(p => ({ ...p, x: cx, y: cy })) }
+    // 顶点符号：移到圆心
     if (mark.kind === 'symbol')
       return { ...mark, x: cx, y: cy }
     return mark

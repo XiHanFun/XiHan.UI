@@ -68,8 +68,7 @@ export interface ImageViewerRefs {
   /** 视觉退场的租约真源；逻辑关闭后由它决定何时真正归还模态资源。 */
   presence: PresenceHandle | null
   getContentEl: () => HTMLElement | null
-  /** 平移中的指针会话：起点与起始平移量；不在拖拽中时为 null。 */
-  /** 单指平移的基准：按下时的指针位置与当时的偏移。 */
+  /** 单指平移的基准：按下时的指针位置与当时的偏移；不在拖拽中时为 null。 */
   panSession: { startX: number, startY: number, originX: number, originY: number } | null
   /** 跟随落在图片上的指针。open 期间存在，离开即移除。 */
   gesture: MultiPointerSession | null

@@ -38,13 +38,17 @@ function crossings(times: ArrayLike<number>, from: number, to: number, interval:
   const last = times[to - 1] as number
   let boundary = interval.ceil(new Date(times[from] as number))
   let previous = -1
+  // 从第一个边界起逐个往后找，直到越过最后一个点的时间
   while (+boundary <= last) {
     const at = bisectLeft(times, +boundary, from, to)
+    // 这个边界之后已经没有数据了
     if (at >= to)
       break
+    // 边界后的第一个点是新点才收；与上一个刻度同一点时只把边界往后推一格
     if (at !== previous) {
       out.push(at)
       previous = at
+      // 刻度已超过 limit：太密，提前返回让调用方换更粗的粒度
       if (out.length > limit)
         return out
       // 下一个边界从这个点的时间起找：中间整段没有数据（休市）时一步跳过去
@@ -69,10 +73,12 @@ export function ordinalTimeTicks(
   set: TimeIntervalSet,
   options: OrdinalTickOptions = {},
 ): OrdinalTicks {
+  // 刻度数量至少为 1
   if (!(count >= 1))
     throw invalidArgument('刻度数量至少为 1', { count })
   const a = Math.max(0, Math.floor(from))
   const b = Math.min(times.length, Math.ceil(to))
+  // 区间为空：没有刻度
   if (a >= b)
     return { positions: [], name: 'day' }
   const span = (times[b - 1] as number) - (times[a] as number)
@@ -81,16 +87,21 @@ export function ordinalTimeTicks(
     ...YEAR_STEPS.map(step => ['year', step, step * YEAR] as const),
   ]
   const budget = Math.floor(count)
+  // 按从细到粗的候选粒度找：取刻度数不超过 count 的最细粒度
   for (const [name, step, nominal] of candidates) {
+    // 这个粒度在整个跨度里的边界多到不值得枚举：换更粗的
     if (span / nominal > budget * ENUMERATE_LIMIT)
       continue
     const base = name === 'week' ? set.week(options.firstDayOfWeek ?? 1) : set[name]
     const interval = base.every(step)
+    // 这个粒度不支持该步长
     if (!interval)
       continue
     const found = crossings(times, a, b, interval, budget)
+    // 刻度数合适：就用它
     if (found.length <= budget && found.length > 0)
       return { positions: found, name }
+    // 一个边界都没跨过：只在起点放一个刻度
     if (found.length === 0)
       return { positions: [a], name }
   }

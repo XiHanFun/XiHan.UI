@@ -36,6 +36,7 @@ type PanelNode<P extends string> = StructureNode<P>
 
 /** 一段文字：插槽有内容时交给作者，否则写给的文字；两者都没有时这一段不铺。 */
 function textPart(part: 'title' | 'description', tag: 'h2' | 'p', text: string | undefined, slotted: StructureSlotted): PanelNode<PanelStructurePart> | null {
+  // 插槽有内容：交给作者
   if (slotted(part))
     return { key: part, tag, part, slot: { name: part } }
   return text != null && text !== '' ? { key: part, tag, part, text } : null
@@ -55,6 +56,7 @@ export function panelStructure<Extra extends string = never>(
   const slotted: StructureSlotted = name => options.slotted?.(name) ?? false
   const nodes: PanelNode<PanelStructurePart | Extra>[] = []
 
+  // 触发器：插槽优先，否则给了文字才铺
   if (slotted('trigger'))
     nodes.push({ key: 'trigger', tag: 'button', part: 'trigger', slot: { name: 'trigger' } })
   else if (options.triggerText != null && options.triggerText !== '')
@@ -63,17 +65,21 @@ export function panelStructure<Extra extends string = never>(
   const content: PanelNode<PanelStructurePart | Extra>[] = []
   const header = [textPart('title', 'h2', options.title, slotted), textPart('description', 'p', options.description, slotted)]
     .filter((node): node is PanelNode<PanelStructurePart> => node !== null)
+  // 给了标题或说明才铺页头
   if (header.length > 0)
     content.push({ key: 'header', tag: 'header', part: 'header', children: header })
+  // 有正文插槽才铺正文
   if (slotted('body'))
     content.push({ key: 'body', tag: 'div', part: 'body', slot: { name: 'body' } })
 
   const actions = options.actions ?? 'confirm'
+  // footer 插槽接管整个页脚；否则按 actions 铺取消与确定（none 不铺）
   if (slotted('footer')) {
     content.push({ key: 'footer', tag: 'footer', part: 'footer', slot: { name: 'footer' } })
   }
   else if (actions !== 'none') {
     const buttons: PanelNode<PanelStructurePart>[] = []
+    // confirm 模式才有取消钮
     if (actions === 'confirm')
       buttons.push({ key: 'cancel-trigger', tag: 'button', part: 'cancel-trigger', text: options.cancelText ?? labels.cancel })
     buttons.push({ key: 'confirm-trigger', tag: 'button', part: 'confirm-trigger', text: options.confirmText ?? labels.ok })
@@ -99,10 +105,13 @@ export function panelStructure<Extra extends string = never>(
  */
 export function withoutPanelShell<P extends string>(nodes: readonly StructureChild<P>[]): StructureChild<P>[] {
   return nodes.flatMap((node) => {
+    // 不是部件节点（文本等）：原样保留
     if (!('part' in node))
       return [node]
+    // 摘掉遮罩
     if (node.part === 'backdrop')
       return []
+    // 摘掉定位层，把里面的 content 提到原处
     if (node.part === 'positioner')
       return [...(node.children ?? [])]
     return [node]

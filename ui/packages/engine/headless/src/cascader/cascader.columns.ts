@@ -41,15 +41,18 @@ export function resolveCascaderCollection(
 ): CascaderNode[] {
   return collection.map((node) => {
     const source = node.children ?? (isCascaderLazyBranch(node) ? loadedChildren[node.value] : undefined)
+    // 没有可并进的子项（叶子，或懒分支还没取回）：节点原样返回
     if (source === undefined)
       return node
     const children = resolveCascaderCollection(source, loadedChildren)
+    // 子项逐个没变：沿用原节点，免得白换对象
     if (node.children && children.length === node.children.length && children.every((child, index) => child === node.children![index]))
       return node
     return { ...node, children }
   })
 }
 
+/** 节点转成列表用的元信息：补上显示名缺省、禁用、语气、说明与是否分支，并算出整条路径。 */
 function toMeta(node: CascaderNode, level: number, parentPath: readonly string[]): CascaderNodeMeta {
   return {
     value: node.value,
@@ -82,6 +85,7 @@ export function cascaderBuildColumns(
   let nodes: readonly CascaderNode[] = collection
   let level = 0
 
+  // 每一轮铺一列，再看要不要往右开下一列
   for (;;) {
     columns.push({
       level,
@@ -90,9 +94,11 @@ export function cascaderBuildColumns(
     })
 
     const next = activePath[level]
+    // 展开路径已走完：这一列就是当下最右的一列
     if (next === undefined)
       return columns
     const node = nodes.find(item => item.value === next)
+    // 本段在列里找不到、是叶子、或已在祖先链上（再下潜会无限递归）：到此为止
     if (!node || !isBranch(node) || ancestors.has(next))
       return columns
 
@@ -112,7 +118,9 @@ export function cascaderBuildColumns(
 export function cascaderBuildLevels(collection: readonly CascaderNode[]): CascaderLevel[] {
   const levels: CascaderNodeMeta[][] = []
 
+  /** 递归按深度分桶；ancestors 是当前这条分支上的祖先值，用来防环。 */
   const walk = (nodes: readonly CascaderNode[], level: number, parentPath: readonly string[], ancestors: ReadonlySet<string>): void => {
+    // 同一层的节点逐个入桶
     for (const node of nodes) {
       // 桶就地开，空 collection 摊出零层而不是一层空的
       if (!levels[level])
@@ -138,6 +146,7 @@ export function cascaderBuildLevels(collection: readonly CascaderNode[]): Cascad
  */
 export function cascaderIndexNodes(collection: readonly CascaderNode[]): Map<string, CascaderNodeMeta> {
   const out = new Map<string, CascaderNodeMeta>()
+  // 逐层逐条遍历，同一个 value 只认第一次出现的
   for (const level of cascaderBuildLevels(collection)) {
     for (const meta of level.items) {
       if (!out.has(meta.value))
@@ -158,9 +167,11 @@ export function cascaderNodeAt(
 ): CascaderNodeMeta | null {
   let nodes: readonly CascaderNode[] | undefined = collection
   let meta: CascaderNodeMeta | null = null
+  // 沿路径逐段下潜，每一段取到节点后换到它的子项继续找
   for (let i = 0; i < path.length; i++) {
     // nodes 在循环里被 node.children 重新赋值，不显式标注会绕成自引用推断
     const node: CascaderNode | undefined = nodes?.find(item => item.value === path[i])
+    // 路径中途断了
     if (!node)
       return null
     meta = toMeta(node, i, path.slice(0, i))
@@ -190,6 +201,7 @@ export function cascaderSamePath(
   a: readonly string[] | null | undefined,
   b: readonly string[] | null | undefined,
 ): boolean {
+  // 有一边为空：只有两边都为空才算同一条
   if (a == null || b == null)
     return a == null && b == null
   return sameArray(a, b)
@@ -207,6 +219,7 @@ export function cascaderPathLabels(
 ): string[] {
   const out: string[] = []
   let nodes: readonly CascaderNode[] | undefined = collection
+  // 逐段取显示名，找不到节点的段退回它的 value
   for (const value of path) {
     // nodes 在循环里被 node.children 重新赋值，不显式标注会绕成自引用推断
     const node: CascaderNode | undefined = nodes?.find(item => item.value === value)

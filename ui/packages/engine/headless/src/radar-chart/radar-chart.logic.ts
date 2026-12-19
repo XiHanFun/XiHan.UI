@@ -28,9 +28,11 @@ const translationsCache = new WeakMap<object, RadarChartTranslations>()
 
 /** 合并作者给的文案；同一个覆盖对象只合并一次，管线的无障碍段才不会因为文案对象每次新建而重算。 */
 export function radarTranslations(overrides: Partial<RadarChartTranslations> | undefined): RadarChartTranslations {
+  // 没给覆盖文案：直接用缺省
   if (!overrides)
     return RADAR_TRANSLATIONS
   let hit = translationsCache.get(overrides)
+  // 第一次见这个覆盖对象：合并并记下
   if (!hit) {
     hit = resolveChartTranslations(RADAR_TRANSLATIONS, overrides)
     translationsCache.set(overrides, hit)
@@ -70,12 +72,14 @@ export function radarModelOf(source: RadarModelSource): RadarModel {
   })
 }
 
+/** 在可见系列里按 id 找系列；隐藏的系列找不到。 */
 function seriesOf(model: RadarModel, id: string): RadarSeriesSpec | undefined {
   return model.derived.visible.find(s => s.id === id)
 }
 
 /** 引用是否还指着一个画出来的顶点：系列可见、指标在、值不缺。 */
 export function radarHasDatum(model: RadarModel, ref: ChartDatumRef | null | undefined): ref is ChartDatumRef {
+  // 没有引用
   if (!ref)
     return false
   const s = seriesOf(model, ref.seriesId)
@@ -89,8 +93,10 @@ export function radarMarkKey(model: RadarModel, ref: ChartDatumRef): string | nu
 
 /** 第一个可见系列在第一个有值的指标上：Tab 首次进来落在它上面。 */
 export function radarFirstRef(model: RadarModel): ChartDatumRef | null {
+  // 按数据次序依次看每个可见系列
   for (const s of model.derived.visible) {
     const j = s.values.findIndex(v => v != null)
+    // 这个系列至少有一个指标有值
     if (j >= 0)
       return { seriesId: s.id, index: j }
   }
@@ -99,6 +105,7 @@ export function radarFirstRef(model: RadarModel): ChartDatumRef | null {
 
 /** 悬停、聚焦或点击到某个顶点时报告的内容：键是指标，值是这个实体在它上面的值。 */
 export function radarDetails(model: RadarModel, ref: ChartDatumRef): ChartDatumDetails | null {
+  // 引用已失效（系列隐藏、指标不在或值缺失）：没有可报告的内容
   if (!radarHasDatum(model, ref))
     return null
   const s = seriesOf(model, ref.seriesId)!
@@ -128,13 +135,17 @@ export interface RadarActive {
 /** 激活的顶点：指针优先，其次键盘，都没有时看受控的 activeKey（另一张图联动过来的指标）。 */
 export function radarActive(model: RadarModel, context: Pick<ChartBaseContext, 'hover' | 'focused' | 'focusWithin' | 'dismissed' | 'activeKey'>): RadarActive | null {
   const source = chartActiveSource(context)
+  // 指针悬停且悬停的顶点还在
   if (source === 'pointer' && context.hover && radarHasDatum(model, context.hover.ref))
     return { ref: context.hover.ref, source }
+  // 键盘聚焦且聚焦的顶点还在
   if (source === 'keyboard' && radarHasDatum(model, context.focused))
     return { ref: context.focused!, source }
+  // 没有指针与键盘，也没被 Escape 收起：看受控的 activeKey 指向哪个指标
   if (source == null && !context.dismissed && context.activeKey != null) {
     const j = model.spec.indicators.findIndex(ind => ind.key === String(context.activeKey))
     const s = j < 0 ? undefined : model.derived.visible.find(v => v.values[j] != null)
+    // 取第一个在该指标上有值的可见系列
     if (s)
       return { ref: { seriesId: s.id, index: j }, source: 'linked' }
   }
@@ -147,20 +158,25 @@ export function radarActive(model: RadarModel, context: Pick<ChartBaseContext, '
  */
 export function radarNavTarget(model: RadarModel, from: ChartDatumRef, intent: ChartNavIntent): ChartDatumRef | null {
   const s = seriesOf(model, from.seriesId)
+  // 起点系列不在可见系列里：不动
   if (!s)
     return null
   const n = model.spec.indicators.length
   const defined = (series: RadarSeriesSpec, j: number): boolean => series.values[j] != null
+  // 上下键：在同一个指标上换到相邻的、有值的系列
   if (intent === 'series-next' || intent === 'series-prev') {
     const visible = model.derived.visible
     const at = visible.indexOf(s)
     const step = intent === 'series-next' ? 1 : -1
+    // 沿方向往后找，直到越过两端就是到头了
     for (let k = at + step; k >= 0 && k < visible.length; k += step) {
+      // 在这个指标上缺值的系列跳过
       if (defined(visible[k]!, from.index))
         return { seriesId: visible[k]!.id, index: from.index }
     }
     return null
   }
+  // 左右键、首尾、翻页：只在这个系列有值的指标之间走，次序是顺时针
   const order = Array.from({ length: n }, (_, j) => j).filter(j => defined(s, j))
   const at = order.indexOf(from.index)
   const target = intent === 'next'
@@ -174,6 +190,7 @@ export function radarNavTarget(model: RadarModel, from: ChartDatumRef, intent: C
           : intent === 'page-next'
             ? order.length - 1
             : intent === 'page-prev' ? 0 : at
+  // 没动，或越过了两端：到头原地不动
   if (target === at || target < 0 || target >= order.length)
     return null
   return { seriesId: s.id, index: order[target]! }
@@ -185,11 +202,13 @@ export function radarNavTarget(model: RadarModel, from: ChartDatumRef, intent: C
  */
 export function radarHitTest(model: RadarModel, x: number, y: number, pointerType?: string): ChartDatumRef | null {
   const scene = model.scene
+  // 还没量过尺寸：不命中
   if (!scene)
     return null
   const { cx, cy, radius, angles, metrics } = scene.layout
   const n = angles.length
   const r = Math.hypot(x - cx, y - cy)
+  // 没有指标，或指针在网格外一圈（含命中余量）之外：不命中
   if (n === 0 || r > radius + chartHitSize(metrics, pointerType))
     return null
   // 角度 0 在 12 点、顺时针为正，与指标轴同一套
@@ -197,11 +216,14 @@ export function radarHitTest(model: RadarModel, x: number, y: number, pointerTyp
   const j = Math.round(angle / ((2 * Math.PI) / n)) % n
   let best: ChartDatumRef | null = null
   let bestDistance = Number.POSITIVE_INFINITY
+  // 在这根轴上找离指针最近的有值顶点
   for (const s of model.derived.visible) {
     const p = scene.layout.points.get(s.id)?.[j]
+    // 这个系列在该指标上缺值：跳过
     if (!p || s.values[j] == null)
       continue
     const d = Math.hypot(p.x - x, p.y - y)
+    // 比目前最近的更近就换
     if (d < bestDistance) {
       bestDistance = d
       best = { seriesId: s.id, index: j }
@@ -215,13 +237,16 @@ const EMPTY_OVERLAY: RadarOverlay = Object.freeze({ under: [], over: [] })
 /** 前景层：激活的指标那根轴加粗成准线；键盘聚焦时在顶点外画一圈焦点环，隔一道表面间隙。 */
 export function radarOverlay(model: RadarModel, active: RadarActive | null, focused: { ref: ChartDatumRef, ring: boolean } | null): RadarOverlay {
   const scene = model.scene
+  // 没有场景，或既没有激活也不需要画焦点环：没有前景可画
   if (!scene || (!active && !focused?.ring))
     return EMPTY_OVERLAY
   const { cx, cy, radius, angles, metrics, points } = scene.layout
   const under: Mark[] = []
   const over: Mark[] = []
+  // 有激活的顶点：把它所在的那根轴加粗成准线
   if (active) {
     const angle = angles[active.ref.index]
+    // 指标已不存在：不画
     if (angle != null) {
       under.push({
         kind: 'line',
@@ -232,8 +257,10 @@ export function radarOverlay(model: RadarModel, active: RadarActive | null, focu
       })
     }
   }
+  // 键盘聚焦且要显示焦点环：在顶点外画一圈
   if (focused?.ring && radarHasDatum(model, focused.ref)) {
     const p = points.get(focused.ref.seriesId)?.[focused.ref.index]
+    // 该系列在这根轴上有落点
     if (p) {
       const r = metrics.pointSize / 2 + metrics.gap + 1
       over.push({ kind: 'symbol', key: 'focus-ring', part: 'focus-ring', x: p.x, y: p.y, size: Math.PI * r * r, symbol: 'circle' })
@@ -244,9 +271,11 @@ export function radarOverlay(model: RadarModel, active: RadarActive | null, focu
 
 /** 提示框的内容：头部是指标名，每个可见系列一行，没有值的写缺失值。 */
 export function radarTooltip(model: RadarModel, active: RadarActive | null, translations: RadarChartTranslations): RadarTooltipModel | null {
+  // 没有激活的顶点：没有提示框
   if (!active)
     return null
   const indicator = model.spec.indicators[active.ref.index]
+  // 指标已不存在：没有提示框
   if (!indicator)
     return null
   return {

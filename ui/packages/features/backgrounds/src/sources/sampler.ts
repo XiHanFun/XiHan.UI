@@ -51,6 +51,7 @@ const DEFAULTS = {
 /** 单个像素的权重，0~1。 */
 function weightAt(data: Uint8ClampedArray, at: number, channel: SampleChannel): number {
   const alpha = (data[at + 3] ?? 0) / 255
+  // 按 alpha 取权重就是不透明度本身；否则取亮度再乘 alpha
   if (channel === 'alpha')
     return alpha
   const r = (data[at] ?? 0) / 255
@@ -73,6 +74,7 @@ export function sampleImageData(
 ): PointCloud {
   const opt = { ...DEFAULTS, ...options }
   const count = Math.max(0, Math.floor(opt.count))
+  // 要的点数为 0 或图像为空：没有可采的点
   if (count === 0 || width <= 0 || height <= 0)
     return { count: 0, positions: new Float32Array(0), colors: new Float32Array(0), sizes: new Float32Array(0) }
 
@@ -80,16 +82,20 @@ export function sampleImageData(
   const total = width * height
   const cumulative = new Float64Array(total)
   let sum = 0
+  // 每个像素算出权重并累加成前缀和，权重大的像素在后面的抽样里更容易被抽中
   for (let i = 0; i < total; i++) {
     let w = weightAt(data, i * 4, opt.channel)
+    // 反相：权重取反，透明的地方仍然没有权重
     if (opt.invert)
       w = ((data[i * 4 + 3] ?? 0) / 255) * (1 - w)
+    // 低于阈值的像素不参与抽样
     if (w < opt.threshold)
       w = 0
     sum += w
     cumulative[i] = sum
   }
 
+  // 所有像素权重都是 0：没有可采的点
   if (sum <= 0)
     return { count: 0, positions: new Float32Array(0), colors: new Float32Array(0), sizes: new Float32Array(0) }
 
@@ -100,10 +106,12 @@ export function sampleImageData(
   const scale = 2 / Math.max(width, height)
   const fixed = hexToRgb(opt.color)
 
+  // 每个点：随机落一个目标值，二分在前缀和里找到对应的像素，再叠加抖动
   for (let i = 0; i < count; i++) {
     const target = rng() * sum
     let lo = 0
     let hi = total - 1
+    // 二分：找第一个前缀和不小于目标值的像素
     while (lo < hi) {
       const mid = (lo + hi) >> 1
       if ((cumulative[mid] ?? 0) < target)
@@ -121,6 +129,7 @@ export function sampleImageData(
     positions[i * 3 + 2] = opt.depth === 0 ? 0 : (rng() - 0.5) * opt.depth
 
     const at = lo * 4
+    // 保留原色就取像素颜色，否则用统一指定的颜色
     if (opt.keepColor) {
       colors[i * 3] = (data[at] ?? 0) / 255
       colors[i * 3 + 1] = (data[at + 1] ?? 0) / 255

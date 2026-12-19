@@ -127,6 +127,7 @@ export class XhPinInputElement extends XhElement {
   // pin-input 机器无副作用：不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<PinInputSchema>(this, pinInputMachine, () => this.machineProps())
 
+  /** 把元素属性整理成机器属性：禁用、只读、必填、无效交给 resolveControlState 定案，有没有 label 节点决定 labelled。 */
   private machineProps(): Partial<PinInputSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -161,6 +162,7 @@ export class XhPinInputElement extends XhElement {
     }
   }
 
+  /** 把连接层算出的属性写到各部件节点上；状态或属性变化后都会重跑。 */
   protected wire(): void {
     const api = connectPinInput(this.ctrl.service, wcNormalize)
 

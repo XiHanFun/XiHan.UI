@@ -131,7 +131,7 @@ variant 只改变分段框的底色与描边用法，tone 与 variant 正交，s
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定聚焦与强调使用哪族颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `translations` | `Partial<TimeFieldTranslations>` |  | 段位读屏名的覆盖；未提供时取英文语言包里的语义名。 |
-| `onValueChange` | `(details: TimeFieldValueChangeDetails) => void` |  |  |
+| `onValueChange` | `(details: TimeFieldValueChangeDetails) => void` |  | value 变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
 | `onClear` | `() => void` |  | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 
 ### 事件

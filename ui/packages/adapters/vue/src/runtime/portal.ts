@@ -28,6 +28,7 @@ export const XhPortal = defineComponent({
      */
     present: { type: Boolean, default: true },
   },
+  // setup：先清掉字段上下文；服务端与水合首帧就地渲染，挂载后搬到正式落点；落点就绪后建视觉桥，卸载时拆桥
   setup(props, { slots }) {
     // 浮层内容搬到落点后不再是外层字段的控件：放在里面的输入框不被外层字段命名、描述，也不拿同一个 id。
     // 与 Web Components 一致：那边的 Portal 把节点物理搬走，字段按 DOM 祖先链找控件，本来就够不着
@@ -50,10 +51,12 @@ export const XhPortal = defineComponent({
       disconnectBridge = null
     }
 
+    // 重新建桥：先拆旧桥，再按当前的来源与壳建立
     const connect = (): void => {
       disconnect()
       const source = props.source?.value ?? sourceRef.value
       const shell = shellRef.value
+      // 来源或壳缺一个，或浮层没呈现：不建桥
       if (!source || !shell || !props.present)
         return
       // 逻辑来源当场登记（搬进壳的控件照旧找得到所在位置的配置）；视觉桥住在 core 的浮层按需块里，
@@ -62,6 +65,7 @@ export const XhPortal = defineComponent({
       disconnectBridge = connectPortalVisualBridge({ source, shell })
     }
 
+    // 来源、壳、落点或呈现状态变了，在渲染完成后重新建桥
     watch([sourceRef, shellRef, () => props.source?.value, () => props.to, () => props.disabled, inPlace], connect, { flush: 'post' })
     // 来源与壳在挂载时就已就位，转为呈现时赶在本轮渲染之前建桥：内容第一次排版、定位引擎第一次
     // 量尺寸时，壳上已经是来源的环境（密度、方向、主题），不会先按落点的环境量一遍再跳

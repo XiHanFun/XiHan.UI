@@ -85,30 +85,37 @@ export type UIMessagePart
     | StepStartPart
     | ErrorPart
 
+/** 是否正文块。 */
 export function isTextPart(part: UIMessagePart): part is TextPart {
   return part.type === 'text'
 }
 
+/** 是否推理块。 */
 export function isReasoningPart(part: UIMessagePart): part is ReasoningPart {
   return part.type === 'reasoning'
 }
 
+/** 是否工具调用块。 */
 export function isToolPart(part: UIMessagePart): part is ToolPart {
   return part.type === 'tool'
 }
 
+/** 是否来源块（链接来源或文档来源）。 */
 export function isSourcePart(part: UIMessagePart): part is SourceUrlPart | SourceDocumentPart {
   return part.type === 'source-url' || part.type === 'source-document'
 }
 
+/** 是否文件块。 */
 export function isFilePart(part: UIMessagePart): part is FilePart {
   return part.type === 'file'
 }
 
+/** 是否自定义数据块。 */
 export function isDataPart(part: UIMessagePart): part is DataPart {
   return part.type === 'data'
 }
 
+/** 是否错误块。 */
 export function isErrorPart(part: UIMessagePart): part is ErrorPart {
   return part.type === 'error'
 }

@@ -73,7 +73,6 @@ export interface SelectNode<V = string> {
   description?: string
 }
 
-/** 单个条目的元信息，由 collection 推导，不含选中态与高亮态。 */
 /** 读屏文案，默认英文。 */
 export interface SelectTranslations {
   /** 清空按钮的可及名。 */
@@ -107,6 +106,7 @@ export interface SelectTagMeta<V = string> {
   label: string
 }
 
+/** 单个条目的元信息，由 collection 推导，不含选中态与高亮态。 */
 export interface SelectNodeMeta<V = string> {
   value: V
   /** 值的键：字符串值即它本身，别的值是编出来的键。条目的 data-value 与列表里的 key 用它。 */

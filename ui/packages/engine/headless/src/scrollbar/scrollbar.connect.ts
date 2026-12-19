@@ -15,6 +15,7 @@ import { SCROLLBAR_DEFAULT_REVEAL_MODE, SCROLLBAR_STEP } from './scrollbar.machi
 
 const parts = scrollbarAnatomy.build()
 
+/** 连接层：把机器状态与几何投影成根、轨道、滑块、交叉口的属性，并处理滑块与轨道上的指针、键盘操作。 */
 export function connectScrollbar<T extends PropTypes>(
   service: Service<ScrollbarSchema>,
   normalize: NormalizeProps<T>,
@@ -109,6 +110,7 @@ export function connectScrollbar<T extends PropTypes>(
    * 横轴的左右键按排版方向解释：RTL 下起始缘在右，往回走是 ArrowRight。
    */
   const onKeyDown = (event: KeyboardEvent): void => {
+    // 禁用，或带修饰键的组合（如 Ctrl+Home）：不归滑块管
     if (disabled || hasCommandModifier(event))
       return
     const rtl = !vertical && dir === 'rtl'
@@ -124,6 +126,7 @@ export function connectScrollbar<T extends PropTypes>(
       End: () => scrollTo(max),
     }
     const run = moves[event.key]
+    // 不是本轴认的键：放行给页面
     if (!run)
       return
     // 只对认下的键 preventDefault：不然连滚动容器自己的键盘滚动都一起挡掉
@@ -174,6 +177,7 @@ export function connectScrollbar<T extends PropTypes>(
       ...parts.track.attrs,
       'data-orientation': orientation,
       'data-disabled': dataAttr(disabled),
+      // 点轨道空白处：把滑块中心跳到落点
       'onPointerDown': (event: PointerEvent) => {
         // 只认主键：右键要弹上下文菜单，中键是自动滚动
         if (event.button !== 0 || disabled)
@@ -200,7 +204,9 @@ export function connectScrollbar<T extends PropTypes>(
       'data-dragging': dataAttr(dragging),
       'data-disabled': dataAttr(disabled),
       'style': thumbStyle(),
+      // 按下滑块：开始拖动
       'onPointerDown': (event: PointerEvent) => {
+        // 只认主键，禁用时不响应
         if (event.button !== 0 || disabled)
           return
         // 拦住轨道那一层的跳转：同一下按压不该既抓住滑块、又把内容跳到别处

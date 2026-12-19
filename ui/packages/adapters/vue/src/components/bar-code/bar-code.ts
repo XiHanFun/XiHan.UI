@@ -31,6 +31,7 @@ export const XhBarCode = defineComponent({
     bearerBars: { type: Boolean, default: undefined },
     label: { type: String },
   },
+  // 由 props 算出 connect 的 api；渲染时把条与人读文字拼成 svg 的子节点
   setup(props) {
     const api = computed(() => connectBarCode({
       format: props.format,
@@ -48,8 +49,10 @@ export const XhBarCode = defineComponent({
     return () => {
       const current = api.value
       const children: VNode[] = []
+      // 有条才画那一条合并的 path
       if (current.path !== '')
         children.push(h('path', { 'data-xh-geom': 'bars', 'd': current.path }))
+      // 人读文字每段一个 text
       for (const run of current.text) {
         children.push(h('text', {
           'data-xh-geom': 'text',

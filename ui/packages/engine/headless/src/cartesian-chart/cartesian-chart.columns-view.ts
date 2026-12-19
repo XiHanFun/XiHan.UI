@@ -59,6 +59,7 @@ interface ColumnsMemory {
   unsortedAt: number | null
 }
 
+/** 按字段名取一列；字段名为空或数据仓里没有这一列时为 null。 */
 function column(source: ColumnSource, field: string | undefined): Float64Array | null {
   return field == null ? null : source.column(field) ?? null
 }
@@ -66,18 +67,22 @@ function column(source: ColumnSource, field: string | undefined): Float64Array |
 /** 建列视图：每个图表实例一个，放在管线里。 */
 export function createColumnsDeriver(): (spec: CartesianColumnsSpec, version: number, hidden: readonly string[]) => CartesianColumns {
   const memory: ColumnsMemory = { source: null, epoch: -1, extents: new Map(), checkedEnd: 0, unsortedAt: null }
+  // 取（首次则建）一对列的区间极值索引，按「低列|高列」缓存
   const extentOf = (source: ColumnSource, low: string, high: string): ExtentIndex => {
     const key = `${low}|${high}`
     let index = memory.extents.get(key)
+    // 首次用到这一对列才建
     if (!index) {
       index = createExtentIndex(source, low, high)
       memory.extents.set(key, index)
     }
     return index
   }
+  // 返回的函数：数据或隐藏集变化时重算一遍列视图
   return (spec, version, hidden) => {
     void version
     const { source } = spec
+    // 换了数据仓：缓存的极值索引与有序检查全部作废
     if (memory.source !== source) {
       memory.source = source
       memory.extents.clear()
@@ -89,14 +94,18 @@ export function createColumnsDeriver(): (spec: CartesianColumnsSpec, version: nu
     const key = column(source, spec.keyField ?? undefined)
     // 升序：清空或换了数据仓就整列核一遍；平时只核新写入的一段（带上一行，末行可能被改写过）
     if (key) {
+      // 清空过、换了仓、已核对的段滑出了窗口、或记下的乱序行已滑出：从头核一遍
       if (memory.epoch !== source.epoch || memory.checkedEnd < start || (memory.unsortedAt != null && memory.unsortedAt < start)) {
         memory.epoch = source.epoch
         memory.unsortedAt = null
         memory.checkedEnd = start
       }
       const from = Math.max(0, memory.checkedEnd - start - 2)
+      // 不是升序：记下第一个逆序的行，报诊断用
       if (!isAscending(key, from, length)) {
+        // 从待核的起点往后找
         for (let i = Math.max(1, from); i < length; i++) {
+          // 找到第一个逆序行就停
           if (!((key[i] as number) >= (key[i - 1] as number))) {
             memory.unsortedAt ??= start + i
             break
@@ -110,11 +119,14 @@ export function createColumnsDeriver(): (spec: CartesianColumnsSpec, version: nu
       : [{ code: DIAGNOSTIC_CODES.chartColumnsUnsorted, message: '列式数据的自变量列必须升序：折线、K 线与柱按它二分取可见的一段', detail: { field: spec.keyField, row: memory.unsortedAt } }]
     const hide = new Set(hidden)
     const visible: CartesianColumnSeries[] = []
+    // 逐系列取出各列；被隐藏的跳过
     for (const s of spec.base.series) {
+      // 被隐藏的系列不进可见集
       if (hide.has(s.id))
         continue
       const x = column(source, s.x)
       const y = column(source, s.y)
+      // 自变量列或数值列缺失：这个系列画不出来
       if (!x || !y)
         continue
       const ohlc = s.ohlc

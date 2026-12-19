@@ -36,6 +36,7 @@ export function textToCloud(text: string, options: TextCloudOptions = {}): Point
     sizes: new Float32Array(0),
   }
   const lines = text.split('\n')
+  // 空文本：没有点可采
   if (text.length === 0)
     return empty
 
@@ -49,17 +50,21 @@ export function textToCloud(text: string, options: TextCloudOptions = {}): Point
   // 先量一次文字宽度才知道画布该多大，量与画必须用同一份 font 设置。
   const measured = rasterize(1, 1, (ctx) => {
     ctx.font = font
+    // 量与画必须用同一份字距设置
     if (options.letterSpacing !== undefined)
       ctx.letterSpacing = options.letterSpacing
   })
+  // 离屏画布不可用：空点云
   if (measured === null)
     return empty
 
   let width = 1
   rasterize(1, 1, (ctx) => {
     ctx.font = font
+    // 量与画必须用同一份字距设置
     if (options.letterSpacing !== undefined)
       ctx.letterSpacing = options.letterSpacing
+    // 取各行里最宽的那一行
     for (const line of lines)
       width = Math.max(width, ctx.measureText(line).width)
   })
@@ -70,6 +75,7 @@ export function textToCloud(text: string, options: TextCloudOptions = {}): Point
   const raster = rasterize(canvasWidth, canvasHeight, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h)
     ctx.font = font
+    // 画与量用同一份字距设置
     if (options.letterSpacing !== undefined)
       ctx.letterSpacing = options.letterSpacing
     ctx.textAlign = 'center'
@@ -80,6 +86,7 @@ export function textToCloud(text: string, options: TextCloudOptions = {}): Point
       ctx.fillText(line, w / 2, startY + i * lineHeight, w - padding * 2)
     })
   })
+  // 栅格化失败：空点云
   if (raster === null)
     return empty
 

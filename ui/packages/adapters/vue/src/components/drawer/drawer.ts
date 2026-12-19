@@ -105,18 +105,20 @@ export const XhDrawerRoot = defineComponent({
     /** 整段页脚：写了它，取消与确定两颗钮不再代铺。 */
     footer?: () => VNode[]
   }>,
+  // 把开合 / 厚度变化转成事件，建好后注入上下文；没有默认插槽时铺标准结构
   setup(props, { slots, emit }) {
     const notify: DrawerProps['onOpenChange'] = (details) => {
       emit('open-change', details)
       emit('update:open', details.open)
     }
-    // 容器一处给定，两件事都从它派生：contained 交给机器（皮肤据此把遮罩与定位层
-    // 从 fixed 换成 absolute），同一个值又是 Teleport 的落点，两边不会各说各话
+    // 厚度变化时同时发 panel-size-change 与 update:panelSize
+    // 前者携带 { panelSize }，后者是裸数值，供 v-model:panelSize 使用
     const notifySize: DrawerProps['onPanelSizeChange'] = (details) => {
       emit('panel-size-change', details)
       emit('update:panelSize', details.panelSize)
     }
     const config = withXhConfig('drawer', props)
+    // 容器一处给定，两件事都从它派生：没写 contained 时「给了容器即局部」（遮罩与定位层从 fixed 换成 absolute），同一个值又是 Teleport 的落点
     const ctx = useDrawer(config as DrawerProps, notify, () => props.container, () => emit('exit-complete'), notifySize, {
       onConfirm: () => props.onConfirm?.(),
       onConfirmError: details => emit('confirm-error', details),
@@ -151,6 +153,7 @@ export const XhDrawerTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 合并触发器属性与作者属性；asChild 时并进作者的唯一子节点，否则渲染 button
   setup(props, { slots, attrs }) {
     const ctx = useDrawerContext()
     return () => {
@@ -159,6 +162,7 @@ export const XhDrawerTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'drawer')
+        // 并进作者的子节点；子节点不合规时 mergeIntoChild 会直接抛错
         if (merged)
           return merged
       }
@@ -171,12 +175,14 @@ export const XhDrawerContent = defineComponent({
   name: 'XhDrawerContent',
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 content 上
   inheritAttrs: false,
+  // 经 Teleport 渲染遮罩、定位层与面板；是否挂载由是否打开过与 unmountOnExit 决定
   setup(_, { slots, attrs }) {
     const ctx = useDrawerContext()
     return () => {
       const api = ctx.api.value
       // presence 判定不在场即退场动画播完；没打开过、或播完且要卸载时整棵不渲染
       const shown = ctx.rendered.value
+      // 还没打开过，或退场播完且要卸载：整棵不渲染
       if (!api.isContentMounted(shown))
         return null
       const backdrop = api.getBackdropProps()
@@ -202,6 +208,7 @@ export const XhDrawerContent = defineComponent({
 
 export const XhDrawerHeader = defineComponent({
   name: 'XhDrawerHeader',
+  // 渲染面板头部
   setup(_, { slots }) {
     const ctx = useDrawerContext()
     return () => h('header', ctx.api.value.getHeaderProps(), slots.default?.())
@@ -210,6 +217,7 @@ export const XhDrawerHeader = defineComponent({
 
 export const XhDrawerTitle = defineComponent({
   name: 'XhDrawerTitle',
+  // 渲染标题，并登记在场供 aria-labelledby 指向
   setup(_, { slots }) {
     const ctx = useDrawerContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -219,6 +227,7 @@ export const XhDrawerTitle = defineComponent({
 
 export const XhDrawerDescription = defineComponent({
   name: 'XhDrawerDescription',
+  // 渲染说明；读得出文字时才进描述链
   setup(_, { slots }) {
     const ctx = useDrawerContext()
     // 读不出一句话的说明不进描述链
@@ -229,6 +238,7 @@ export const XhDrawerDescription = defineComponent({
 
 export const XhDrawerBody = defineComponent({
   name: 'XhDrawerBody',
+  // 渲染正文：面板里唯一会滚动的一段
   setup(_, { slots }) {
     const ctx = useDrawerContext()
     return () => h('div', ctx.api.value.getBodyProps(), slots.default?.())
@@ -237,6 +247,7 @@ export const XhDrawerBody = defineComponent({
 
 export const XhDrawerFooter = defineComponent({
   name: 'XhDrawerFooter',
+  // 渲染页脚
   setup(_, { slots }) {
     const ctx = useDrawerContext()
     return () => h('footer', ctx.api.value.getFooterProps(), slots.default?.())
@@ -246,6 +257,7 @@ export const XhDrawerFooter = defineComponent({
 /** 确定钮：页脚的主动作；点了发 confirm，异步确认挂起时转圈。 */
 export const XhDrawerConfirmTrigger = defineComponent({
   name: 'XhDrawerConfirmTrigger',
+  // 渲染确定钮；确认挂起时 connect 带 aria-busy 与加载环
   setup(_, { slots }) {
     const ctx = useDrawerContext()
     return () => h('button', ctx.api.value.getConfirmTriggerProps(), slots.default?.())
@@ -255,6 +267,7 @@ export const XhDrawerConfirmTrigger = defineComponent({
 /** 取消钮：页脚的次要出口；点了发 cancel-press 并收起。 */
 export const XhDrawerCancelTrigger = defineComponent({
   name: 'XhDrawerCancelTrigger',
+  // 渲染取消钮
   setup(_, { slots }) {
     const ctx = useDrawerContext()
     return () => h('button', ctx.api.value.getCancelTriggerProps(), slots.default?.())
@@ -263,6 +276,7 @@ export const XhDrawerCancelTrigger = defineComponent({
 
 export const XhDrawerCloseTrigger = defineComponent({
   name: 'XhDrawerCloseTrigger',
+  // 渲染关闭钮：点了收起并作废挂起中的确认
   setup(_, { slots }) {
     const ctx = useDrawerContext()
     return () => h('button', ctx.api.value.getCloseTriggerProps(), slots.default?.())
@@ -272,6 +286,7 @@ export const XhDrawerCloseTrigger = defineComponent({
 /** 改尺把手：role=separator，落在朝向页面的那条边上；放在 XhDrawerContent 里。 */
 export const XhDrawerResizeTrigger = defineComponent({
   name: 'XhDrawerResizeTrigger',
+  // 渲染改尺把手；没开 resizable 时 connect 带 hidden
   setup() {
     const ctx = useDrawerContext()
     return () => h('div', ctx.api.value.getResizeTriggerProps())

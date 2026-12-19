@@ -13,16 +13,20 @@ import { invalidArgument } from '../errors'
  * 本来就放得下时为 1（不合并）。
  */
 export function bucketSize(count: number, width: number, minStep: number): number {
+  // 参数不合法（非正数）：不合并
   if (!(count > 0) || !(width > 0) || !(minStep > 0))
     return 1
   const need = (count * minStep) / width
   let size = 1
+  // 组大小不断翻倍，直到每组够宽
   while (size < need)
     size *= 2
   return size
 }
 
+/** 组大小必须是正整数，否则报错。 */
 function checkSize(size: number): void {
+  // 不是正整数
   if (!(Number.isInteger(size) && size >= 1))
     throw invalidArgument('组大小必须是正整数', { size })
 }
@@ -65,14 +69,17 @@ export function bucketOhlc(
   const c = new Float64Array(capacity)
   let count = 0
   let group = Number.NaN
+  // 逐行扫描；组号由序号 start + i 整除组大小得出，所以组边界跟着序号对齐
   for (let i = a; i < b; i++) {
     const vo = open[i] as number
     const vh = high[i] as number
     const vl = low[i] as number
     const vc = close[i] as number
+    // 开高低收缺一个：这一根不算
     if (Number.isNaN(vo) || Number.isNaN(vh) || Number.isNaN(vl) || Number.isNaN(vc))
       continue
     const g = Math.floor((start + i) / size)
+    // 进入新的一组：这一根的四个价作为该组的开、高、低、收
     if (g !== group) {
       group = g
       first[count] = i
@@ -87,8 +94,10 @@ export function bucketOhlc(
     const k = count - 1
     last[k] = i
     c[k] = vc
+    // 同组后续的根：只更新最高价
     if (vh > (h[k] as number))
       h[k] = vh
+    // 只更新最低价
     if (vl < (l[k] as number))
       l[k] = vl
   }
@@ -117,11 +126,14 @@ export function bucketPeak(values: ArrayLike<number>, from: number, to: number, 
   const value = new Float64Array(capacity)
   let count = 0
   let group = Number.NaN
+  // 逐行扫描，组边界的算法同 K 线合并
   for (let i = a; i < b; i++) {
     const v = values[i] as number
+    // 缺失值跳过
     if (Number.isNaN(v))
       continue
     const g = Math.floor((start + i) / size)
+    // 进入新的一组：这一根暂时就是峰值
     if (g !== group) {
       group = g
       first[count] = i
@@ -133,6 +145,7 @@ export function bucketPeak(values: ArrayLike<number>, from: number, to: number, 
     }
     const k = count - 1
     last[k] = i
+    // 绝对值更大才取代当前峰值，并列留先到的
     if (Math.abs(v) > Math.abs(value[k] as number)) {
       value[k] = v
       peak[k] = i

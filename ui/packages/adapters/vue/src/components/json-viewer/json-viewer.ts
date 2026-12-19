@@ -40,9 +40,11 @@ function renderTextSegments(api: JsonViewerApi): Array<VNode | string> {
  * 播报区跟着复制钮常驻，成功那一刻才有文字，读屏才念得出回执。
  */
 function renderToolbar(api: JsonViewerApi): VNode | null {
+  // 没有启用任何工具：不渲染工具条
   if (!api.tools.length)
     return null
   const buttons: VNode[] = []
+  // 按固定次序铺启用的工具：展开、换行、复制（带播报区）、视图切换
   if (api.tools.includes('expand'))
     buttons.push(h('button', api.getExpandTriggerProps()))
   if (api.tools.includes('wrap'))
@@ -56,6 +58,7 @@ function renderToolbar(api: JsonViewerApi): VNode | null {
   return h('div', api.getToolbarProps(), buttons)
 }
 
+/** 渲染某个父节点下的一层子行。 */
 function renderRows(
   api: JsonViewerApi,
   children: Map<string | null, JsonViewerNode[]>,
@@ -75,8 +78,10 @@ function renderRow(
 ): VNode {
   const ref = { value: node.value }
 
+  // 标量行：键名（有的话）加值，没有子层
   if (!node.branch) {
     const parts: VNode[] = []
+    // 有键名才渲染键名部件
     if (node.key != null)
       parts.push(h('span', api.getItemKeyProps(ref), renderSegments(api, api.keySegments(node))))
     parts.push(h('span', api.getItemValueProps(ref), renderSegments(api, api.valueSegments(node))))
@@ -88,6 +93,7 @@ function renderRow(
       h('span', api.getBranchIndicatorProps(ref)),
     ]),
   ]
+  // 有键名才渲染分支的键名文字
   if (node.key != null)
     control.push(h('span', api.getBranchTextProps(ref), renderSegments(api, api.keySegments(node))))
   control.push(h('span', api.getPreviewProps(ref), api.previewText(node)))
@@ -156,6 +162,7 @@ export const XhJsonViewerRoot = defineComponent({
     'update:wrap': (_wrap: PayloadOf<JsonViewerProps, 'onWrapChange'>['wrap']) => true,
     'copy-error': (_details: PayloadOf<JsonViewerProps, 'onCopyError'>) => true,
   },
+  // 把各类变更转成 Vue 事件（带 update:xxx 双向绑定），起机器并提供上下文，最后按 view 渲染
   setup(props, { emit, slots, attrs }) {
     const notify: JsonViewerProps['onExpandedValueChange'] = (details) => {
       emit('expanded-value-change', details)
@@ -180,6 +187,7 @@ export const XhJsonViewerRoot = defineComponent({
       api.getEmptyProps(),
       slots.empty?.() ?? api.emptyText,
     )
+    // 渲染根：原文档视图铺整块文本，树视图按父子关系铺行；工具条与空态在两种视图里同序摆放
     const renderRoot = (api: JsonViewerApi): VNode => {
       const rootProps = mergeProps(api.getRootProps(), attrs)
       // 原文档不铺行：整块文本交给 pre，框选与复制才拿得到与后端一字不差的那份

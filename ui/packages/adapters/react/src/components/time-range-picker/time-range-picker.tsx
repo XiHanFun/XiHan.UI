@@ -44,6 +44,7 @@ import { useTimeRangePicker } from './use-time-range-picker'
 
 type TimeRangePickerProps = TimeRangePickerSchema['props']
 
+/** 空函数：给影子输入占一个 onChange 位，值本身由机器持有。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：浮层开合与两端、值状态标志、当前的段与两组时列，以及开合、写值、清空的动作。 */
@@ -134,6 +135,7 @@ export interface XhTimeRangePickerRootProps extends Omit<ComponentPropsWithRef<'
   children?: SlotChildren<TimeRangePickerRootSlotProps>
 }
 
+/** 根部件：用 props 建出机器与上下文并铺出根节点；没写 children 时按标准结构铺整套，写了就把状态与动作交给作者自己排。 */
 export function XhTimeRangePickerRoot({
   ariaLabel,
   label,
@@ -253,6 +255,7 @@ export function XhTimeRangePickerLabel({ children, ...rest }: XhTimeRangePickerL
 }
 
 export interface XhTimeRangePickerControlProps extends ComponentPropsWithRef<'div'> {}
+/** 输入行：整行是浮层的定位锚点，节点引用交给上下文。 */
 export function XhTimeRangePickerControl({ children, ...rest }: XhTimeRangePickerControlProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   return (
@@ -304,6 +307,7 @@ export function XhTimeRangePickerSegment({ segment, children, ...rest }: XhTimeR
 }
 
 export interface XhTimeRangePickerRangeSeparatorProps extends ComponentPropsWithRef<'span'> {}
+/** 起止两组段位之间的分隔符，没写内容时显示「-」。 */
 export function XhTimeRangePickerRangeSeparator({ children, ...rest }: XhTimeRangePickerRangeSeparatorProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   return (
@@ -314,6 +318,7 @@ export function XhTimeRangePickerRangeSeparator({ children, ...rest }: XhTimeRan
 }
 
 export interface XhTimeRangePickerTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 展开钮：并入字段的描述与标签线，节点引用交给上下文，浮层收起时焦点归还给它。 */
 export function XhTimeRangePickerTrigger({ children, ...rest }: XhTimeRangePickerTriggerProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   // 放进字段时字段的说明与错误文案接到触发钮上；按钮不收 aria-required / aria-readonly，只取描述链，
@@ -336,6 +341,7 @@ export function XhTimeRangePickerTrigger({ children, ...rest }: XhTimeRangePicke
 }
 
 export interface XhTimeRangePickerClearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 清空按钮：属性与点击行为都来自 connect。 */
 export function XhTimeRangePickerClearTrigger({ children, ...rest }: XhTimeRangePickerClearTriggerProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   return <button {...mergeReactProps(ctx.api.getClearTriggerProps(), rest)}>{children}</button>
@@ -373,6 +379,7 @@ export function XhTimeRangePickerPositioner({ children, container, ...rest }: Xh
 }
 
 export interface XhTimeRangePickerContentProps extends ComponentPropsWithRef<'div'> {}
+/** 浮层内容：节点常驻，收起跟着退场闸门走；里面的面板按 lazyMount / unmountOnExit 的判定挂或不挂。 */
 export function XhTimeRangePickerContent({ children, ...rest }: XhTimeRangePickerContentProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   return (
@@ -399,6 +406,7 @@ export interface XhTimeRangePickerPresetGroupProps extends Omit<ComponentPropsWi
   /** 自行铺设条目；未写时按 presets 数据自动铺设，两者产出的 DOM 一致。 */
   children?: SlotChildren<TimeRangePickerPresetsSlotProps>
 }
+/** 快捷选项列：没写 children 时按 presets 数据铺条目；列定高竖滚，自绘滚动条贴在列旁。 */
 export function XhTimeRangePickerPresetGroup({ children, ...rest }: XhTimeRangePickerPresetGroupProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   const api = ctx.api
@@ -411,6 +419,7 @@ export function XhTimeRangePickerPresetGroup({ children, ...rest }: XhTimeRangeP
     props: () => ({ dir: (api.getPositionerProps() as { dir?: Direction }).dir, size: 'sm' }),
   })
   useEffect(() => bars.measure())
+  // 作者写了条目就用作者的，没写（或只剩空白）时按 presets 数据铺
   const authored = children == null ? null : renderSlot(children, { presets: api.presets })
   return (
     <>
@@ -463,6 +472,7 @@ export function XhTimeRangePickerColumnGroup({ index = 0, children, ...rest }: X
 }
 
 export interface XhTimeRangePickerColumnGroupLabelProps extends ComponentPropsWithRef<'div'> {}
+/** 列组顶上的小标题，端号取所在列组。 */
 export function XhTimeRangePickerColumnGroupLabel({ children, ...rest }: XhTimeRangePickerColumnGroupLabelProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   const index = useTimeRangePickerEndContext()
@@ -473,6 +483,7 @@ export interface XhTimeRangePickerColumnProps extends Omit<ComponentPropsWithRef
   unit: TimePickerColumnUnit
   children?: SlotChildren<TimeRangePickerColumnSlotProps>
 }
+/** 一列时间选项：按所在端号与 unit 定位这一列，并把 unit 下传给列内选项；定高竖滚，自绘滚动条贴在列旁。 */
 export function XhTimeRangePickerColumn({ unit, children, ...rest }: XhTimeRangePickerColumnProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   const index = useTimeRangePickerEndContext()
@@ -522,6 +533,7 @@ export interface XhTimeRangePickerHiddenInputProps extends Omit<ComponentPropsWi
   /** 写在段位容器外面时用它指明属于哪一端；写在容器内时不必提供，跟随容器。 */
   index?: number | string
 }
+/** 影子输入：提交某一端的值；index 缺省时跟随所在容器的端号，写在容器外面时用 index 指明。 */
 export function XhTimeRangePickerHiddenInput({ index, ...rest }: XhTimeRangePickerHiddenInputProps): ReactNode {
   const ctx = useTimeRangePickerContext()
   const group = useTimeRangePickerEndContext()

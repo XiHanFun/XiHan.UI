@@ -50,8 +50,10 @@ export interface TimeTickInterval {
   readonly name: TimeIntervalName
 }
 
+/** 日期转时间戳，无效日期抛错（name 是参数名，写进错误信息）。 */
 function timeOf(date: Date, name: string): number {
   const time = +date
+  // 无效日期（NaN）
   if (Number.isNaN(time))
     throw invalidArgument(`${name} 不是有效日期`, { [name]: date })
   return time
@@ -61,25 +63,33 @@ function timeOf(date: Date, name: string): number {
 export function timeTickInterval(start: Date, stop: Date, count: number, set: TimeIntervalSet, options: TimeTickOptions = {}): TimeTickInterval | null {
   const a = timeOf(start, 'start')
   const b = timeOf(stop, 'stop')
+  // 数量必须是有限数（负数与零下面按「没有刻度」处理）
   if (Number.isNaN(count) || count === Number.POSITIVE_INFINITY)
     throw invalidArgument('刻度数量必须是有限数', { count })
+  // 数量不是正数：没有刻度
   if (!(count > 0))
     return null
+  // target 是每个刻度理想的时间跨度，在候选表里找最接近它的间隔
   const target = Math.abs(b - a) / count
   let i = 0
+  // 找到第一个名义时长大于 target 的候选
   while (i < TIME_TICK_CANDIDATES.length && (TIME_TICK_CANDIDATES[i] as readonly [TimeIntervalName, number, number])[2] <= target)
     i++
+  // 比最大的候选（一年）还稀：按年数取刻度步长（1、2、5 的倍数），至少一年
   if (i === TIME_TICK_CANDIDATES.length) {
     const step = Math.max(1, Math.round(Math.abs(tickStep(a / YEAR, b / YEAR, count))))
     return { interval: set.year.every(step) as TimeInterval, name: 'year' }
   }
+  // 比最小的候选（一秒）还密：按毫秒取刻度步长，至少 1 毫秒
   if (i === 0) {
     const step = Math.max(1, Math.round(Math.abs(tickStep(a, b, count))))
     return { interval: set.millisecond.every(step) as TimeInterval, name: 'millisecond' }
   }
   const lower = TIME_TICK_CANDIDATES[i - 1] as readonly [TimeIntervalName, number, number]
   const upper = TIME_TICK_CANDIDATES[i] as readonly [TimeIntervalName, number, number]
+  // 在相邻两个候选之间取离 target 更近的（按比例而不是差值比较）
   const [name, step] = target / lower[2] < upper[2] / target ? lower : upper
+  // 周刻度按指定的周首日，其余直接取对应间隔
   const base = name === 'week' ? set.week(options.firstDayOfWeek ?? 1) : set[name]
   return { interval: base.every(step) as TimeInterval, name }
 }

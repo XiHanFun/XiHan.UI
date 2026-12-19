@@ -33,6 +33,7 @@ function virtualContent<P extends string>(
 ): StructureNode<P | VirtualStructurePart> {
   const shells = items.flatMap((virtualItem): StructureNode<P | VirtualStructurePart>[] => {
     const node = item(virtualItem.index)
+    // 取不到条目（下标越界）：这一格不铺
     if (!node)
       return []
     return [{
@@ -92,12 +93,14 @@ export function virtualWindowStructure<P extends string>(
  */
 export function forwardCollectionVirtualizer(target: () => CollectionVirtualizer | null | undefined): CollectionVirtualizer {
   return {
+    // 条数：真桥还没到时为 0
     get count() {
       return target()?.count ?? 0
     },
     scrollToIndex: (index, options) => target()?.scrollToIndex(index, options),
     focusIndex: (index, options) => target()?.focusIndex(index, options),
     getRenderedItemRoots: () => target()?.getRenderedItemRoots() ?? [],
+    // 滚动容器：真桥还没到时为 undefined
     get scrollContainer() {
       return target()?.scrollContainer
     },

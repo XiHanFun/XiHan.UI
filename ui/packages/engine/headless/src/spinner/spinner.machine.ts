@@ -26,7 +26,9 @@ export function isSpinnerLoading(loading: boolean | undefined): boolean {
  */
 export const spinnerMachine = createMachine({
   name: 'spinner',
+  // 初始状态：没在加载是 idle；在加载且有延时先 waiting，没有延时直接 visible
   initialState: ({ prop }) => {
+    // 没在加载
     if (!isSpinnerLoading(prop('loading')))
       return 'idle'
     return resolveSpinnerDelay(prop('delay')) > 0 ? 'waiting' : 'visible'
@@ -36,11 +38,14 @@ export const spinnerMachine = createMachine({
     track([() => prop('loading')], () => action(['syncLoading']))
   },
   states: {
+    // 空闲：没在等待
     idle: {
       on: {
+        // 开始等待：有延时先进 waiting，没有延时直接 visible
         START: [{ guard: 'hasDelay', target: 'waiting' }, { target: 'visible' }],
       },
     },
+    // 等待中：延时一到露面，等待提前结束则回 idle，转圈从头到尾不出现
     waiting: {
       effects: ['trackDelay'],
       on: {
@@ -48,6 +53,7 @@ export const spinnerMachine = createMachine({
         STOP: { target: 'idle' },
       },
     },
+    // 已露面：等待结束回 idle
     visible: {
       on: {
         STOP: { target: 'idle' },
@@ -59,19 +65,25 @@ export const spinnerMachine = createMachine({
       hasDelay: ({ prop }) => resolveSpinnerDelay(prop('delay')) > 0,
     },
     actions: {
+      // 等待中把 delay 改成 0：即刻露面
       revealWhenUndelayed: ({ prop, state, send }) => {
+        // 只在 waiting 且 delay 变成 0 时放行
         if (state.get() === 'waiting' && resolveSpinnerDelay(prop('delay')) === 0)
           send({ type: 'REVEAL' })
       },
+      // loading 变化：开始等待与结束等待分别驱动状态
       syncLoading: ({ prop, state, send }) => {
         const loading = isSpinnerLoading(prop('loading'))
+        // 开始加载且当前空闲：开始计时
         if (loading && state.get() === 'idle')
           send({ type: 'START' })
         else if (!loading && state.get() !== 'idle')
+          // 结束加载且还没回到空闲：停止
           send({ type: 'STOP' })
       },
     },
     effects: {
+      // 延时计时：到点发 REVEAL，卸载或离开 waiting 时计时器由返回值清掉
       trackDelay: ({ prop, send }) => {
         const ms = resolveSpinnerDelay(prop('delay'))
         // 等待途中 delay 被改成 0 时由 watch 直接放行，这里不起零时长的计时器

@@ -22,28 +22,36 @@ export interface AriaHiddenRegistry {
   countOf: (el: HTMLElement) => number
 }
 
+/** 创建 aria-hidden 的引用计数表：多处同时藏起同一元素时按计数叠加，最后一处撤销才写回原值。 */
 export function createAriaHiddenRegistry(_doc: Document): AriaHiddenRegistry {
   const entries = new WeakMap<HTMLElement, AriaHiddenEntry>()
 
   return {
+    // 登记一次藏起：第一次要记下原值并置为 true，之后只加计数
     acquire: (el) => {
       const entry = entries.get(el)
+      // 已经被别处藏起：只加计数
       if (entry) {
         entry.count += 1
         return
       }
       const original = el.getAttribute('aria-hidden')
       entries.set(el, { original, count: 1 })
+      // 原来就是 true 就不用重复写
       if (original !== 'true')
         el.setAttribute('aria-hidden', 'true')
     },
+    // 撤销一次藏起：计数归零才还原
     release: (el) => {
       const entry = entries.get(el)
+      // 没登记过（或已还原）：忽略
       if (!entry)
         return
       entry.count -= 1
+      // 还有别处在藏着它，先不还原
       if (entry.count > 0)
         return
+      // 计数归零：原来没有这个属性就移除，否则写回原值
       if (entry.original === null)
         el.removeAttribute('aria-hidden')
       else

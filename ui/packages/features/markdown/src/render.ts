@@ -30,10 +30,12 @@ const ALIGN_STYLE: Record<string, string> = {
 /** 取块源文本里的行，去掉末尾的空行。 */
 function contentLines(src: string): string[] {
   const lines = src.split('\n')
+  // 从尾部往前丢空行
   while (lines.length > 0 && lines[lines.length - 1]!.trim() === '') lines.pop()
   return lines
 }
 
+/** 渲染围栏代码块：语言过白名单才写进 class，正文转义后输出。 */
 function renderCode(src: string): string {
   const lang = fenceLang(src)
   const attr = lang === undefined ? '' : ` class="language-${escapeAttr(lang)}"`
@@ -47,6 +49,7 @@ function renderIndentedCode(src: string): string {
   return `<pre><code>${escapeText(body)}\n</code></pre>`
 }
 
+/** 渲染公式块：输出转义后的原文段落。 */
 function renderMath(src: string): string {
   return `<p>${escapeText(contentLines(src).join('\n'))}</p>`
 }
@@ -62,8 +65,10 @@ function renderSetextHeading(src: string, ctx: RenderContext, depth: number): st
   return `<h${level}>${renderInline(text, ctx)}</h${level}>`
 }
 
+/** 渲染 ATX 标题：# 的个数是级别，去掉收尾的 # 后按行内语法渲染。 */
 function renderHeading(src: string, ctx: RenderContext): string {
   const match = HEADING.exec(src.split('\n')[0]!)
+  // 首行对不上标题写法：退回按段落渲染
   if (match === null)
     return `<p>${renderInline(src, ctx)}</p>`
   const level = match[1]!.length
@@ -71,6 +76,7 @@ function renderHeading(src: string, ctx: RenderContext): string {
   return `<h${level}>${renderInline(text, ctx)}</h${level}>`
 }
 
+/** 渲染引用块：剥掉每行的引用前缀，里面的内容再按块递归渲染。 */
 function renderQuote(src: string, ctx: RenderContext, depth: number): string {
   const inner = contentLines(src)
     .map(line => line.replace(/^ {0,3}> ?/, ''))
@@ -81,6 +87,7 @@ function renderQuote(src: string, ctx: RenderContext, depth: number): string {
 /** 去掉最多 count 个前导空格。 */
 function stripIndent(line: string, count: number): string {
   let i = 0
+  // 最多剥 count 个空格，遇到非空格就停
   while (i < count && line[i] === ' ') i++
   return line.slice(i)
 }
@@ -91,6 +98,7 @@ function stripIndent(line: string, count: number): string {
  * 其后若还有块（典型是嵌套列表）各自另起一行。收尾的 `</li>` 只要出现过块级内容就换行。
  */
 function renderItem(src: string, ctx: RenderContext, depth: number, tight: boolean): string {
+  // 空项
   if (src.trim() === '')
     return '<li></li>'
   // GFM 任务列表：项首的 [ ] / [x] 换成一个只读勾选框，li 带上 data-task 供皮肤去掉项目符号
@@ -98,6 +106,7 @@ function renderItem(src: string, ctx: RenderContext, depth: number, tight: boole
   const body = task === null ? src : src.slice(task[0]!.length)
   const box = task === null ? '' : `<input type="checkbox" disabled${task[1] === ' ' ? '' : ' checked'}> `
   const open = task === null ? '<li>' : `<li data-task="${task[1] === ' ' ? 'open' : 'done'}">`
+  // 松列表：内容整块渲染
   if (!tight) {
     const inner = renderBlocks(body, ctx, depth + 1)
     // 松列表的勾选框放进第一段里，与正文同一行
@@ -111,6 +120,7 @@ function renderItem(src: string, ctx: RenderContext, depth: number, tight: boole
     const block = lines.slice(range.startLine, range.endLine).join('\n')
     const paragraph = blockType(block) === 'paragraph'
     const html = paragraph ? renderInline(block.trim(), ctx) : renderBlockHtml(block, ctx, depth + 1)
+    // 首块是段落：勾选框紧跟文字，其余块各自另起一行
     if (index === 0 && paragraph) {
       parts.push(box + html)
       return
@@ -119,6 +129,7 @@ function renderItem(src: string, ctx: RenderContext, depth: number, tight: boole
     parts.push(`\n${html}`)
   })
   // 勾选框后面还没有字（流式中刚写到标记）时只放勾选框
+  // 勾选框后面还没有字
   if (parts.length === 0)
     parts.push(box.trimEnd())
   return `${open}${parts.join('')}${blocky ? '\n' : ''}</li>`
@@ -127,16 +138,20 @@ function renderItem(src: string, ctx: RenderContext, depth: number, tight: boole
 /** 这一项里有没有不属于任何块的空行：项之间隔了空行，或项内部空行分块。 */
 function itemIsLoose(item: readonly string[], last: boolean): boolean {
   const lines = [...item]
+  // 去掉末尾空行再判断
   while (lines.length > 0 && lines[lines.length - 1]!.trim() === '') lines.pop()
+  // 不是最后一项而末尾有空行：项与项之间隔了空行，是松列表
   if (!last && lines.length < item.length)
     return true
   const inBlock = new Set<number>()
+  // 记下所有被块覆盖的行，剩下的空行才算「块外空行」
   for (const range of topLevelRanges(lines.join('\n'))) {
     for (let i = range.startLine; i < range.endLine; i++) inBlock.add(i)
   }
   return lines.some((line, i) => line.trim() === '' && !inBlock.has(i))
 }
 
+/** 渲染列表：先按标记行切成项，再判断松紧，最后渲染成 ul / ol。 */
 function renderList(src: string, ctx: RenderContext, depth: number): string {
   const lines = contentLines(src)
   const first = LIST_ITEM.exec(lines[0]!)!
@@ -144,33 +159,41 @@ function renderList(src: string, ctx: RenderContext, depth: number): string {
   const ordered = ORDERED_MARKER.test(first[2]!)
   const items: string[][] = []
   let indent = first[0]!.length
+  // 按行归项：缩进不超过基准加一的标记行开新项，其余行是上一项的续行
   for (const line of lines) {
     const item = LIST_ITEM.exec(line)
+    // 是同一层的标记行：开一个新项，并记下该项内容的缩进
     if (item && item[1]!.length <= baseIndent + 1) {
       indent = item[0]!.length
       items.push([line.slice(indent)])
       continue
     }
+    // 续行：剥掉项内缩进后归进上一项
     if (items.length > 0)
       items[items.length - 1]!.push(stripIndent(line, indent))
   }
   const tight = !items.some((item, i) => itemIsLoose(item, i === items.length - 1))
   const body = items.map(item => renderItem(item.join('\n'), ctx, depth, tight)).join('\n')
+  // 无序列表
   if (!ordered)
     return `<ul>\n${body}\n</ul>`
   const start = Number.parseInt(ORDERED_MARKER.exec(first[2]!)![1]!, 10)
   return `<ol${start === 1 ? '' : ` start="${start}"`}>\n${body}\n</ol>`
 }
 
+/** 把表格分隔行里的对齐写法转成对齐名：两端冒号居中，只有右冒号靠右，只有左冒号靠左，都没有则不指定。 */
 function alignOf(spec: string): string {
   const text = spec.trim()
+  // 两端冒号：居中
   if (text.startsWith(':') && text.endsWith(':'))
     return 'center'
+  // 只有右冒号：靠右
   if (text.endsWith(':'))
     return 'right'
   return text.startsWith(':') ? 'left' : ''
 }
 
+/** 渲染表格：首行是表头，第二行定对齐，其余是数据行。 */
 function renderTable(src: string, ctx: RenderContext): string {
   const lines = contentLines(src)
   const head = splitRow(lines[0]!)
@@ -187,8 +210,10 @@ function renderTable(src: string, ctx: RenderContext): string {
     const cells = splitRow(line)
     const width = Math.min(head.length, cells.length)
     let body = ''
+    // 数据行里每个写出来的单元格
     for (let i = 0; i < width; i++)
       body += `<td${attrOf(i)}>${renderInline(cells[i]!, ctx)}</td>`
+    // 不够表头列数的补空单元格（超过单元格上限时不补）
     if (pads !== undefined) {
       for (let i = width; i < head.length; i++)
         body += pads[i]!
@@ -207,8 +232,10 @@ function renderTable(src: string, ctx: RenderContext): string {
  */
 function renderFootnotes(src: string, ctx: RenderContext): string {
   const items: { label: string, lines: string[] }[] = []
+  // 每个以 [^标签]: 开头的行起一条脚注
   for (const line of contentLines(src)) {
     const def = FOOTNOTE_DEF.exec(line)
+    // 脚注定义起始行
     if (def !== null) {
       items.push({ label: normalizeLabel(def[1]!), lines: [line.slice(def[0]!.length)] })
       continue
@@ -235,8 +262,10 @@ function renderParagraph(src: string, ctx: RenderContext, depth: number): string
 
 /** 一个顶层块转 HTML。 */
 export function renderBlockHtml(src: string, ctx: RenderContext, depth = 0): string {
+  // 嵌套太深：整块当普通文本输出
   if (depth > MAX_DEPTH)
     return `<p>${escapeText(src)}</p>`
+  // 按块的种类分派给对应的渲染函数，认不出的当段落
   switch (blockType(src)) {
     case 'code':
       return renderCode(src)

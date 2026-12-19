@@ -44,7 +44,9 @@ export function clearTriggerProps(o: ClearTriggerOptions): Record<string, unknow
     'tabindex': -1,
     'aria-label': o.label,
     'hidden': !o.canClear || undefined,
+    // 左键按下时拦住默认行为，免得输入框因按钮抢走焦点而失焦；再交给按压跟踪器
     'onPointerDown': (event: PointerEvent) => {
+      // 只拦左键
       if (event.button === 0)
         event.preventDefault()
       o.press.onPointerDown(event)
@@ -54,7 +56,9 @@ export function clearTriggerProps(o: ClearTriggerOptions): Record<string, unknow
     'onKeyDown': o.press.onKeyDown,
     'onKeyUp': o.press.onKeyUp,
     'onBlur': o.press.onBlur,
+    // 点击：有值可清才触发清空
     'onClick': (event: MouseEvent) => {
+      // 有值可清才触发
       if (o.canClear)
         o.onClear(event)
     },

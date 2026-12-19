@@ -46,6 +46,7 @@ export interface XhLogRootProps extends RootElementProps {
   children?: SlotChildren<LogRootSlotProps>
 }
 
+/** 日志根：合并全局配置后建状态机，向子部件提供上下文，并把行数、粘底状态与操作交给 children。 */
 export function XhLogRoot({
   rows,
   loading,

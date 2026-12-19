@@ -26,6 +26,7 @@ export interface NotificationItemExitOptions {
 export function useNotificationItemExit(options: NotificationItemExitOptions): void {
   const { service } = options
   let config: RuntimeConfig | null = null
+  // 服务端没有 DOM：不建配置、不接退场闸门，机器下一拍自行收起
   if (typeof document !== 'undefined')
     config = createRuntimeConfig({ scope: service.scope })
 

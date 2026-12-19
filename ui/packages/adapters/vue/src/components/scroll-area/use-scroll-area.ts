@@ -41,6 +41,7 @@ export function useScrollArea(source: MaybeRefOrGetter<ScrollAreaProps>): Scroll
 
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
+  // 给一条轴建一台 scrollbar 机器，并登记三处节点取值口：视口（滚动容器）、轨道、滚动条根
   const bar = (axis: Orientation): ScrollAreaServices[Orientation] => {
     // 每次取值现读 props：挂载后改 type / orientation 机器要跟着变
     const service = useMachine(scrollbarMachine, () => scrollAreaScrollbarProps(toValue(source), axis), scope)

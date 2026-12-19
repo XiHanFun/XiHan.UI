@@ -22,6 +22,7 @@ export interface CalendarPickerContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建立日历选择器机器：宿主与网格引用交给机器，禁用跟随外层 fieldset；返回服务、api 与两个 DOM 引用。 */
 export function useCalendarPicker(props: CalendarPickerSchema['props']): CalendarPickerContext {
   const scope = useReactScope()
   const gridRef = useRef<HTMLElement | null>(null)

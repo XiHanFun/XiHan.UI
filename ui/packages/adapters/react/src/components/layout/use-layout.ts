@@ -25,6 +25,7 @@ export function useLayout(props: LayoutSchema['props']): LayoutContext {
     scope,
     // onCreate 早于机器 mount，覆盖式侧栏从第一帧起就与其他浮层共享同一运行时层栈。
     onCreate: (svc) => {
+      // 服务端渲染没有 document：不建运行时配置，也就不挂 Escape 兜底
       if (typeof document !== 'undefined')
         svc.refs.set('config', createRuntimeConfig({ scope, idGenerator }))
     },

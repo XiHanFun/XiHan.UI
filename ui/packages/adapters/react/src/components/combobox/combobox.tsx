@@ -114,6 +114,7 @@ export interface XhComboboxRootProps<V = string> extends RootElementProps {
   children?: SlotChildren<ComboboxRootSlotProps<V>>
 }
 
+/** 组合框根：把 props 交给 useCombobox 建机器，再按有没有 children 决定渲染作者摆的结构，还是照数据铺默认结构。 */
 export function XhComboboxRoot<V = string>({
   ariaLabel,
   collection,
@@ -211,6 +212,7 @@ export function XhComboboxRoot<V = string>({
   const { syncItems } = ctx
   useEffect(syncItems)
 
+  // 作者写了 children 就交出根插槽数据让他自己摆；没写就按数据铺默认结构
   const body = children != null
     ? renderSlot(children, {
         open: api.open,
@@ -231,6 +233,7 @@ export function XhComboboxRoot<V = string>({
       } as ComboboxRootSlotProps<V>)
     : renderDefaultStructure<V>(api, { label, empty, clearable, name, renderItem, renderItemPrefix, renderItemSuffix })
 
+  // 根节点挂 root 属性并记下 ref，各部件经 Provider 取上下文
   return (
     <ComboboxProvider value={ctx}>
       <div
@@ -337,6 +340,7 @@ export interface XhComboboxInputProps extends Omit<ComponentPropsWithRef<'input'
    */
   as?: ComboboxInputHost
 }
+/** 输入框：自己渲染 input / textarea 宿主，并入字段的说明、校验与标签接线，ref 登记进上下文供定位与聚焦使用。 */
 export function XhComboboxInput({ as = 'input', ...rest }: XhComboboxInputProps): ReactNode {
   const ctx = useComboboxContext()
   // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
@@ -355,6 +359,7 @@ export function XhComboboxInput({ as = 'input', ...rest }: XhComboboxInputProps)
 }
 
 export interface XhComboboxTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 展开按钮：合并 connect 给的触发器属性。 */
 export function XhComboboxTrigger({ children, ...rest }: XhComboboxTriggerProps): ReactNode {
   const ctx = useComboboxContext()
   return <button {...mergeReactProps(ctx.api.getTriggerProps(), rest)}>{children}</button>
@@ -393,6 +398,7 @@ export function XhComboboxPositioner({ children, container, ...rest }: XhCombobo
 }
 
 export interface XhComboboxContentProps extends ComponentPropsWithRef<'div'> {}
+/** 候选列表容器：节点常驻、收起跟着退场闸门走；里面的候选挂不挂由 headless 按 lazyMount / unmountOnExit 判定。 */
 export function XhComboboxContent({ children, ...rest }: XhComboboxContentProps): ReactNode {
   const ctx = useComboboxContext()
   return (
@@ -418,6 +424,7 @@ export function XhComboboxContent({ children, ...rest }: XhComboboxContentProps)
 export interface XhComboboxGroupProps extends ComponentPropsWithRef<'div'> {
   value: string
 }
+/** 分组：把分组 value 经上下文交给组标题，属性取自 connect。 */
 export function XhComboboxGroup({ value, children, ...rest }: XhComboboxGroupProps): ReactNode {
   const ctx = useComboboxContext()
   const group = useMemo(() => ({ value }), [value])
@@ -429,6 +436,7 @@ export function XhComboboxGroup({ value, children, ...rest }: XhComboboxGroupPro
 }
 
 export interface XhComboboxGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 分组标题：分组身份取自所在分组的上下文。 */
 export function XhComboboxGroupLabel({ children, ...rest }: XhComboboxGroupLabelProps): ReactNode {
   const ctx = useComboboxContext()
   const group = useComboboxGroupContext()
@@ -441,6 +449,7 @@ export interface XhComboboxItemProps extends Omit<ComponentPropsWithRef<'div'>, 
   /** 默认交给 connect 查询 collection，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 候选条目：把 value / disabled 经上下文交给条目内部的部件，指针离开改接原生监听，并在进出与换值时上报候选集合。 */
 export function XhComboboxItem({ value, disabled, children, ...rest }: XhComboboxItemProps): ReactNode {
   const ctx = useComboboxContext()
   const item = useMemo(() => ({ value, disabled }), [value, disabled])
@@ -465,6 +474,7 @@ export function XhComboboxItem({ value, disabled, children, ...rest }: XhCombobo
 }
 
 export interface XhComboboxItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字：条目身份取自所在条目的上下文。 */
 export function XhComboboxItemText({ children, ...rest }: XhComboboxItemTextProps): ReactNode {
   const ctx = useComboboxContext()
   const item = useComboboxItemContext()
@@ -473,6 +483,7 @@ export function XhComboboxItemText({ children, ...rest }: XhComboboxItemTextProp
 
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏。 */
 export interface XhComboboxItemPrefixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行首：条目身份取自所在条目的上下文。 */
 export function XhComboboxItemPrefix({ children, ...rest }: XhComboboxItemPrefixProps): ReactNode {
   const ctx = useComboboxContext()
   const item = useComboboxItemContext()
@@ -481,6 +492,7 @@ export function XhComboboxItemPrefix({ children, ...rest }: XhComboboxItemPrefix
 
 /** 条目行尾的作者内容（计数、徽标）。 */
 export interface XhComboboxItemSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行尾：条目身份取自所在条目的上下文。 */
 export function XhComboboxItemSuffix({ children, ...rest }: XhComboboxItemSuffixProps): ReactNode {
   const ctx = useComboboxContext()
   const item = useComboboxItemContext()
@@ -489,6 +501,7 @@ export function XhComboboxItemSuffix({ children, ...rest }: XhComboboxItemSuffix
 
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档。 */
 export interface XhComboboxItemDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 条目副文本：条目身份取自所在条目的上下文。 */
 export function XhComboboxItemDescription({ children, ...rest }: XhComboboxItemDescriptionProps): ReactNode {
   const ctx = useComboboxContext()
   const item = useComboboxItemContext()
@@ -496,6 +509,7 @@ export function XhComboboxItemDescription({ children, ...rest }: XhComboboxItemD
 }
 
 export interface XhComboboxItemIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 条目选中标记：条目身份取自所在条目的上下文。 */
 export function XhComboboxItemIndicator({ children, ...rest }: XhComboboxItemIndicatorProps): ReactNode {
   const ctx = useComboboxContext()
   const item = useComboboxItemContext()
@@ -539,6 +553,7 @@ export function XhComboboxLoading({ children, ...rest }: XhComboboxLoadingProps)
   return <div {...mergeReactProps(ctx.api.getLoadingProps(), rest)}>{slotPaints(children) ? children : ctx.api.translations.loading}</div>
 }
 
+/** 空函数：给没有变更出口的受控影子输入占位。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件；标签、标签文字、删除钮与 +N 委派给 tag，按「tag/部件名」找。 */
@@ -600,6 +615,7 @@ function renderDefaultStructure<V>(api: ComboboxApi<PropTypes, unknown>, content
   })
   return renderStructure(nodes, COMBOBOX_PARTS, (node) => {
     const meta = node.data as ComboboxNodeMeta<V>
+    // 按结构节点上的插槽名取作者的内容：标题、空态、条目文字、行首、行尾；条目文字没给渲染函数时回退成数据里的 label
     switch (node.slot?.name) {
       case 'label':
         return label

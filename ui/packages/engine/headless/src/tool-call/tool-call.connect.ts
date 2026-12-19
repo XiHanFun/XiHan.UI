@@ -18,6 +18,7 @@ const parts = toolCallAnatomy.build()
 /** 阶段对应的兜底播报文案。 */
 export function toolCallStatusText(phase: ToolCallPhase, translations?: Partial<ToolCallTranslations>): string {
   const text = resolveTranslations(TOOL_CALL_EN_US, translations)
+  // 按阶段取播报文案，input-available 与其余落到缺省那一句
   switch (phase) {
     case 'input-streaming':
       return text.inputStreaming
@@ -32,12 +33,9 @@ export function toolCallStatusText(phase: ToolCallPhase, translations?: Partial<
   }
 }
 
-/**
- * 视图属性走第二参而不是机器 props：Web Components 侧按机器名给全局文案分桶，
- * 而本族两个组件共用一台机器，走机器 props 的话文案会全取到 tool-call 那一格。
- */
 /** 状态 chip 的语气：落定的阶段各有一族颜色，在跑的阶段不带语气。 */
 function statusTone(phase: ToolCallPhase): Tone | undefined {
+  // 等审批 warning、有结果 success、出错 danger，其余阶段返回 undefined
   if (phase === 'awaiting-approval')
     return 'warning'
   if (phase === 'output-available')
@@ -47,12 +45,18 @@ function statusTone(phase: ToolCallPhase): Tone | undefined {
   return undefined
 }
 
+/**
+ * 把工具调用机器的状态投影成 api：先算开合、禁用、阶段等派生值，再逐部件产出属性。
+ * 视图属性走第二参而不是机器 props：Web Components 侧按机器名给全局文案分桶，
+ * 而本族两个组件共用一台机器，走机器 props 的话文案会全取到 tool-call 那一格。
+ */
 export function connectToolCall<T extends PropTypes>(
   service: Service<ToolCallSchema>,
   props: ToolCallProps,
   normalize: NormalizeProps<T>,
 ): ToolCallApi<T> {
   const { state, prop, send, scope, context } = service
+  // 展开态就是状态路径以 .expanded 结尾（auto 与 held 两个分支都算）
   const open = state.get().endsWith('.expanded')
   const disabled = !!prop('disabled')
   // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
@@ -69,6 +73,7 @@ export function connectToolCall<T extends PropTypes>(
   // 挂载后没开合过：首帧就在的展开 / 收起直接呈现
   const instant = dataAttr(!context.get('moved'))
 
+  // 命令式开合：已是目标状态就不发事件
   const setOpen = (next: boolean): void => {
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })
@@ -133,6 +138,7 @@ export function connectToolCall<T extends PropTypes>(
       'onPointerDown': press.onPointerDown,
       'onPointerUp': press.onPointerUp,
       'onPointerCancel': press.onPointerCancel,
+      // 点击切换开合；禁用时忽略
       'onClick': () => {
         if (!disabled)
           send({ type: 'TOGGLE' })

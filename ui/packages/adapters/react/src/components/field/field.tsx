@@ -28,6 +28,7 @@ import { useField, useFieldPartPresence } from './use-field'
  */
 export function wiringOnly(controlProps: Record<string, unknown>): Record<string, unknown> {
   const rest: Record<string, unknown> = {}
+  // 去掉解剖、家族与挂载类这些角色标记，其余属性保留
   for (const [key, value] of Object.entries(controlProps)) {
     if (!isRoleMarker(key))
       rest[key] = value
@@ -82,6 +83,7 @@ export function XhFieldRoot({
 
 export interface XhFieldLabelProps extends ComponentPropsWithRef<'label'> {}
 
+/** 标题部件：登记自己在场，字段控件的名字链才会引用它。 */
 export function XhFieldLabel({ children, ...rest }: XhFieldLabelProps): ReactNode {
   const ctx = useFieldContext()
   useFieldPartPresence(ctx, 'label')
@@ -122,6 +124,7 @@ export function XhFieldControl({ asChild = true, children }: XhFieldControlProps
 
 export interface XhFieldDescriptionProps extends ComponentPropsWithRef<'p'> {}
 
+/** 说明部件：登记在场，读不出文字的说明不算。 */
 export function XhFieldDescription({ children, ...rest }: XhFieldDescriptionProps): ReactNode {
   const ctx = useFieldContext()
   const el = useRef<HTMLParagraphElement | null>(null)

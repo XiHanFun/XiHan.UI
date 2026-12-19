@@ -64,12 +64,16 @@ export function resolveCommandGroups(
   const order: string[] = groups.map(group => group.value)
   const bucket = new Map<string, CommandNodeMeta[]>()
 
+  // 按清单原序归桶：命中检索词的才留，首次见到的组记入组序
   for (const node of collection) {
     const meta = resolveCommandNode(node)
+    // 有检索词却不命中：丢掉
     if (terms.length && !matchesCommandTerms(haystack(meta, labelOf.get(meta.group) ?? meta.group), terms, options.caseSensitive))
       continue
+    // 这个组第一次出现：开桶
     if (!bucket.has(meta.group)) {
       bucket.set(meta.group, [])
+      // 组没在 groups 里声明过：追加到组序末尾
       if (!labelOf.has(meta.group))
         order.push(meta.group)
     }
@@ -103,10 +107,13 @@ export function navigateCommandResults(
   loop: boolean,
 ): CommandNodeMeta | null {
   const usable = results.filter(item => !item.disabled)
+  // 没有可用结果
   if (usable.length === 0)
     return null
+  // first：可用结果的第一条
   if (intent === 'first')
     return usable[0]!
+  // last：可用结果的最后一条
   if (intent === 'last')
     return usable[usable.length - 1]!
 
@@ -116,6 +123,7 @@ export function navigateCommandResults(
     return intent === 'next' ? usable[0]! : usable[usable.length - 1]!
 
   const next = intent === 'next' ? at + 1 : at - 1
+  // 没越界就走一步，越界了按 loop 决定绕回另一端还是停在原地
   if (next >= 0 && next < usable.length)
     return usable[next]!
   return loop ? (intent === 'next' ? usable[0]! : usable[usable.length - 1]!) : usable[at]!

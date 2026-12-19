@@ -46,6 +46,7 @@ export class XhListElement extends XhElement {
   declare split?: boolean
   declare size?: Size
 
+  /** 把列表各部件的属性写到作者提供的节点上：根一次，条目与条目内的各位可出现多次。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectList(this.configured('list', {
@@ -56,11 +57,13 @@ export class XhListElement extends XhElement {
     } satisfies ListProps), wcNormalize)
 
     const root = this.getPart('root')
+    // 作者没写根部件：跳过
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
     // 条目与条目内的四个位都可以出现多次，逐个打
     const putAll = (name: string, attrs: Record<string, unknown>): void => {
+      // 同名部件可能有多个，逐个写入相同属性
       for (const el of this.getParts(name))
         this.spreader.spread(el, attrs)
     }

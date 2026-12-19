@@ -8,12 +8,14 @@
 /** 空串与纯空白视为"没有值"，返回 NaN；不合法的输入同样是 NaN。 */
 export function parseValue(raw: string): number {
   const trimmed = raw.trim()
+  // 空串或纯空白：没有值，按 NaN
   if (trimmed === '')
     return Number.NaN
   // Number() 而非 parseFloat：'12abc' 该判为非法，parseFloat 会截成 12
   return Number(trimmed)
 }
 
+/** 这串文字能不能读成有限数。 */
 export function isValidValue(raw: string): boolean {
   return Number.isFinite(parseValue(raw))
 }
@@ -32,6 +34,7 @@ export interface NumberCodec {
 
 /** 按 codec 把显示串读成数；作者的 parse 返回了非数时按 NaN 处理，不让它污染后续计算。 */
 export function decodeNumber(raw: string, codec?: NumberCodec): number {
+  // 作者没给 parse：走默认解析
   if (!codec?.parse)
     return parseValue(raw)
   const n = codec.parse(raw)
@@ -40,6 +43,7 @@ export function decodeNumber(raw: string, codec?: NumberCodec): number {
 
 /** 按 codec 把数写成显示串；作者的 format 返回了非串时退回 String(value)。 */
 export function encodeNumber(value: number, codec?: NumberCodec): string {
+  // 作者没给 format：直接转成字符串
   if (!codec?.format)
     return String(value)
   const s = codec.format(value)
@@ -51,6 +55,7 @@ export function encodeNumber(value: number, codec?: NumberCodec): string {
  * 多滑块整组归位挤满时靠这一条把后面的滑块停在区间上端，不越出去。
  */
 export function clamp(value: number, min?: number, max?: number): number {
+  // 先比下界再比上界，两端都不越界就原样返回
   if (min != null && value < min)
     return min
   if (max != null && value > max)
@@ -63,6 +68,7 @@ export function clamp(value: number, min?: number, max?: number): number {
  * 哪一端不给就不限。条数、页长、精度、外边距这类「至少 0 / 至少 1」的选项都走这一条。
  */
 export function toInteger(value: number | undefined, o: { fallback: number, min?: number, max?: number }): number {
+  // 没给或不是有限数：取 fallback，原样给出不再夹
   if (value == null || !Number.isFinite(value))
     return o.fallback
   return clamp(Math.trunc(value), o.min, o.max)
@@ -78,6 +84,7 @@ export function clampToBounds(value: number, min: number, max: number): number {
 
 /** 夹进 [0, 1]；非有限值按 0。 */
 export function clamp01(value: number): number {
+  // 非有限值按 0
   if (!Number.isFinite(value))
     return 0
   return Math.min(Math.max(value, 0), 1)
@@ -120,6 +127,7 @@ export function positiveOr<F>(value: number | null | undefined, fallback: F): nu
  * 不收的话 `out[index] = x` 会把数组撑长并在中间凿出空洞。
  */
 export function clampIndex(index: number, length: number): number {
+  // 空数组：下标只能落在 0
   if (length <= 0)
     return 0
   const whole = Number.isFinite(index) ? Math.trunc(index) : 0
@@ -129,6 +137,7 @@ export function clampIndex(index: number, length: number): number {
 /** 把任意来路的页码夹进 [1, totalPages]；下界恒为 1，总页数为 0 时上界也取 1。 */
 export function clampPage(page: number | undefined, totalPages: number): number {
   const max = Math.max(1, Math.trunc(totalPages))
+  // 没给页码或不是有限数：回第 1 页
   if (page == null || !Number.isFinite(page))
     return 1
   return Math.min(Math.max(Math.trunc(page), 1), max)
@@ -137,17 +146,21 @@ export function clampPage(page: number | undefined, totalPages: number): number 
 /** 步进后消掉浮点尾巴：按步长与基准里最长的小数位数回舍。 */
 export function snapDecimals(value: number, ...refs: number[]): number {
   const digits = Math.max(...refs.map(decimalsOf), 0)
+  // 没有小数位：不用回舍
   if (digits === 0)
     return value
   return Number(value.toFixed(Math.min(digits, 20)))
 }
 
+/** 一个数的小数位数；科学计数法（1e-7）要把指数位算进去。 */
 function decimalsOf(n: number): number {
+  // 非有限数：按 0 位
   if (!Number.isFinite(n))
     return 0
   // 科学计数法（1e-7）在字符串里没有小数点，取指数位
   const s = String(n)
   const exp = s.match(/e-(\d+)$/i)
+  // 科学计数法：指数位加上尾数里的小数位
   if (exp)
     return Number(exp[1]) + (s.split('e')[0]?.split('.')[1]?.length ?? 0)
   return s.split('.')[1]?.length ?? 0
@@ -174,6 +187,7 @@ export function stepValue(raw: string, direction: 1 | -1, o: StepOptions): numbe
  */
 export function normalizeValue(raw: string, o: { min?: number, max?: number } & NumberCodec): string {
   const n = decodeNumber(raw, o)
+  // 空串或非法串：原样留给作者
   if (!Number.isFinite(n))
     return raw
   return encodeNumber(clamp(n, o.min, o.max), o)

@@ -33,6 +33,7 @@ const BASE_PER_INCH = 18288
 
 /** 一个单位折成多少基准单位。 */
 function baseLength(unit: LengthUnit, dpi: number): number {
+  // 各单位折成基准单位；px 随 dpi 变化，不认识的单位报错
   switch (unit) {
     case 'mm':
       return BASE_PER_INCH / MM_PER_INCH
@@ -60,8 +61,10 @@ function baseLength(unit: LengthUnit, dpi: number): number {
  */
 export function convertLength(value: number, from: LengthUnit, to: LengthUnit, options: LengthConversionOptions = {}): number {
   const dpi = options.dpi ?? CSS_PX_PER_INCH
+  // dpi 必须是正的有限数
   if (!Number.isFinite(dpi) || dpi <= 0)
     throw new RangeError(`[designer-kit] dpi must be a positive finite number, got ${dpi}`)
+  // 先折成基准单位再折成目标单位；同一单位直接返回原值，避免引入浮点误差
   const fromBase = baseLength(from, dpi)
   const toBase = baseLength(to, dpi)
   return from === to ? value : value * fromBase / toBase
@@ -86,12 +89,14 @@ export interface StepLengthOptions {
   readonly fractionDigits?: number
 }
 
+/** 小数位数必须是 0 到 20 的整数；返回取整用的 10 的幂。 */
 function checkFractionDigits(digits: number): number {
   if (!Number.isInteger(digits) || digits < 0 || digits > 20)
     throw new RangeError(`[designer-kit] fractionDigits must be an integer between 0 and 20, got ${digits}`)
   return 10 ** digits
 }
 
+/** 数值必须是有限数，name 用于报错。 */
 function checkFinite(name: string, value: number): void {
   if (!Number.isFinite(value))
     throw new RangeError(`[designer-kit] ${name} must be a finite number, got ${value}`)
@@ -129,6 +134,7 @@ export function stepLength(value: number, delta: number, options: StepLengthOpti
   checkFinite('value', value)
   checkFinite('delta', delta)
   const { min = Number.NEGATIVE_INFINITY, max = Number.POSITIVE_INFINITY } = options
+  // 下限不能高于上限
   if (min > max)
     throw new RangeError(`[designer-kit] min ${min} is greater than max ${max}`)
   const rounded = roundLength(value + delta, checkFractionDigits(options.fractionDigits ?? 1))

@@ -95,6 +95,7 @@ const BOOLEAN_PROPS = new Set([
 /** 把内联样式串解析为 React 的 style 对象：自定义属性名原样保留，其余转驼峰。 */
 function parseStyleString(text: string): Dict {
   const style: Dict = {}
+  // 逐条声明解析；没有冒号或属性名为空的片段丢掉
   for (const decl of text.split(';')) {
     // 值里可能还有冒号（url("data:…")），只在第一个冒号处切
     const at = decl.indexOf(':')
@@ -111,6 +112,7 @@ function parseStyleString(text: string): Dict {
 
 /** 取该键在 React 中的名字；data-* 与 aria-* 不在两张表中，原样返回（React 直接接受这两类连字符属性）。 */
 function toReactKey(key: string): string {
+  // 事件处理器与普通属性各查各的别名表
   if (key.startsWith('on'))
     return EVENT_ALIAS[key.toLowerCase()] ?? key
   return ATTR_ALIAS[key] ?? key
@@ -118,6 +120,7 @@ function toReactKey(key: string): string {
 
 export const reactNormalize = createNormalizer((props) => {
   const out: Dict = {}
+  // 逐个键换成 React 的名字，值按 React 的要求转换
   for (const key of Object.keys(props)) {
     const value = props[key]
     const name = toReactKey(key)

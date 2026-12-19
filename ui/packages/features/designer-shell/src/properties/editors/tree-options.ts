@@ -68,6 +68,7 @@ function treeOptionNodes(list: JsonValue | undefined, previous: readonly TreeOpt
   return (Array.isArray(list) ? list : []).map((raw, index) => {
     const reuse = previous[index]
     const id = reuse?.id ?? nextId()
+    // 带 children 数组：这一项是有下一层的节点，item 去掉 children，list 记下原本带这个数组
     if (isPlainObject(raw) && Array.isArray(raw.children)) {
       const { children, ...item } = raw as JsonObject
       return { id, item, children: treeOptionNodes(children, reuse?.children ?? [], nextId), list: true }
@@ -100,6 +101,7 @@ function treeOptionEntries(nodes: readonly TreeOptionNode[], collapsed: Readonly
 
 /** 一项的问题落在哪一格：path 是相对这一项的剩余路径；落在更里层某一项上的不归这一项，为 undefined。 */
 function treeOptionColumnOf(rest: readonly (string | number)[], columns: readonly TreeOptionColumn[]): OptionColumn | undefined {
+  // 落在更里层某一项上的问题不归这一项
   if (rest[0] === 'children' && rest.length > 1)
     return undefined
   const key = rest[0]
@@ -153,6 +155,7 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
   const add = treeOptionButton(doc, 'add', [addLabel])
   const element = createAuthoredElement(doc, 'div', { 'data-scope': PROPERTIES_SCOPE, 'data-part': 'tree-options' }, [table, add])
 
+  // 把整棵节点树写回成选项值：空树即清除这个值
   const write = (): void => {
     const next = treeOptionValue(nodes)
     options = next
@@ -160,14 +163,18 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
   }
   const locate = (id: string): TreeOptionEntry | undefined => entries.find(entry => entry.node.id === id)
   const siblingsOf = (parent: TreeOptionNode | null): TreeOptionNode[] => (parent === null ? nodes : parent.children)
+  // 把一项从兄弟列表里摘出；它的父项没有子项了就不再带下一层
   const detach = (entry: TreeOptionEntry): void => {
     const list = siblingsOf(entry.parent)
     list.splice(list.indexOf(entry.node), 1)
+    // 父项没有子项了：不再按带 children 写出
     if (entry.parent !== null && entry.parent.children.length === 0)
       entry.parent.list = false
   }
+  // 改一项的一个键并写回
   const edit = (id: string, key: OptionColumn, value: string | boolean): void => {
     const node = locate(id)?.node
+    // 这一项已不在树里：忽略
     if (node === undefined)
       return
     node.item = withOptionKey(node.item, key, value)
@@ -176,6 +183,7 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
   /** 新的一项写进 list 末尾、放进表体，焦点交给它的值。 */
   const append = (parent: TreeOptionNode | null): void => {
     const node: TreeOptionNode = { id: nextId(), item: { value: '' }, children: [], list: false }
+    // 顶层追加；挂到某项之下时，那一项开始带下一层并展开
     if (parent === null) {
       nodes.push(node)
     }
@@ -193,6 +201,7 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
   /** 删掉一项连同它的下一层；焦点落到表体里同一处的操作格，没有了就落到上一行的、再没有就落到新增钮上。 */
   const remove = (id: string): void => {
     const entry = locate(id)
+    // 这一项已经不在树里：忽略
     if (entry === undefined)
       return
     const at = entries.filter(item => item.shown).indexOf(entry)
@@ -206,12 +215,15 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
     target?.focus()
   }
 
+  // 建一行：值、文字、禁用各是一格里的字段，操作格放加子项与删除两颗钮
   const createRow = (id: string): TreeOptionRow => {
     const head = createAuthoredElement(doc, 'span', { 'data-scope': PROPERTIES_SCOPE, 'data-part': 'tree-option-head' })
     const fields: Partial<Record<OptionColumn, FieldHost>> = {}
     const controls: Partial<Record<OptionColumn, ControlElement>> = {}
+    // 值、文字与禁用列各建一个控件，外面包一个字段（承载这一格的错误文案）
     for (const column of fieldColumns) {
       const field: ControlElement = createAuthoredElement(doc, column === 'disabled' ? 'xh-checkbox' : 'xh-text-field', { slot: 'control', size: 'sm' })
+      // 禁用列是勾选框：勾选即写入并封口；其余列边输入边写入、失焦封口
       if (column === 'disabled') {
         field.addEventListener('checked-change', (event) => {
           event.stopPropagation()
@@ -260,17 +272,20 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
     }
     const issues = context.issues.flatMap((issue) => {
       const path = issue.path
+      // 问题路径不在这一项之下：不归它
       if (path.length < entry.path.length || entry.path.some((step, index) => path[index] !== step))
         return []
       const column = treeOptionColumnOf(path.slice(entry.path.length), columns)
       return column === undefined ? [] : [{ column, message: issue.message }]
     })
+    // 每一格：名字、只读、落在这一格的问题
     for (const column of fieldColumns) {
       const field = row.controls[column]!
       setAttributes(field, { 'aria-label': t.optionTreeCell(t.optionColumns[column], outline) })
       field.toggleAttribute('read-only', context.readonly)
       const message = issues.find(issue => issue.column === column)?.message
       const host = row.fields[column]!
+      // 错误文案与无效状态变了才写
       if (host.errorText !== (message ?? ''))
         host.errorText = message ?? ''
       if (host.invalid !== (message !== undefined))
@@ -282,10 +297,13 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
     row.remove.toggleAttribute('disabled', context.readonly)
     const checkbox = row.controls.disabled
     const checked = isPlainObject(node.item) && node.item.disabled === true
+    // 勾选状态不同才写
     if (checkbox && checkbox.checked !== checked)
       checkbox.checked = checked
+    // 值与文字两格
     for (const key of ['value', 'label'] as const) {
       const text = optionText(node.item, key)
+      // 文字与框里不同才写，避免打断正在输入
       if (row.controls[key]!.value !== text)
         row.controls[key]!.value = text
     }
@@ -295,29 +313,37 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
   function render(): void {
     entries = treeOptionEntries(nodes, collapsed)
     const alive = new Set(entries.map(entry => entry.node.id))
+    // 收起记录里已不在树里的项：丢掉
     for (const id of collapsed) {
+      // 这一项已不在树里
       if (!alive.has(id))
         collapsed.delete(id)
     }
+    // 行对应的项已不在树里：连行一起摘掉
     for (const [id, row] of rows) {
+      // 项还在：行留着
       if (alive.has(id))
         continue
       row.element.remove()
       rows.delete(id)
     }
     const depth = Math.max(1, ...entries.map(entry => entry.level))
+    // 缩进层数变了，值列的宽度跟着变
     if (table.columns?.[0]?.width !== treeOptionWidth(depth))
       table.columns = columns.map(id => (id === 'actions' ? { id, width: 'max-content', sticky: 'end' } : { id, width: id === 'value' ? treeOptionWidth(depth) : id === 'label' ? OPTION_TEXT_MIN_WIDTH : 'max-content' }))
     table.rows = entries.map(entry => (entry.parent === null ? { id: entry.node.id } : { id: entry.node.id, parentId: entry.parent.id }))
     table.expandedValue = entries.filter(entry => entry.node.children.length > 0 && !collapsed.has(entry.node.id)).map(entry => entry.node.id)
     const shown = entries.filter(entry => entry.shown)
     const wanted = new Set(shown.map(entry => entry.node.id))
+    // 表体里不该显示的行（项已离开树，或父项收起）摘掉
     for (const node of [...body.children]) {
+      // 不在应显示集合里
       if (!wanted.has(node.getAttribute('value') ?? ''))
         node.remove()
     }
     shown.forEach((entry, index) => {
       let row = rows.get(entry.node.id)
+      // 新出现的项：建行
       if (row === undefined) {
         row = createRow(entry.node.id)
         rows.set(entry.node.id, row)
@@ -333,7 +359,9 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
     event.stopPropagation()
     const open = new Set((event as CustomEvent<{ value: string[] }>).detail.value)
     collapsed.clear()
+    // 把表格的展开集合反推成收起集合：有下一层却不在展开集合里的项视为收起
     for (const entry of entries) {
+      // 有下一层但没展开
       if (entry.node.children.length > 0 && !open.has(entry.node.id))
         collapsed.add(entry.node.id)
     }
@@ -344,11 +372,13 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
     const { id, parent, index } = (event as CustomEvent<{ id: string, parent: string | null, index: number }>).detail
     const entry = locate(id)
     const owner = parent === null ? null : locate(parent)?.node
+    // 拖动的项或目标父项已不在树里：忽略
     if (entry === undefined || owner === undefined)
       return
     detach(entry)
     const list = siblingsOf(owner)
     list.splice(Math.min(index, list.length), 0, entry.node)
+    // 放进某一项之下：它从此带下一层并展开
     if (owner !== null) {
       owner.list = true
       collapsed.delete(owner.id)
@@ -361,19 +391,23 @@ export function treeOptionsEditor(initial: FieldContext): FieldInstance {
   // 表格的名字是这一行属性的标题：编辑器按组放好之后才知道标题的 id
   queueMicrotask(() => {
     const labelled = element.closest('[role="group"]')?.getAttribute('aria-labelledby')
+    // 编辑器放好之后才找得到标题 id；找到才接
     if (labelled)
       table.setAttribute('aria-labelledby', labelled)
   })
 
+  // 每轮刷新：列标题、新增钮、只读，取值变了就重建节点树，再重铺表格
   const update = (next: FieldContext): void => {
     context = next
     const t = next.translations
+    // 列标题文案
     for (const column of columns)
       setText(headers[column], column === 'actions' ? t.optionActions : t.optionColumns[column])
     setText(addLabel, t.optionAdd)
     add.toggleAttribute('disabled', next.readonly)
     table.rowReorderable = !next.readonly
     const value = next.mixed ? undefined : next.value
+    // 第一次，或取值与最近读到、写出的不同：按位置沿用旧 id 重建节点树
     if (options === undefined || !jsonEquals(value ?? null, options ?? null)) {
       options = value
       nodes = treeOptionNodes(value, nodes, nextId)

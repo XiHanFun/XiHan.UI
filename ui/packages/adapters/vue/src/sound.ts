@@ -78,16 +78,20 @@ const bound = new WeakMap<HTMLElement, { options: ResolvedSoundPressOptions, det
  * ```
  */
 export const vSound: Directive<HTMLElement, SoundDirectiveValue> = {
+  // 元素挂上：按当前选项绑定按下发声，记下清理函数
   mounted(el, binding) {
     const state = { options: resolveSoundPressOptions(binding.value), detach: (() => {}) as Cleanup }
     state.detach = entry.bindSoundPress(el, () => state.options)
     bound.set(el, state)
   },
+  // 选项变了：只更新记录，绑定读的是最新那份，不必重绑
   updated(el, binding) {
     const state = bound.get(el)
+    // 没有记录：忽略
     if (state)
       state.options = resolveSoundPressOptions(binding.value)
   },
+  // 元素卸载：解绑并删记录
   unmounted(el) {
     bound.get(el)?.detach()
     bound.delete(el)

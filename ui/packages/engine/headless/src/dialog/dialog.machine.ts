@@ -19,8 +19,10 @@ const HOME: DialogOffset = { x: 0, y: 0 }
 
 // 选择器写错时不让异常穿出 rAF 回调，回 null 走默认聚焦顺序
 function queryInContent(content: HTMLElement | null, selector: string): HTMLElement | null {
+  // 没有内容节点：没有可聚焦的目标
   if (!content)
     return null
+  // 选择器写错会抛异常：吞掉并告警，回 null 走默认聚焦顺序
   try {
     return content.querySelector<HTMLElement>(selector)
   }
@@ -77,6 +79,7 @@ export const dialogMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
         ],
+        // 收起态的 TOGGLE 与 OPEN 同路：受控时只通知宿主，非受控转到 open
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
@@ -96,10 +99,12 @@ export const dialogMachine = createMachine({
         'DRAG.RESET': { actions: ['resetOffset'] },
         'GESTURE.MOVE': { actions: ['moveGesture'] },
         'GESTURE.END': { actions: ['endGesture'] },
+        // 展开态收起：受控时只通知宿主，非受控转到 closed
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
         ],
+        // 展开态的 TOGGLE 与 CLOSE 同路
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
@@ -116,6 +121,7 @@ export const dialogMachine = createMachine({
     },
     actions: {
       ...controlledOpenActions<DialogSchema>({ reason: true }),
+      // 记下正被按住的是哪颗钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -124,6 +130,7 @@ export const dialogMachine = createMachine({
       // 只收自己那一下：另一颗钮的 keyup 不该把正按着的这颗松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的不是正按着的那一颗：忽略
         if (e.type === 'PRESS.END' && context.get('pressed') === e.part)
           context.set('pressed', null)
       },
@@ -137,6 +144,7 @@ export const dialogMachine = createMachine({
         if (e.type !== 'DRAG.START')
           return
         const content = refs.get('getContentEl')()
+        // 还没有内容节点：量不出边界，不开始拖动
         if (!content)
           return
         refs.get('pointer')?.dispose()
@@ -166,6 +174,7 @@ export const dialogMachine = createMachine({
         const content = refs.get('getContentEl')()
         const offset = context.get('offset')
         const next = { x: offset.x + e.dx, y: offset.y + e.dy }
+        // 取不到内容节点：量不出边界，直接按位移落
         if (!content) {
           context.set('offset', next)
           return
@@ -178,6 +187,7 @@ export const dialogMachine = createMachine({
       moveGesture: ({ context, refs, event }) => {
         const e = event.current()
         const session = refs.get('gesture')
+        // 没有进行中的拖动手势：忽略
         if (e.type !== 'GESTURE.MOVE' || !session || context.get('gesture') !== 'drag')
           return
         context.set('offset', clampDialogOffset({
@@ -185,10 +195,12 @@ export const dialogMachine = createMachine({
           y: session.start.y + e.point.clientY - session.origin.clientY,
         }, session.bounds))
       },
+      // 手势收尾：拆掉指针会话，清掉手势记录与手势态（拖动途中收起面板时也走这里）
       endGesture: ({ context, refs }) => {
         refs.get('pointer')?.dispose()
         refs.set('pointer', null)
         refs.set('gesture', null)
+        // 手势态还没清：清掉
         if (context.get('gesture') != null)
           context.set('gesture', null)
       },
@@ -203,6 +215,7 @@ export const dialogMachine = createMachine({
         refs.set('pointer', null)
         refs.set('gesture', null)
       },
+      // 建立模态浮层的运行时资源（层登记、消解层、焦点域、背景失活），交给 Presence 租约，退场播完才释放
       trackOverlay: ({ refs, prop, scope, send, flush, state, track }) => {
         const config = refs.get('config')
         const registerLayer = refs.get('registerLayer')
@@ -225,15 +238,18 @@ export const dialogMachine = createMachine({
             layer,
             // 两个开关都现读 prop，展开中途改也立刻生效
             onEscapeKeyDown: (e) => {
+              // 已不是展开态，或作者关了 Escape 关闭：拦下这次按键，不消解
               if (state.get() !== 'open' || !(prop('closeOnEscape') ?? true))
                 e.preventDefault()
             },
+            // 层外交互：算出这次允不允许关闭，不允许就拦下
             onInteractOutside: (e) => {
             // 缺省值依赖 role 与 modal，这两项也一并现读：
             // alertdialog 一律不许点外面关，其余回落 modal
               const allowed = (prop('role') ?? 'dialog') === 'alertdialog'
                 ? false
                 : prop('closeOnInteractOutside') ?? prop('modal') ?? true
+              // 已不是展开态，或不允许层外关闭：拦下，不消解
               if (state.get() !== 'open' || !allowed)
                 e.preventDefault()
             },
@@ -251,6 +267,7 @@ export const dialogMachine = createMachine({
             // 退出内容已经 inert，保留焦点域归还资格但不向失活内容反复拉焦点。
             trapped: () => (prop('modal') ?? true) && state.get() === 'open',
             loop: () => prop('modal') ?? true,
+            // 展开后的初始焦点：作者给了选择器按选择器，alertdialog 落在内容容器，其余落到第一个真正的控件
             initialFocus: () => {
               const selector = prop('initialFocus')
               // 给了选择器就只认它；还没匹配上回 null，把机会留给下一帧重试
@@ -263,6 +280,7 @@ export const dialogMachine = createMachine({
               // 初始焦点落到第一个真正的控件上：拖动与改尺把手只是挪面板、拉边的落脚点，关闭钮是退路而不是要做的事，
               // 写在标题旁时它排在文档序最前，这几样都越过；除它们之外没有可聚焦的，再交回探测（落在关闭钮上）
               const content = getContentEl()
+              // 内容还没挂上：返回 null，焦点域下一帧重试
               if (!content)
                 return null
               const skipped = `[data-scope="${refs.get('partScope')}"]:is([data-part="drag-trigger"], [data-part="resize-trigger"], [data-part="close-trigger"])`
@@ -278,6 +296,7 @@ export const dialogMachine = createMachine({
           reactivateFocus = focus.reactivate
           returnFocusNow = focus.returnFocus
           defer(() => {
+            // 只清自己登记的句柄：重开后若已换成新一轮的就不动
             if (reactivateFocus === focus.reactivate)
               reactivateFocus = undefined
             if (returnFocusNow === focus.returnFocus)
@@ -302,9 +321,11 @@ export const dialogMachine = createMachine({
           defer(modalResources.dispose)
           revealBackgroundNow = modalResources.reveal
           defer(() => {
+            // 只清自己登记的句柄
             if (revealBackgroundNow === modalResources.reveal)
               revealBackgroundNow = undefined
           })
+          // 按当前 modal 开关重算背景失活等模态资源
           const syncModalResources = (): void => {
             // 退场期间保留关闭时的策略；重新展开或展开中改值才切换。
             if (state.get() === 'open')
@@ -312,6 +333,7 @@ export const dialogMachine = createMachine({
           }
           refs.set('syncModalResources', syncModalResources)
           defer(() => {
+            // 只清自己登记的句柄
             if (refs.get('syncModalResources') === syncModalResources)
               refs.set('syncModalResources', null)
           })
@@ -329,6 +351,7 @@ export const dialogMachine = createMachine({
               // 关闭时交接焦点：内容随即 inert，资源要留到退场播完，焦点不能跟着等。先撤下背景失活再归还，
               // 焦点不落进还对读屏藏着的背景（见 createModalLayerResources.reveal）
               returnFocus: () => {
+                // 有背景失活句柄：先撤下失活再归还焦点；没有就直接归还
                 if (revealBackgroundNow)
                   revealBackgroundNow(returnFocusNow)
                 else

@@ -95,6 +95,7 @@ export class XhConfigElement extends XhReactiveElement implements XhConfigScope 
   declare portalContainer?: () => Element | null
   private _visualEnvironmentController?: VisualEnvironmentController
 
+  /** 本层的视觉环境控制器，子层据此串成父子链；元素未连接时为空。 */
   get visualEnvironmentController(): VisualEnvironmentController | undefined {
     return this._visualEnvironmentController
   }
@@ -111,10 +112,12 @@ export class XhConfigElement extends XhReactiveElement implements XhConfigScope 
     }
   }
 
+  /** 用 Light DOM：作者写的子节点直接作为子树，不建 shadowRoot。 */
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     return this // Light DOM，不建 shadowRoot
   }
 
+  /** 连接文档：版心不挡布局，建视觉环境控制器并通知子树里已挂载的元素重算配置。 */
   override connectedCallback(): void {
     super.connectedCallback()
     // 布局上让开：作者的子节点该由外层容器直接排布，不该被这一层挡出一个块
@@ -129,6 +132,7 @@ export class XhConfigElement extends XhReactiveElement implements XhConfigScope 
     notifyXhConfigChange(this)
   }
 
+  /** 离开文档：销毁视觉环境控制器，并通知子树重算配置。 */
   override disconnectedCallback(): void {
     this._visualEnvironmentController?.dispose()
     this._visualEnvironmentController = undefined
@@ -142,12 +146,15 @@ export class XhConfigElement extends XhReactiveElement implements XhConfigScope 
    */
   protected override updated(changed: PropertyValues): void {
     const keys = [...changed.keys()].map(String)
+    // 视觉轴有变：交给控制器重写到本层节点上
     if (keys.some(key => VISUAL_KEYS.has(key)))
       this._visualEnvironmentController?.setPreference(this.visualPreference())
+    // 非视觉配置有变：叫醒子树里已挂载的元素重算
     if (keys.some(key => !VISUAL_KEYS.has(key)))
       notifyXhConfigChange(this)
   }
 
+  /** 汇总元素上的视觉轴属性，交给视觉环境控制器。 */
   private visualPreference(): VisualEnvironmentPreference {
     return {
       mode: this.mode,
@@ -161,8 +168,10 @@ export class XhConfigElement extends XhReactiveElement implements XhConfigScope 
     }
   }
 
+  /** 沿逻辑父链往上找最近的配置作用域，取它的视觉环境控制器；没有则为空。 */
   private parentVisualEnvironment(): VisualEnvironmentController | undefined {
     for (let parent = logicalParentElement(this); parent; parent = logicalParentElement(parent)) {
+      // 父链上第一个同样是配置作用域的元素就是外层环境
       if ('xhConfig' in parent && 'visualEnvironmentController' in parent)
         return (parent as XhConfigScope).visualEnvironmentController
     }

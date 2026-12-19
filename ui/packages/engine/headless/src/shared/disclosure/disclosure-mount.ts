@@ -29,8 +29,10 @@ export interface DisclosureContentMountInput {
  * - unmountOnExit：收起动画播完（闸门落下）就卸，展开即重新挂；收起动画播放期间仍挂着，退场才看得见。
  */
 export function disclosureContentMounted(input: DisclosureContentMountInput): boolean {
+  // lazyMount 且还没展开过：不挂
   if (input.lazyMount && !input.opened)
     return false
+  // unmountOnExit 且退场已播完（不在场）：卸掉
   if (input.unmountOnExit && !input.present)
     return false
   return true
@@ -43,6 +45,7 @@ export function openedCell(cell: ReactiveRuntime['cell'], open: boolean): Bindab
 
 /** 写在展开态的 entry（或进展开态的那条转移）上：记下展开过。记过就不再写，免得每次展开都多通知一轮。 */
 export function markOpened(params: { context: { get: (key: 'opened') => boolean, set: (key: 'opened', value: boolean) => void } }): void {
+  // 已经记过展开：不再写
   if (!params.context.get('opened'))
     params.context.set('opened', true)
 }

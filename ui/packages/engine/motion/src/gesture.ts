@@ -14,6 +14,7 @@ import type { SpringPhysical } from './spring'
  * 不大于 0 时不许越界。
  */
 export function rubberBand(overshoot: number, dimension: number): number {
+  // 没有可越的尺寸或根本没越界：跟手位移为 0
   if (dimension <= 0 || overshoot === 0)
     return 0
   const reach = (1 - 1 / ((Math.abs(overshoot) * 0.55) / dimension + 1)) * dimension
@@ -24,8 +25,10 @@ export function rubberBand(overshoot: number, dimension: number): number {
 export function rubberClamp(value: number, min: number, max: number, dimension: number): number {
   const low = Math.min(min, max)
   const high = Math.max(min, max)
+  // 低于下界：下界加上衰减后的越界量
   if (value < low)
     return low + rubberBand(value - low, dimension)
+  // 高于上界：上界加上衰减后的越界量
   if (value > high)
     return high + rubberBand(value - high, dimension)
   return value
@@ -43,8 +46,10 @@ export function projectRelease(position: number, velocity: number, seconds: numb
 export function nearestSnap(points: readonly number[], position: number): number {
   let best = position
   let distance = Number.POSITIVE_INFINITY
+  // 逐个吸附点比较，严格更近才替换，所以等距时保留前一个
   for (const point of points) {
     const next = Math.abs(point - position)
+    // 比当前最近的还近
     if (next < distance) {
       distance = next
       best = point

@@ -21,6 +21,7 @@ export interface FileUploadContext {
   api: ComputedRef<FileUploadApi>
 }
 
+/** 建出文件上传的状态机并连成响应式 api：标题部件的在场数量决定可聚焦部件的名字是否指向标题；事件回调经 handlers 传入。 */
 export function useFileUpload(
   props: FileUploadSchema['props'],
   handlers: Pick<FileUploadSchema['props'], 'onFilesChange' | 'onFileAccept' | 'onFileReject' | 'onRemoteFilesChange' | 'onUploadComplete' | 'onUploadError' | 'onUploadCancel'> = {},

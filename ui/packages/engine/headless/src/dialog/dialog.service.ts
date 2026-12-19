@@ -96,16 +96,20 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
   let disposed = false
   let state = snapshot()
 
+  // 当前状态的快照：当前请求、退场中的请求、开合、忙碌、确认错误与整体失败
   function snapshot(): DialogServiceControllerState<TSpec> {
     return { current, exiting, open, busy, actionError, failure }
   }
 
+  // 刷新快照并通知适配器重新渲染
   function notify(): void {
     state = snapshot()
     options.onStateChange?.(state)
   }
 
+  // 从队列取下一个请求展示；已卸载、已失败、已有请求在展示或队列为空时返回 false
   function next(): boolean {
+    // 已卸载、已失败、已有请求在展示或队列为空：不取
     if (disposed || failure || current || queue.length === 0)
       return false
     current = queue.shift()!
@@ -116,7 +120,9 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
     return true
   }
 
+  // 以 accepted 结算请求的 Promise（确定为 true，取消或关闭为 false）；已结算过返回 false
   function settle(request: RequestEntry<TSpec>, accepted: boolean): boolean {
+    // 已结算过：不重复结算
     if (request.settled)
       return false
     request.settled = true
@@ -125,7 +131,9 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
     return true
   }
 
+  // 以错误拒绝请求的 Promise；已结算过返回 false
   function reject(request: RequestEntry<TSpec>, cause: unknown): boolean {
+    // 已结算过：不重复拒绝
     if (request.settled)
       return false
     request.settled = true
@@ -134,7 +142,9 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
     return true
   }
 
+  // 开始退场：逻辑上先收起，真实退场播完后由适配器调 finishExit
   function beginExit(request: RequestEntry<TSpec>): void {
+    // 控制器已失效，或要退场的不是当前展示的请求：忽略
     if (disposed || failure || current !== request)
       return
     exiting = request
@@ -142,17 +152,22 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
     notify()
   }
 
+  // 这次确认尝试是否仍有效：控制器在、请求仍是当前且未结算，并且没被更新的一次确认顶掉
   function isAttemptActive(request: RequestEntry<TSpec>, attempt: number): boolean {
     return !disposed && !failure && current === request && !request.settled && request.attempt === attempt
   }
 
   const controller: DialogServiceController<TSpec> = {
+    // 适配器读到的最近一次快照
     get state() {
       return state
     },
+    // 入队一个对话请求；Promise 在确定（true）或取消 / 关闭（false）时兑现，控制器已失败则以原因拒绝
     request(spec) {
+      // 控制器已整体失败：直接以原因拒绝
       if (failure)
         return Promise.reject(failure.cause)
+      // 控制器已卸载：拒绝
       if (disposed)
         return Promise.reject(new Error('dialog 服务已卸载'))
       return new Promise<boolean>((resolve, rejectPromise) => {
@@ -160,21 +175,29 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
         next()
       })
     },
+    // 点了确定：有 onOk 先进忙碌态等它放行，放行才结算为 true 并开始退场
     async confirmCurrent() {
       const request = current
+      // 没有当前请求、已结算、确认正在进行或控制器已失效：忽略这次点击
       if (!request || request.settled || busy || disposed || failure)
         return
+      // 记下这次尝试的编号：之后每个 await 回来都要核对没被顶掉
       const attempt = ++request.attempt
       actionError = null
+      // 有 onOk 钩子：先进忙碌态，等它决定
       if (request.spec.onOk) {
         busy = true
         notify()
+        // 通知期间请求已被关闭或控制器失效：放弃
         if (!isAttemptActive(request, attempt))
           return
+        // 等待 onOk：抛错走 catch，返回 false 留在原地，其余视为放行
         try {
           const verdict = await request.spec.onOk()
+          // 等待期间请求被关闭、被顶掉或控制器失效：这次结果作废
           if (!isAttemptActive(request, attempt))
             return
+          // onOk 返回 false：留在原地，退出忙碌态，不收起
           if (verdict === false) {
             busy = false
             notify()
@@ -182,18 +205,22 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
           }
         }
         catch (cause) {
+          // onOk 抛错：先核对尝试仍有效，再退出忙碌态、记下错误并通知
           if (!isAttemptActive(request, attempt))
             return
           busy = false
           const error = { cause }
           actionError = error
           notify()
+          // 通知期间尝试已失效：不再继续
           if (!isAttemptActive(request, attempt))
             return
+          // 把错误交给 onActionError；它自己也抛错就以那个错误拒绝请求并退场
           try {
             await request.spec.onActionError?.(error)
           }
           catch (notificationCause) {
+            // 通知回调本身失败：仍在有效尝试里才拒绝并退场
             if (isAttemptActive(request, attempt)) {
               reject(request, notificationCause)
               beginExit(request)
@@ -204,33 +231,42 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
         busy = false
         notify()
       }
+      // 没有 onOk，或 onOk 放行：尝试仍有效就以 true 结算并开始退场
       if (isAttemptActive(request, attempt)) {
         settle(request, true)
         beginExit(request)
       }
     },
+    // 取消或关闭：以 accepted 结算当前请求并开始退场
     close(accepted) {
       const request = current
+      // 没有当前请求，或控制器已失效：忽略
       if (!request || disposed || failure)
         return
       settle(request, accepted)
       beginExit(request)
     },
+    // 适配器在真实退场播完后调用：把退场中的请求撤下，再展示队列里的下一个
     finishExit(request) {
+      // 请求不是当前退场中的那一个、仍处于展开、或控制器已失效：返回 false
       if (!request || disposed || failure || current !== request || exiting !== request || open)
         return false
       exiting = null
       current = null
       busy = false
+      // 队列里没有下一个：通知一次空闲状态
       if (!next())
         notify()
       return true
     },
+    // 整体失败：拒绝当前与排队的全部请求，清空状态，之后新请求一律被拒绝
     fail(cause) {
+      // 已卸载或已经失败：忽略
       if (disposed || failure)
         return
       failure = { cause }
       const pending = current ? [current, ...queue.splice(0)] : queue.splice(0)
+      // 当前与排队的请求全部以原因拒绝
       for (const request of pending)
         reject(request, cause)
       current = null
@@ -240,11 +276,14 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
       busy = false
       notify()
     },
+    // 卸载：当前与排队的请求都按「未确定」结算，清空状态
     dispose() {
+      // 已卸载过：忽略
       if (disposed)
         return
       disposed = true
       const pending = current ? [current, ...queue.splice(0)] : queue.splice(0)
+      // 当前与排队的请求都以 false 结算
       for (const request of pending)
         settle(request, false)
       current = null

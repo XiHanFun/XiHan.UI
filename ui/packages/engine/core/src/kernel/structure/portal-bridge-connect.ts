@@ -24,8 +24,10 @@ export function connectPortalVisualBridge(options: PortalVisualBridgeOptions): C
   let bridge: PortalVisualBridge | null = null
   let disposed = false
   let stopWaiting: Cleanup
+  // 订阅按需块：到了就建视觉桥；若出错要撤销前面已登记的来源
   try {
     stopWaiting = whenOverlayKit((kit) => {
+      // 按需块到得晚，这时已经被清理了：不再建桥
       if (!disposed)
         bridge = kit.createPortalVisualBridge(options)
     })
@@ -35,6 +37,7 @@ export function connectPortalVisualBridge(options: PortalVisualBridgeOptions): C
     throw error
   }
   return () => {
+    // 重复清理无效
     if (disposed)
       return
     disposed = true

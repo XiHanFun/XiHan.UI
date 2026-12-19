@@ -42,6 +42,7 @@ export const NOTIFICATION_PRESETS: Readonly<Record<NotificationPreset, Readonly<
 /** 预设的缺省值。不认识的预设当场报错，不静默落回卡片。 */
 export function notificationPresetOf(preset: NotificationPreset | undefined): Readonly<NotificationPresetDefaults> {
   const key = preset ?? 'card'
+  // 不认识的预设：当场报错，不落回卡片
   if (!Object.hasOwn(NOTIFICATION_PRESETS, key))
     throw new Error(`[xh] notification 的 preset 只认 card / toast，收到 "${String(preset)}"`)
   return NOTIFICATION_PRESETS[key]

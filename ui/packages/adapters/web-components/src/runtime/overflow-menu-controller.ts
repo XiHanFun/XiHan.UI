@@ -97,11 +97,13 @@ export class OverflowMenuController {
     })
   }
 
+  /** 取运行时配置，只建一次。 */
   private ensureConfig(): RuntimeConfig {
     this.config ??= createRuntimeConfig({ scope: this.scope, idGenerator: this.idGen })
     return this.config
   }
 
+  /** 取退场闸门，只建一次；退场播完时请宿主重渲。 */
   private ensureExit(open: boolean): ExitGate {
     this.ensureConfig()
     this.exit ??= createExitGate({
@@ -143,6 +145,7 @@ export class OverflowMenuController {
    */
   wire(triggerProps: Record<string, unknown>): void {
     const trigger = this.options.trigger()
+    // 溢出钮不在：拆掉整套浮层
     if (!trigger) {
       this.releaseNodes()
       return
@@ -171,8 +174,10 @@ export class OverflowMenuController {
   /** 定位层与列表：建一次，挂在宿主的末尾；展开时由 Portal 搬到落点。 */
   private ensureNodes(): OverflowMenuNodes {
     const current = this.nodes
+    // 定位层还在文档里：直接用
     if (current?.positioner.isConnected)
       return current
+    // 有旧节点但定位层已被摘走：先清干净再重建
     if (current)
       this.releaseNodes()
     const doc = this.host.ownerDocument
@@ -191,6 +196,7 @@ export class OverflowMenuController {
     const { spreader } = this.options
     const alive = new Set<string>()
     let cursor: ChildNode | null = nodes.content.firstChild
+    // 把节点放到游标处：已在位则游标后移，否则插到游标之前
     const place = (node: HTMLElement): void => {
       if (node === cursor)
         cursor = node.nextSibling
@@ -199,6 +205,7 @@ export class OverflowMenuController {
     }
     // 要移走的节点里有游标所指的那个时，先把游标挪到它们后面：下一次 insertBefore 的参照节点得还在 content 里
     const skip = (...leaving: (ChildNode | null)[]): void => {
+      // 游标正指着要走的节点：往后挪过它们
       while (cursor && leaving.includes(cursor))
         cursor = cursor.nextSibling
     }
@@ -207,7 +214,9 @@ export class OverflowMenuController {
       let entry = nodes.entries.get(meta.value)
       const wantsIndicator = meta.kind !== 'item'
       const wantsIcon = meta.icon != null
+      // 条目不存在，或有无指示符、图标的形态变了：重建这一条的节点
       if (!entry || (entry.indicator != null) !== wantsIndicator || (entry.icon != null) !== wantsIcon) {
+        // 形态变了：先摘掉旧的
         if (entry) {
           skip(entry.separator, entry.item)
           this.removeEntry(entry)
@@ -217,8 +226,10 @@ export class OverflowMenuController {
         // 图标格里放一枚 xh-icon，它不写部件时自己生成 <svg> 与 glyph
         const icon = wantsIcon ? { cell: doc.createElement('span'), glyph: doc.createElement('xh-icon') } : null
         const text = doc.createElement('span')
+        // 有指示符先放进去
         if (indicator)
           item.append(indicator)
+        // 有图标放在文字之前
         if (icon) {
           icon.cell.append(icon.glyph)
           item.append(icon.cell)
@@ -229,14 +240,17 @@ export class OverflowMenuController {
       }
       // 首条上的分隔线标记不产出分隔线：菜单开头不留一道空隔
       const wantsSeparator = index > 0 && meta.separatorBefore
+      // 需要分隔线而还没有：建
       if (wantsSeparator && !entry.separator)
         entry.separator = doc.createElement('div')
+      // 不需要分隔线而有：摘掉
       if (!wantsSeparator && entry.separator) {
         skip(entry.separator)
         spreader.release(entry.separator)
         entry.separator.remove()
         entry.separator = null
       }
+      // 有分隔线就铺属性并放到位
       if (entry.separator) {
         spreader.spread(entry.separator, menu.getSeparatorProps())
         place(entry.separator)
@@ -247,18 +261,22 @@ export class OverflowMenuController {
         : { value: meta.value, kind: 'item' }
       const itemProps = declaration.kind === 'checkbox' ? menu.getCheckboxItemProps(declaration) : menu.getItemProps(declaration)
       spreader.spread(entry.item, itemProps)
+      // 有指示符才铺
       if (entry.indicator)
         spreader.spread(entry.indicator, menu.getItemIndicatorProps(declaration))
+      // 有图标才铺，图标名变了才写
       if (entry.icon) {
         spreader.spread(entry.icon.cell, menu.getItemIconProps(declaration))
         if (entry.icon.glyph.icon !== meta.icon)
           entry.icon.glyph.icon = meta.icon ?? undefined
       }
       spreader.spread(entry.text, menu.getItemTextProps(declaration))
+      // 文字变了才写
       if (entry.text.textContent !== meta.label)
         entry.text.textContent = meta.label
       place(entry.item)
     })
+    // 清理菜单里已经不存在的条目
     for (const [value, entry] of nodes.entries) {
       if (alive.has(value))
         continue
@@ -271,6 +289,7 @@ export class OverflowMenuController {
     }
   }
 
+  /** 释放条目各节点身上的铺设，并摘掉节点。 */
   private removeEntry(entry: OverflowEntry): void {
     for (const node of [entry.separator, entry.item, entry.indicator, entry.icon?.cell ?? null, entry.text]) {
       if (node)
@@ -280,8 +299,10 @@ export class OverflowMenuController {
     entry.item.remove()
   }
 
+  /** 拆掉整套浮层：拆 Portal、各条目、定位层与列表。 */
   private releaseNodes(): void {
     const nodes = this.nodes
+    // 没建过：不用拆
     if (!nodes)
       return
     this.portal.dispose()

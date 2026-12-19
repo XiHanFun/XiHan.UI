@@ -74,12 +74,16 @@ export function findLazyNode<N extends LazyTreeNode>(
   value: string,
   loadedChildren: Readonly<Record<string, N[]>> = {},
 ): N | null {
+  // 深度优先找：先比自己，再进子项（作者写的 children，或已取回的）
   for (const node of nodes) {
+    // 命中自己就返回
     if (node.value === value)
       return node
     const children = (node.children as N[] | undefined) ?? loadedChildren[node.value]
+    // 有子项（作者写的或已取回的）就往里找
     if (children) {
       const found = findLazyNode(children, value, loadedChildren)
+      // 子树里找到了就一路返回
       if (found)
         return found
     }
@@ -97,9 +101,11 @@ export function resolveLazyCollection<N extends LazyTreeNode>(
 ): N[] {
   return collection.map((node) => {
     const own = node.children as N[] | undefined
+    // 既没有自己的 children 也不是懒分支：叶子，原样返回
     if (own === undefined && !isLazyBranch(node))
       return node
     const children = resolveLazyCollection(own ?? loadedChildren[node.value] ?? [], loadedChildren)
+    // 子树没有任何变化：返回原对象，保持引用不变
     if (own && children.length === own.length && children.every((child, index) => child === own[index]))
       return node
     return { ...node, children }
@@ -112,10 +118,13 @@ export function lazyBranches<N extends LazyTreeNode>(
   loadedChildren: Readonly<Record<string, N[]>>,
   values = new Map<string, N>(),
 ): Map<string, N> {
+  // 收集懒分支，同时往子项里找
   for (const node of nodes) {
+    // 是懒分支就登记
     if (isLazyBranch(node))
       values.set(node.value, node)
     const children = (node.children as N[] | undefined) ?? loadedChildren[node.value]
+    // 有子项就继续往里收集
     if (children)
       lazyBranches(children, loadedChildren, values)
   }
@@ -130,6 +139,7 @@ export function branchLoadSnapshotOf<N extends LazyTreeNode>(
   value: string,
 ): BranchLoadSnapshot | null {
   const node = findLazyNode(collection, value, loadedChildren)
+  // 找不到，或不是懒分支：没有取数相位
   if (!node || !isLazyBranch(node))
     return null
   return loads[value] ?? { status: 'idle' }
@@ -157,10 +167,12 @@ export interface BranchLoadPort<N extends LazyTreeNode> {
   readonly createAbortController: () => AbortController
 }
 
+/** 按 value 找节点：端口自带 locate 就用它，否则在集合与已取回的子项里找 */
 function locateNode<N extends LazyTreeNode>(port: BranchLoadPort<N>, value: string): N | null {
   return port.locate ? port.locate(value) : findLazyNode(port.collection(), value, port.loadedChildren())
 }
 
+/** 写入一个分支的取数相位，不动其他分支 */
 function setLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>, value: string, snapshot: BranchLoadSnapshot): void {
   port.setLoads({ ...port.loads(), [value]: snapshot })
 }
@@ -171,14 +183,18 @@ function setLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>, value: string,
  */
 export function beginBranchLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>, value: string, force: boolean): void {
   const node = locateNode(port, value)
+  // 找不到，或不是懒分支：不取
   if (!node || !isLazyBranch(node))
     return
+  // 已经取回过：不再取
   if (value in port.loadedChildren())
     return
+  // 上一轮失败，且不是显式重试：不自动再取
   if (!force && port.loads()[value]?.status === 'error')
     return
   const { controllers, owners, sequence } = port.runtime
   const loadChildren = port.loadChildren()
+  // 没提供 loadChildren：记失败并通知，不静默
   if (!loadChildren) {
     const error = new Error(`${port.component} lazy branch "${value}" requires loadChildren`)
     owners.set(value, node)
@@ -188,10 +204,12 @@ export function beginBranchLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>,
   }
 
   const previous = controllers.get(value)
+  // 这个分支已有在途请求，且不是强制重试：等它
   if (previous && !force)
     return
   previous?.controller.abort()
 
+  // 登记新一轮：递增序号、换新的中止控制器，相位置为 loading 并通知开始
   const token = ++sequence.n
   const controller = port.createAbortController()
   controllers.set(value, { controller, token, node })
@@ -207,9 +225,11 @@ export function beginBranchLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>,
       && isLazyBranch(node)
   }
 
+  // 发请求：成功记下取回的子项并置 loaded（空数组也算取回），失败记 error
   Promise.resolve()
     .then(() => loadChildren({ node, signal: controller.signal }))
     .then((children) => {
+      // 这一轮已被取代（节点换了、被取消或被中止）：丢弃结果
       if (!current() || controller.signal.aborted)
         return
       const resolved = children ? [...children] : []
@@ -218,6 +238,7 @@ export function beginBranchLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>,
       setLoad(port, value, { status: 'loaded', empty: resolved.length === 0 })
       port.onLoad({ value, node, children: resolved })
     }, (error: unknown) => {
+      // 同上：已被取代的一轮，失败也不再回写
       if (!current() || controller.signal.aborted)
         return
       controllers.delete(value)
@@ -229,6 +250,7 @@ export function beginBranchLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>,
 /** 中止一个分支的在途请求，相位回到 idle；没有在途请求时什么都不做。 */
 export function cancelBranchLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>, value: string): void {
   const entry = port.runtime.controllers.get(value)
+  // 没有在途请求
   if (!entry)
     return
   entry.controller.abort()
@@ -238,7 +260,9 @@ export function cancelBranchLoad<N extends LazyTreeNode>(port: BranchLoadPort<N>
 
 /** 中止 except 以外所有分支的在途请求。 */
 export function cancelBranchLoads<N extends LazyTreeNode>(port: BranchLoadPort<N>, except: ReadonlySet<string> = new Set()): void {
+  // 逐个取消在途请求，except 里的保留
   for (const value of [...port.runtime.controllers.keys()]) {
+    // except 里的保留
     if (!except.has(value))
       cancelBranchLoad(port, value)
   }
@@ -246,6 +270,7 @@ export function cancelBranchLoads<N extends LazyTreeNode>(port: BranchLoadPort<N
 
 /** 卸载时中止全部在途请求；不再写状态，组件已经不在了。 */
 export function abortBranchLoads<N>(runtime: BranchLoadRuntime<N>): void {
+  // 逐个中止在途请求
   for (const { controller } of runtime.controllers.values())
     controller.abort()
   runtime.controllers.clear()
@@ -264,6 +289,7 @@ export function syncBranchLoads<N extends LazyTreeNode>(port: BranchLoadPort<N>)
     Object.entries(currentChildren).filter(([value]) => initialLive.get(value) === owners.get(value)),
   )
   const live = lazyBranches(source, children)
+  // 在途请求对应的节点已被移除或换成别的对象：中止并撤掉登记
   for (const [value, entry] of controllers) {
     if (live.get(value) !== entry.node) {
       entry.controller.abort()
@@ -272,10 +298,13 @@ export function syncBranchLoads<N extends LazyTreeNode>(port: BranchLoadPort<N>)
   }
   const keep = (value: string): boolean => live.get(value) === owners.get(value)
   const loads = Object.fromEntries(Object.entries(port.loads()).filter(([value]) => keep(value)))
+  // 相位有被清掉的才回写，免得无谓地触发更新
   if (Object.keys(loads).length !== Object.keys(port.loads()).length)
     port.setLoads(loads)
+  // 取回的子项有被作废的才回写
   if (Object.keys(children).length !== Object.keys(currentChildren).length)
     port.setLoadedChildren(children)
+  // 登记的节点已不在树里：作废登记
   for (const value of [...owners.keys()]) {
     if (!keep(value))
       owners.delete(value)

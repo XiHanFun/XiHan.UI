@@ -103,10 +103,13 @@ const CURVES: Record<CartesianCurve, CurveName> = {
 
 /** 键的身份串：日期按时间值，数字与字符串分开，避免 1 与 '1' 撞在一起。 */
 export function cartesianKeyId(value: unknown): string | null {
+  // 日期：时间值有效才算
   if (value instanceof Date)
     return Number.isNaN(value.valueOf()) ? null : `d${value.valueOf()}`
+  // 数：有限数才算
   if (typeof value === 'number')
     return Number.isFinite(value) ? `n${value}` : null
+  // 字符串
   if (typeof value === 'string')
     return `s${value}`
   return null
@@ -115,6 +118,7 @@ export function cartesianKeyId(value: unknown): string | null {
 /** 定长数组，每格同一个初值；逐个 push 比预分配再填快，一万个键时差得明显。 */
 export function filled<T>(length: number, value: T): T[] {
   const out: T[] = []
+  // 逐个 push 填充
   for (let i = 0; i < length; i++)
     out.push(value)
   return out
@@ -122,6 +126,7 @@ export function filled<T>(length: number, value: T): T[] {
 
 /** 数或日期写成数：日期取时间值；其余为 null。 */
 export function timeValue(value: unknown): number | null {
+  // 日期：时间值有效才有数
   if (value instanceof Date)
     return Number.isNaN(value.valueOf()) ? null : value.valueOf()
   return numberOf(value)
@@ -134,10 +139,13 @@ export function numberOf(value: unknown): number | null {
 
 /** 数值字段：系列 id 缺省取它，堆叠与负值判断都看它；K 线取收盘。 */
 function valueFieldOf(s: CartesianSeries): string {
+  // K 线取收盘价字段
   if (s.mark === 'candlestick')
     return s.close
+  // 箱线：原始值取 y，给定五数取中位数字段
   if (s.mark === 'boxplot')
     return typeof s.y === 'string' ? s.y : s.y.median
+  // 散点取 y
   if (s.mark === 'scatter')
     return s.y
   return typeof s.y === 'string' ? s.y : s.y[1]
@@ -178,6 +186,7 @@ export function continuousScaleOf(
   range: readonly number[],
   axis: CartesianAxis,
 ): ContinuousScale {
+  // 按比例尺种类建对应的连续比例尺；pow、symlog 的参数无效时退回线性
   switch (kind) {
     case 'log':
       return scaleLog({ domain, range })
@@ -192,10 +201,12 @@ export function continuousScaleOf(
   }
 }
 
+/** 幂指数合法：缺省，或正的有限数。 */
 function validExponent(value: number | undefined): boolean {
   return value == null || (Number.isFinite(value) && value > 0)
 }
 
+/** 对称对数的常数合法：缺省，或正的有限数。 */
 function validConstant(value: number | undefined): boolean {
   return value == null || (Number.isFinite(value) && value > 0)
 }
@@ -203,6 +214,7 @@ function validConstant(value: number | undefined): boolean {
 /** 轴配置里的参数有没有问题：幂指数、对称对数常数、时区与最小厚度。 */
 function scaleParamIssues(axis: CartesianAxis, which: 'x' | 'y'): ChartSpecIssue[] {
   const out: ChartSpecIssue[] = []
+  // 幂轴的指数、对称对数轴的常数、时区名与最小厚度各核一遍，不合法的各报一条问题
   if (axis.scale === 'pow' && !validExponent(axis.exponent))
     out.push({ code: DIAGNOSTIC_CODES.chartScaleParam, message: '幂轴的指数必须是正的有限数', detail: { axis: which, exponent: axis.exponent } })
   if (axis.scale === 'symlog' && !validConstant(axis.constant))
@@ -219,7 +231,9 @@ export function axisTimeZone(axis: CartesianAxis): string | undefined {
   return axis.timeZone != null && zonedTimeIntervals(axis.timeZone) != null ? axis.timeZone : undefined
 }
 
+/** 自变量轴的比例尺种类：作者指定的优先；有柱、K 线、箱线时是类目（band）；否则按自变量值的类型推：全是日期用时间，全是数用线性，其余用点。 */
 function inferKeyScale(rows: readonly ChartRow[], series: readonly CartesianSeries[], axis: CartesianAxis): CartesianScaleKind {
+  // 作者指定了：用作者的
   if (axis.scale)
     return axis.scale
   // 分箱的柱落在数值轴上，按区间的真实宽度画；其余的柱、K 线与箱线是类目
@@ -228,9 +242,11 @@ function inferKeyScale(rows: readonly ChartRow[], series: readonly CartesianSeri
   let dates = 0
   let numbers = 0
   let others = 0
+  // 逐行、逐系列统计自变量值的类型
   for (const row of rows) {
     for (const s of series) {
       const value = row[xFieldOf(s)]
+      // 日期、数、其他三类各计数
       if (value instanceof Date)
         dates += 1
       else if (typeof value === 'number')
@@ -239,11 +255,13 @@ function inferKeyScale(rows: readonly ChartRow[], series: readonly CartesianSeri
         others += 1
     }
   }
+  // 有类目值，或一个有效值也没有：用点
   if (others > 0 || dates + numbers === 0)
     return 'point'
   return dates > 0 && numbers === 0 ? 'time' : numbers > 0 && dates === 0 ? 'linear' : 'point'
 }
 
+/** 把作者的数据、系列与轴配置归一成内部规格：先分配系列身份，再核对字段、取色冲突与堆叠冲突，补齐每个系列的缺省，最后定自变量轴种类并收集键序；发现的问题都记进 issues。 */
 export function normalizeCartesianSpec(
   data: readonly ChartRow[] | undefined,
   input: readonly CartesianSeries[] | undefined,
@@ -260,6 +278,7 @@ export function normalizeCartesianSpec(
 
   // 字段在数据里一次都没出现，多半是拼错了：空数据不判，那时什么字段都「不存在」
   if (rows.length > 0) {
+    // 逐个系列核对引用的字段是否在数据里出现过
     for (const s of seriesInput) {
       const fields = s.mark === 'scatter'
         ? [s.x, s.y, s.size, s.datumId, s.color]
@@ -268,9 +287,12 @@ export function normalizeCartesianSpec(
           : s.mark === 'candlestick'
             ? [s.x, s.open, s.high, s.low, s.close]
             : s.mark === 'boxplot' ? [s.x, ...(typeof s.y === 'string' ? [s.y] : Object.values(s.y))] : [s.x, lowFieldOf(s), valueFieldOf(s)]
+      // 逐个字段
       for (const field of fields) {
+        // 可选字段没写：跳过
         if (field == null)
           continue
+        // 字段在所有行里都没出现：多半是拼错了，报问题
         if (!rows.some(row => field in row))
           issues.push({ code: DIAGNOSTIC_CODES.chartUnknownField, message: `系列引用的字段「${field}」在数据里不存在`, detail: { field } })
       }
@@ -279,19 +301,23 @@ export function normalizeCartesianSpec(
 
   // 瀑布按每一步的增减取色，涨跌取色另按两个字段：两种取色不能同时成立
   for (const s of seriesInput) {
+    // 瀑布取色与涨跌取色不能同时写
     if (s.mark === 'bar' && s.waterfall && s.trend)
       issues.push({ code: DIAGNOSTIC_CODES.chartOptionConflict, message: '柱的涨跌取色（trend）不能与瀑布同写：瀑布已按每一步的增减取色', detail: { series: s.id ?? valueFieldOf(s) } })
   }
 
   // 小提琴要原始值才画得出密度：y 写成算好的五数字段时画不出来
   for (const s of seriesInput) {
+    // 小提琴要原始值，y 写成五数字段就画不出
     if (s.mark === 'boxplot' && s.style === 'violin' && typeof s.y !== 'string')
       issues.push({ code: DIAGNOSTIC_CODES.chartViolinRaw, message: '小提琴图要原始值：y 写成原始值的字段名', detail: { series: s.id ?? s.y.median } })
   }
 
   // 同一堆叠组的堆叠方式必须一致：柱与折线各自成组；散点不堆叠
   const offsets = new Map<string, Set<string>>()
+  // 汇总每个堆叠组写过的堆叠方式
   for (const s of seriesInput) {
+    // 不可堆叠、没写堆叠组或没写堆叠方式的跳过
     if (!stackable(s) || s.stack == null || s.stackOffset == null)
       continue
     const group = `${s.mark}:${s.stack}`
@@ -299,18 +325,23 @@ export function normalizeCartesianSpec(
     set.add(s.stackOffset)
     offsets.set(group, set)
   }
+  // 同一组写了不止一种方式：冲突
   for (const [group, set] of offsets) {
+    // 方式不止一种
     if (set.size > 1)
       issues.push({ code: DIAGNOSTIC_CODES.chartStackOffsetConflict, message: `堆叠组「${group.slice(group.indexOf(':') + 1)}」的 stackOffset 不一致`, detail: { group, offsets: [...set] } })
   }
 
   // 柱的堆叠组里有负值时缺省 diverging：正负各自累加，互不抵消
   const hasNegative = (s: CartesianSeries): boolean => rows.some(row => (numberOf(row[valueFieldOf(s)]) ?? 0) < 0)
+  // 某系列所在堆叠组的堆叠方式：作者写了就用，柱组里有负值缺省 diverging（正负各自累加），否则不堆叠
   const groupOffset = (s: CartesianSeries): CartesianSeriesSpec['stackOffset'] => {
+    // 不可堆叠或没有堆叠组：不堆叠
     if (!stackable(s) || s.stack == null)
       return 'none'
     const members = seriesInput.filter((o): o is CartesianBarSeries | CartesianLineSeries => stackable(o) && o.mark === s.mark && o.stack === s.stack)
     const explicit = members.find(o => o.stackOffset != null)?.stackOffset
+    // 组里有人写了方式：用它
     if (explicit)
       return explicit
     return s.mark === 'bar' && members.some(hasNegative) ? 'diverging' : 'none'
@@ -363,22 +394,29 @@ export function normalizeCartesianSpec(
   const keyScale = inferKeyScale(rows, seriesInput, xa)
   const keys: ChartKey[] = []
   const keyIndex = new Map<string, number>()
+  // 登记一个键：无效的与已登记的跳过
   const add = (value: ChartKey): void => {
     const id = cartesianKeyId(value)
+    // 无效或已登记
     if (id == null || keyIndex.has(id))
       return
     keyIndex.set(id, keys.length)
     keys.push(value)
   }
+  // 类目轴且作者给了定义域：键序按作者给的
   if ((keyScale === 'band' || keyScale === 'point') && xa.domain) {
+    // 逐个登记
     for (const value of xa.domain)
       add(value)
   }
   else {
     const seen: ChartKey[] = []
+    // 否则按数据收集键：逐行、逐系列取自变量值
     for (const row of rows) {
+      // 逐个系列
       for (const s of seriesInput) {
         const value = row[xFieldOf(s)]
+        // 只收日期、数、字符串
         if (value instanceof Date || typeof value === 'number' || typeof value === 'string')
           seen.push(value)
       }

@@ -46,8 +46,10 @@ export function useField(props: FieldProps, fenced?: Readonly<Ref<boolean>>): Fi
  */
 export function useFieldPartPresence(ctx: FieldContext, part: FieldPartName, present: () => boolean = () => true): void {
   let counted = false
+  // 现在是否在场与已登记的状态不一致时，按差值增减该部件的计数
   const sync = (): void => {
     const next = present()
+    // 在场状态没变：不用动
     if (next === counted)
       return
     ctx.partCounts[part] += next ? 1 : -1
@@ -56,6 +58,7 @@ export function useFieldPartPresence(ctx: FieldContext, part: FieldPartName, pre
   onMounted(sync)
   onUpdated(sync)
   onBeforeUnmount(() => {
+    // 卸载时还登记着：撤销
     if (counted)
       ctx.partCounts[part]--
     counted = false

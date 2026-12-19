@@ -55,6 +55,7 @@ function restoreSizeOf(
   count: number,
 ): number {
   const remembered = restore.get(index)
+  // 折叠前记过尺寸就回到它
   if (remembered != null)
     return remembered
   return c.min > 0 ? c.min : SPLITTER_TOTAL / Math.max(1, count)
@@ -102,12 +103,14 @@ export const splitterMachine = createMachine({
     'PANEL.EXPAND': { guard: 'canResize', actions: ['expand'] },
   },
   states: {
+    // 空闲：没有拖拽。按下分隔条进入 dragging，键盘与命令式调整走根级事件，不改变状态
     idle: {
       on: {
         // 按下不改布局：分隔条本来就在指针底下
         'DRAG.START': { guard: 'canResize', target: 'dragging', actions: ['stopAnimating', 'setActiveIndex'] },
       },
     },
+    // 拖拽中：进入时量容器并建指针会话、挂 Escape 监听，离开时两者都拆掉。移动改布局，松手收尾，取消还原
     dragging: {
       effects: ['trackPointer', 'trackCancelKey'],
       on: {
@@ -124,6 +127,7 @@ export const splitterMachine = createMachine({
       canResize: ({ prop }) => !prop('disabled'),
     },
     actions: {
+      // 整份赋值：外部给的布局归位后写入（逐块夹进约束，总和补到 100）
       setSizes: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'SIZES.SET')
@@ -139,6 +143,7 @@ export const splitterMachine = createMachine({
         if ('index' in e && typeof e.index === 'number')
           context.set('activeIndex', clampIndex(e.index, context.get('sizes').length - 1))
       },
+      // 键盘步进：按 step 或 largeStep 把当前分隔条挪一格，方向由事件给出
       stepBoundary: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'BOUNDARY.STEP')
@@ -158,6 +163,7 @@ export const splitterMachine = createMachine({
         const index = context.get('activeIndex')
         context.set('sizes', setBoundarySize(sizes, index, panelRange(sizes, index, constraints).min, constraints))
       },
+      // 与 boundaryToMin 对称：把当前分隔条挪到眼下能走到的最大值
       boundaryToMax: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'BOUNDARY.TO_MAX')
@@ -167,6 +173,7 @@ export const splitterMachine = createMachine({
         const index = context.get('activeIndex')
         context.set('sizes', setBoundarySize(sizes, index, panelRange(sizes, index, constraints).max, constraints))
       },
+      // 命令式设定：把某条分隔条前一块面板调到指定尺寸
       setBoundary: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'BOUNDARY.SET')
@@ -174,6 +181,7 @@ export const splitterMachine = createMachine({
         const constraints = splitterConstraints(prop)
         context.set('sizes', setBoundarySize(context.get('sizes'), context.get('activeIndex'), e.size, constraints))
       },
+      // 折叠面板：记下折叠前尺寸并开启过渡标记，腾出的空间让给邻近面板
       collapse: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'PANEL.COLLAPSE')
@@ -182,6 +190,7 @@ export const splitterMachine = createMachine({
         const sizes = context.get('sizes')
         const c = constraints[e.index]
         const size = sizes[e.index]
+        // 不可折叠、下标越界或已经折叠：什么都不做
         if (!c?.collapsible || size == null || isCollapsed(size, c))
           return
         // 折叠前记住当前尺寸，展开时照它还原
@@ -189,6 +198,7 @@ export const splitterMachine = createMachine({
         context.set('animating', true)
         context.set('sizes', collapsePanel(sizes, e.index, constraints))
       },
+      // 展开面板：回到折叠前的尺寸（没记过就取 min 或等分），并开启过渡标记
       expand: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'PANEL.EXPAND')
@@ -197,6 +207,7 @@ export const splitterMachine = createMachine({
         const sizes = context.get('sizes')
         const c = constraints[e.index]
         const size = sizes[e.index]
+        // 不可折叠、下标越界或本来就是展开的：什么都不做
         if (!c?.collapsible || size == null || !isCollapsed(size, c))
           return
         const restore = restoreSizeOf(refs.get('restore'), e.index, c, sizes.length)
@@ -204,6 +215,7 @@ export const splitterMachine = createMachine({
         context.set('sizes', expandPanel(sizes, e.index, constraints, restore))
       },
       stopAnimating: ({ context }) => context.set('animating', false),
+      // 拖拽跟手：用指针相对按下点的位移换算成百分点，从按下那一刻的布局重新分配
       dragBoundary: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'DRAG.MOVE')
@@ -222,6 +234,7 @@ export const splitterMachine = createMachine({
         // 基准是按下那一刻的布局，不是上一帧：增量累加在顶到 min 之后回不来
         context.set('sizes', resizePanels(session.sizes, session.index, delta, splitterConstraints(prop)))
       },
+      // 拖拽正常结束：把最终布局与被拖的分隔条下标交给 onSizesChangeEnd
       invokeChangeEnd: ({ context, prop }) => {
         prop('onSizesChangeEnd')?.({
           sizes: [...context.get('sizes')],
@@ -234,6 +247,7 @@ export const splitterMachine = createMachine({
       // 布局退回按下那一刻的快照；受控时这一步只发 onSizesChange，由宿主写回
       cancelDrag: ({ context, refs }) => {
         const session = refs.get('drag')
+        // 没有拖拽快照时只清掉引用，不动布局
         if (session)
           context.set('sizes', [...session.sizes])
         refs.set('drag', null)
@@ -246,9 +260,11 @@ export const splitterMachine = createMachine({
        */
       trackPanelTransition: ({ context, refs, send, flush, track }) => {
         let cancel: (() => void) | undefined
+        // 重新盯一轮：先撤掉上一轮的等待，仍在折叠 / 展开过渡中才去收集并等待面板上的 flex-basis 过渡
         const watch = (): void => {
           cancel?.()
           cancel = undefined
+          // 没有在播折叠 / 展开：不用等
           if (!context.get('animating'))
             return
           flush(() => {
@@ -258,6 +274,7 @@ export const splitterMachine = createMachine({
                   .flatMap(panel => typeof panel.getAnimations === 'function' ? panel.getAnimations() : [])
                   .filter(animation => 'transitionProperty' in animation && animation.transitionProperty === 'flex-basis')
               : []
+            // 没有起播的过渡（减弱动效、没有 DOM、尺寸没变）：立刻结束动画态
             if (!transitions.length) {
               send({ type: 'ANIMATION.END' })
               return
@@ -267,11 +284,13 @@ export const splitterMachine = createMachine({
               cancelled = true
             }
             void Promise.allSettled(transitions.map(transition => transition.finished)).then(() => {
+              // 等待期间被撤销（又起了一轮或效应清理）：不再发结束事件
               if (!cancelled)
                 send({ type: 'ANIMATION.END' })
             })
           })
         }
+        // animating 或 sizes 变化都重新盯一遍；效应清理时撤掉未完的等待
         track([context.dep('animating'), context.dep('sizes')], watch)
         return () => cancel?.()
       },
@@ -284,6 +303,7 @@ export const splitterMachine = createMachine({
       trackPointer: ({ context, prop, refs, event, send }) => {
         const start = event.current()
         const root = refs.get('getRootEl')()
+        // 只有从分隔条按下进入拖拽、且找得到容器时才记快照；没有快照时 DRAG.MOVE 会被忽略
         if (start.type === 'DRAG.START' && root) {
           const rect = root.getBoundingClientRect()
           refs.set('drag', {
@@ -307,8 +327,10 @@ export const splitterMachine = createMachine({
       /** 拖动期间按 Escape 放弃这一场。监听挂在文档上：指针拖出容器时焦点未必还在分隔条上。 */
       trackCancelKey: ({ refs, send }) => {
         const doc = resolveSessionDoc(refs.get('getRootEl')())
+        // 没有文档可挂（容器还没渲染）：不监听
         if (!doc)
           return undefined
+        // 只认 Escape：放弃这一场拖拽，布局回到按下前
         const onKeyDown = (event: KeyboardEvent): void => {
           if (event.key !== 'Escape')
             return

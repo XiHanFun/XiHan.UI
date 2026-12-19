@@ -73,6 +73,7 @@ export class XhBackgroundElement extends XhReactiveElement {
 
   /** 换点云。属性传不了二进制，只能用 JS 调。 */
   setCloud(cloud: PointCloud, options?: MorphOptions): void {
+    // 画面还没建起来：先存着，建好后再送；已建好就直接送
     if (this.surface === null)
       this.pendingCloud = { cloud, options }
     else
@@ -84,6 +85,7 @@ export class XhBackgroundElement extends XhReactiveElement {
     return this.surface
   }
 
+  /** 连接到文档时调用。 */
   override connectedCallback(): void {
     // 自定义元素默认是行内元素，行内元素量不出高度，画布会一直是 0×0
     if (getComputedStyle(this).display === 'inline')
@@ -91,6 +93,7 @@ export class XhBackgroundElement extends XhReactiveElement {
     super.connectedCallback()
   }
 
+  /** 断开文档：销毁画面并清掉记账；重新连接后会重建。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.surface?.destroy()
@@ -98,10 +101,13 @@ export class XhBackgroundElement extends XhReactiveElement {
     this.appliedEffect = undefined
   }
 
+  /** 每次属性更新后调用：首次建画面，之后只把变化的 effect、quality、params 与播放状态推过去。 */
   protected override updated(_changed: PropertyValues): void {
+    // 还没给 effect：不建画面
     if (this.effect === undefined)
       return
 
+    // 画面还没建：这次更新负责创建
     if (this.surface === null) {
       try {
         this.surface = createBackgroundSurface(this, {
@@ -125,6 +131,7 @@ export class XhBackgroundElement extends XhReactiveElement {
       }
       this.appliedEffect = this.effect
       this.appliedQuality = this.quality
+      // 建好之前有人调过 setCloud：补送一次
       if (this.pendingCloud !== null) {
         this.surface.setCloud(this.pendingCloud.cloud, this.pendingCloud.options)
         this.pendingCloud = null
@@ -132,16 +139,20 @@ export class XhBackgroundElement extends XhReactiveElement {
       return
     }
 
+    // effect 变了才切换
     if (this.effect !== this.appliedEffect) {
       this.surface.setEffect(this.effect)
       this.appliedEffect = this.effect
     }
+    // 给了 quality 且与上次不同才更新
     if (this.quality !== undefined && this.quality !== this.appliedQuality) {
       this.surface.setQuality(this.quality)
       this.appliedQuality = this.quality
     }
+    // params 每次都推
     if (this.params !== undefined)
       this.surface.setParams(this.params)
+    // paused 为真就暂停，否则播放
     if (this.paused === true)
       this.surface.pause()
     else

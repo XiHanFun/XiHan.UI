@@ -62,6 +62,7 @@ export interface XhPopoverRootProps {
   children?: SlotChildren<PopoverRootSlotProps>
 }
 
+/** 气泡的根：并入全局配置后建机器，children 以函数形式拿到 open 与 setOpen。 */
 export function XhPopoverRoot({ children, ...props }: XhPopoverRootProps): ReactNode {
   // disabled 写成自有键：作者没写时，字段集压下来的作用域禁用也要落得进来
   const ctx = usePopover(withXhConfig('popover', { ...props, disabled: props.disabled }) as PopoverProps)
@@ -76,6 +77,7 @@ XhPopoverRoot.xhEvents = ['open-change', 'exit-complete'] as const
 
 export interface XhPopoverTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
 
+/** 触发器：接 ref 登记为锚点并合并触发器属性；asChild 时借用作者的子节点，否则渲染自己的 button。 */
 export function XhPopoverTrigger({ children, asChild, ...rest }: XhPopoverTriggerProps): ReactNode {
   const ctx = usePopoverContext()
   const props = mergePartProps(
@@ -114,6 +116,7 @@ export function XhPopoverPositioner({ children, container, ...rest }: XhPopoverP
 }
 
 export interface XhPopoverContentProps extends ComponentPropsWithRef<'div'> {}
+/** 内容面：接 ref；收起时 hidden 与内联 display 要等退场闸门放行才落，内容按挂载策略决定渲不渲染。 */
 export function XhPopoverContent({ children, ...rest }: XhPopoverContentProps): ReactNode {
   const ctx = usePopoverContext()
   return (
@@ -136,6 +139,7 @@ export function XhPopoverContent({ children, ...rest }: XhPopoverContentProps): 
 }
 
 export interface XhPopoverTitleProps extends ComponentPropsWithRef<'h2'> {}
+/** 标题：渲染时登记「标题在场」，content 的 aria-labelledby 才会指向它。 */
 export function XhPopoverTitle({ children, ...rest }: XhPopoverTitleProps): ReactNode {
   const ctx = usePopoverContext()
   useTitleDescriptionPart(ctx.presence, 'title')
@@ -143,6 +147,7 @@ export function XhPopoverTitle({ children, ...rest }: XhPopoverTitleProps): Reac
 }
 
 export interface XhPopoverDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 说明：读得出一句话时才进描述链，aria-describedby 才会指向它。 */
 export function XhPopoverDescription({ children, ...rest }: XhPopoverDescriptionProps): ReactNode {
   const ctx = usePopoverContext()
   // 读不出一句话的说明不进描述链
@@ -151,12 +156,14 @@ export function XhPopoverDescription({ children, ...rest }: XhPopoverDescription
 }
 
 export interface XhPopoverCloseTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 关闭按钮：点击以 close-trigger 为来源请求收起。 */
 export function XhPopoverCloseTrigger({ children, ...rest }: XhPopoverCloseTriggerProps): ReactNode {
   const ctx = usePopoverContext()
   return <button {...mergeReactProps(ctx.api.getCloseTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhPopoverArrowProps extends ComponentPropsWithRef<'div'> {}
+/** 箭头：落点由定位引擎的结果给出。 */
 export function XhPopoverArrow({ children, ...rest }: XhPopoverArrowProps): ReactNode {
   const ctx = usePopoverContext()
   return <div {...mergeReactProps(ctx.api.getArrowProps(), rest)}>{children}</div>

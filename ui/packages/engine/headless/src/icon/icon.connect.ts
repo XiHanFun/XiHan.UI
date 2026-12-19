@@ -17,6 +17,7 @@ const ROTATIONS = new Set(['90', '180', '270'])
 
 /** 落成属性的旋转档；不是那三档的一律不写出，皮肤退回不转。 */
 function rotateAttr(rotate: IconProps['rotate']): string | undefined {
+  // 没写或是空串：不输出旋转属性
   if (rotate == null || rotate === '')
     return undefined
   const text = String(rotate).trim()

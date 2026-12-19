@@ -64,6 +64,7 @@ export function XhBreadcrumbList({ children, ...rest }: XhBreadcrumbListProps): 
 }
 
 export interface XhBreadcrumbItemProps extends ComponentPropsWithRef<'li'> {}
+/** 层级项：渲染为 li，里面放一条链接或折叠位。 */
 export function XhBreadcrumbItem({ children, ...rest }: XhBreadcrumbItemProps): ReactNode {
   const ctx = useBreadcrumbContext()
   return <li {...mergeReactProps(ctx.api.getItemProps(), rest)}>{children}</li>
@@ -148,8 +149,10 @@ function renderDefaultStructure(
 ): ReactNode[] {
   const nodes = breadcrumbStructure(api, { slotted: name => (name === 'separator' ? renderSeparator : name === 'ellipsis' ? renderEllipsis : undefined) != null })
   return renderStructure(nodes, BREADCRUMB_PARTS, (node: StructureNode) => {
+    // 作者给了分隔符内容：由它填进分隔符部件
     if (node.slot?.name === 'separator')
       return renderSeparator?.()
+    // 作者给了折叠位按钮的内容：把被折叠的层级交给它
     if (node.slot?.name === 'ellipsis')
       return renderEllipsis?.(node.data as readonly BreadcrumbNodeMeta[])
     return undefined

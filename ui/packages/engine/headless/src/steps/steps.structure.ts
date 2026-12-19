@@ -37,6 +37,7 @@ type StepsStructureModel = Pick<StepsApi, 'collection' | 'readOnly' | 'variant' 
  * 留空也写成空串：换步后上一帧写过的序号要被清掉。
  */
 function indicatorText(model: StepsStructureModel, meta: StepNodeMeta): string {
+  // 点状形态或已走过的步：圆点留空，对号由皮肤画
   if (model.variant === 'dot' || model.getItemState({ index: meta.index }).status === 'completed')
     return ''
   return String(meta.index + 1)
@@ -48,6 +49,7 @@ function itemStructure(model: StepsStructureModel, meta: StepNodeMeta): StepsNod
     { key: 'indicator', tag: 'span', part: 'indicator', text: indicatorText(model, meta) },
     { key: 'title', tag: 'span', part: 'title', text: meta.title },
   ]
+  // 有说明文字才铺 description 部件
   if (meta.description)
     content.push({ key: 'description', tag: 'span', part: 'description', text: meta.description })
   return {
@@ -68,6 +70,7 @@ function itemStructure(model: StepsStructureModel, meta: StepNodeMeta): StepsNod
  * 末一步的连接线照铺，由皮肤收起。没有步骤时什么都不铺：空的列表会白占一个 Tab 位。
  */
 export function stepsStructure(model: StepsStructureModel): StepsNode[] {
+  // 没有步骤：什么都不铺
   if (model.collection.length === 0)
     return []
   return [{ key: 'list', tag: 'div', part: 'list', children: model.collection.map(meta => itemStructure(model, meta)) }]

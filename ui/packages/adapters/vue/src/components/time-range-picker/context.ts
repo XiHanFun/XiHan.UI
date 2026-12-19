@@ -31,10 +31,12 @@ export const provideTimeRangePicker = ctx.provide
 
 export const useTimeRangePickerContext = ctx.use
 
+/** 段位容器 / 时列外壳向后代声明自己是哪一端。 */
 export function provideTimeRangePickerEnd(ctx: TimeRangePickerEndContext): void {
   provide(END_KEY, ctx)
 }
 
+/** 读取所在这一端的上下文；没放在任何容器里时落到起点那一端。 */
 export function useTimeRangePickerEndContext(): TimeRangePickerEndContext {
   return inject(END_KEY, START_END)
 }

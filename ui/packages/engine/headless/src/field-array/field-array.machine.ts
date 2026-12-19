@@ -20,6 +20,7 @@ const { createMachine } = setup<FieldArraySchema>()
 export function fieldArrayValue(service: Pick<Params<FieldArraySchema>, 'context' | 'refs' | 'prop'>): unknown[] {
   const form = service.refs.get('form')
   const name = service.prop('name')
+  // 绑定了 Form 与字段名：数组从 Form 的值里按路径读，不是数组就当空数组
   if (form && name !== undefined) {
     const value = getFormPathValue(form.context.get('values'), name)
     return Array.isArray(value) ? value : []
@@ -92,6 +93,7 @@ function commit(
   params.refs.set('dropped', dropped)
   const form = params.refs.get('form')
   const name = params.prop('name')
+  // 绑定了 Form：经 Form 写值并通知，再认领新号；没绑则写进自己的值
   if (form && name !== undefined) {
     form.send({ type: 'FIELD.ARRAY.MUTATE', name, value: next.value, mutation })
     params.prop('onValueChange')?.({ value: next.value, mutation })
@@ -123,6 +125,7 @@ const sameEdges = (a: ScrollEdges, b: ScrollEdges | undefined): boolean => !!b &
 
 /** 根节点自己的表格本体：嵌套的另一个字段数组里的表格不算。 */
 function ownTable(root: HTMLElement): HTMLElement | null {
+  // 找属于本根的表格本体，跳过嵌套字段数组里的
   for (const el of root.querySelectorAll<HTMLElement>(FIELD_ARRAY_TABLE_SELECTOR)) {
     if (el.closest(FIELD_ARRAY_ROOT_SELECTOR) === root)
       return el
@@ -156,6 +159,7 @@ export function fieldArrayDragContainer(root: HTMLElement | null): HTMLElement |
 
 /** 拖动换序的项：这个字段数组自己的行，按文档序；嵌在行里的另一个字段数组的行不算。 */
 export function fieldArrayDragItems(root: HTMLElement | null): HTMLElement[] {
+  // 根节点还没有：没有可拖动的行
   if (!root)
     return []
   return [...root.querySelectorAll<HTMLElement>(FIELD_ARRAY_ROW_SELECTOR)].filter(el => el.closest(FIELD_ARRAY_ROOT_SELECTOR) === root)
@@ -177,6 +181,7 @@ export const fieldArrayMachine = createMachine({
     form: null,
     dropped: false,
   }),
+  // 初始值与行号：每行配一个号，号只跟着行走
   context: ({ prop, cell }) => {
     const seed = prop('value') ?? prop('defaultValue') ?? []
     const seedKeys = seed.map((_, i) => rowKey(i))
@@ -215,6 +220,7 @@ export const fieldArrayMachine = createMachine({
     'LIST.TRACKED': { actions: ['markListTracked'] },
   },
   states: {
+    // idle：唯一的状态；增删换序都在这里处理，状态本身不变
     idle: {
       // 省略 target：只跑 actions，不换状态
       on: {
@@ -249,6 +255,7 @@ export const fieldArrayMachine = createMachine({
         flush(() => {
           queueMicrotask(() => {
             const root = refs.get('getRootEl')()
+            // 已卸载或根节点取不到：不接
             if (disposed || !root)
               return
             stop = trackListMotion(root, {
@@ -282,6 +289,7 @@ export const fieldArrayMachine = createMachine({
               return
             const win = scope.getWin()
             let table: HTMLElement | null = null
+            // 现量表格横向滚动离两端的远近；不是表格排布或找不到表格时当作两端都贴边
             const read = (): void => {
               if (!table || prop('layout') !== 'table') {
                 context.set('scrollEdges', { atStart: true, atEnd: true })
@@ -290,14 +298,17 @@ export const fieldArrayMachine = createMachine({
               context.set('scrollEdges', inlineScrollEdges(table, readDirection(table) === 'rtl'))
             }
             const resize = createResizeObserver(win, read)
+            // 找本根的表格本体：换了就把滚动监听搬过去，再重新盯尺寸并现量一次
             const attach = (): void => {
               const next = ownTable(root)
+              // 表格本体换了：撤掉旧监听，给新的挂滚动监听
               if (next !== table) {
                 table?.removeEventListener('scroll', read)
                 table = next
                 table?.addEventListener('scroll', read, { passive: true })
               }
               resize?.disconnect()
+              // 盯表格本体及其直接子节点的尺寸变化
               if (table) {
                 resize?.observe(table)
                 for (const child of table.children)
@@ -323,6 +334,7 @@ export const fieldArrayMachine = createMachine({
     },
     actions: {
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 记下被按住的把手 key
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -339,19 +351,24 @@ export const fieldArrayMachine = createMachine({
       // 转入禁用 / 只读一律松开；按住的行内把手所属的行不在列表里了也松开
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
+        // 没有按住的把手：不用管
         if (pressed == null)
           return
+        // 转入禁用或只读：一律松开
         if (prop('disabled') || prop('readOnly')) {
           context.set('pressed', null)
           return
         }
+        // 新增把手不属于某一行，不会随行离场
         if (pressed === 'add')
           return
         const key = pressed.slice(pressed.indexOf(':') + 1)
+        // 按住的行内把手所属的行已不在列表里：松开
         if (!context.get('keys').includes(key))
           context.set('pressed', null)
       },
 
+      // 表单重置：绑定了 Form 时值归 Form 管，只重新认领行号；否则还原到默认值
       resetToDefault: (params) => {
         if (params.refs.get('form')) {
           params.action(['syncKeys'])
@@ -360,6 +377,7 @@ export const fieldArrayMachine = createMachine({
         void resetDeclaredValue(params, 'value', 'value', 'defaultValue')
       },
 
+      // 程序化整份替换：绑定了 Form 时经 Form 写值并通知，否则写进自己的值
       setValue: (params) => {
         const { context, event } = params
         const e = event.current()
@@ -367,6 +385,7 @@ export const fieldArrayMachine = createMachine({
           return
         const form = params.refs.get('form')
         const name = params.prop('name')
+        // 绑定了 Form：经 Form 整份替换并通知，再认领行号
         if (form && name !== undefined) {
           const mutation: FormArrayMutation = { type: 'replace', length: e.value.length }
           form.send({ type: 'FIELD.ARRAY.MUTATE', name, value: [...e.value], mutation })
@@ -380,6 +399,7 @@ export const fieldArrayMachine = createMachine({
         context.set('value', next)
       },
 
+      // 新增：先把号对上；插入位置缺省在末尾；行内容取事件带的，没有就调工厂，再没有补 null
       addItem: (params) => {
         params.action(['syncKeys'])
         const { context, event, prop, refs } = params
@@ -397,6 +417,7 @@ export const fieldArrayMachine = createMachine({
         }, { type: 'insert', index })
       },
 
+      // 删除一行：下标越界不处理；删完后焦点在被删的把手上就交给接位的行（删空则交给新增把手）
       removeItem: (params) => {
         params.action(['syncKeys'])
         const e = params.event.current()
@@ -412,6 +433,7 @@ export const fieldArrayMachine = createMachine({
           keys: context.get('keys').filter((_, i) => i !== e.index),
         }, { type: 'remove', index: e.index })
         params.action(['releasePress'])
+        // 不是从把手发起（程序化删除）：不动焦点
         if (!e.restoreFocus)
           return
         // 删掉的那个把手随行离场，焦点接给接位的那一行；整份删空了就交回新增把手
@@ -420,6 +442,7 @@ export const fieldArrayMachine = createMachine({
           : { part: 'item-delete-trigger', index: Math.min(e.index, rest.length - 1) })
       },
 
+      // 换位：下标越界或原地不动不处理；拖动放下的换位记下来，让列表动效不再补偿
       moveItem: (params) => {
         params.action(['syncKeys'])
         const e = params.event.current()
@@ -435,6 +458,7 @@ export const fieldArrayMachine = createMachine({
           keys: moveRow(context.get('keys'), e.from, e.to),
         }, { type: 'move', from: e.from, to: e.to }, e.drag === true)
         params.action(['releasePress'])
+        // 不是从把手发起：不动焦点
         if (!e.restoreFocus)
           return
         // 焦点跟着被挪的这一行走，落在新位置上同方向的那个把手上
@@ -454,12 +478,14 @@ export const fieldArrayMachine = createMachine({
         const { context, refs } = params
         const value = fieldArrayValue(params)
         const pending = refs.get('pending')
+        // 值正是刚才那次改动算好的：直接用它算好的号
         if (pending && sameRows(pending.value, value)) {
           refs.set('pending', null)
           context.set('keys', pending.keys)
           return
         }
         const keys = context.get('keys')
+        // 号与值一样多：不用动
         if (keys.length === value.length)
           return
         const next = keys.slice(0, value.length)

@@ -36,30 +36,42 @@ export const collapsibleMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // closed：收起
     closed: {
       on: {
         // 受控命中 → 只发意图；非受控 → 落 target 并一并通知
         'OPEN': [
+          // 受控：只通知宿主，等宿主把 open 写成 true 再转状态
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
+          // 非受控：转到 open，标记已开合过，并通知
           { target: 'open', actions: ['markMoved', 'markOpened', 'invokeOnOpen'] },
         ],
         'TOGGLE': [
+          // 受控：只通知宿主
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
+          // 非受控：转到 open
           { target: 'open', actions: ['markMoved', 'markOpened', 'invokeOnOpen'] },
         ],
+        // 宿主把 open 写成 true：跟过去，不再通知
         'CONTROLLED.OPEN': { target: 'open', actions: ['markMoved', 'markOpened'] },
       },
     },
+    // open：展开
     open: {
       on: {
         'CLOSE': [
+          // 受控：只通知宿主，等宿主把 open 写成 false 再转状态
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
+          // 非受控：转到 closed，并通知
           { target: 'closed', actions: ['markMoved', 'invokeOnClose'] },
         ],
         'TOGGLE': [
+          // 受控：只通知宿主
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
+          // 非受控：转到 closed
           { target: 'closed', actions: ['markMoved', 'invokeOnClose'] },
         ],
+        // 宿主把 open 写成 false：跟过去，不再通知
         'CONTROLLED.CLOSE': { target: 'closed', actions: ['markMoved'] },
       },
     },
@@ -68,11 +80,13 @@ export const collapsibleMachine = createMachine({
     effects: {
       /** 展开到一半点收起（或反过来）时，新一段关键帧从此刻的开合程度接着走。没有 DOM 的宿主不接。 */
       trackDisclosureHandoff: ({ scope, flush }) => {
+        // 没有 DOM（服务端渲染）：不接
         if (isSSR())
           return undefined
         let release: (() => void) | undefined
         let disposed = false
         flush(() => {
+          // 已被拆卸：不再登记
           if (!disposed)
             release = retainDisclosureHandoff(scope.getDoc())
         })
@@ -92,7 +106,9 @@ export const collapsibleMachine = createMachine({
       markMoved: ({ context }) => context.set('moved', true),
       markOpened,
       ...pressChannelActions,
+      // 按住途中转为禁用：松开按压面
       releaseWhenInert: ({ context, prop }) => {
+        // 仍可用：保持
         if (prop('disabled'))
           context.set('pressed', false)
       },

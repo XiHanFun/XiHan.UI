@@ -22,6 +22,7 @@ export interface FieldArrayContext {
   rootRef: Ref<HTMLElement | null>
 }
 
+/** 建字段数组上下文：建机器并接上最近的 Form，另起一台 sortable 机器负责拖动换序。 */
 export function useFieldArray(
   props: FieldArraySchema['props'],
   handlers: Pick<FieldArraySchema['props'], 'onValueChange'> = {},

@@ -18,6 +18,7 @@ import { MachineController } from '../runtime/machine-controller'
 // 属性缺席翻成 undefined，缺省值由机器与 connect 决定。
 // 段集用属性也表达得了：逗号分隔的段名。空串与只剩分隔符的写法等同于没给
 const SEGMENT_SET_CONVERTER = {
+  // 段集属性 "year,month,day" 转成段名数组；缺席、空串或只剩分隔符都当作没给
   fromAttribute: (v: string | null): DateSegmentSet | undefined => {
     if (v === null)
       return undefined
@@ -174,6 +175,7 @@ export class XhDateFieldElement extends XhElement {
   // date-field 机器无副作用：不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<DateFieldSchema>(this, dateFieldMachine, () => this.machineProps())
 
+  /** 汇总元素属性、控件状态（含 fieldset 继承的禁用）与回调成机器 props。 */
   private machineProps(): Partial<DateFieldSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -210,6 +212,7 @@ export class XhDateFieldElement extends XhElement {
     }
   }
 
+  /** 把 connect 的属性打到各部件上，并同步每个段位的文字与显隐；每次更新都重新跑一遍。 */
   protected wire(): void {
     const api = connectDateField(this.ctrl.service, wcNormalize)
 

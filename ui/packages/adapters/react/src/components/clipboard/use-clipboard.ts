@@ -22,6 +22,7 @@ export interface ClipboardContext {
   service: Service<ClipboardSchema>
 }
 
+/** 建剪贴板：机器随 props 更新，返回 api、服务与标题登记函数。 */
 export function useClipboard(props: ClipboardSchema['props']): ClipboardContext {
   // connect 要派生 label 与 input 的 id，因此建 scope：同页多份 IDREF 才不会相撞
   const scope = useReactScope()

@@ -183,8 +183,7 @@ export interface DatePickerSchema extends MachineSchema {
      * 只改浮层日历的表头、每一行的行首与 Home / End，月份名、星期名与段位先后仍按 locale。
      */
     firstDayOfWeek?: number
-    /** 选择模式，默认 single。区间选择是另一个组件（日期范围选择器）。 */
-    /** 多选：选中的周期在输入行里排成标签；缺省单选。 */
+    /** 多选：选中的周期在输入行里排成标签；缺省单选。区间选择是另一个组件（日期范围选择器）。 */
     multiple?: boolean
     /**
      * multiple 下最多选几个周期，交给内嵌日历：选满后没选中的格子不可再加选，已选的仍可点掉。

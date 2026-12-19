@@ -29,6 +29,7 @@ export interface ColorSliderContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建立颜色滑块：自己一台机器加内嵌的一台滑杆，接上表单重置，并算出 connect 的 api。 */
 export function useColorSlider(props: ColorSliderSchema['props']): ColorSliderContext {
   const scope = useReactScope()
   const trackRef = useRef<HTMLElement | null>(null)

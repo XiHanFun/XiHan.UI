@@ -22,10 +22,12 @@ export function createNamingContentWatch(onChange: () => void): NamingContentWat
     current = undefined
   }
   return {
+    // 盯住一个节点的内容变化：节点没换就不动；换了先断开旧的
     watch(el) {
       if (current?.el === el)
         return
       disconnect()
+      // 没有节点或环境不支持 MutationObserver：只断开，不再盯
       if (!el || typeof MutationObserver === 'undefined')
         return
       const observer = new MutationObserver(onChange)

@@ -37,6 +37,7 @@ export interface XhLoadingBarRootProps extends RootElementProps {
   children?: SlotChildren<LoadingBarRootSlotProps>
 }
 
+/** 加载条根：合并全局配置后建状态机，向子部件提供上下文，并把相位、进度等状态交给 children。 */
 export function XhLoadingBarRoot({
   value,
   defaultValue,
@@ -84,6 +85,7 @@ export function XhLoadingBarRoot({
 XhLoadingBarRoot.xhEvents = ['value-change'] as const
 
 export interface XhLoadingBarTrackProps extends ComponentPropsWithRef<'div'> {}
+/** 轨道：加载条的底槽，承载进度条。 */
 export function XhLoadingBarTrack({ children, ...rest }: XhLoadingBarTrackProps): ReactNode {
   const ctx = useLoadingBarContext()
   return <div {...mergeReactProps(ctx.api.getTrackProps(), rest)}>{children}</div>

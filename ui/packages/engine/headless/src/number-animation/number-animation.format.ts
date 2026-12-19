@@ -78,6 +78,7 @@ export function formatNumberAnimation(
     minimumFractionDigits: precision,
     maximumFractionDigits: precision,
   })
+  // 没给分隔符：直接用语言习惯的格式；给了就把分组符替换成它
   if (!separator)
     return formatter.format(safe)
   return formatter

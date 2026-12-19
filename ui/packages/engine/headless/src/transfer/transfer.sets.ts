@@ -89,9 +89,11 @@ export function transferCheckState(
   operable: readonly string[],
   selection: readonly string[],
 ): TransferCheckState {
+  // 没有可操作条目：恒为未勾选
   if (operable.length === 0)
     return 'unchecked'
   const hit = transferCheckedValues(operable, selection).length
+  // 一个都没勾中为未勾选；全部勾中为已勾选；其余为半选
   if (hit === 0)
     return 'unchecked'
   return hit === operable.length ? 'checked' : 'indeterminate'
@@ -105,9 +107,11 @@ export function transferToggleAll(
   operable: readonly string[],
   selection: readonly string[],
 ): string[] {
+  // 没有可操作条目：原样返回，不改勾选
   if (operable.length === 0)
     return [...selection]
   const all = operable.every(v => selection.includes(v))
+  // 这一批已全部勾中：取消这一批（其余勾选保留）；否则把缺的补齐
   if (all)
     return selection.filter(v => !operable.includes(v))
   return [...selection, ...operable.filter(v => !selection.includes(v))]
@@ -141,6 +145,7 @@ export interface TransferMoveResult {
  */
 export function transferMove(input: TransferMoveInput): TransferMoveResult {
   const { value, selection, moving, to, oneWay = false } = input
+  // 单向模式不许往源侧搬：原样返回
   if (to === 'source' && oneWay)
     return { value: [...value], selection: [...selection] }
 

@@ -21,6 +21,7 @@ function setAttr(node: HTMLElement, key: string, value: string): void {
     node.setAttribute(key, value)
 }
 
+/** 属性在才删，避免多余的变更记录。 */
 function removeAttr(node: HTMLElement, key: string): void {
   if (node.hasAttribute(key))
     node.removeAttribute(key)
@@ -50,10 +51,12 @@ const writtenStyles = new WeakMap<Element, Set<string>>()
  */
 const writtenClasses = new WeakMap<Element, Set<string>>()
 
+/** 把 class 值拆成类名列表；不是字符串当没有。 */
 function classTokens(value: unknown): string[] {
   return typeof value === 'string' ? value.split(/\s+/).filter(Boolean) : []
 }
 
+/** 清掉一条内联样式：自定义属性用 removeProperty，其余写成空串。 */
 function clearStyle(node: HTMLElement, key: string): void {
   if (key.startsWith('--'))
     node.style.removeProperty(key)
@@ -61,13 +64,16 @@ function clearStyle(node: HTMLElement, key: string): void {
     (node.style as unknown as Record<string, string>)[key] = ''
 }
 
+/** 建一个属性铺设器：把连接层给的属性、事件、样式与类铺到节点上，并撤掉上一帧写过而这一帧不再给的。 */
 export function createSpreader(): Spreader {
   const owner = Symbol('spreader')
   const state = new WeakMap<Element, NodeState>()
 
+  // 铺一次：事件、style、class、属性各走各的，最后撤掉上一帧写过而这次没给的
   function spread(node: HTMLElement, props: Record<string, unknown>): void {
     owners.set(node, owner)
     let s = state.get(node)
+    // 第一次铺这个节点：建记账
     if (!s) {
       s = { listeners: new Map(), attrs: new Set() }
       state.set(node, s)
@@ -77,8 +83,10 @@ export function createSpreader(): Spreader {
     const nextStyles = new Set<string>()
     const nextClasses = new Set<string>()
 
+    // 逐个键分流：事件、style 对象、class、其余属性
     for (const [key, value] of Object.entries(props)) {
       const ev = eventNameOf(key)
+      // 事件：先摘掉旧监听器，函数就装新的，不是函数就只记为没有
       if (ev) {
         nextEvents.add(ev)
         const prev = s.listeners.get(ev)
@@ -95,11 +103,13 @@ export function createSpreader(): Spreader {
       }
       // style 传对象时逐条写内联样式；自定义属性（--开头）走 setProperty，Object.assign 写不进去
       if (key === 'style' && value !== null && typeof value === 'object') {
+        // style 对象：逐条写内联样式
         for (const [styleKey, styleValue] of Object.entries(value as Record<string, string | undefined>)) {
           // undefined 是「这一条不给」：写过的由下面的对账撤掉，没写过的（作者自己的）不碰
           if (styleValue == null)
             continue
           if (styleKey.startsWith('--')) {
+            // 自定义属性：空串撤掉，其余用 setProperty 写
             if (styleValue === '')
               node.style.removeProperty(styleKey)
             else
@@ -114,6 +124,7 @@ export function createSpreader(): Spreader {
         continue
       }
       if (key === 'class') {
+        // class：只加还没有的类名，并记下这一帧写过哪些
         for (const token of classTokens(value)) {
           // 已在就不加：classList.add 哪怕没变也会重写一次 class 属性，留下一条多余的变更记录
           if (!node.classList.contains(token))
@@ -131,10 +142,12 @@ export function createSpreader(): Spreader {
         continue
       }
       nextAttrs.add(key)
+      // 需要写成元素属性（而不是特性）的键
       if (PROP_KEYS.has(key)) {
         (node as unknown as Record<string, unknown>)[key] = value
         continue
       }
+      // 布尔特性：按真假增删
       if (BOOLEAN_ATTRS.has(key)) {
         node.toggleAttribute(key, Boolean(value))
         continue
@@ -144,10 +157,12 @@ export function createSpreader(): Spreader {
 
     // 移除上一帧写过、这一帧不再写的属性与事件监听器。
     for (const key of s.attrs) {
+      // 撤掉上一帧写过、这一帧不再给的属性
       if (!nextAttrs.has(key))
         removeAttr(node, key)
     }
     for (const [ev, fn] of s.listeners) {
+      // 撤掉这一帧不再给的事件监听器
       if (!nextEvents.has(ev)) {
         node.removeEventListener(ev, fn)
         s.listeners.delete(ev)
@@ -156,10 +171,12 @@ export function createSpreader(): Spreader {
     s.attrs = nextAttrs
     // 上一帧写着、这一帧不再给的内联样式撤掉；上一帧可能是另一台宿主写的（节点刚被挪进来）
     for (const key of writtenStyles.get(node) ?? []) {
+      // 撤掉不再给的内联样式
       if (!nextStyles.has(key))
         clearStyle(node, key)
     }
     writtenStyles.set(node, nextStyles)
+    // 撤掉不再给的类名
     for (const token of writtenClasses.get(node) ?? []) {
       if (!nextClasses.has(token))
         node.classList.remove(token)
@@ -167,8 +184,10 @@ export function createSpreader(): Spreader {
     writtenClasses.set(node, nextClasses)
   }
 
+  // 释放节点：摘掉监听器；节点没被别的铺设器接管时，再撤掉属性、样式与类
   function release(node: HTMLElement): void {
     const s = state.get(node)
+    // 从没铺过：不用释放
     if (!s)
       return
     for (const [ev, fn] of s.listeners) node.removeEventListener(ev, fn)

@@ -15,6 +15,7 @@ export const TYPEWRITER_DEFAULT_CHARS_PER_SEC = 60
 
 /** 给定全文长度与已流逝毫秒，返回当前应可见的前缀长度。 */
 export function visibleLength(fullLength: number, elapsedMs: number, opts: TypewriterOpts): number {
+  // 关闭打字机：全文立刻可见
   if (opts.mode === 'off')
     return fullLength
   const rate = opts.charsPerSec ?? TYPEWRITER_DEFAULT_CHARS_PER_SEC

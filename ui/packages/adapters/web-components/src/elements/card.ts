@@ -49,6 +49,7 @@ export class XhCardElement extends XhElement {
   declare variant?: ControlVariant
   declare interactive?: boolean
 
+  /** 把 connect 的属性写到各部件：作者写了哪个部件就接哪个。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectCard(this.configured('card', {

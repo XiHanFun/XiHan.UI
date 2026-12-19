@@ -19,6 +19,7 @@ import { registerFieldsetFence } from './fieldset-fence'
  */
 export function useFieldsetDisabled(): Readonly<Ref<boolean>> {
   const instance = getCurrentInstance()
+  // 组件之外调用：没有节点可判，恒为 false
   if (!instance)
     return shallowRef(false)
   return registerFieldsetFence(instance, () => {
@@ -27,6 +28,7 @@ export function useFieldsetDisabled(): Readonly<Ref<boolean>> {
     onMounted(() => {
       // 组件的根节点；多根组件是片段的起始锚，往上的祖先链一样
       const node = instance.vnode.el as Node | null
+      // 根节点还没渲出：不判定
       if (!node)
         return
       fenced.value = isInDisabledFieldset(node)

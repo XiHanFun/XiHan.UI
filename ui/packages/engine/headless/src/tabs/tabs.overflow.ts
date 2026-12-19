@@ -28,6 +28,7 @@ export function describeOverflowTab(el: HTMLElement, collectionLabel: (value: st
 
 /** 两轮结果是否一样：作 cell 的 isEqual 用，量到同一结果不多推一次更新。 */
 export function sameTabsOverflowItems(a: readonly TabsOverflowItem[], b: unknown): boolean {
+  // 不是数组或长度不同：两轮结果不一样
   if (!Array.isArray(b) || a.length !== b.length)
     return false
   return a.every((item, index) => {

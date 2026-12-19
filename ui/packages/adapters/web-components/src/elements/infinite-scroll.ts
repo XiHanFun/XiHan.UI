@@ -60,6 +60,7 @@ export class XhInfiniteScrollElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性收成机器的 props，取数请求经 notify 回送给作者。 */
   private machineProps(): Partial<InfiniteScrollSchema['props']> {
     return {
       distance: this.distance,
@@ -77,6 +78,7 @@ export class XhInfiniteScrollElement extends XhElement {
     svc.refs.set('getTargetEl', () => this.target ?? null)
   }
 
+  /** 接线：给根、哨兵与取下一页的按钮铺属性。 */
   protected wire(): void {
     const api = connectInfiniteScroll(this.ctrl.service, wcNormalize)
 

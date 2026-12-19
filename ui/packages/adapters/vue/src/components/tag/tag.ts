@@ -19,6 +19,7 @@ type TagProps = TagSchema['props']
 
 export const XhTagLabel = defineComponent({
   name: 'XhTagLabel',
+  // 渲染标签文字所在的 span
   setup(_, { slots }) {
     const ctx = useTagContext()
     return () => h('span', ctx.api.value.getLabelProps(), slots.default?.())
@@ -44,6 +45,7 @@ export const XhTagRoot = defineComponent({
     'open-change': (_details: PayloadOf<TagProps, 'onOpenChange'>) => true,
     'update:open': (_open: PayloadOf<TagProps, 'onOpenChange'>['open']) => true,
   },
+  // 把开合通知转成 open-change 与 update:open，提供上下文；默认插槽只有纯文字时包一层 label
   setup(props, { slots, emit }) {
     const notify: TagProps['onOpenChange'] = (details) => {
       emit('open-change', details)
@@ -64,6 +66,7 @@ export const XhTagRoot = defineComponent({
 
 export const XhTagCloseTrigger = defineComponent({
   name: 'XhTagCloseTrigger',
+  // 渲染关闭钮
   setup(_, { slots }) {
     const ctx = useTagContext()
     // 用原生 button，Enter/Space 的激活交给平台

@@ -69,6 +69,7 @@ export const XhTagGroupRoot = defineComponent({
     label?: () => VNode[]
     item?: (node: TagGroupNodeMeta) => VNode[]
   }>,
+  // 把值变更与摘除通知转成事件，提供上下文；默认插槽有内容就照用，否则按数据铺标准结构
   setup(props, { slots, emit }) {
     const notify: TagGroupProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -99,6 +100,7 @@ export const XhTagGroupRoot = defineComponent({
 
 export const XhTagGroupLabel = defineComponent({
   name: 'XhTagGroupLabel',
+  // 渲染标签组标题，渲出来就登记
   setup(_, { slots }) {
     const ctx = useTagGroupContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -109,6 +111,7 @@ export const XhTagGroupLabel = defineComponent({
 
 export const XhTagGroupList = defineComponent({
   name: 'XhTagGroupList',
+  // 渲染标签列表，接上字段给的名字与说明
   setup(_, { slots }) {
     const ctx = useTagGroupContext()
     // 放进表单字段时，字段的标题与说明接到标签列表上：读屏进列表时念字段名与说明
@@ -127,6 +130,7 @@ export const XhTagGroupItem = defineComponent({
     disabled: { type: Boolean, default: undefined },
     deletable: { type: Boolean, default: undefined },
   },
+  // 渲染一枚标签：把条目声明交给 connect，本节点持有焦点时 value 变更重报焦点，卸载时上报整组失焦
   setup(props, { slots }) {
     const ctx = useTagGroupContext()
     const item = computed<TagGroupItemProps>(() => ({
@@ -138,16 +142,20 @@ export const XhTagGroupItem = defineComponent({
     // 本条目持有焦点时，value 变更重报焦点条目，卸载时上报整组失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const { service } = ctx
+      // 机器还没启动或已停机：不发事件
       if (service.getStatus() !== 'Started')
         return
+      // 只有本标签正持有焦点才重报，免得把焦点条目错记成别的
       if (itemEl.value && service.scope.getActiveElement() === itemEl.value)
         service.send({ type: 'ITEM.FOCUS', value: next })
     })
     onBeforeUnmount(() => {
       const { service } = ctx
+      // 机器还没启动或已停机：不发事件
       if (service.getStatus() !== 'Started')
         return
       // 按「本节点当下正持有焦点」判定，不按 value 比对
@@ -164,6 +172,7 @@ export const XhTagGroupItem = defineComponent({
 
 export const XhTagGroupCell = defineComponent({
   name: 'XhTagGroupCell',
+  // 渲染标签里的那一格
   setup(_, { slots }) {
     const ctx = useTagGroupContext()
     const { item } = useTagGroupItemContext()
@@ -174,6 +183,7 @@ export const XhTagGroupCell = defineComponent({
 /** 选中标记：落在格子内、文字之后与摘除钮之前，选中时展示、未选中时收起；内容留空时由皮肤绘制对号。 */
 export const XhTagGroupItemIndicator = defineComponent({
   name: 'XhTagGroupItemIndicator',
+  // 渲染选中标记
   setup(_, { slots }) {
     const ctx = useTagGroupContext()
     const { item } = useTagGroupItemContext()
@@ -184,6 +194,7 @@ export const XhTagGroupItemIndicator = defineComponent({
 /** 标签文字：渲染为 tag 的 label。 */
 export const XhTagGroupItemText = defineComponent({
   name: 'XhTagGroupItemText',
+  // 渲染标签文字
   setup(_, { slots }) {
     const ctx = useTagGroupContext()
     const { item } = useTagGroupItemContext()
@@ -194,6 +205,7 @@ export const XhTagGroupItemText = defineComponent({
 /** 移除按钮：渲染为所在标签那份 tag 的 close-trigger，不占 Tab 位；整组未开放移除时收起。 */
 export const XhTagGroupItemDeleteTrigger = defineComponent({
   name: 'XhTagGroupItemDeleteTrigger',
+  // 渲染摘除钮
   setup(_, { slots }) {
     const ctx = useTagGroupContext()
     const { item } = useTagGroupItemContext()
@@ -204,6 +216,7 @@ export const XhTagGroupItemDeleteTrigger = defineComponent({
 /** 表单出口：整组只有一份，提供 name 后才参与提交。 */
 export const XhTagGroupHiddenInput = defineComponent({
   name: 'XhTagGroupHiddenInput',
+  // 渲染表单出口
   setup() {
     const ctx = useTagGroupContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())
@@ -235,6 +248,7 @@ function renderDefaultStructure(api: TagGroupApi, options: Pick<TagGroupStructur
   const nodes = tagGroupStructure(api, { ...options, slotted: name => authored[name as keyof TagGroupStructureSlots] != null })
   return renderStructure(nodes, TAG_GROUP_PARTS, (node) => {
     const meta = node.data as TagGroupNodeMeta
+    // 按槽位名取作者提供的内容：标题取 label 插槽，标签取 item 插槽（没给就用条目文字），其余不接管
     switch (node.slot?.name) {
       case 'label':
         return authored.label?.()

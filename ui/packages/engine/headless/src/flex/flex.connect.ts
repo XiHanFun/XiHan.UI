@@ -17,6 +17,7 @@ const parts = flexAnatomy.build()
 function tiers<V extends string>(value: FlexResponsive<V> | undefined): Required<Record<'base' | FlexBreakpoint, V | undefined>> {
   const byTier: FlexByBreakpoint<V> = value != null && typeof value === 'object' ? value : { base: value }
   const out = { base: byTier.base } as Required<Record<'base' | FlexBreakpoint, V | undefined>>
+  // 按断点逐档取值，没写的档是 undefined
   for (const at of BREAKPOINT_TIERS)
     out[at] = byTier[at]
   return out

@@ -16,6 +16,7 @@ const INLINE_CONTROL = 'button, a[href], input, select, textarea, [contenteditab
  * 不是要选中、拖动这一行。
  */
 export function fromInlineControl(target: EventTarget | null, row: Element | null): boolean {
+  // 没有行、目标不是元素、或目标就是行自己：不算行内控件
   if (!row || !isHTMLElement(target) || target === row)
     return false
   const control = target.closest(INLINE_CONTROL)

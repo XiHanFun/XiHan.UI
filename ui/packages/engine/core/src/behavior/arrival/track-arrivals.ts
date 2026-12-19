@@ -49,37 +49,48 @@ export interface TrackArrivalsOptions {
 export function trackArrivals(container: Element, options: TrackArrivalsOptions): () => void {
   const { item } = options
   const present = [...container.querySelectorAll(item)]
+  // 首批条目：initial 为 arrive 时算第一批到达播进场，否则打 data-instant 直接呈现
   if (options.initial === 'arrive')
     arrive(present)
   else present.forEach(el => el.setAttribute(INSTANT_ATTR, ''))
 
   const win = container.ownerDocument.defaultView
   const Observer = win?.MutationObserver
+  // 没有 MutationObserver：不盯后续到达
   if (typeof Observer !== 'function')
     return () => {}
 
   const observer = new Observer((records) => {
     const inserted = new Set<Element>()
     const revealed = new Set<Element>()
+    // 把 node 自己以及子孙里匹配条目选择器的元素收进 into
     const collect = (node: Node, into: Set<Element>): void => {
+      // 不是元素节点
       if (node.nodeType !== 1)
         return
       const el = node as Element
+      // 自己匹配条目选择器
       if (el.matches(item))
         into.add(el)
+      // 子孙里匹配的也收
       for (const inner of el.querySelectorAll(item))
         into.add(inner)
     }
+    // 逐条处理变更记录：节点增删收新插入的，hidden 被撤掉的收重新露出的
     for (const record of records) {
+      // 节点增删：只看新增的
       if (record.type === 'childList')
         record.addedNodes.forEach(node => collect(node, inserted))
       else if (record.oldValue !== null && !(record.target as Element).hasAttribute('hidden'))
+        // hidden 被撤掉（旧值有、现在没了）：条目重新露出
         collect(record.target, revealed)
     }
     const visible = (el: Element): boolean => el.isConnected && container.contains(el) && !el.closest('[hidden]')
     const arrived = options.reveal === 'instant' ? inserted : new Set([...inserted, ...revealed])
+    // reveal 为 instant：重新露出的条目不播进场，打 data-instant 直接呈现
     if (options.reveal === 'instant') {
       for (const el of revealed) {
+        // 同批里新插入的已算到达，不重复打标
         if (!inserted.has(el) && visible(el))
           el.setAttribute(INSTANT_ATTR, '')
       }

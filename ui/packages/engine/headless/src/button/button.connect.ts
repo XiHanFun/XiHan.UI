@@ -62,7 +62,9 @@ export function connectButton<T extends PropTypes>(
       'data-icon-only': dataAttr(iconOnly),
       'data-full-width': dataAttr(!!prop('fullWidth')),
       'data-pressed': dataAttr(context.get('pressed')),
+      // 载入或禁用时拦掉点击（保留焦点）：阻止默认行为，同节点上作者的处理器也不再执行
       'onClick': (e: Event) => {
+        // 可交互：放行点击
         if (interactive)
           return
         e.preventDefault()

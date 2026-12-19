@@ -65,6 +65,7 @@ export const XhScrollAreaRoot = defineComponent({
 
 export const XhScrollAreaViewport = defineComponent({
   name: 'XhScrollAreaViewport',
+  // 渲染视口，节点引用登记给机器
   setup(_, { slots }) {
     const ctx = useScrollAreaContext()
     // 视口节点交给两台机器，尺寸与滚动量在效应与事件里现量
@@ -77,6 +78,7 @@ export const XhScrollAreaViewport = defineComponent({
 
 export const XhScrollAreaContent = defineComponent({
   name: 'XhScrollAreaContent',
+  // 渲染内容层，节点引用登记给机器
   setup(_, { slots }) {
     const ctx = useScrollAreaContext()
     return () => h('div', {
@@ -93,6 +95,7 @@ export const XhScrollAreaScrollbar = defineComponent({
     /** 该滚动条管理哪条轴。 */
     orientation: { type: String as PropType<Orientation>, default: 'vertical' },
   },
+  // 按序：取上下文 → 把本条轴的方向下发给轨道和滑块 → 渲染滚动条根并登记节点引用
   setup(props, { slots }) {
     const ctx = useScrollAreaContext()
     const scrollbar = computed<ScrollAreaScrollbarProps>(() => ({ orientation: props.orientation }))
@@ -107,6 +110,7 @@ export const XhScrollAreaScrollbar = defineComponent({
 
 export const XhScrollAreaTrack = defineComponent({
   name: 'XhScrollAreaTrack',
+  // 渲染轨道，节点引用登记给机器
   setup(_, { slots }) {
     const ctx = useScrollAreaContext()
     const { scrollbar } = useScrollAreaScrollbarContext()
@@ -120,6 +124,7 @@ export const XhScrollAreaTrack = defineComponent({
 
 export const XhScrollAreaThumb = defineComponent({
   name: 'XhScrollAreaThumb',
+  // 渲染滑块，属性按所属滚动条的轴取
   setup(_, { slots }) {
     const ctx = useScrollAreaContext()
     const { scrollbar } = useScrollAreaScrollbarContext()
@@ -130,6 +135,7 @@ export const XhScrollAreaThumb = defineComponent({
 /** 交叉口补丁，写在竖条的挂载点中；两条都在场时才显示。 */
 export const XhScrollAreaCorner = defineComponent({
   name: 'XhScrollAreaCorner',
+  // 渲染交叉口补丁
   setup(_, { slots }) {
     const ctx = useScrollAreaContext()
     return () => h('div', ctx.api.value.getCornerProps(), slots.default?.())

@@ -95,6 +95,7 @@ export class XhGridListElement extends XhElement {
   declare translations?: Partial<GridListTranslations>
   declare partRoots?: HTMLElement[]
 
+  /** 作者在宿主之外另给的部件根（如与 Sortable 嵌套组合时交进来的行），查部件时一并纳入。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.partRoots ?? []
   }
@@ -125,6 +126,7 @@ export class XhGridListElement extends XhElement {
 
   private readonly ctrl = new MachineController<GridListSchema>(this, gridListMachine, () => this.machineProps())
 
+  /** 把元素上的响应式属性整理成机器入参；labelled 取决于作者有没有写 label 部件。 */
   private machineProps(): Partial<GridListSchema['props']> {
     return {
       // 作者写没写 label 角色节点决定可聚焦部件的 aria-labelledby 指不指过去
@@ -156,6 +158,7 @@ export class XhGridListElement extends XhElement {
    * 其余帧沿用快照——整体禁用那几帧 connect 把每行都写成了 true，解禁当帧 DOM 上还留着这些写回值。
    */
   private markupRowDisabled(row: HTMLElement): boolean {
+    // 作者刚写了原生 disabled：记为禁用
     if (row.hasAttribute('disabled'))
       this.markupDisabled.set(row, true)
     else if (!this.markupDisabled.has(row) || (!this.gridDisabled && !this.wasGridDisabled))
@@ -174,6 +177,7 @@ export class XhGridListElement extends XhElement {
     return { value: row.getAttribute('value') ?? '', disabled }
   }
 
+  /** 每轮渲染：写回根、标题、空态、加载占位，再为每一行及行内部件写回属性。 */
   protected wire(): void {
     const api = connectGridList(this.ctrl.service, wcNormalize)
     this.put('root', api.getRootProps())
@@ -181,6 +185,7 @@ export class XhGridListElement extends XhElement {
     this.put('empty', api.getEmptyProps())
     this.put('loading', api.getLoadingProps())
 
+    // 每一行：按行属性写回，再写行内各类部件
     for (const rowElement of this.getParts('row')) {
       const row = this.rowProps(rowElement)
       this.spreader.spread(rowElement, api.getRowProps(row))
@@ -193,6 +198,7 @@ export class XhGridListElement extends XhElement {
         ['row-actions', api.getRowActionsProps],
         ['row-action', api.getRowActionProps],
       ]
+      // 行内每一类部件逐个写回
       for (const [name, getter] of bindings) {
         for (const part of this.partsIn(rowElement, name))
           this.spreader.spread(part, getter(row) as Record<string, unknown>)

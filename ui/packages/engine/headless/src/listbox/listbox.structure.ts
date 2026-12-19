@@ -59,13 +59,16 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 /** 一个条目：行首、文字、副文本、行尾、选中标记；带 slot 的格子的 data 是这一条的元信息。 */
 function itemStructure(node: ListboxNodeMeta<unknown>, slotted: StructureSlotted): ListboxNode {
   const children: ListboxNode[] = []
+  // 作者给了行首槽才生成行首格
   if (slotted('item-prefix', node.key))
     children.push({ key: 'prefix', tag: 'span', part: 'item-prefix', slot: { name: 'item-prefix', key: node.key }, data: node })
   children.push(slotted('item', node.key)
     ? { key: 'text', tag: 'span', part: 'item-text', slot: { name: 'item', key: node.key }, data: node }
     : { key: 'text', tag: 'span', part: 'item-text', text: node.label })
+  // 有副文本才生成说明格
   if (node.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: node.description })
+  // 作者给了行尾槽才生成行尾格
   if (slotted('item-suffix', node.key))
     children.push({ key: 'suffix', tag: 'span', part: 'item-suffix', slot: { name: 'item-suffix', key: node.key }, data: node })
   children.push({ key: 'indicator', tag: 'span', part: 'item-indicator' })
@@ -80,6 +83,7 @@ function itemStructure(node: ListboxNodeMeta<unknown>, slotted: StructureSlotted
 export function listboxStructure(model: ListboxStructureModel, options: ListboxStructureOptions = {}): ListboxNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: ListboxNode[] = []
+  // 标题三选一：作者自定义槽、纯文字、没有标题
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

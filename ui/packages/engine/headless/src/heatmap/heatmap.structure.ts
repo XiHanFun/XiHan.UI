@@ -59,6 +59,7 @@ type HeatmapStructureModel = Pick<HeatmapApi, 'grid' | 'monthGrid' | 'matrixGrid
 /** 网格那一段：日历形态另带网格之外的月份行，月历形态按月分块，矩阵形态带两条表头。 */
 function gridStructure(model: HeatmapStructureModel): HeatmapNode[] {
   const matrix = model.matrixGrid
+  // 矩阵形态：一条表头行（角落占位加各列名），再是每个行名带一排格子
   if (matrix) {
     const header: HeatmapNode = {
       key: 'header',
@@ -90,6 +91,7 @@ function gridStructure(model: HeatmapStructureModel): HeatmapNode[] {
   }
 
   const month = model.monthGrid
+  // 月历形态：每个自然月一块，块内是月份名、星期名坐标轴与各周的行
   if (month) {
     const blocks = month.blocks.map((block): HeatmapNode => ({
       key: `block:${block.value}`,
@@ -166,6 +168,7 @@ function legendStructure(model: HeatmapStructureModel): HeatmapNode {
  */
 export function heatmapStructure(model: HeatmapStructureModel, options: HeatmapStructureOptions = {}): HeatmapNode[] {
   const nodes = gridStructure(model)
+  // 详情条只在作者写了详情内容时才铺设；空态与对照条缺省都铺设
   if (options.tooltip)
     nodes.push({ key: 'tooltip', tag: 'div', part: 'tooltip' })
   if (options.empty ?? true)

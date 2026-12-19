@@ -35,6 +35,7 @@ interface Vec {
   y: number
 }
 
+/** 画布尺寸是否已经量到：宽高都大于 0。 */
 function hasSurface(surface: SignaturePadSurface): boolean {
   return surface.width > 0 && surface.height > 0
 }
@@ -55,16 +56,21 @@ export function sameSignatureValue(a: SignaturePadValue, b: SignaturePadValue | 
  * 宿主写回的值可能是代理或拷贝（Vue 的响应式代理、JSON 往返），对象身份认不出「还是我刚写出去的那份」。
  */
 function sameInk(a: SignaturePadValue, b: SignaturePadValue): boolean {
+  // 同一个对象：必然相同
   if (a === b)
     return true
+  // 画布尺寸不同：不是同一份
   if (a.surface.width !== b.surface.width || a.surface.height !== b.surface.height)
     return false
+  // 笔数不同：不是同一份
   if (a.strokes.length !== b.strokes.length)
     return false
   return a.strokes.every((stroke, i) => {
     const other = b.strokes[i]!
+    // 同一笔对象：不必逐点比
     if (stroke === other)
       return true
+    // 这一笔的点数不同：不是同一份
     if (stroke.points.length !== other.points.length)
       return false
     return stroke.points.every((point, j) => {
@@ -79,6 +85,7 @@ export function devicePressure(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.min(value, 1) : 0.5
 }
 
+/** 取笔形参数；没配置就用空对象，各项走缺省。 */
 function drawingOptions(prop: PropReader): SignaturePadDrawingOptions {
   return prop('drawing') ?? {}
 }
@@ -86,6 +93,7 @@ function drawingOptions(prop: PropReader): SignaturePadDrawingOptions {
 /** 笔迹变了就通知一次：整份路径加上正在写的那一笔。写完的笔画走缓存，不重算。 */
 function notifyDraw(prop: PropReader, strokes: readonly SignaturePadStroke[]): void {
   const onDraw = prop('onDraw')
+  // 宿主没订阅 onDraw：不必算路径
   if (!onDraw)
     return
   const options = drawingOptions(prop)
@@ -95,6 +103,7 @@ function notifyDraw(prop: PropReader, strokes: readonly SignaturePadStroke[]): v
 /** 签名定稿时通知一次，带上可直接提交的 SVG。 */
 function notifyDrawEnd(prop: PropReader, value: SignaturePadValue): void {
   const onDrawEnd = prop('onDrawEnd')
+  // 宿主没订阅 onDrawEnd：不必算路径与 SVG
   if (!onDrawEnd)
     return
   const paths = strokesToPaths(value.strokes, drawingOptions(prop))
@@ -108,6 +117,7 @@ function notifyDrawEnd(prop: PropReader, value: SignaturePadValue): void {
 function settle({ context, prop, refs }: MachineParams, next: SignaturePadValue, drawn: boolean): void {
   refs.set('committed', next)
   context.set('value', next)
+  // 清空、撤销、重做与重置没有经过落笔，路径通知在这里补
   if (!drawn)
     notifyDraw(prop, next.strokes)
   notifyDrawEnd(prop, next)
@@ -125,8 +135,10 @@ function toSurfacePoint(rect: DOMRect, surface: SignaturePadSurface, point: Sign
 
 /** 这颗按钮此刻按得下去：整块可编辑，撤销与重做还要各自的栈里有东西。 */
 function triggerAvailable(trigger: SignaturePadTrigger, context: MachineParams['context']): boolean {
+  // 撤销按钮：过去栈里要有东西
   if (trigger === 'undo')
     return context.get('past').length > 0
+  // 重做按钮：未来栈里要有东西
   if (trigger === 'redo')
     return context.get('future').length > 0
   return true
@@ -170,6 +182,7 @@ export const signaturePadMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 空闲：等待落笔。落笔成功进入 drawing；撤销与重做在这里生效
     idle: {
       on: {
         'DRAW.START': { guard: 'canDraw', target: 'drawing', actions: ['beginStroke'] },
@@ -178,6 +191,7 @@ export const signaturePadMachine = createMachine({
         'HISTORY.REDO': { actions: ['redo'] },
       },
     },
+    // 落笔中：收点，抬笔回到 idle 并把这一笔定稿
     drawing: {
       // 监听器挂在文档上：手划出画布甚至划出窗口都要跟手，pointercancel 不收会永远停在 drawing
       effects: ['trackPointer'],
@@ -194,30 +208,38 @@ export const signaturePadMachine = createMachine({
       // 三颗按钮与画布同一道判据：禁用或只读都按不动；撤销与重做另看栈里有没有东西
       canPress: ({ prop, context, event }) => {
         const e = event.current()
+        // 禁用或只读按不动；撤销与重做的栈为空时也进不了按压态
         if (e.type !== 'PRESS.START' || prop('disabled') || prop('readOnly'))
           return false
         return triggerAvailable(e.trigger, context)
       },
     },
     actions: {
+      // 记下正按住的是哪一颗按钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
           context.set('pressed', e.trigger)
       },
+      // 只收自己那一颗的松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的不是正按着的那一颗：忽略
         if (e.type === 'PRESS.END' && context.get('pressed') === e.trigger)
           context.set('pressed', null)
       },
+      // 按住途中变成禁用或只读：替按钮松开
       releaseWhenInert: ({ context, prop }) => {
+        // 仍可操作就不用管
         if (prop('disabled') || prop('readOnly'))
           context.set('pressed', null)
       },
 
+      // 值被外部换成另一份：撤销与重做栈里存的是旧签名的历史，清掉
       syncExternalValue: ({ context, refs }) => {
         const current = context.get('value')
         const committed = refs.get('committed')
+        // 外部写回的就是机器刚定稿的那一份：历史仍有效，不清
         if (committed && sameInk(current, committed))
           return
         refs.set('committed', current)
@@ -225,6 +247,7 @@ export const signaturePadMachine = createMachine({
         context.set('future', [])
       },
 
+      // 清空：丢掉落笔中的草稿，把整份签名清成空，并把清空前的值压入撤销栈
       clearStrokes: (params) => {
         const { context, prop, refs } = params
         refs.set('strokePointerId', null)
@@ -233,6 +256,7 @@ export const signaturePadMachine = createMachine({
         const current = context.get('value')
         // 本来就是空的就不定稿、也不进历史：表单重置会连着打到每一个字段上
         if (current.strokes.length === 0) {
+          // 本来就空：只在丢掉了草稿时补一次路径通知
           if (hadDraft)
             notifyDraw(prop, [])
           return
@@ -243,10 +267,12 @@ export const signaturePadMachine = createMachine({
         settle(params, EMPTY_SIGNATURE, false)
       },
 
+      // 撤销：把当前值放进重做栈，回到撤销栈顶那一份
       undo: (params) => {
         const { context } = params
         const past = context.get('past')
         const previous = past[past.length - 1]
+        // 撤销栈为空：无事可做
         if (!previous)
           return
         context.set('past', past.slice(0, -1))
@@ -254,10 +280,12 @@ export const signaturePadMachine = createMachine({
         settle(params, previous, false)
       },
 
+      // 重做：把当前值放进撤销栈，取回重做栈顶那一份
       redo: (params) => {
         const { context } = params
         const future = context.get('future')
         const next = future[future.length - 1]
+        // 重做栈为空：无事可做
         if (!next)
           return
         context.set('future', future.slice(0, -1))
@@ -265,6 +293,7 @@ export const signaturePadMachine = createMachine({
         settle(params, next, false)
       },
 
+      // 表单重置：丢掉落笔中的草稿，值还原为 defaultValue，并清掉两个历史栈
       resetToDefault: (params) => {
         const { context, prop, refs } = params
         refs.set('strokePointerId', null)
@@ -273,6 +302,7 @@ export const signaturePadMachine = createMachine({
         context.set('draft', null)
         // 宿主攥着值又没声明默认值时一动不动：重置不该把宿主的签名抹掉
         if (!resetDeclaredValue(params, 'value', 'value', 'defaultValue')) {
+          // 值不变：落笔中的草稿被丢掉了，画面回到定稿的笔迹
           if (hadDraft)
             notifyDraw(prop, before.strokes)
           return
@@ -281,15 +311,18 @@ export const signaturePadMachine = createMachine({
         context.set('future', [])
         const after = context.get('value')
         refs.set('committed', after)
+        // 重置前后签名真的变了：路径与定稿都要通知
         if (!sameInk(before, after)) {
           notifyDraw(prop, after.strokes)
           notifyDrawEnd(prop, after)
         }
         else if (hadDraft) {
+          // 签名没变、只丢掉了草稿：补一次路径通知
           notifyDraw(prop, after.strokes)
         }
       },
 
+      // 落笔：取画布矩形，必要时钉住笔迹坐标系，记下这根指针，以第一个点开一笔草稿
       beginStroke: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'DRAW.START')
@@ -318,11 +351,13 @@ export const signaturePadMachine = createMachine({
         notifyDraw(prop, [...context.get('value').strokes, stroke])
       },
 
+      // 落笔后续的移动：把新点续进草稿；通常超过最小间距才收，并按速度或设备压力算压感
       extendStroke: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'DRAW.MOVE')
           return
         const el = refs.get('getControlEl')()
+        // 画布节点不在：无从换算坐标
         if (!el)
           return
         const draft = context.get('draft')
@@ -333,6 +368,7 @@ export const signaturePadMachine = createMachine({
         const rect = el.getBoundingClientRect()
         const next = toSurfacePoint(rect, draft.surface, e.point)
         const moved = pointDistance(prev, next)
+        // 离上一点太近：不收，免得点过密
         if (moved < SIGNATURE_PAD_MIN_DISTANCE)
           return
         const options = drawingOptions(prop)
@@ -345,6 +381,7 @@ export const signaturePadMachine = createMachine({
         notifyDraw(prop, [...context.get('value').strokes, stroke])
       },
 
+      // 抬笔：把草稿并进定稿的笔迹，旧值压入撤销栈并清空重做栈
       endStroke: (params) => {
         const { context, refs } = params
         refs.set('strokePointerId', null)

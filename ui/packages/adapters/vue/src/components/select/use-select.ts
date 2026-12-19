@@ -38,11 +38,16 @@ export interface SelectContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/**
+ * 建选择器的机器与浮层：创建各部件 ref，启动状态机（标题是否在场由 labelCount 决定），
+ * 接上浮层的层登记、定位与退场闸门，返回 api 与各 ref 供部件组件使用。
+ */
 export function useSelect(
   props: SelectSchema['props'],
   onValueChange?: SelectSchema['props']['onValueChange'],
   onOpenChange?: SelectSchema['props']['onOpenChange'],
 ): SelectContext {
+  // 创建各部件 ref
   const triggerRef = ref<HTMLElement | null>(null)
   const controlRef = ref<HTMLElement | null>(null)
   const positionerRef = ref<HTMLElement | null>(null)

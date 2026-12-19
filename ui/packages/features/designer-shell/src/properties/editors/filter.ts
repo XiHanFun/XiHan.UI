@@ -30,10 +30,13 @@ const EMPTY_FILTER: JsonValue = { logic: 'and', conditions: [] }
 
 /** 条件树里已有的 id：新节点按前缀取未用的号。 */
 function filterIds(node: JsonValue | null | undefined, out: string[] = []): string[] {
+  // 不是对象的节点没有 id 可收
   if (!isPlainObject(node))
     return out
+  // 收下这个节点的 id
   if (typeof node.id === 'string')
     out.push(node.id)
+  // 有子条件就递归往下收
   if (Array.isArray(node.conditions)) {
     for (const child of node.conditions)
       filterIds(child, out)
@@ -54,10 +57,12 @@ export function filterFieldsOf(control: { readonly fields?: readonly FilterField
 export function filterEditor(initial: FieldContext): FieldInstance {
   const control = controlOf<'filter'>(initial)
   const field: FilterControl = createAuthoredElement(initial.ownerDocument, 'xh-filter-builder', { 'data-xh-part': 'control', 'size': 'sm' })
+  // 描述里给了的参数、最大嵌套层数才交给条件树
   if (control.parameters !== undefined)
     field.parameters = control.parameters
   if (control.maxDepth !== undefined)
     field.maxDepth = control.maxDepth
+  // ids 为 true：新建的条件与组按 c、g 前缀取树里没用过的 id
   if (control.ids === true)
     field.createId = kind => createIdAllocator(kind === 'condition' ? 'c' : 'g', filterIds(field.currentValue)).next()
   let context = initial
@@ -70,6 +75,7 @@ export function filterEditor(initial: FieldContext): FieldInstance {
   })
   let source: readonly DataField[] | undefined
   let fields: readonly FilterField[] | undefined
+  // 每轮刷新：字段清单、多个值时的空态文案、条件树的值
   const update = (next: FieldContext): void => {
     context = next
     // 字段树没换时沿用上一份清单
@@ -79,9 +85,11 @@ export function filterEditor(initial: FieldContext): FieldInstance {
       field.fields = fields
     }
     const empty = next.mixed ? next.translations.mixed : undefined
+    // 多个值时空树的空态写「多个值」，否则恢复缺省文案
     if (field.translations?.empty !== empty)
       field.translations = empty === undefined ? undefined : { empty }
     const value = !next.mixed && isPlainObject(next.value) ? next.value : EMPTY_FILTER
+    // 取值与控件里的不同才写；对象取值不是条件树时显示空树
     if (field.value === undefined || !jsonEquals(field.value, value))
       field.value = value
   }

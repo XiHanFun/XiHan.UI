@@ -50,6 +50,7 @@ export const XhNumberAnimation = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: NumberAnimationSlotProps) => VNode[]
   }>,
+  // 建立机器并转发 complete 事件；渲染 span，插槽有内容就用插槽，否则显示格式化后的文本
   setup(props, { slots, emit }) {
     const notify: NumberAnimationProps['onComplete'] = (details: NumberAnimationCompleteDetails) => {
       emit('complete', details)

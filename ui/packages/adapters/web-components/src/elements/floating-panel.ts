@@ -30,6 +30,7 @@ import { withoutHidden } from '../runtime/overlay-exit'
 
 /** 一对数写成逗号分隔（position="24,24"）；读不出两个有限数就当没写。 */
 function parsePair(v: string | null): [number, number] | undefined {
+  // 没写或只有空白：当作没写
   if (v == null || v.trim() === '')
     return undefined
   const parts = v.split(',').map(Number)
@@ -176,6 +177,7 @@ export class XhFloatingPanelElement extends XhElement {
     { scope: this.panelScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性与回调收成机器的 props；布尔原样透传，没写就交回机器取缺省。 */
   private machineProps(): Partial<FloatingPanelSchema['props']> {
     return {
       open: this.open,
@@ -210,7 +212,9 @@ export class XhFloatingPanelElement extends XhElement {
     svc.refs.set('getContentEl', () => this.getPart('content'))
   }
 
+  /** 懒建运行时配置：退场闸门要用，建一次后复用。 */
   private ensureConfig(): void {
+    // 已建过：直接复用
     if (this.config)
       return
     this.config = createRuntimeConfig({ scope: this.panelScope, idGenerator: this.idGen })
@@ -228,6 +232,7 @@ export class XhFloatingPanelElement extends XhElement {
     return raw && WINDOW_STATES.includes(raw) ? raw : 'default'
   }
 
+  /** 每次渲染后把连接层的属性分发到各角色节点，并按展开态驱动退场闸门与定位层、正文的显隐。 */
   protected wire(): void {
     const api = connectFloatingPanel(this.ctrl.service, wcNormalize)
 
@@ -264,11 +269,13 @@ export class XhFloatingPanelElement extends XhElement {
     this.setPartHidden(this.getPart('body'), api.windowState === 'minimized')
   }
 
+  /** 元素离开文档：结清退场闸门，丢掉运行时配置，重连时再建。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.exit?.dispose()
     this.exit = null
+    // 已是收起态：定位层要立刻藏起来；仍展开时保持原状
     if (this.ctrl.service.state.get() === 'closed')
       this.setPartHidden(this.getPart('positioner'), true, { attribute: true })
     this.config = null // 重连时 ensureConfig 重建

@@ -17,6 +17,7 @@ import {
 
 const parts = editableAnatomy.build()
 
+/** 把可编辑文本的状态投影成各部件属性；预览区与输入框常驻，靠 hidden 切换显示。 */
 export function connectEditable<T extends PropTypes>(
   service: Service<EditableSchema>,
   normalize: NormalizeProps<T>,
@@ -49,6 +50,7 @@ export function connectEditable<T extends PropTypes>(
   // -1 这档不能删：退出编辑态要把焦点还回预览区，没有 tabindex 就 focus 不上去
   const previewTabIndex = !interactive ? undefined : activationMode === 'focus' ? 0 : -1
 
+  // 可交互（没禁用也没只读）才发进入编辑的意图；src 记着是从哪个入口进的
   const startEdit = (src: 'preview' | 'edit-trigger' | 'label'): void => {
     if (interactive)
       send({ type: 'EDIT.START', src })
@@ -135,6 +137,7 @@ export function connectEditable<T extends PropTypes>(
       'for': ids.input,
       'data-state': stateAttr,
       'data-disabled': dataAttr(disabled),
+      // 预览区可被激活且当前不在编辑：点标签进入编辑态
       'onClick': () => {
         if (previewActivates && !editing)
           startEdit('label')
@@ -157,14 +160,17 @@ export function connectEditable<T extends PropTypes>(
       'data-placeholder': dataAttr(empty),
       // 供皮肤决定光标形状
       'data-activation-mode': activationMode,
+      // activationMode 为 click：单击预览区进入编辑态
       'onClick': () => {
         if (activationMode === 'click')
           startEdit('preview')
       },
+      // activationMode 为 dblclick：双击预览区进入编辑态
       'onDblClick': () => {
         if (activationMode === 'dblclick')
           startEdit('preview')
       },
+      // activationMode 为 focus：预览区得焦即进入编辑态
       'onFocus': (event: FocusEvent) => {
         if (activationMode !== 'focus')
           return
@@ -210,7 +216,9 @@ export function connectEditable<T extends PropTypes>(
       },
       // 收尾归机器判：EDIT.LEAVE 只在编辑态被接住，退出时还焦点带出的那条 blur 无人接管
       'onBlur': () => send({ type: 'EDIT.LEAVE', src: 'blur' }),
+      // Escape 撤销，Enter 按 submitMode 提交，Tab 离场（提交还是撤销由 submitMode 定）
       'onKeyDown': (event: KeyboardEvent) => {
+        // 不在编辑态，或带了命令修饰键：放行给浏览器
         if (!editing || hasCommandModifier(event))
           return
         // 组合期间的按键属于输入法候选框，组件一律不接
@@ -274,6 +282,7 @@ export function connectEditable<T extends PropTypes>(
       'hidden': !editing || undefined,
       'data-state': stateAttr,
       ...holdFocusThenPress('submit-trigger'),
+      // 编辑中点提交钮：提交当前值
       'onClick': () => {
         if (editing)
           send({ type: 'EDIT.SUBMIT', src: 'submit-trigger' })
@@ -293,6 +302,7 @@ export function connectEditable<T extends PropTypes>(
       'hidden': !editing || undefined,
       'data-state': stateAttr,
       ...holdFocusThenPress('cancel-trigger'),
+      // 编辑中点撤销钮：丢弃修改
       'onClick': () => {
         if (editing)
           send({ type: 'EDIT.CANCEL', src: 'cancel-trigger' })

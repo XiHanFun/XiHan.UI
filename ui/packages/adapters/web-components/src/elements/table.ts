@@ -156,9 +156,11 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
   static override dependencies = { 'xh-menu': XhMenuElement, 'xh-pagination': XhPaginationElement }
 
   static override structure: ElementStructure<XhTableElement> = {
+    // 由元素按标准结构生成：节点取自 headless 的 tableStructure，与 Vue / React 不写默认插槽 / children 时同一份
     build: (host) => {
       // 这一轮由元素生成结构（作者只写了 root 或什么都没写）：root 之后的分页跟着这一条走
       host.structureBuilt = true
+      // 状态机还没建起来（元素尚未进文档）：先不生成
       if (!host.ctrl.service)
         return undefined
       const nodes = tableStructure(connectTable(host.ctrl.service, wcNormalize), {
@@ -346,6 +348,7 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
 
   /** 开了 virtual 才加载绑定；到了就挂上 Virtualizer 的状态机、请元素重渲一轮，结构随之铺出窗口。 */
   private ensureVirtualBinding(): void {
+    // 没开 virtual、已经有绑定、或正在加载：不重复触发加载
     if (!this.virtual || this.virtualBinding || this.virtualLoading)
       return
     this.virtualLoading = true
@@ -366,7 +369,6 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
     })
   }
 
-  /** 接了 Virtualizer 时行隔着一层 xh-virtualizer：窗口里那几行由它交出来，归表格接线。 */
   /** 展开全部可展开的行（有子行的与带详情的）；已展开的保持不动。 */
   expandAll(): void {
     this.commands().expandAll()
@@ -377,10 +379,12 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
     this.commands().collapseAll()
   }
 
+  /** 虚拟化渲在元素之外的行外壳，作为外部部件根交给基类一并认。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.virtualizer?.getRenderedItemRoots() ?? []
   }
 
+  /** 把元素上的属性与回调汇成机器 props；布尔属性未写时按 false 兜底，机器自己有缺省的不补。 */
   private machineProps(): Partial<TableSchema['props']> {
     // 行类型只给作者看：交给机器时擦回宽松的记录，机器按 TableRecord 跑
     const rowTyped = { columns: this.columns, data: this.data, rowKey: this.rowKey } as Pick<TableSchema['props'], 'columns' | 'data' | 'rowKey'>
@@ -446,6 +450,7 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
 
   /** 命令式入口共用的取法；状态机在进入文档（hostConnected）后才建立，未建立则抛错。 */
   private commands(): TableApi {
+    // 状态机还没建起来：命令式接口此时不可用，直接报错
     if (!this.ctrl.service)
       throw new Error('[xh] <xh-table> 还没进文档，命令式接口此时不可用')
     return connectTable(this.ctrl.service, wcNormalize)
@@ -479,6 +484,7 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
     if (getStatus() !== 'Started')
       return
     const focusedRow = context.get('focusedRow')
+    // 没有焦点行锚点：没有要上报的
     if (focusedRow == null)
       return
     // data-value 只写在数据行与列头上，且只有持有锚点的那一行离场才报
@@ -496,16 +502,19 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
     return source.getAttribute('value') ?? ''
   }
 
+  /** 取节点所在行的身份：优先取最近的祖先行自己的 value，没有就取节点自己的。 */
   private rowOf(el: HTMLElement): TableRowProps {
     return { value: this.identityOf(el, ROW_SELECTOR) }
   }
 
+  /** 取列头的身份与所在表头行的层号；身份取法同行。 */
   private columnOf(el: HTMLElement): TableColumnProps {
     return { value: this.identityOf(el, COLUMN_HEADER_SELECTOR), level: this.headerLevelOf(el) }
   }
 
   /** 列头所在表头行写明的层号（row 上的 level 属性）；不在表头里、或没写时省略。 */
   private headerLevelOf(el: HTMLElement): number | undefined {
+    // 不在表头里：没有层号可言
     if (this.sectionOf(el) !== 'header')
       return undefined
     const raw = el.closest<HTMLElement>(ROW_SELECTOR)?.getAttribute('level')
@@ -552,6 +561,7 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
    */
   private ensureLiveRegion(): HTMLElement {
     const existing = this.querySelector<HTMLElement>(`:scope > [data-xh-part="live-region"]`)
+    // 已经建过播报区：直接复用
     if (existing)
       return existing
     const el = this.ownerDocument.createElement('div')
@@ -566,9 +576,11 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
   /** 按祖先链现查行所在的区段。 */
   private sectionOf(el: HTMLElement): 'header' | 'body' | 'footer' {
     const header = el.closest<HTMLElement>(HEADER_SELECTOR)
+    // 祖先里有属于本元素的表头容器：表头
     if (header && this.contains(header))
       return 'header'
     const footer = el.closest<HTMLElement>(FOOTER_SELECTOR)
+    // 同理判表尾；两者都不是就是表体
     if (footer && this.contains(footer))
       return 'footer'
     return 'body'
@@ -585,8 +597,10 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
     const root = this.getPart('root')
     const next: Record<string, unknown> = { ...rootProps }
     const written: Record<string, string | undefined> = {}
+    // 依次处理 aria-labelledby 与 aria-label 两个命名属性
     for (const attr of ['aria-labelledby', 'aria-label'] as const) {
       const authored = root?.hasAttribute(attr) && root.getAttribute(attr) !== this.rootNamingWritten[attr]
+      // 机器没给命名、根上没有作者自己写的、也没有 caption 时，才把宿主上的命名转写到根上
       if (next[attr] === undefined && !authored && !this.getPart('caption'))
         next[attr] = this.readHostNaming(attr)
       written[attr] = next[attr] as string | undefined
@@ -595,12 +609,15 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
     return next
   }
 
+  /** 把连接层给的属性写到各个部件节点上，并挂上播报区等代建节点；每轮渲染都跑一次。 */
   protected wire(): void {
+    // 先确保虚拟化绑定已开始加载
     this.ensureVirtualBinding()
     const structured = this.structureBuilt
     this.structureBuilt = false
     const api = connectTable(this.ctrl.service, wcNormalize)
 
+    // 单个部件：直接写属性
     this.put('root', this.hostNaming(api.getRootProps()))
     this.put('caption', api.getCaptionProps())
     // 工具条与列设置区都写在 root 之外：root 是 role=grid，子节点只能是 row 与 rowgroup
@@ -619,15 +636,19 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
     // 集合类 part 逐个 spread，身份由节点自报，不依赖下标。
     // wire 跑在事件之前，按键时 data-scope/data-part/data-value 已在 DOM 上供连接层现查。
     const putAll = (name: string, get: (el: HTMLElement) => unknown): void => {
+      // 逐个节点铺属性，节点身份由节点自己带的属性决定
       for (const el of this.getParts(name))
         this.spreader.spread(el, get(el) as Record<string, unknown>)
     }
+    // 行按所在区段分三路：表头行与表尾行按各自写明的层号取属性，其余是数据行
     putAll('row', (el) => {
       const section = this.sectionOf(el)
+      // 表头行
       if (section === 'header') {
         const raw = el.getAttribute('level')
         return api.getHeaderRowProps({ level: raw == null ? undefined : Number(raw) })
       }
+      // 表尾行
       if (section === 'footer') {
         const raw = el.getAttribute('level')
         return api.getFooterRowProps({ level: raw == null ? undefined : Number(raw) })

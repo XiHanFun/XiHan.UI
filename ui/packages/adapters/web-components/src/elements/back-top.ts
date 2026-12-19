@@ -64,6 +64,7 @@ export class XhBackTopElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性整理成机器的 props。 */
   private machineProps(): Partial<BackTopSchema['props']> {
     return {
       visibilityHeight: this.visibilityHeight,
@@ -81,10 +82,12 @@ export class XhBackTopElement extends XhElement {
     svc.refs.set('getTargetEl', () => this.target ?? null)
   }
 
+  /** 每次更新后把 connect 算出的属性写回根与触发按钮；根的显隐由元素自管。 */
   protected wire(): void {
     const api = connectBackTop(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者没写根部件：跳过
     if (root) {
       const props = api.getRootProps()
       this.spreader.spread(root, props)
@@ -94,6 +97,7 @@ export class XhBackTopElement extends XhElement {
     }
 
     const trigger = this.getPart('trigger')
+    // 作者没写触发按钮：跳过
     if (trigger)
       this.spreader.spread(trigger, api.getTriggerProps())
   }

@@ -137,6 +137,11 @@ export interface DatePickerFrame {
   setActiveView: (next: CalendarView) => void
 }
 
+/**
+ * 日期选择器与日期区间选择器共用的连接层骨架：每次渲染调用一次。
+ * 把开合、禁用、只读、清空、快捷项、时间列模型算成展示事实，
+ * 并提供分段输入、触发钮、快捷项列与时间列的键盘 / 点击处理，返回 DatePickerFrame。
+ */
 export function createDatePickerFrame<S extends DatePickerFrameSchema>(
   service: Service<S>,
   parts: Readonly<Record<DatePickerFramePart, AnatomyPart>>,
@@ -192,6 +197,7 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
   ): void => {
     const live = timeColumnsIn(from)
     const at = stepIndex(live.length, live.indexOf(from), intent, { loop: false })
+    // 已在两端（列间不回绕）：没有可换的列
     if (at < 0)
       return
     const target = live[at]!
@@ -230,8 +236,10 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
    * 点快捷选项：整份日期一次写进去，收不收浮层由 closeOnSelect 那条守卫决定。
    * showTime 下日期要拼上此刻的时间段，不然会把已挑好的时间抹掉。
    */
+  // 按下一条快捷选项：整份日期一次写进去
   const pickPreset = (v: string): void => {
     const preset = presets.find(p => p.value === v)
+    // 不可操作、找不到这一条、或这一条被禁用：不写值
     if (!interactive || !preset || preset.disabled)
       return
     const next = options.showTime
@@ -256,11 +264,14 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
   // granularity 之外的段带 hidden 留在文档里，换段必须跳过
   const isSpare = (el: HTMLElement): boolean => el.hasAttribute('hidden')
 
+  // 把焦点交给第 index 个段位；index 为 -1（没有可去的段）时什么也不做
   const focusSegmentAt = (nodes: HTMLElement[], index: number): void => {
+    // index 为 -1 表示没有可去的段
     if (index >= 0)
       focusSafely(nodes[index])
   }
 
+  // 在分段输入里按意图换段：不回绕，跳过被 granularity 收起的段
   const moveSegment = (from: HTMLElement, intent: NavIntent): void => {
     const nodes = segmentsIn(from)
     focusSegmentAt(nodes, stepIndex(nodes.length, nodes.indexOf(from), intent, {
@@ -287,6 +298,7 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
     event: KeyboardEvent,
     type: DateSegmentType,
   ): boolean => {
+    // 不是数字键：不会敲满任何段
     if (!DIGIT.test(event.key))
       return false
     const live = field.context.get('segments')
@@ -314,6 +326,8 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
     focusFirstSegment,
     pickPreset,
 
+    // 段位键盘：先算这一下会不会把本段敲满，再交给分段输入改值，最后补上换段
+    // （敲满自动跳下一段；水平方向键与 Home / End 手动换段）
     segmentKeyDown: (field, type, onKeyDown) => (event) => {
       const el = event.currentTarget as HTMLElement
       const fills = interactive && !hasCommandModifier(event) && digitFillsSegment(field, event, type)
@@ -328,11 +342,14 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
       }
       // 只认水平轴与 Home/End；上下键是改值，已由分段输入接走
       const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(event.currentTarget as Element) })
+      // 命中水平方向键或 Home / End：换段
       if (intent)
         moveSegment(el, intent)
     },
 
+    // 点输入框本体：不在触发钮 / 清空钮 / 作者另报的部件上时，浮层开着就收起，关着就交给 onOpen 展开
     controlClick: (event, { ignore, onOpen }) => {
+      // 禁用：不响应
       if (disabled)
         return
       // 触发钮与清空钮（以及组件另报的部件）各有自己的处理器，落在它们身上的这一下不归这里
@@ -348,7 +365,9 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
       onOpen(el)
     },
 
+    // 分段输入组上的键盘：Alt + ↓ 展开，浮层开着时 Enter 收起
     segmentGroupKeyDown: (event, onOpen) => {
+      // 禁用：不响应
       if (disabled)
         return
       // Alt+ArrowDown 展开：下拉类控件通用的展开键，段位原本就不认它
@@ -365,13 +384,16 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
       }
     },
 
+    // 触发钮点击：切换开合
     triggerClick: () => {
       // 守卫防程序化派发（原生 disabled 不派 click）
       if (!disabled)
         send({ type: 'TOGGLE', src: 'trigger' } as S['event'])
     },
 
+    // 快捷选项列的键盘：上下键与 Home / End 在列内走（回绕），Enter / 空格选中当前这一条
     presetGroupKeyDown: (event) => {
+      // 禁用，或带了 Ctrl / Meta / Alt：不处理
       if (disabled || hasCommandModifier(event))
         return
       const items = presetItemsIn(event.currentTarget as HTMLElement)
@@ -379,9 +401,11 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
 
       // 上下键与 Home/End 在列内走，到头回绕——一列就是一圈选项
       const within = navIntentFromKey(event, { axis: 'vertical' })
+      // 命中纵向导航键：移动焦点
       if (within) {
         event.preventDefault()
         const at = stepIndex(items.length, current ? items.indexOf(current) : -1, within, { loop: true })
+        // 列里没有可去的条目：不动
         if (at >= 0)
           focusSafely(items[at])
         return
@@ -393,12 +417,15 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
           return
         event.preventDefault()
         const value = current.getAttribute('data-value')
+        // 条目没带 data-value：不写值
         if (value != null)
           pickPreset(value)
       }
     },
 
+    // 时间列的键盘：上下键与 Home / End 在列内走（回绕、跳过不可选格），左右键换列，Enter / 空格选中当前格
     timeColumnKeyDown: (event, { anchorIn, onPick }) => {
+      // 禁用，或带了 Ctrl / Meta / Alt：不处理
       if (disabled || hasCommandModifier(event))
         return
       const column = event.currentTarget as HTMLElement
@@ -408,12 +435,14 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
 
       // 上下键与 Home/End 在列内走，到头回绕——一列就是一圈数；按不下去的格跳过
       const within = navIntentFromKey(event, { axis: 'vertical' })
+      // 命中纵向导航键：移动焦点
       if (within) {
         event.preventDefault()
         const at = stepIndex(items.length, current ? items.indexOf(current) : -1, within, {
           loop: true,
           skip: i => timeItemInert(items[i]!),
         })
+        // 整列都按不下去：不动
         if (at >= 0)
           focusSafely(items[at])
         return
@@ -421,6 +450,7 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
 
       // 左右键换列，两端停住；区间的两组连着走
       const across = navIntentFromKey(event, { axis: 'horizontal', home: false, dir: readDirection(event.currentTarget as Element) })
+      // 命中左右键：换到相邻的时间列
       if (across) {
         event.preventDefault()
         moveTimeColumn(column, across, anchorIn)
@@ -433,17 +463,22 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
           return
         event.preventDefault()
         const option = current.getAttribute('data-value')
+        // 格子没带 data-value：不选
         if (option != null)
           onPick(option)
       }
     },
 
+    // 命令式开合：与当前状态相同就不重复发事件
     setOpen: (next) => {
+      // 与当前状态相同：不重复发事件
       if (next !== open)
         send({ type: next ? 'OPEN' : 'CLOSE' } as S['event'])
     },
     setValue: next => send({ type: 'VALUE.SET', value: next, src: 'api' } as S['event']),
+    // 命令式清空：clearable 为 false 时拦下
     clear: () => {
+      // clearable 为 false：不清
       if (clearable)
         send({ type: 'VALUE.CLEAR' } as S['event'])
     },

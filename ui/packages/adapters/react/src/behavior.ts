@@ -45,6 +45,7 @@ export function useScrollLock(active: boolean, config: RuntimeConfig): void {
   const latest = useRef(config)
   latest.current = config
   useIsomorphicLayoutEffect(() => {
+    // 没开锁：不加锁；开关变回 false 时上一轮的清理会自动解锁
     if (!active)
       return
     const handle = acquireScrollLock({ config: latest.current })
@@ -70,6 +71,7 @@ interface HoverIntentBinding {
   stop: () => void
 }
 
+/** 在触发器上跟踪悬停意图：延时判定该打开还是该关闭，再交给 onOpenIntent / onCloseIntent；卸载时释放。 */
 export function useHoverIntent(options: UseHoverIntentOptions): void {
   const latest = useRef(options)
   const binding = useRef<HoverIntentBinding | null>(null)
@@ -91,6 +93,7 @@ export function useHoverIntent(options: UseHoverIntentOptions): void {
     }
     const previous = binding.current
     const ownerDocument = trigger.ownerDocument
+    // 触发器、所在文档与三个时间参数都没变：沿用现有绑定，不打断进行中的悬停计时
     if (previous
       && previous.trigger === trigger
       && previous.ownerDocument === ownerDocument
@@ -181,6 +184,7 @@ export function useStickToBottom(options: StickToBottomOptions): StickToBottom {
   const nodes = useRef<[Element | null, Element | null]>([null, null])
   useEffect(() => {
     const next: [Element | null, Element | null] = [latest.current.scrollEl(), latest.current.contentEl()]
+    // 滚动节点与内容节点都没换：不用重绑
     if (next[0] === nodes.current[0] && next[1] === nodes.current[1])
       return
     nodes.current = next

@@ -13,18 +13,23 @@ import { isDict, isEventHandlerKey } from './compose'
 
 type Handler = (...args: unknown[]) => void
 
+/** 合并 class：把两边非空的用空格连起来。 */
 function mergeClass(a: unknown, b: unknown): string {
   return [a, b].filter(Boolean).join(' ')
 }
 
+/** 合并 style：后者的同名属性覆盖前者；不是对象的一边当作空。 */
 function mergeStyle(a: unknown, b: unknown): Dict {
   return { ...(isDict(a) ? a : {}), ...(isDict(b) ? b : {}) }
 }
 
+/** 合并事件处理器：依次调用前者与后者，缺的一边跳过。 */
 function chainHandlers(a: unknown, b: unknown): Handler {
   return (...args: unknown[]) => {
+    // 前一个处理器
     if (typeof a === 'function')
       (a as Handler)(...args)
+    // 后一个处理器
     if (typeof b === 'function')
       (b as Handler)(...args)
   }
@@ -33,18 +38,24 @@ function chainHandlers(a: unknown, b: unknown): Handler {
 /** 合并任意多份 props 对象，返回新对象。 */
 export function mergeProps<T extends Dict>(...sources: (Partial<T> | undefined)[]): T {
   const result: Dict = {}
+  // 按给定顺序合并，后面的覆盖前面的
   for (const source of sources) {
+    // 跳过空的来源
     if (!source)
       continue
     for (const key of Object.keys(source)) {
       const prev = result[key]
       const next = source[key]
+      // class 两边都拼上，不覆盖
       if ((key === 'class' || key === 'className') && (prev || next))
         result[key] = mergeClass(prev, next)
+      // style 逐属性合并，后者覆盖前者
       else if (key === 'style')
         result[key] = mergeStyle(prev, next)
+      // 事件处理器两边都保留：先调前者再调后者
       else if (isEventHandlerKey(key) && (typeof prev === 'function' || typeof next === 'function'))
         result[key] = chainHandlers(prev, next)
+      // 其余属性后者直接覆盖
       else
         result[key] = next
     }

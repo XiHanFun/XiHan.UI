@@ -59,12 +59,15 @@ export function pinchChange(start: PinchSnapshot, current: PinchSnapshot): Pinch
 
 /** 把角度收进 (-π, π]。 */
 function normalizeAngle(angle: number): number {
+  // 非有限的角度按 0
   if (!Number.isFinite(angle))
     return 0
   const turn = Math.PI * 2
   let out = angle % turn
+  // 超过 π：减一整圈，落回区间内
   if (out > Math.PI)
     out -= turn
+  // 不大于 -π：加一整圈，保证区间是左开右闭
   if (out <= -Math.PI)
     out += turn
   return out

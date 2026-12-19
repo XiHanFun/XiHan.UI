@@ -27,6 +27,7 @@ export interface CommandContext {
   inputRef: Ref<HTMLInputElement | null>
 }
 
+/** 命令面板的运行时：建 id 与 scope、状态机、模态浮层（面板与遮罩共同决定退场），并把 api 与各部件 ref 打包成上下文。 */
 export function useCommand(
   props: CommandSchema['props'],
   handlers: Pick<CommandSchema['props'], 'onOpenChange' | 'onInputValueChange' | 'onItemSelect'> = {},
@@ -54,6 +55,7 @@ export function useCommand(
       isModal: () => props.modal ?? true,
       surfaces: () => [backdropRef.value].filter(Boolean) as Element[],
     }),
+    // 机器创建后登记取面板、列表、输入框节点的函数，并在列表节点换代时重新发布引用
     refs: () => {
       service.refs.set('getContentEl', () => contentRef.value)
       service.refs.set('getListEl', () => listRef.value)

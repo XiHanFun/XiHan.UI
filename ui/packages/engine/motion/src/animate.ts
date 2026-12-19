@@ -42,6 +42,7 @@ const SETTLED: AnimationStatus = 'finished'
 /** 非样式属性的关键帧字段。 */
 const TIMING_KEYS = new Set(['offset', 'easing', 'composite'])
 
+/** 把缓动选项转成 CSS 缓动串：缺省用标准缓动，命名缓动换成对应的 cubic-bezier，其余当作 CSS 串原样用。 */
 function resolveEasingString(value: AnimateOptions['easing']): string {
   if (value === undefined)
     return easing.standard
@@ -50,10 +51,13 @@ function resolveEasingString(value: AnimateOptions['easing']): string {
 
 /** 把关键帧里的样式写到元素上。 */
 function applyKeyframe(element: HTMLElement, frame: Keyframe): void {
+  // 逐项把关键帧样式写成元素的内联样式
   for (const [key, value] of Object.entries(frame)) {
+    // 时序键（offset / easing / composite）不是样式，空值也跳过
     if (TIMING_KEYS.has(key) || value === null || value === undefined)
       continue
     const text = String(value)
+    // 以 `--` 开头的是 CSS 自定义属性，名字原样写入；其余把驼峰名转成连字符名
     if (key.startsWith('--'))
       element.style.setProperty(key, text)
     else element.style.setProperty(hyphenate(key), text)
@@ -65,6 +69,7 @@ function hyphenate(key: string): string {
   return key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
 }
 
+/** 返回一个已经结算的句柄：`finished` 立即以给定状态完成，取消与结束都是空操作。 */
 function settled(status: AnimationStatus): AnimationHandle {
   return {
     finished: Promise.resolve(status),
@@ -87,8 +92,10 @@ export function animate(
   const fill = options.fill ?? 'none'
   const reduced = resolveMotionPreference(element) === 'reduce'
 
+  // 减弱动效偏好为 reduce，或宿主没有 `Element.animate`：不播中间帧
   if (reduced || typeof element.animate !== 'function') {
     const last = keyframes[keyframes.length - 1]
+    // 填充模式是 forwards / both 时才把末帧样式落到元素上，否则动画结束样式本就该撤回
     if (last !== undefined && (fill === 'forwards' || fill === 'both'))
       applyKeyframe(element, last)
     return settled(SETTLED)

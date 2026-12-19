@@ -33,6 +33,7 @@ function liftOut(root: HTMLElement): () => void {
   const after = root.getBoundingClientRect()
   style.setProperty('translate', `${before.left - after.left}px ${before.top - after.top}px`)
   return () => {
+    // 作者原先写在这几条上的内联值原样写回，没写过的就删掉
     for (const [name, value, priority] of saved) {
       if (value)
         style.setProperty(name, value, priority)
@@ -67,11 +68,13 @@ export const skeletonMachine = createMachine({
   },
   implementations: {
     actions: {
+      // 容器是否已渲染出来的回报：决定加载结束后骨架还要不要留着播淡出
       setRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ROOT.RENDERED')
           context.set('rendered', e.rendered)
       },
+      // 挂载时就加载的标记只在加载结束时撤掉；之后再开始加载不动它
       clearLoadingAtMount: ({ context, prop }) => {
         if (!skeletonLoading(prop('loading')))
           context.set('loadingAtMount', false)
@@ -111,9 +114,11 @@ export const skeletonMachine = createMachine({
               release()
               return
             }
+            // 已经抬出文档流：不重复抬
             if (restore)
               return
             const root = scope.getById<HTMLElement>(scope.partId('skeleton', 'root'))
+            // 容器节点还没找到：不抬
             if (root)
               restore = liftOut(root)
           })

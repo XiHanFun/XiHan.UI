@@ -22,6 +22,7 @@ const GUIDE_INSET = '8%'
 const GUIDE_END = '92%'
 const GUIDE_BASELINE = '76%'
 
+/** 连接签名板机器与 DOM：按当前状态算出各部件的属性、事件处理与对外 api。 */
 export function connectSignaturePad<T extends PropTypes>(
   service: Service<SignaturePadSchema>,
   normalize: NormalizeProps<T>,
@@ -131,6 +132,7 @@ export function connectSignaturePad<T extends PropTypes>(
       'data-invalid': dataAttr(invalid),
       'data-empty': dataAttr(empty),
       'data-drawing': dataAttr(drawing),
+      // 落笔：只在可编辑时响应主键按下，并捕获该指针后通知机器开始一笔
       'onPointerDown': (event: PointerEvent) => {
         // 只认主键：右键要弹上下文菜单，中键是自动滚动
         if (!editable || event.button !== 0)
@@ -187,7 +189,9 @@ export function connectSignaturePad<T extends PropTypes>(
       'data-xh-action-size': 'sm',
       'data-xh-action-variant': 'outline',
       ...pressProps('clear'),
+      // 点击清空
       'onClick': () => {
+        // 禁用或只读时按钮不响应
         if (!editable)
           return
         send({ type: 'STROKES.CLEAR' })
@@ -214,7 +218,9 @@ export function connectSignaturePad<T extends PropTypes>(
       'data-xh-action-size': 'sm',
       'data-xh-action-variant': 'outline',
       ...pressProps('undo'),
+      // 点击撤销
       'onClick': () => {
+        // 可编辑且撤销栈里有内容才撤销
         if (editable && canUndo)
           send({ type: 'HISTORY.UNDO' })
       },
@@ -234,7 +240,9 @@ export function connectSignaturePad<T extends PropTypes>(
       'data-xh-action-size': 'sm',
       'data-xh-action-variant': 'outline',
       ...pressProps('redo'),
+      // 点击重做
       'onClick': () => {
+        // 可编辑且重做栈里有内容才重做
         if (editable && canRedo)
           send({ type: 'HISTORY.REDO' })
       },

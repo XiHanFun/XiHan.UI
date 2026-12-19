@@ -71,18 +71,23 @@ function useNodeFocusReport(
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // 值没变：不用重新上报
     if (prev === value)
       return
+    // 机器还没启动或已停机：此刻送事件会出错，先不报
     if (service.getStatus() !== 'Started')
       return
+    // 值变了而且本节点正持有焦点：把焦点节点改报成新值
     if (el.current && service.scope.getActiveElement() === el.current)
       service.send({ type: 'NODE.FOCUS', value })
   }, [service, el, value])
 
   // 按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
+    // 机器已停机（整组一起卸载，根部件先停）：不再送事件
     if (service.getStatus() !== 'Started')
       return
+    // 卸载时本节点正持有焦点：上报焦点丢失
     if (el.current && service.scope.getActiveElement() === el.current)
       service.send({ type: 'NODE.LOST' })
   }, [service, el])
@@ -153,6 +158,7 @@ export interface XhTreeSelectRootProps extends Omit<ComponentPropsWithRef<'div'>
   children?: SlotChildren<TreeSelectRootSlotProps>
 }
 
+/** 树选择根部件：建好机器与上下文；没写子节点时按数据铺标准结构，写了就把状态交给 children 自己排。 */
 export function XhTreeSelectRoot({
   ariaLabel,
   collection,
@@ -303,6 +309,7 @@ export function XhTreeSelectRoot({
 XhTreeSelectRoot.xhEvents = ['clear', 'value-change', 'expanded-value-change', 'open-change', 'branch-load-start', 'branch-load', 'branch-load-error'] as const
 
 export interface XhTreeSelectLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 标签部件：渲出来就登记，让可聚焦部件的 aria-labelledby 指向它。 */
 export function XhTreeSelectLabel({ children, ...rest }: XhTreeSelectLabelProps): ReactNode {
   const ctx = useTreeSelectContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -328,6 +335,7 @@ export function XhTreeSelectControl({ children, ...rest }: XhTreeSelectControlPr
 }
 
 export interface XhTreeSelectTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 触发按钮：并入字段的说明、校验与标签接线，并把 DOM 节点交给上下文作定位锚点的兜底。 */
 export function XhTreeSelectTrigger({ children, ...rest }: XhTreeSelectTriggerProps): ReactNode {
   const ctx = useTreeSelectContext()
   // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
@@ -415,12 +423,14 @@ export function XhTreeSelectItemDeleteTrigger({ children, ...rest }: XhTreeSelec
 }
 
 export interface XhTreeSelectIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 展开指示图标。 */
 export function XhTreeSelectIndicator({ children, ...rest }: XhTreeSelectIndicatorProps): ReactNode {
   const ctx = useTreeSelectContext()
   return <span {...mergeReactProps(ctx.api.getIndicatorProps(), rest)}>{children}</span>
 }
 
 export interface XhTreeSelectClearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 清空按钮：没有值可清时由连接层负责隐藏与禁用。 */
 export function XhTreeSelectClearTrigger({ children, ...rest }: XhTreeSelectClearTriggerProps): ReactNode {
   const ctx = useTreeSelectContext()
   return <button {...mergeReactProps(ctx.api.getClearTriggerProps(), rest)}>{children}</button>
@@ -462,21 +472,25 @@ export function XhTreeSelectPositioner({ children, container, ...rest }: XhTreeS
 
 export interface XhTreeSelectContentProps extends ComponentPropsWithRef<'div'> {}
 
+/** 没有节点时的自动空态：作者自己写了空态部件就让位。 */
 function TreeSelectAutoEmpty({ content }: { content: ReturnType<typeof useTreeSelectContentContext> }): ReactNode {
   const ctx = useTreeSelectContext()
+  // 作者已手写空态（渲染期登记或挂载后登记）：不再补自动空态
   if (content.renderRegistration.authoredEmpty || content.authoredEmptyCount > 0)
     return null
   return <div {...ctx.api.getEmptyProps()} data-xh-tree-select-auto-empty="">{ctx.api.searching ? ctx.api.translations.noMatch : ctx.api.translations.empty}</div>
 }
 
+/** 数据在途的自动占位：作者自己写了加载部件就让位。 */
 function TreeSelectAutoLoading({ content }: { content: ReturnType<typeof useTreeSelectContentContext> }): ReactNode {
   const ctx = useTreeSelectContext()
+  // 作者已手写加载占位：不再补自动占位
   if (content.renderRegistration.authoredLoading || content.authoredLoadingCount > 0)
     return null
   return <div {...ctx.api.getLoadingProps()} data-xh-tree-select-auto-loading="">{ctx.api.translations.loading}</div>
 }
 
-/** 收起时只隐藏不卸载。 */
+/** 浮层内容：统计作者手写的空态与加载占位，据此决定要不要补自动版本。收起时只隐藏不卸载。 */
 export function XhTreeSelectContent({ children, ...rest }: XhTreeSelectContentProps): ReactNode {
   const ctx = useTreeSelectContext()
   const [authoredEmptyCount, setAuthoredEmptyCount] = useState(0)
@@ -485,6 +499,7 @@ export function XhTreeSelectContent({ children, ...rest }: XhTreeSelectContentPr
     let active = true
     setCount(count => count + 1)
     return () => {
+      // 已经注销过：不再重复减计数
       if (!active)
         return
       active = false
@@ -532,6 +547,7 @@ export function XhTreeSelectInput({ ...rest }: XhTreeSelectInputProps): ReactNod
 }
 
 export interface XhTreeSelectTreeProps extends ComponentPropsWithRef<'div'> {}
+/** 树容器（role=tree），把 DOM 节点交给上下文供滚动与虚拟化使用。 */
 export function XhTreeSelectTree({ children, ...rest }: XhTreeSelectTreeProps): ReactNode {
   const ctx = useTreeSelectContext()
   return (
@@ -550,6 +566,7 @@ export function XhTreeSelectTree({ children, ...rest }: XhTreeSelectTreeProps): 
 export interface XhTreeSelectItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
+/** 叶子条目：同时登记挂载，并把焦点上报接成原生监听（节点的 focus 不冒泡）。 */
 export function XhTreeSelectItem({ value, children, ...rest }: XhTreeSelectItemProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useMemo(() => ({ value }), [value])
@@ -574,6 +591,7 @@ export function XhTreeSelectItem({ value, children, ...rest }: XhTreeSelectItemP
 }
 
 export interface XhTreeSelectItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字。 */
 export function XhTreeSelectItemText({ children, ...rest }: XhTreeSelectItemTextProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -582,6 +600,7 @@ export function XhTreeSelectItemText({ children, ...rest }: XhTreeSelectItemText
 
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档。 */
 export interface XhTreeSelectItemDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 条目第二行说明文字。 */
 export function XhTreeSelectItemDescription({ children, ...rest }: XhTreeSelectItemDescriptionProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -590,6 +609,7 @@ export function XhTreeSelectItemDescription({ children, ...rest }: XhTreeSelectI
 
 /** 条目行尾的作者内容（计数、徽标）。 */
 export interface XhTreeSelectItemSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行尾的作者内容（计数、徽标等）。 */
 export function XhTreeSelectItemSuffix({ children, ...rest }: XhTreeSelectItemSuffixProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -597,6 +617,7 @@ export function XhTreeSelectItemSuffix({ children, ...rest }: XhTreeSelectItemSu
 }
 
 export interface XhTreeSelectItemIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 条目选中指示。 */
 export function XhTreeSelectItemIndicator({ children, ...rest }: XhTreeSelectItemIndicatorProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -632,6 +653,7 @@ export function XhTreeSelectBranch({ value, children, ...rest }: XhTreeSelectBra
 }
 
 export interface XhTreeSelectBranchControlProps extends ComponentPropsWithRef<'div'> {}
+/** 分支的控制行：承载展开箭头、文字与点选区。 */
 export function XhTreeSelectBranchControl({ children, ...rest }: XhTreeSelectBranchControlProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -639,6 +661,7 @@ export function XhTreeSelectBranchControl({ children, ...rest }: XhTreeSelectBra
 }
 
 export interface XhTreeSelectBranchTriggerProps extends ComponentPropsWithRef<'span'> {}
+/** 分支的展开 / 收起触发区。 */
 export function XhTreeSelectBranchTrigger({ children, ...rest }: XhTreeSelectBranchTriggerProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -646,6 +669,7 @@ export function XhTreeSelectBranchTrigger({ children, ...rest }: XhTreeSelectBra
 }
 
 export interface XhTreeSelectBranchIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 分支展开箭头。 */
 export function XhTreeSelectBranchIndicator({ children, ...rest }: XhTreeSelectBranchIndicatorProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -653,6 +677,7 @@ export function XhTreeSelectBranchIndicator({ children, ...rest }: XhTreeSelectB
 }
 
 export interface XhTreeSelectBranchTextProps extends ComponentPropsWithRef<'span'> {}
+/** 分支文字。 */
 export function XhTreeSelectBranchText({ children, ...rest }: XhTreeSelectBranchTextProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -668,6 +693,7 @@ export function XhTreeSelectBranchContent({ children, ...rest }: XhTreeSelectBra
 }
 
 export interface XhTreeSelectBranchLoadingProps extends ComponentPropsWithRef<'div'> {}
+/** 分支子节点正在加载时的占位，没写内容就用内置文案。 */
 export function XhTreeSelectBranchLoading({ children, ...rest }: XhTreeSelectBranchLoadingProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -675,6 +701,7 @@ export function XhTreeSelectBranchLoading({ children, ...rest }: XhTreeSelectBra
 }
 
 export interface XhTreeSelectBranchErrorProps extends ComponentPropsWithRef<'div'> {}
+/** 分支子节点加载失败时的提示，没写内容就用内置文案。 */
 export function XhTreeSelectBranchError({ children, ...rest }: XhTreeSelectBranchErrorProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -682,6 +709,7 @@ export function XhTreeSelectBranchError({ children, ...rest }: XhTreeSelectBranc
 }
 
 export interface XhTreeSelectBranchRetryTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 分支加载失败后的重试按钮。 */
 export function XhTreeSelectBranchRetryTrigger({ children, ...rest }: XhTreeSelectBranchRetryTriggerProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
@@ -689,15 +717,18 @@ export function XhTreeSelectBranchRetryTrigger({ children, ...rest }: XhTreeSele
 }
 
 export interface XhTreeSelectBranchEmptyProps extends ComponentPropsWithRef<'div'> {}
+/** 分支加载完却没有子节点时的提示。 */
 export function XhTreeSelectBranchEmpty({ children, ...rest }: XhTreeSelectBranchEmptyProps): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
   return <div {...mergeReactProps(ctx.api.getBranchEmptyProps(node), rest)}>{children ?? ctx.api.translations.branchEmpty}</div>
 }
 
+/** 分支的加载反馈整组：只有该分支发起过加载（有加载状态）才渲出来。 */
 function TreeSelectBranchFeedback(): ReactNode {
   const ctx = useTreeSelectContext()
   const node = useTreeSelectNodeContext()
+  // 该分支没发起过按需加载：不出任何加载反馈
   if (ctx.api.branchLoadState(node.value) == null)
     return null
   return (
@@ -759,6 +790,7 @@ export function XhTreeSelectHiddenInput({ ...rest }: XhTreeSelectHiddenInputProp
   ))
 }
 
+/** 空函数：做占位回调用。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件。 */

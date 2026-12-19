@@ -19,9 +19,12 @@ export function getLocalTimeZone(): string {
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
+/** 取某时区的格式化器（按时区缓存）；格式化器用来读出该时区的墙上时间各部分。 */
 function formatterFor(timeZone: string): Intl.DateTimeFormat {
   let formatter = formatters.get(timeZone)
+  // 这个时区还没建过格式化器
   if (!formatter) {
+    // 建不出来说明运行环境不认识这个时区名
     try {
       formatter = new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn', {
         timeZone,
@@ -45,6 +48,7 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
 
 /** 运行环境是否认得这个时区名。 */
 export function isValidTimeZone(timeZone: string): boolean {
+  // 能建出格式化器就算认识
   try {
     formatterFor(timeZone)
     return true
@@ -66,8 +70,10 @@ let availableTimeZones: readonly string[] | undefined
  * Intl.supportedValuesOf 不可用时抛错，调用方应提供自己的时区集合，不静默伪造不完整列表。
  */
 export function getAvailableTimeZones(): readonly string[] {
+  // 已经算过就直接用缓存
   if (availableTimeZones)
     return availableTimeZones
+  // 运行环境没有时区列表接口：不伪造，抛错让调用方自备
   if (typeof Intl.supportedValuesOf !== 'function')
     throw new Error('[xh] 当前运行环境不支持 Intl.supportedValuesOf；请显式提供时区集合')
   const zones = Intl.supportedValuesOf('timeZone').filter(zone => zone !== 'UTC' && zone !== 'Etc/UTC')
@@ -77,6 +83,7 @@ export function getAvailableTimeZones(): readonly string[] {
 
 /** UTC 偏移量 → ISO 字符串；东正西负，零偏移写成 +00:00。 */
 export function formatTimeZoneOffset(offsetMilliseconds: number): string {
+  // 偏移量必须是整数毫秒
   if (!Number.isInteger(offsetMilliseconds))
     throw new RangeError(`[xh] UTC 偏移量必须是整数毫秒，收到 ${offsetMilliseconds}`)
   const sign = offsetMilliseconds < 0 ? '-' : '+'
@@ -92,12 +99,14 @@ export function formatTimeZoneOffset(offsetMilliseconds: number): string {
   return `${sign}${pad(hour)}:${pad(minute)}${seconds}`
 }
 
+/** 是否 UTC 的两种写法。 */
 function isUtc(timeZone: string): boolean {
   return timeZone === 'UTC' || timeZone === 'Etc/UTC'
 }
 
 /** 时间点在该时区的偏移量（毫秒，东正西负）。 */
 function offsetAt(epochMs: number, timeZone: string): number {
+  // UTC 偏移恒为 0，不必走格式化器
   if (isUtc(timeZone))
     return 0
   // Intl 只给到秒，毫秒位先截掉再比
@@ -109,6 +118,7 @@ function offsetAt(epochMs: number, timeZone: string): number {
   let minute = 0
   let second = 0
   let bc = false
+  // 把格式化出来的各部分填进年月日时分秒
   for (const part of formatterFor(timeZone).formatToParts(base)) {
     switch (part.type) {
       case 'year': year = Number(part.value)
@@ -127,9 +137,11 @@ function offsetAt(epochMs: number, timeZone: string): number {
         break
     }
   }
+  // 公元前：era 给出的年是「公元前几年」，换成天文纪年（公元前 1 年 = 0 年）
   if (bc)
     year = 1 - year
   const wall = epochDayOf(year, month, day) * MS_PER_DAY + hour * MS_PER_HOUR + minute * MS_PER_MINUTE + second * MS_PER_SECOND
+  // 把时区里读到的墙上时间当成 UTC，减去真实时刻，差就是偏移量
   return wall - base
 }
 
@@ -141,6 +153,7 @@ export function getTimeZoneOffset(instant: Date | number, timeZone: string = get
 /** Date 或毫秒数 → 毫秒数；无效的 Date 抛 RangeError。 */
 export function toEpochMs(instant: Date | number): number {
   const ms = typeof instant === 'number' ? instant : instant.getTime()
+  // 时间点必须是有限数且在 Date 能表示的范围内
   if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15)
     throw new RangeError(`[xh] 时间点超出 Date 的范围：${String(instant)}`)
   return ms
@@ -156,33 +169,44 @@ export function wallOf(epochMs: number, timeZone: string): number {
  * 两个都对得上是重复的时间，都对不上是跳过的时间，按 disambiguation 取舍。
  */
 export function instantOf(wall: number, timeZone: string, disambiguation: Disambiguation = 'compatible'): number {
+  // UTC 没有偏移，墙上时间就是时间点
   if (isUtc(timeZone))
     return checkInstant(wall)
+  // 取前后各一天的偏移量作候选：墙上时间附近若有跳变，两侧偏移量不同
   const before = offsetAt(wall - MS_PER_DAY, timeZone)
   const after = offsetAt(wall + MS_PER_DAY, timeZone)
   const candidates: number[] = []
+  // 两侧偏移量相同（没有跳变）只试一次
   for (const offset of before === after ? [before] : [before, after]) {
     const instant = wall - offset
+    // 反推回去偏移量仍然一致，这个候选才成立
     if (offsetAt(instant, timeZone) === offset)
       candidates.push(instant)
   }
   candidates.sort((a, b) => a - b)
+  // 恰好一个候选：没有歧义
   if (candidates.length === 1)
     return checkInstant(candidates[0]!)
+  // 歧义时间（出现两次或不存在）在严格模式下不接受
   if (disambiguation === 'reject')
     throw new RangeError(`[xh] 墙上时间 ${describeWall(wall)} 在时区 ${timeZone} 里${candidates.length ? '出现两次' : '不存在'}`)
+  // 重复的时间：later 取后一个，其余（earlier / compatible）取前一个
   if (candidates.length === 2)
     return checkInstant(disambiguation === 'later' ? candidates[1]! : candidates[0]!)
+  // 不存在的时间（春季跳过的那一小时）：earlier 往前推，其余（later / compatible）往后推
   // 跳过的时间：沿用跳变前的偏移量落在跳变之后，沿用跳变后的偏移量落在之前
   return checkInstant(disambiguation === 'earlier' ? wall - after : wall - before)
 }
 
+/** 校验时间点没超出 Date 的范围，返回原值。 */
 function checkInstant(ms: number): number {
+  // 超出范围
   if (Math.abs(ms) > 8.64e15)
     throw new RangeError('[xh] 时间点超出 Date 的范围')
   return ms
 }
 
+/** 墙上时间写成 YYYY-MM-DDTHH:mm，供报错信息用。 */
 function describeWall(wall: number): string {
   const epochDay = Math.floor(wall / MS_PER_DAY)
   const [year, month, day] = civilOf(epochDay)

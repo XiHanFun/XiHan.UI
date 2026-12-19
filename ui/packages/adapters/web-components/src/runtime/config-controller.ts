@@ -22,6 +22,7 @@ export class XhConfigController implements ReactiveController {
     host.addController(this)
   }
 
+  /** 连上：订阅配置变化，变了就让宿主重渲；并立刻重渲一次。 */
   hostConnected(): void {
     this.#unsubscribe?.()
     this.#unsubscribe = onXhConfigChange(() => this.#host.requestUpdate(), this.#host)
@@ -29,6 +30,7 @@ export class XhConfigController implements ReactiveController {
     this.#host.requestUpdate()
   }
 
+  /** 断开：取消配置订阅。 */
   hostDisconnected(): void {
     this.#unsubscribe?.()
     this.#unsubscribe = undefined
@@ -51,6 +53,7 @@ export class XhConfigController implements ReactiveController {
   translations<T extends object>(component: string, defaults: T, own?: Partial<T>): T {
     const bucket = (this.config.translations as Readonly<Record<string, Partial<T> | undefined>> | undefined)?.[component]
     const out = { ...defaults } as Record<string, unknown>
+    // 先垫 defaults，再压配置里该组件那一桶，最后压元素自己的；值为 undefined 的键不覆盖
     for (const layer of [bucket, own]) {
       if (!layer)
         continue

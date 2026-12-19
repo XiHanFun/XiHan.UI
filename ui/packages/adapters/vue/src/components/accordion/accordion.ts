@@ -47,6 +47,8 @@ export const XhAccordionRoot = defineComponent({
     /** 每一节内容区的内容；不写时用数据里的 content。 */
     content?: (node: AccordionNodeMeta) => VNode[]
   }>,
+  // 先把值变化同时发成 value-change 与 update:value，再起机器并提供上下文；
+  // 渲染根节点时，没写默认插槽就按 collection 铺标准结构
   setup(props, { slots, emit }) {
     const notify: AccordionProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -69,6 +71,7 @@ export const XhAccordionItem = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 把 value 与 disabled 经注入交给内部各部件，渲染条目外壳
   setup(props, { slots }) {
     const ctx = useAccordionContext()
     provideAccordionItem(() => ({ value: props.value, disabled: props.disabled }))
@@ -83,6 +86,7 @@ export const XhAccordionItem = defineComponent({
 /** 条目之间的分隔线，纯视觉；不渲染它时条目直接相邻 */
 export const XhAccordionItemSeparator = defineComponent({
   name: 'XhAccordionItemSeparator',
+  // 纯视觉的分隔线，不带状态
   setup(_, { slots }) {
     const ctx = useAccordionContext()
     return () => h('div', ctx.api.value.getItemSeparatorProps(), slots.default?.())
@@ -92,6 +96,7 @@ export const XhAccordionItemSeparator = defineComponent({
 // 渲染为 h3，与 connect 给出的 aria-level 对齐
 export const XhAccordionHeader = defineComponent({
   name: 'XhAccordionHeader',
+  // 取当前条目的身份，渲染标题行
   setup(_, { slots }) {
     const ctx = useAccordionContext()
     const item = useAccordionItemContext()
@@ -101,6 +106,7 @@ export const XhAccordionHeader = defineComponent({
 
 export const XhAccordionTrigger = defineComponent({
   name: 'XhAccordionTrigger',
+  // 标题按钮：属性、点击与方向键导航都来自 connect
   setup(_, { slots }) {
     const ctx = useAccordionContext()
     const item = useAccordionItemContext()
@@ -110,6 +116,7 @@ export const XhAccordionTrigger = defineComponent({
 
 export const XhAccordionContent = defineComponent({
   name: 'XhAccordionContent',
+  // 内容区：自带退场闸门，收起后等退场播完才落 hidden；正文是否挂载由 connect 判断
   setup(_, { slots }) {
     const ctx = useAccordionContext()
     const item = useAccordionItemContext()
@@ -133,6 +140,7 @@ export const XhAccordionContent = defineComponent({
 
 export const XhAccordionIndicator = defineComponent({
   name: 'XhAccordionIndicator',
+  // 展开指示（箭头）：随条目开合变化
   setup(_, { slots }) {
     const ctx = useAccordionContext()
     const item = useAccordionItemContext()

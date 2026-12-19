@@ -56,6 +56,7 @@ export const timerMachine = createMachine({
   // autoStart 只在这里读一次：它说的是「挂载时开不开跑」，不是一个能来回拨的开关。
   // 受控通道在场时由 active 说了算，缺省真——给了剩余量就是要它走起来
   initialState: ({ prop }) => (timerRunsOnMount(prop('value'), prop('active'), prop('autoStart')) ? 'running' : 'idle'),
+  // 时钟参数变了就让时钟按新参数重排；受控的剩余量与开关各自回写
   watch: ({ track, prop, action }) => {
     track(
       [() => prop('startValue'), () => prop('targetValue'), () => prop('countdown'), () => prop('interval')],
@@ -80,6 +81,7 @@ export const timerMachine = createMachine({
         'RUN.RESUME': { target: 'running' },
       },
     },
+    // 在走。进入时挂上时钟，离开时先结算这一段走了多久
     running: {
       effects: ['runClock'],
       // 离开时先把这一段走了多久落进累计，暂停、归零与到点都靠它收尾
@@ -105,6 +107,7 @@ export const timerMachine = createMachine({
         'RUN.RESET': { target: 'idle', actions: ['clearElapsed'] },
       },
     },
+    // 走到终点。进入即通知 onComplete，之后只能重新开跑或归零
     completed: {
       entry: ['invokeComplete'],
       on: {
@@ -115,6 +118,7 @@ export const timerMachine = createMachine({
   },
   implementations: {
     guards: {
+      // 按当前时刻算出的累计已不小于总时长：到点了
       isSettled: ({ prop, refs, scope }) => {
         const total = totalOf(prop)
         // 没有终点的正计时永远不算走完
@@ -164,6 +168,7 @@ export const timerMachine = createMachine({
 
         const stopTicks = setIntervalEffect(() => send({ type: 'CLOCK.TICK' }), resolveTimerInterval(prop('interval')))
         const total = totalOf(prop)
+        // 没有终点（正计时一直走）：只留跳数字的定时器
         if (total == null)
           return stopTicks
 

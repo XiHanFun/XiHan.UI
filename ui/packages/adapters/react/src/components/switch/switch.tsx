@@ -43,6 +43,7 @@ export interface XhSwitchProps extends ButtonProps {
 
 const SwitchApiContext = createContext<SwitchApi | null>(null)
 
+/** 取 XhSwitch 提供的 api；在它之外使用时报错 */
 function useSwitchApi(): SwitchApi {
   const api = useContext(SwitchApiContext)
   if (!api)
@@ -66,6 +67,7 @@ const SWITCH_PARTS = {
   'hidden-input': SwitchHiddenInput,
 }
 
+/** 开关根：建机器，把字段的说明 / 标签并进按钮的名字，接上表单重置，有文字时再包一层 label。 */
 export function XhSwitch({
   ariaLabel,
   checked,
@@ -136,6 +138,7 @@ export function XhSwitch({
     </button>
   )
 
+  // 没给文字：只渲染轨道按钮
   if (!labelled)
     return track
 

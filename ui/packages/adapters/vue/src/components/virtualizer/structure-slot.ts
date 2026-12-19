@@ -27,15 +27,16 @@ export interface StructureVirtualSlot {
 
 const STRUCTURE_VIRTUAL: InjectionKey<StructureVirtualSlot> = Symbol.for('xh-structure-virtual')
 
+/** 标准结构向内提供虚拟化槽。 */
 export function provideStructureVirtual(slot: StructureVirtualSlot): void {
   provide(STRUCTURE_VIRTUAL, slot)
 }
 
+/** 取标准结构提供的虚拟化槽；没开 virtual 时没有提供者，返回 undefined。 */
 export function useStructureVirtual(): StructureVirtualSlot | undefined {
   return inject(STRUCTURE_VIRTUAL, undefined)
 }
 
-/** 虚拟化部件单独成块：开了 virtual 才加载。 */
 /** 按需块的形状：只写用到的三个部件。不写成 typeof import(...)：那是一条静态的类型边，会和那一块回引本文件绕成环。 */
 interface StructureVirtualModule {
   StructureVirtualViewport: Component
@@ -43,6 +44,7 @@ interface StructureVirtualModule {
   StructureVirtualItem: Component
 }
 
+/** 虚拟化部件单独成块：开了 virtual 才加载。 */
 const load = (): Promise<StructureVirtualModule> => import('./structure-virtual')
 
 /** 标准结构里委派给 virtualizer 的三个部件，并进宿主的部件表。 */

@@ -20,6 +20,7 @@ type SwitchProps = SwitchSchema['props']
 
 const SWITCH_API: InjectionKey<Readonly<Ref<SwitchApi>>> = Symbol('XhSwitchApi')
 
+/** 取 XhSwitch 提供的 api；在它之外使用时报错 */
 function useSwitchApi(): Readonly<Ref<SwitchApi>> {
   const api = inject(SWITCH_API)
   if (!api)
@@ -30,6 +31,7 @@ function useSwitchApi(): Readonly<Ref<SwitchApi>> {
 /** 滑块。 */
 const SwitchThumb = defineComponent({
   name: 'XhSwitchThumb',
+  // 渲染带滑块属性的 span
   setup() {
     const api = useSwitchApi()
     return () => h('span', api.value.getThumbProps())
@@ -39,6 +41,7 @@ const SwitchThumb = defineComponent({
 /** 表单影子：单体控件的轨道里没有子部件插槽，作者递不进来，由组件自己渲。 */
 const SwitchHiddenInput = defineComponent({
   name: 'XhSwitchHiddenInput',
+  // 渲染带表单影子属性的 input
   setup() {
     const api = useSwitchApi()
     return () => h('input', api.value.getHiddenInputProps())
@@ -74,6 +77,7 @@ export const XhSwitch = defineComponent({
     'checked-change': (_details: PayloadOf<SwitchProps, 'onCheckedChange'>) => true,
     'update:checked': (_checked: PayloadOf<SwitchProps, 'onCheckedChange'>['checked']) => true,
   },
+  // 依次做：把机器的勾选变化转成组件事件、建机器并提供给子部件、接字段的说明 / 标签、渲染轨道，有文字时再包一层 label
   setup(props, { emit, slots }) {
     const notify: SwitchProps['onCheckedChange'] = (details) => {
       emit('checked-change', details)
@@ -100,6 +104,7 @@ export const XhSwitch = defineComponent({
         // 有文字时名字改由它承担；没文字时不写，作者写在组件上的 aria-label 照旧生效
         ...(labelled ? { 'aria-labelledby': textId } : null),
       }), renderStructure(switchStructure({ hiddenInput: props.name !== undefined }), SWITCH_PARTS))
+      // 没给文字：只渲染轨道按钮
       if (!labelled)
         return track
       return h('label', api.value.getLabelProps(), [

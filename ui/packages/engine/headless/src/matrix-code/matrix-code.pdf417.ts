@@ -128,6 +128,7 @@ export function pdf417EccCount(level: Pdf417Level): number {
 
 /** 规范推荐的最低纠错级别，按数据码字数分档。 */
 export function pdf417RecommendedLevel(dataCodewords: number): Pdf417Level {
+  // 按数据码字数分档：≤40 个 2 级，≤160 个 3 级，≤320 个 4 级，≤863 个 5 级，再多 6 级
   if (dataCodewords <= 40)
     return 2
   if (dataCodewords <= 160)
@@ -146,16 +147,19 @@ export function pdf417RecommendedLevel(dataCodewords: number): Pdf417Level {
 function byteCompaction(bytes: readonly number[]): number[] {
   const out: number[] = [bytes.length % 6 === 0 ? BYTE_LATCH_EXACT : BYTE_LATCH]
   let i = 0
+  // 每 6 个字节当一个 48 位大端整数，换成 5 个 900 进制码字，高位在前
   for (; i + 6 <= bytes.length; i += 6) {
     let value = 0n
     for (let k = 0; k < 6; k++) value = value * 256n + BigInt(bytes[i + k]!)
     const words: number[] = []
+    // 反复取余 900 得到各位，从最低位往前插
     for (let k = 0; k < 5; k++) {
       words.unshift(Number(value % 900n))
       value /= 900n
     }
     out.push(...words)
   }
+  // 不足 6 个的零头逐字节一个码字
   for (; i < bytes.length; i++) out.push(bytes[i]!)
   return out
 }
@@ -168,10 +172,12 @@ const generators = new Map<number, number[]>()
 /** 生成多项式的系数，高次在前，首项 1。 */
 function generator(k: number): number[] {
   const cached = generators.get(k)
+  // 同一个纠错码字数的生成多项式只算一次
   if (cached)
     return cached
   let g = [1]
   let root = 1
+  // 乘上一个因子 (x − 3^i)：根按 3 的幂逐项推进，系数在 GF(929) 上运算
   for (let i = 1; i <= k; i++) {
     root = (root * 3) % GF
     const next = Array.from<number>({ length: g.length + 1 }).fill(0)
@@ -189,10 +195,12 @@ function generator(k: number): number[] {
 function eccCodewords(data: readonly number[], k: number): number[] {
   const g = generator(k)
   const remainder = Array.from<number>({ length: k }).fill(0)
+  // 多项式长除：每个数据码字与余式最高项合成除数因子，余式整体前移一位
   for (const word of data) {
     const factor = (word + remainder[0]!) % GF
     remainder.shift()
     remainder.push(0)
+    // 用生成多项式乘因子修正余式各项
     for (let j = 0; j < k; j++)
       remainder[j] = (remainder[j]! + GF - (factor * g[j + 1]!) % GF) % GF
   }
@@ -204,6 +212,7 @@ function eccCodewords(data: readonly number[], k: number): number[] {
 /** m 个数据码字、k 个纠错码字铺 c 列要几行。 */
 function rowsFor(m: number, k: number, c: number): number {
   let r = Math.floor((m + 1 + k) / c) + 1
+  // 向上取整多算出了一整行空位：退回一行
   if (c * r >= m + 1 + k + c)
     r--
   return r
@@ -211,22 +220,28 @@ function rowsFor(m: number, k: number, c: number): number {
 
 /** 在允许的行列范围内，挑宽高比最接近目标的那一档列数。 */
 function pickColumns(m: number, k: number, forced: number | undefined): { columns: number, rows: number } {
+  // 作者指定了列数：按这个列数算行数，不再挑
   if (forced !== undefined) {
     const rows = Math.max(MIN_ROWS, rowsFor(m, k, forced))
+    // 指定的列数排到 90 行也放不下：报错而不是截断
     if (rows > MAX_ROWS)
       throw new MatrixValueError('capacity-exceeded', `内容要 ${m + 1 + k} 个码字，${forced} 列放不下 ${MAX_ROWS} 行`)
     return { columns: forced, rows }
   }
   let best: { columns: number, rows: number } | undefined
   let bestDistance = Number.POSITIVE_INFINITY
+  // 在 1–30 列里挑：对每个列数算出行数与整张码的宽高比，取最接近 3:1 的那一档
   for (let c = MIN_COLUMNS; c <= MAX_COLUMNS; c++) {
     const rows = rowsFor(m, k, c)
+    // 行数已不足 3：列数再加行数只会更少，不用往后试
     if (rows < MIN_ROWS)
       break
+    // 行数超过 90：这个列数放不下，换更宽的列数
     if (rows > MAX_ROWS)
       continue
     const ratio = (17 * c + 69) / (rows * ROW_HEIGHT)
     const distance = Math.abs(ratio - PREFERRED_RATIO)
+    // 距离一样大时取列数更大的（后来者）
     if (best === undefined || distance <= bestDistance) {
       best = { columns: c, rows }
       bestDistance = distance
@@ -241,6 +256,7 @@ function pickColumns(m: number, k: number, forced: number | undefined): { column
 
 /** 把一个图案的 len 位铺进一行模块。 */
 function paintPattern(line: boolean[], at: number, pattern: number, len: number): number {
+  // 图案的 len 位从高到低写进一行，1 为深色
   for (let i = 0; i < len; i++)
     line[at + i] = ((pattern >>> (len - 1 - i)) & 1) === 1
   return at + len
@@ -254,33 +270,42 @@ function paintPattern(line: boolean[], at: number, pattern: number, len: number)
 export function pdf417Encode(text: string, options: Pdf417EncodeOptions = {}): Pdf417Matrix {
   const bytes = utf8Bytes(text)
   const data = byteCompaction(bytes)
+  // 含 ASCII 以外的字节：最前面放 ECI 26 声明，读码器按 UTF-8 还原
   if (bytes.some(b => b >= 0x80))
     data.unshift(ECI, ECI_UTF8)
   const level = options.level ?? pdf417RecommendedLevel(data.length)
   const k = pdf417EccCount(level)
+  // 数据、长度描述符加纠错码字超过 929 个：放不下，报错而不是截断
   if (data.length + 1 + k > GF) {
     throw new MatrixValueError(
       'capacity-exceeded',
       `内容 ${text.length} 个字符要 ${data.length} 个码字，加 ${k} 个纠错码字超出 PDF417 的上限 929 个；截断会得到一张扫得出、但内容是半截的码`,
     )
   }
+  // 作者指定的列数必须是 1–30 的整数
   if (options.columns !== undefined && (!Number.isInteger(options.columns) || options.columns < MIN_COLUMNS || options.columns > MAX_COLUMNS))
     throw new MatrixValueError('invalid-columns', `PDF417 的数据列数要在 ${MIN_COLUMNS}–${MAX_COLUMNS} 之间，收到 ${options.columns}`)
 
+  // 选好列数与行数后，用填充码字补满空位
   const { columns, rows } = pickColumns(data.length, k, options.columns)
   const padCount = Math.max(0, columns * rows - k - data.length - 1)
+  // 第一个码字是长度描述符：数据、填充与它自己的总个数
   const codewords = [data.length + padCount + 1, ...data, ...Array.from<number>({ length: padCount }).fill(PAD)]
   const all = codewords.concat(eccCodewords(codewords, k))
 
   const width = 17 * (columns + 3) + 18
   const modules: boolean[][] = []
   let index = 0
+  // 逐行生成：每行 = 起始图形 + 左行指示符 + 数据码字 + 右行指示符 + 终止图形；行号对 3 取模选簇，三个簇轮换
   for (let y = 0; y < rows; y++) {
     const cluster = y % 3
     const base = 30 * Math.floor(y / 3)
     const rowInfo = level * 3 + ((rows - 1) % 3)
     let left: number
     let right: number
+    // 行指示符 = 30 × (行号 ÷ 3) + 一项信息，三个簇各不相同：
+    // 第 0 簇左记（总行数 − 1）÷ 3、右记列数 − 1；第 1 簇左记纠错级别与行数余数、右记（总行数 − 1）÷ 3；
+    // 第 2 簇左记列数 − 1、右记纠错级别与行数余数
     if (cluster === 0) {
       left = base + Math.floor((rows - 1) / 3)
       right = base + (columns - 1)
@@ -296,10 +321,12 @@ export function pdf417Encode(text: string, options: Pdf417EncodeOptions = {}): P
     const line = Array.from<boolean>({ length: width }).fill(false)
     let at = paintPattern(line, 0, START_PATTERN, 17)
     at = paintPattern(line, at, pdf417Pattern(cluster, left), 17)
+    // 数据与纠错码字依次填进这一行的各个数据列
     for (let x = 0; x < columns; x++)
       at = paintPattern(line, at, pdf417Pattern(cluster, all[index++]!), 17)
     at = paintPattern(line, at, pdf417Pattern(cluster, right), 17)
     paintPattern(line, at, STOP_PATTERN, 18)
+    // 一个码字行复制 rowHeight 遍，成为模块高度
     for (let h = 0; h < ROW_HEIGHT; h++) modules.push(line)
   }
   return { columns, rows, level, width, rowHeight: ROW_HEIGHT, modules }

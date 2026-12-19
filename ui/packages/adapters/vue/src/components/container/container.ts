@@ -25,6 +25,7 @@ export const XhContainer = defineComponent({
     /** 版心里的内容。 */
     default?: () => VNode[]
   }>,
+  // 把全局配置里的组件级缺省并进来，算出根属性，渲染成一个 div
   setup(props, { slots }) {
     // 没有状态机，全局配置（组件级缺省）在这里并进来
     const configured = withXhConfig('container', props)

@@ -49,6 +49,7 @@ export interface ModalSurface<S extends DialogSchema | DrawerSchema, Api> {
   presence: TitleDescriptionPresence
 }
 
+/** 对话框与抽屉共用的模态面板上下文：建机器、确认挂起状态与浮层资源，返回 api、退场闸门与各节点引用。 */
 export function useModalSurface<S extends DialogSchema | DrawerSchema, Api>(options: ModalSurfaceOptions<S, Api>): ModalSurface<S, Api> {
   const { props, container } = options
   const contentRef = ref<HTMLElement | null>(null)
@@ -90,6 +91,7 @@ export function useModalSurface<S extends DialogSchema | DrawerSchema, Api>(opti
       isModal: () => props.modal ?? true,
       surfaces: () => [backdropRef.value].filter(Boolean) as Element[],
     }),
+    // 机器建好时告诉它到哪里取内容节点；这类面板没有触发钮锚点，也没有额外的层内分支
     refs: () => {
       service.refs.set('getContentEl', () => contentRef.value)
       service.refs.set('getTriggerEl', () => null)

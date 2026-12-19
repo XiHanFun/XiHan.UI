@@ -33,6 +33,7 @@ export interface PopconfirmContext extends OverlayWiring {
   presence: TitleDescriptionPresence
 }
 
+/** 建立气泡确认：开合与定位复用 popover 机器，另自持确认的挂起与出错状态，返回 api、机器与各节点 ref。 */
 export function usePopconfirm(
   props: PopconfirmOverlayProps,
   notify?: PopconfirmNotifiers,
@@ -67,6 +68,7 @@ export function usePopconfirm(
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 把定位引擎与各节点的取用函数登记进机器的 refs
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())
@@ -95,6 +97,7 @@ export function usePopconfirm(
     restoreFocus: props.restoreFocus,
     lazyMount: props.lazyMount,
     unmountOnExit: props.unmountOnExit,
+    // 确认挂起期间关掉 Escape 与层外交互收起，等事务落定再说
     closeOnEscape: pendingRef.current ? false : props.closeOnEscape,
     closeOnInteractOutside: pendingRef.current ? false : props.closeOnInteractOutside,
     size: props.size,
@@ -116,6 +119,7 @@ export function usePopconfirm(
     onConfirmError: details => notifyRef.current?.onConfirmError?.(details),
     onCancelPress: () => { notifyRef.current?.onCancelPress?.() },
     pending,
+    // 挂起开始或结束时调用：同步写 ref 并作废 props 记忆，再更新渲染状态
     onPendingChange: (next) => {
       // ref 同步落位，props 记忆当场作废：机器下一次读 props 立刻看到拦截态，
       // 不等这次状态更新提交。除此之外的 props 都是渲染可见的，不走这个口子。

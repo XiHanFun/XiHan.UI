@@ -62,6 +62,7 @@ interface Row {
   readonly saved: boolean
 }
 
+/** 把快照转成列表的行：第一行是起点（历史被截断时换成「更早的已丢弃」一类的文案），其后是各条记录 */
 function rowsOf(snapshot: HistorySnapshot, t: DesignerHistoryTranslations): Row[] {
   return [
     { position: snapshot.origin, label: snapshot.truncated ? t.originTruncated : t.origin, state: 'origin', saved: snapshot.originSaved },
@@ -108,6 +109,7 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
     this.headless = false
   }
 
+  /** 刷新：标题与清空钮（只读或没有记录时禁用）、各行、选中当前位置、空状态；当前位置变了就把那一行滚进视野；跳转到达时播报 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const parts = this.#ensureParts()
@@ -125,6 +127,7 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
     setText(parts.empty, t.empty)
     parts.empty.hidden = snapshot.entries.length > 0
     this.#announceArrival(rows, snapshot, t)
+    // 当前位置变了：滚到那一行（等渲染完再滚）
     if (snapshot.position !== this.#lastPosition) {
       this.#lastPosition = snapshot.position
       const current = this.#items.get(snapshot.position)
@@ -132,11 +135,14 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
     }
   }
 
+  /** 取文案：元素自己给的压在全局配置之上 */
   #translations(): DesignerHistoryTranslations {
     return this.#config.translations<DesignerHistoryTranslations>(TAG, DEFAULT_TRANSLATIONS, this.translations)
   }
 
+  /** 懒建骨架：骨架还在自己的子树里就复用 */
   #ensureParts(): Parts {
+    // 骨架还在：复用
     if (this.#parts?.header.parentElement === this)
       return this.#parts
     const doc = this.ownerDocument
@@ -144,6 +150,7 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
     const clearFace = createAuthoredElement(doc, 'button', { 'data-xh-part': 'root', 'type': 'button' })
     const clear: Parts['clear'] = createAuthoredElement(doc, 'xh-button', { 'variant': 'ghost', 'size': 'sm', 'tone': 'danger', 'data-part': 'clear-trigger' }, [clearFace])
     clearFace.addEventListener('click', () => {
+      // 只读或没有记录时不派发清空
       if (this.readonly !== true && (this.snapshot?.entries.length ?? 0) > 0)
         emitEvent(this, 'history-clear', {})
     })
@@ -167,6 +174,7 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
     const next = new Map<number, HTMLElement>()
     const nodes = rows.map((row) => {
       let item = this.#items.get(row.position)
+      // 这个位置还没有行：新建
       if (item === undefined) {
         item = createAuthoredElement(doc, 'div', { 'data-xh-part': 'item', 'value': String(row.position) }, [
           createAuthoredElement(doc, 'span', { 'data-xh-part': 'item-text' }),
@@ -184,10 +192,12 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
       return item
     })
     const content = this.#parts!.content
+    // 移除已经不在快照里的行
     for (const [position, item] of this.#items) {
       if (!next.has(position))
         item.remove()
     }
+    // 按顺序摆放：位置不对的才移动，不打断焦点
     nodes.forEach((item, index) => {
       if (content.children[index] !== item)
         content.insertBefore(item, content.children[index] ?? null)
@@ -198,16 +208,19 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
   /** 从这里请求的跳转到了：读一句「跳到哪一步、走了几步」。 */
   #announceArrival(rows: readonly Row[], snapshot: HistorySnapshot, t: DesignerHistoryTranslations): void {
     const request = this.#request
+    // 没有等待到达的跳转，或还没到那个位置
     if (request === undefined || snapshot.position !== request.to)
       return
     this.#request = undefined
     const order = rows.map(row => row.position)
     const target = rows.find(row => row.position === request.to)
     const steps = Math.abs(order.indexOf(request.to) - order.indexOf(request.from))
+    // 找得到目标行且确实走了几步才播报
     if (target !== undefined && steps > 0)
       this.announce?.(t.announceJump(target.label, steps))
   }
 
+  /** 选中一行：选中受控，先把列表还原到当前位置；只读、选的不是数字或就是当前位置时不动，否则记下这次跳转并请设计器跳过去 */
   readonly #onValueChange = (event: Event): void => {
     event.stopPropagation()
     const snapshot = this.snapshot ?? EMPTY
@@ -215,6 +228,7 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
     // 选中受控：列表换回当前位置，等设计器跳过去后交来新快照
     this.#parts!.list.value = String(snapshot.position)
     const position = picked === undefined ? Number.NaN : Number(picked)
+    // 只读、没选到有效位置或就是当前位置：不请求
     if (this.readonly === true || !Number.isFinite(position) || position === snapshot.position)
       return
     this.#request = { to: position, from: snapshot.position }

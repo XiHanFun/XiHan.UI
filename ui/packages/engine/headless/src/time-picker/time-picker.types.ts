@@ -157,7 +157,6 @@ export interface TimePickerSchema extends MachineSchema {
      */
     value?: string | string[]
     defaultValue?: string | string[]
-    /** 选择模式，默认 single。 */
     /** 多选：各列拼出的是草稿，按「添加」收进值；缺省单选。 */
     multiple?: boolean
     /** multiple 下最多选几个时刻：选满后「添加」不可按、快捷选项只能点掉已选的。非整数向下取整，小于 1 或不是有限数时不设上限。 */

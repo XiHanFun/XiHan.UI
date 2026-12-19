@@ -145,6 +145,7 @@ export class XhHoverCardElement extends XhPortalHostElement {
     props: () => ({ size: 'sm' }),
   })
 
+  /** 把元素属性与通知回调整理成机器的 props，标题与说明按作者写了没有决定是否引用。 */
   private machineProps(): Partial<HoverCardSchema['props']> {
     return {
       // 卡片只引用作者写了的标题与说明
@@ -167,6 +168,7 @@ export class XhHoverCardElement extends XhPortalHostElement {
     }
   }
 
+  /** 浮层搬到 portal 落点后，部件查找要把这些落点根也包括进来。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -194,6 +196,7 @@ export class XhHoverCardElement extends XhPortalHostElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进卡片的描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 每次更新后：监听说明内容的有无，把 connect 算出的属性写到各部件上，再同步可见性、懒挂载内容、滚动条与 portal 落点。 */
   protected wire(): void {
     this.descriptionWatch.watch(this.getPart('description'))
     const api = connectHoverCard(this.ctrl.service, wcNormalize)
@@ -223,6 +226,7 @@ export class XhHoverCardElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 断开时先撤监听与 portal，再收起；退场没播完就离场的要立刻结清。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     this.portal.dispose()

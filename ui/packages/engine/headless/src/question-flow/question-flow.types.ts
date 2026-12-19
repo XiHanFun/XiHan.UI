@@ -305,6 +305,7 @@ export interface QuestionFlowTranslations {
 
 /** 一道题的数量要求：单选恒为一项；多选按 minSelected / maxSelected 夹成合法值。 */
 export function questionSelectionLimits(question: QuestionFlowQuestion | undefined): QuestionFlowSelectionLimits {
+  // 单选恒定一项
   if ((question?.selectMode ?? 'single') === 'single')
     return { min: 1, max: 1 }
   const rawMin = question!.minSelected
@@ -325,11 +326,15 @@ export function canAdvanceQuestion(
   answers: QuestionFlowAnswers,
   notes: QuestionFlowNotes,
 ): boolean {
+  // 题目不存在：视为可前进
   if (!question)
     return true
+  // 可跳过的题不拦路
   if (question.optional === true)
     return true
+  // 选够了就可以走
   if ((answers[question.id]?.length ?? 0) >= questionSelectionLimits(question).min)
     return true
+  // 没选够时，填了自由文本也算答过
   return (notes[question.id] ?? '').trim() !== ''
 }

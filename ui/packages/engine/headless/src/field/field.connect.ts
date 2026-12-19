@@ -40,25 +40,31 @@ export function connectField<T extends PropTypes>(
   const focusWiredHost = (event: MouseEvent): void => {
     const label = event.currentTarget as HTMLElement | null
     const root = label?.closest(parts.root.selector)
+    // 标签已不在文档里：不处理
     if (!root)
       return
     const hosts = [...root.querySelectorAll<HTMLElement>('[aria-labelledby]')].filter(el =>
       el !== label
       && el.closest(parts.root.selector) === root
       && (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).includes(ids.label))
+    // 本字段里没有指向本标签的焦点宿主：不处理
     if (hosts.length === 0)
       return
     const tabbables = getTabbables(root)
     let target: ReturnType<typeof getTabbables>[number] | undefined
+    // 按文档顺序找第一个宿主：它自己或里面有可 tab 的节点就取它
     for (const host of hosts) {
       target = tabbables.find(el => host.contains(el))
+      // 这个宿主里有可 tab 的节点：就是它，不再看后面的
       if (target)
         break
     }
+    // 宿主自己里面都没有可 tab 的节点：从第一个宿主所在的容器逐层往外找，不越过字段根
     for (let box = hosts[0]!.parentElement; !target && box && box !== root; box = box.parentElement) {
       const scope = box
       target = tabbables.find(el => scope.contains(el))
     }
+    // 一个能聚焦的节点也没找到：放弃，交给浏览器默认行为
     if (!target)
       return
     event.preventDefault()
@@ -95,6 +101,7 @@ export function connectField<T extends PropTypes>(
       // 控件根本身就是真控件时这里查的是它的子节点，查不到东西，浏览器的 for 照旧管用。
       'onClick': (event: MouseEvent) => {
         const control = scope.getById(controlId)
+        // 没有 for 指向的 control 节点：改把焦点送给字段里的库内控件
         if (!control) {
           focusWiredHost(event)
           return
@@ -102,6 +109,7 @@ export function connectField<T extends PropTypes>(
         // for 指向弹出式触发钮（select、日期选择器等）时只聚焦、不开合，与原生 select 一致：
         // 浮层展开时按下标题先被判在外面收起，原生激活又会把触发钮点开，标题就永远收不起浮层
         const popup = control.getAttribute('aria-haspopup')
+        // for 指向的是弹出式触发钮：只聚焦不激活，免得与浮层的收起打架
         if (popup !== null && popup !== 'false') {
           event.preventDefault()
           control.focus()

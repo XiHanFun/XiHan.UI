@@ -16,6 +16,7 @@ export function provideFieldsetOuterDisabled(outer: ComputedRef<boolean>): void 
   provide(OUTER_DISABLED_KEY, outer)
 }
 
+/** 取外层作用域已带来的禁用状态；没有则为 undefined。 */
 export function useFieldsetOuterDisabled(): ComputedRef<boolean> | undefined {
   return inject(OUTER_DISABLED_KEY, undefined)
 }

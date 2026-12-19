@@ -19,8 +19,10 @@ export function normalizeToggleGroupValue(
   input: ToggleGroupValue | undefined,
   multiple: boolean,
 ): string[] | undefined {
+  // 没给：非受控的唯一表达
   if (input === undefined)
     return undefined
+  // 给了 null：受控且当前无选中
   if (input === null)
     return []
   const list = typeof input === 'string' ? [input] : [...input]
@@ -76,6 +78,7 @@ export const toggleGroupMachine = createMachine({
     'FORM.RESET': { actions: ['resetToDefault'] },
   },
   states: {
+    // 唯一的状态：事件只改 context，不换状态
     idle: {
       on: {
         'VALUE.SET': { actions: ['setValue'] },
@@ -104,6 +107,7 @@ export const toggleGroupMachine = createMachine({
       canToggle: ({ prop }) => !prop('readOnly'),
     },
     actions: {
+      // 记下按住的是哪个条目
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -115,6 +119,7 @@ export const toggleGroupMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
+      // 按住途中整组转入禁用或只读：松开按压
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('readOnly'))
           context.set('pressedValue', null)
@@ -122,6 +127,7 @@ export const toggleGroupMachine = createMachine({
       // 受控（给了 value 却没给 defaultValue）时不自改，交给宿主回写
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 命令式整组写值：归一后落值，但不造出 allowEmpty 为 false 时的空选择
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -132,6 +138,7 @@ export const toggleGroupMachine = createMachine({
           return
         context.set('value', next)
       },
+      // 切换一个条目：单选挤掉其余，多选加减；allowEmpty 为 false 时最后一个点不掉
       toggleItem: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.TOGGLE')
@@ -146,6 +153,7 @@ export const toggleGroupMachine = createMachine({
           return
         context.set('value', next)
       },
+      // 点击与聚焦都把焦点锚点挪到该条目
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.TOGGLE' || e.type === 'ITEM.FOCUS')

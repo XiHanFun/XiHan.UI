@@ -17,6 +17,7 @@ export const BACK_TOP_VISIBILITY_HEIGHT = 200
 
 /** 露面阈值归一：夹到非负，非有限数退回缺省。 */
 export function resolveBackTopVisibilityHeight(height: number | undefined): number {
+  // 没给或非有限数：用缺省阈值
   if (height == null || !Number.isFinite(height))
     return BACK_TOP_VISIBILITY_HEIGHT
   return Math.max(0, height)
@@ -49,6 +50,7 @@ export const backTopMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 收起：滚动量过线才转 visible 并通知
     hidden: {
       on: {
         'SCROLL.RESOLVE': [
@@ -56,6 +58,7 @@ export const backTopMachine = createMachine({
         ],
       },
     },
+    // 露面：退回线内才转 hidden 并通知
     visible: {
       on: {
         'SCROLL.RESOLVE': [
@@ -77,11 +80,13 @@ export const backTopMachine = createMachine({
     },
     actions: {
       ...pressChannelActions,
+      // 记下触发按钮的退场是否播完
       setTriggerRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.RENDERED')
           context.set('triggerRendered', e.rendered)
       },
+      // 露面状态翻面时通知外部
       invokeOnChange: ({ prop, event }) => {
         const e = event.current()
         if (e.type !== 'SCROLL.RESOLVE')
@@ -118,9 +123,12 @@ export const backTopMachine = createMachine({
         flush(() => {
           // React 的祖先 ref 在子组件 layout effect 之后才附着；延到提交后的微任务再解析。
           scope.getWin().queueMicrotask(() => {
+            // 等到微任务执行时效应已清理：不再挂观察器
             if (disposed)
               return
+            // 量滚动距离，与露面阈值比较后报给机器
             const resolve = (): void => {
+              // 效应已清理，或观察器还没建好：不报
               if (disposed || !tracker)
                 return
               const height = resolveBackTopVisibilityHeight(prop('visibilityHeight'))

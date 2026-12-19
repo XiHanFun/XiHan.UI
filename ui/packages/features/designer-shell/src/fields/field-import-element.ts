@@ -149,24 +149,29 @@ interface PreviewRow {
   readonly content: SelectElement
 }
 
+/** 一页的初始状态：没有文字、内容、推断结果、错误，也没有行改动 */
 function emptyState(): PageState {
   return { text: '', content: undefined, result: undefined, error: undefined, edits: new Map() }
 }
 
+/** 字段路径转成稳定的字符串，用作行与行改动的索引 */
 function pathKey(path: readonly string[]): string {
   return JSON.stringify(path)
 }
 
 /** 条目表变了才换上，不然每轮刷新都会重铺条目。 */
 function setCollection(element: { collection?: readonly { value: string, label?: string }[] }, items: readonly { value: string, label: string }[]): void {
+  // 条目表没变就不重设
   if (JSON.stringify(element.collection ?? []) !== JSON.stringify(items))
     element.collection = items
 }
 
+/** 路径转成点号分隔的文字，用于提示 */
 function pathText(path: JsonPath): string {
   return path.map(String).join('.')
 }
 
+/** 把字段树按先序摊平：每项记路径、键、深度与父字段的键，预览表按它一行一行铺 */
 function flatten(fields: readonly DataField[], path: readonly string[] = [], parent?: string): FlatField[] {
   return fields.flatMap((field) => {
     const own = [...path, field.name]
@@ -175,6 +180,7 @@ function flatten(fields: readonly DataField[], path: readonly string[] = [], par
   })
 }
 
+/** 一行没被用户改过时的缺省：勾选、字段自带的名字、类型与内容 */
 function defaultEdit(field: DataField): RowEdit {
   return { include: true, label: field.label ?? '', type: field.type ?? 'string', content: field.content ?? 'text' }
 }
@@ -184,10 +190,12 @@ function pickFields(fields: readonly DataField[], edits: ReadonlyMap<string, Row
   return fields.flatMap((field): DataField[] => {
     const own = [...path, field.name]
     const edit = edits.get(pathKey(own)) ?? defaultEdit(field)
+    // 没勾选的字段连同它的下级整个丢掉
     if (!edit.include)
       return []
     const label = edit.label.trim()
     const base = { name: field.name, ...(label === '' ? {} : { label }) }
+    // 值字段用用户改过的类型（有内容列时也用改过的内容），缺省的 text 不写出；对象与列表字段保留种类，只带剩下的下级
     if (field.kind === 'value') {
       const content = withContent ? edit.content : field.content ?? 'text'
       return [{ ...base, kind: 'value', type: edit.type, ...(content === 'text' ? {} : { content }) }]
@@ -197,9 +205,12 @@ function pickFields(fields: readonly DataField[], edits: ReadonlyMap<string, Row
   })
 }
 
+/** 把一页的内容推断成字段：样例走样本推断，JSON Schema 走结构转换，已有字段原样使用 */
 function inferContent(content: DesignerFieldSourceContent, options: FieldInferenceOptions): FieldInferenceResult {
+  // 样例数据：从样本推断字段
   if (content.kind === 'sample')
     return inferDataFields(content.value, options)
+  // JSON Schema：转成字段，只带根名与最大深度两个选项
   if (content.kind === 'json-schema') {
     return dataFieldsFromJsonSchema(content.value, {
       ...(options.rootName === undefined ? {} : { rootName: options.rootName }),
@@ -209,6 +220,7 @@ function inferContent(content: DesignerFieldSourceContent, options: FieldInferen
   return { fields: content.fields, notes: [], annotations: new Map() }
 }
 
+/** 取内容里附带的样例数据：样例页本身，或带了 sample 的字段内容；其它没有 */
 function sampleOf(content: DesignerFieldSourceContent | undefined): JsonValue | undefined {
   return content?.kind === 'sample' ? content.value : content?.kind === 'fields' ? content.sample : undefined
 }
@@ -266,49 +278,62 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
 
   /** 打开对话框，给了页 id 就显示那一页。 */
   show(source?: string): void {
+    // 给了页 id 就先切到那一页
     if (source !== undefined)
       this.source = source
     this.open = true
   }
 
+  /** 从文档移除时卸载所有字段来源页：中止它们的信号并销毁实例 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     for (const page of this.#pages.values())
       this.#unmount(page)
   }
 
+  /** 每轮渲染按顺序做：确保骨架、打开状态变了就回到空白、同步页签并选出当前页、卸载或挂载字段来源页、推断选项变了重新推断、刷新文字与预览、最后同步对话框开关 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const parts = this.#ensureParts()
     const t = this.#config.translations<DesignerFieldImportTranslations>(TAG, DESIGNER_FIELD_IMPORT_EN_US, this.translations)
     const open = this.open === true
+    // 对话框刚打开或刚关上：每次都从空白开始
     if (open !== this.#wasOpen)
       this.#reset()
     const pages = this.#syncPages(parts)
     const active = pages.find(page => page.id === this.source) ?? pages[0]!
+    // 页签的选中值与当前页不一致才写
     if (parts.tabs.value !== active.id)
       parts.tabs.value = active.id
+    // 字段来源页只在对话框开着、且是当前页时保持挂载，其余卸载以释放资源
     for (const page of pages) {
+      // 不是当前页，或对话框已关上
       if (page !== active || !open)
         this.#unmount(page)
     }
+    // 对话框开着：挂载当前页（内置页没有来源，无需挂载）
     if (open)
       this.#mount(active)
+    // 推断选项变了：按新选项重新推断各页已有的内容
     if (changed.has('inference')) {
       for (const page of pages)
         page.state.result = page.state.content === undefined ? undefined : inferContent(page.state.content, this.inference ?? {})
     }
     setText(parts.title, t.title)
     parts.list.setAttribute('aria-label', t.sources)
+    // 刷新每一页的文字与错误提示
     for (const page of pages)
       this.#paintPage(page, t)
     this.#paintPreview(parts, active, t)
     this.#wasOpen = open
+    // 对话框的开关与属性不一致才写
     if (parts.dialog.open !== open)
       parts.dialog.open = open
   }
 
+  /** 建对话框骨架（标题、页签、预览表、选项、底部按钮）并接好各控件的事件；骨架还在自己的子树里就直接复用，被清掉了才重建 */
   #ensureParts(): Parts {
+    // 骨架还在，复用
     if (this.#parts?.dialog.parentElement === this)
       return this.#parts
     const doc = this.ownerDocument
@@ -363,10 +388,12 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
         return
       event.stopPropagation()
       const { open } = (event as CustomEvent<{ open: boolean }>).detail
+      // 对话框自己要求开关（点遮罩、Esc、关闭钮）且与当前不同：走 #setOpen
       if (open !== (this.open === true))
         this.#setOpen(open)
     })
     tabs.addEventListener('value-change', (event) => {
+      // 不是页签自己的事件：交给原处理者
       if (event.target !== tabs)
         return
       event.stopPropagation()
@@ -374,6 +401,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
       tabs.value = value
       this.source = value
     })
+    // 在合并与替换之间切换，预览里的冲突提示随之重算
     mode.addEventListener('value-change', (event) => {
       event.stopPropagation()
       const { value } = (event as CustomEvent<{ value: string | null }>).detail
@@ -381,11 +409,13 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
       mode.value = this.#mode
       this.requestUpdate()
     })
+    // 勾选或取消「同时作为示例数据」
     sample.addEventListener('checked-change', (event) => {
       event.stopPropagation()
       this.#useSample = (event as CustomEvent<{ checked: boolean | 'indeterminate' }>).detail.checked === true
       sample.checked = this.#useSample
     })
+    // 取消按钮关闭对话框，导入按钮提交
     cancel.addEventListener('click', () => this.#setOpen(false))
     submit.addEventListener('click', () => this.#submit())
     this.append(dialog)
@@ -393,7 +423,9 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     return this.#parts
   }
 
+  /** 改开关并向外派发 open-change；关上时先回到空白 */
   #setOpen(open: boolean): void {
+    // 关上：清掉各页的输入与改动
     if (!open)
       this.#reset()
     this.open = open
@@ -402,9 +434,11 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
 
   /** 打开与关上时回到空白：清掉各页的文字、内容与改动，替换 / 合并与示例数据回到缺省。 */
   #reset(): void {
+    // 回到空白：每页卸载字段来源页并清空状态，输入框清空
     for (const page of this.#pages.values()) {
       this.#unmount(page)
       Object.assign(page.state, emptyState())
+      // 只有内置页有输入框
       if (page.input)
         page.input.value = ''
     }
@@ -415,7 +449,9 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
   /** 内置两页在前，字段来源按 order 排在后面；页的先后或字段来源换了就重铺页签，页名在 #paintPage 里写。 */
   #syncPages(parts: Parts): Page[] {
     const builtin = [DESIGNER_FIELD_IMPORT_SOURCES.sample, DESIGNER_FIELD_IMPORT_SOURCES.jsonSchema] as const
+    // 字段来源的 id 不能与内置两页重名
     for (const source of this.sources ?? []) {
+      // 与内置页重名：报错
       if ((builtin as readonly string[]).includes(source.id))
         throw new TypeError(`[xh] 字段来源 ${source.id} 与导入对话框内置的页重名`)
     }
@@ -426,20 +462,26 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
       ...extra.map(source => ({ id: source.id, source })),
     ]
     const key = JSON.stringify(wanted.map(item => item.id))
+    // 页的先后或字段来源换了才重铺页签
     if (key !== this.#pagesKey || wanted.some(item => this.#pages.get(item.id)?.source !== item.source)) {
       this.#pagesKey = key
       const next = new Map<string, Page>()
+      // 来源没变的页复用（保留输入与改动）；换了的先卸载旧页再新建
       for (const item of wanted) {
         const previous = this.#pages.get(item.id)
+        // 来源没变：沿用原来的页
         if (previous && previous.source === item.source) {
           next.set(item.id, previous)
           continue
         }
+        // 同 id 的页换了来源：先卸载旧页
         if (previous)
           this.#unmount(previous)
         next.set(item.id, this.#createPage(item.id, item.source))
       }
+      // 不再需要的旧页卸载
       for (const [id, page] of this.#pages) {
+        // 新清单里没有这一页
         if (!next.has(id))
           this.#unmount(page)
       }
@@ -451,11 +493,13 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     return [...this.#pages.values()]
   }
 
+  /** 建一页：页签按钮、内容区与错误提示；内置页（样例 / JSON Schema）带文本输入与文件上传，字段来源页留空，等挂载时填入 */
   #createPage(id: string, source: DesignerFieldSource | undefined): Page {
     const doc = this.ownerDocument
     const builtin = source === undefined ? id as 'sample' | 'json-schema' : undefined
     const label = createAuthoredElement(doc, 'span', {})
     const glyph = source?.icon === undefined ? undefined : createAuthoredElement(doc, 'xh-icon') as HTMLElement & { icon?: IconRecord }
+    // 来源给了图标才放图标
     if (glyph)
       glyph.icon = source!.icon
     const trigger = createAuthoredElement(doc, 'button', { 'data-xh-part': 'trigger', 'type': 'button', 'value': id }, glyph ? [glyph, label] : [label])
@@ -464,6 +508,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     let upload: UploadElement | undefined
     let readFile: HTMLElement | undefined
     const children: HTMLElement[] = []
+    // 只有内置页有文本输入与文件上传
     if (builtin !== undefined) {
       input = createAuthoredElement(doc, 'xh-text-field', { 'size': 'sm', 'data-scope': SCOPE, 'data-part': 'input' }, [
         createAuthoredElement(doc, 'div', { 'data-xh-part': 'root' }, [
@@ -478,16 +523,19 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     const body = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'source' }, children)
     const content = createAuthoredElement(doc, 'div', { 'data-xh-part': 'content', 'value': id }, [body, error])
     const page: Page = { id, trigger, label, content, body, error, builtin, source, input, upload, readFile, state: emptyState(), mounted: undefined }
+    // 输入框文字变了：按 JSON 文本解析
     input?.addEventListener('value-change', (event) => {
       event.stopPropagation()
       const { value } = (event as CustomEvent<{ value: string }>).detail
       input.value = value
       this.#readText(page, value)
     })
+    // 选了文件：清掉上传控件（同一个文件还能再选），再读文件内容
     upload?.addEventListener('file-accept', (event) => {
       event.stopPropagation()
       const file = (event as CustomEvent<{ files: readonly File[] }>).detail.files[0]
       upload.clear?.()
+      // 没有文件就不读
       if (file !== undefined)
         void this.#readFile(page, file)
     })
@@ -496,6 +544,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
 
   /** 切到字段来源页时建一份，交给它中止信号与回交内容的两个函数。 */
   #mount(page: Page): void {
+    // 内置页，或已经挂载过的页：不重复挂载
     if (page.source === undefined || page.mounted !== undefined)
       return
     const controller = new AbortController()
@@ -503,11 +552,13 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     const instance = page.source.create({
       document: this.ownerDocument,
       signal,
+      // 来源页交回内容：页已卸载（信号已中止）的不再接收
       provide: (content) => {
         if (signal.aborted)
           return
         this.#setContent(page, content, undefined)
       },
+      // 来源页报告失败：显示它给的消息；页已卸载的忽略
       fail: (message) => {
         if (signal.aborted)
           return
@@ -521,6 +572,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
   /** 切走字段来源页或对话框关上：中止、销毁，它交来的内容一并清掉。 */
   #unmount(page: Page): void {
     const mounted = page.mounted
+    // 本来就没挂载
     if (mounted === undefined)
       return
     page.mounted = undefined
@@ -530,13 +582,16 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     Object.assign(page.state, emptyState())
   }
 
+  /** 文本变化：空文本清空内容；JSON 解析失败记下出错位置；成功就按所在页当作 JSON Schema 或样例数据 */
   #readText(page: Page, text: string): void {
     page.state.text = text
+    // 空白文本：清空内容与错误
     if (text.trim() === '') {
       this.#setContent(page, undefined, undefined)
       return
     }
     const parsed = parseJsonText(text)
+    // 解析失败：记下错误码与行列
     if (!parsed.ok) {
       this.#setContent(page, undefined, { kind: 'parse', code: parsed.code, line: parsed.line, column: parsed.column })
       return
@@ -544,8 +599,10 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     this.#setContent(page, page.builtin === 'json-schema' ? { kind: 'json-schema', value: parsed.value } : { kind: 'sample', value: parsed.value }, undefined)
   }
 
+  /** 读上传文件的文本：读失败显示读取失败，成功就写进输入框并按文本处理 */
   async #readFile(page: Page, file: Blob): Promise<void> {
     let text: string
+    // 读文件失败
     try {
       text = await file.text()
     }
@@ -553,6 +610,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
       this.#setContent(page, undefined, { kind: 'read' })
       return
     }
+    // 只有内置页有输入框
     if (page.input)
       page.input.value = text
     this.#readText(page, text)
@@ -566,10 +624,13 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     this.requestUpdate()
   }
 
+  /** 刷新一页的文字：页名、输入框与读取按钮的文案、错误提示（按错误种类取文案），无错误时藏起 */
   #paintPage(page: Page, t: DesignerFieldImportTranslations): void {
     setText(page.label, page.builtin === 'sample' ? t.sample : page.builtin === 'json-schema' ? t.schema : page.source?.label ?? page.id)
+    // 内置页有输入框
     if (page.input)
       page.input.setAttribute('aria-label', page.builtin === 'json-schema' ? t.schemaInput : t.sampleInput)
+    // 内置页有读取文件的按钮
     if (page.readFile)
       setText(page.readFile, t.readFile)
     const error = page.state.error
@@ -581,11 +642,13 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     page.error.hidden = error === undefined
   }
 
+  /** 刷新预览部分：表头（没有内容列时隐藏该列）、预览表与空状态切换、说明与冲突提示、合并 / 替换与示例数据选项、导入按钮是否可点 */
   #paintPreview(parts: Parts, page: Page, t: DesignerFieldImportTranslations): void {
     const result = page.state.result
     const withContent = (this.contents?.length ?? 0) > 0
     const flat = flatten(result?.fields ?? [])
     const columns: Record<string, string> = t.columns
+    // 表头逐列写文字；没有内容列时隐藏内容列
     for (const header of parts.headers) {
       const column = header.getAttribute('data-column')!
       setText(header, columns[column]!)
@@ -600,6 +663,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     const picked = pickFields(result?.fields ?? [], page.state.edits, withContent)
     const existing = this.fields ?? []
     const merging = existing.length > 0 && this.#mode === 'merge'
+    // 只有合并模式且已有字段时才算与现有字段的冲突
     const conflicts = merging && picked.length > 0 ? mergeDataFields(existing, picked).conflicts : []
     const lines = [
       ...(result?.notes ?? []).map((note) => {
@@ -611,6 +675,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     parts.notes.replaceChildren(...lines.map(line => createAuthoredElement(this.ownerDocument, 'div', { 'role': 'listitem', 'data-scope': SCOPE, 'data-part': 'note' }, [line])))
     parts.notes.hidden = lines.length === 0
 
+    // 没有现有字段就没有合并 / 替换可选
     parts.mode.hidden = existing.length === 0
     parts.mode.setAttribute('aria-label', t.mode)
     setCollection(parts.mode, [{ value: 'merge', label: t.merge }, { value: 'replace', label: t.replace }])
@@ -622,13 +687,16 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     parts.options.hidden = parts.mode.hidden && parts.sample.hidden
     setText(parts.cancelText, t.cancel)
     setText(parts.submitText, t.import)
+    // 一个字段都没选就不能导入
     parts.submit.disabled = picked.length === 0
   }
 
   /** 按字段路径复用行：只改文字与状态，增删进出的那几行。 */
   #renderRows(parts: Parts, page: Page, flat: readonly FlatField[], withContent: boolean, t: DesignerFieldImportTranslations): void {
+    // 换了页：整张表清空重铺
     if (this.#rowsPage !== page.id) {
       this.#rowsPage = page.id
+      // 把旧页的行全部移除
       for (const row of this.#rows.values())
         row.element.remove()
       this.#rows.clear()
@@ -637,18 +705,22 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     const editOf = (item: FlatField): RowEdit => edits.get(item.key) ?? defaultEdit(item.field)
     const included = new Map<string, boolean>()
     const wanted = new Set(flat.map(item => item.key))
+    // 移除已不在预览里的行
     for (const [key, row] of this.#rows) {
+      // 这一行的字段已经不在了
       if (!wanted.has(key)) {
         row.element.remove()
         this.#rows.delete(key)
       }
     }
     let previous: Element = parts.table.firstElementChild!
+    // 按先序逐行刷新：父字段没勾选时，下级整行不可操作；行不存在才新建；最后让 DOM 顺序与字段顺序一致
     for (const item of flat) {
       const edit = editOf(item)
       const reachable = item.parent === undefined || included.get(item.parent) === true
       included.set(item.key, reachable && edit.include)
       let row = this.#rows.get(item.key)
+      // 这个字段还没有对应的行：新建
       if (!row) {
         row = this.#createRow(page, item)
         this.#rows.set(item.key, row)
@@ -662,6 +734,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
       row.include.disabled = !reachable
       row.label.setAttribute('aria-label', t.labelOf(path))
       row.label.setAttribute('placeholder', item.field.name)
+      // 值变了才写，免得打断正在输入
       if (row.label.value !== edit.label)
         row.label.value = edit.label
       row.label.toggleAttribute('disabled', !reachable || !edit.include)
@@ -671,6 +744,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
       setText(row.kind, item.field.kind === 'list' ? t.kinds.list : t.kinds.object)
       row.type.setAttribute('aria-label', t.typeOf(path))
       setCollection(row.type, VALUE_TYPES.map(type => ({ value: type, label: t.types[type] })))
+      // 下拉的值变了才写
       if (row.type.value?.[0] !== edit.type)
         row.type.value = [edit.type]
       row.type.disabled = !reachable || !edit.include
@@ -678,19 +752,23 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
       row.content.hidden = !value
       row.content.setAttribute('aria-label', t.contentOf(path))
       setCollection(row.content, (this.contents ?? []).map(content => ({ value: content, label: t.contents[content] })))
+      // 下拉的值变了才写
       if (row.content.value?.[0] !== edit.content)
         row.content.value = [edit.content]
       row.content.disabled = !reachable || !edit.include
+      // 行的位置不对才移动
       if (previous.nextElementSibling !== row.element)
         previous.after(row.element)
       previous = row.element
     }
   }
 
+  /** 建一行预览：勾选、字段名、改名输入、类型与内容两个下拉；各控件的改动都记进当前页的改动表并触发重渲染 */
   #createRow(page: Page, item: FlatField): PreviewRow {
     const doc = this.ownerDocument
     const cell = (children: Node[], part?: string): HTMLElement => createAuthoredElement(doc, 'div', { 'role': 'cell', 'data-scope': SCOPE, ...(part ? { 'data-part': part } : {}) }, children)
     const { key } = item
+    // 记一项改动：在已有改动（没有就取缺省）上合并，然后刷新预览
     const edit = (change: Partial<RowEdit>): void => {
       const field = this.#rows.get(key)?.item.field ?? item.field
       const edits = page.state.edits
@@ -710,11 +788,13 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
       label.value = value
       edit({ label: value })
     })
+    // 建一个下拉，取第一个选中值回调；没选中值就忽略
     const select = (part: string, onChange: (value: string) => void): SelectElement => {
       const element: SelectElement = createAuthoredElement(doc, 'xh-select', { 'size': 'sm', 'data-scope': SCOPE, 'data-part': part })
       element.addEventListener('value-change', (event) => {
         event.stopPropagation()
         const next = (event as CustomEvent<{ value: string[] }>).detail.value[0]
+        // 没有选中值
         if (next === undefined)
           return
         element.value = [next]
@@ -735,13 +815,16 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     return { item, element, include, name, label, type, kind, contentCell, content }
   }
 
+  /** 点导入：按勾选与改动取出字段，合并或替换现有字段，派发 fields-import 并关上对话框 */
   #submit(): void {
     const page = this.#pages.get(this.#parts?.tabs.value ?? '')
     const result = page?.state.result
+    // 当前页没有推断结果：无可导入
     if (!page || !result)
       return
     const withContent = (this.contents?.length ?? 0) > 0
     const picked = pickFields(result.fields, page.state.edits, withContent)
+    // 一个字段都没选：无可导入
     if (picked.length === 0)
       return
     const existing = this.fields ?? []

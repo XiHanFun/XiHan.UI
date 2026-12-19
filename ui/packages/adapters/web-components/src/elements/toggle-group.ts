@@ -127,6 +127,7 @@ export class XhToggleGroupElement<V = string> extends XhElement {
   // toggle-group 机器无副作用：不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<ToggleGroupSchema>(this, toggleGroupMachine, () => this.machineProps())
 
+  /** 取禁用、只读、必填、校验四项的最终状态。 */
   private controlState(): ReturnType<typeof resolveFormControlState> {
     return this.resolveControlState({
       disabled: this.disabled,
@@ -136,6 +137,7 @@ export class XhToggleGroupElement<V = string> extends XhElement {
     })
   }
 
+  /** 把元素上的属性与回调折成机器的 props；布尔原样透传，缺省交回 connect。 */
   private machineProps(): Partial<ToggleGroupSchema['props']> {
     const control = this.controlState()
     // 值类型只给作者看：交给机器时擦回去，值边界在机器里把它们编成键
@@ -181,6 +183,7 @@ export class XhToggleGroupElement<V = string> extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 当前没有焦点锚点：无需上报
     if (focusedValue == null)
       return
     // 只有走的正是持有焦点的那个条目才报，否则删任一无关条目都会清掉方向键起点
@@ -188,6 +191,7 @@ export class XhToggleGroupElement<V = string> extends XhElement {
       send({ type: 'GROUP.BLUR' })
   }
 
+  /** 读作者写在条目节点上的 value 与禁用声明；给了 collection 时没写的禁用留空，交给数据决定。 */
   private itemProps(el: HTMLElement): ToggleGroupItemProps {
     const value = el.getAttribute('value') ?? ''
     // 给了 collection 时，作者没写的禁用为 undefined，交给数据定夺
@@ -195,10 +199,12 @@ export class XhToggleGroupElement<V = string> extends XhElement {
     return { value, disabled: this.collection ? declared : declared ?? false }
   }
 
+  /** 把 connect 产出的属性与事件打到作者的各部件上，再补齐分隔线与影子输入。 */
   protected wire(): void {
     const api = connectToggleGroup(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者写了 root 才有地方可打
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
@@ -211,6 +217,7 @@ export class XhToggleGroupElement<V = string> extends XhElement {
     }
 
     const separators = root ? this.syncAutomaticSeparators(root, api.split) : []
+    // 自动补出的分隔线：标上读屏隐藏、与组相反的方向，以及禁用状态
     for (const separator of separators) {
       separator.setAttribute('aria-hidden', 'true')
       separator.setAttribute('data-orientation', api.orientation === 'horizontal' ? 'vertical' : 'horizontal')
@@ -218,6 +225,7 @@ export class XhToggleGroupElement<V = string> extends XhElement {
     }
 
     const hiddenInput = this.getPart('hidden-input')
+    // 作者写了影子输入才打上属性
     if (hiddenInput)
       this.spreader.spread(hiddenInput, api.getHiddenInputProps())
   }
@@ -226,6 +234,7 @@ export class XhToggleGroupElement<V = string> extends XhElement {
   private syncAutomaticSeparators(root: HTMLElement, enabled: boolean): HTMLElement[] {
     const children = [...root.children] as HTMLElement[]
     const generated = children.filter(child => child.hasAttribute('data-xh-toggle-group-separator'))
+    // split 关了：把之前补出的分隔线全部摘掉
     if (!enabled) {
       for (const separator of generated)
         separator.remove()
@@ -235,9 +244,11 @@ export class XhToggleGroupElement<V = string> extends XhElement {
     const items = children.filter(child => child.matches(`[data-scope='toggle-group'][data-part='item']`))
     const current = generated.length === Math.max(0, items.length - 1)
       && items.slice(1).every((item, index) => item.previousElementSibling === generated[index])
+    // 分隔线已恰好夹在每两个相邻条目之间：不动
     if (current)
       return generated
 
+    // 数量或位置对不上：摘掉旧的，在第二个起的每个条目前面重新补一条
     for (const separator of generated)
       separator.remove()
     for (const item of items.slice(1)) {

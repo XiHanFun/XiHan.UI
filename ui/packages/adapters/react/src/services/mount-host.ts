@@ -20,6 +20,7 @@ import { createRoot } from 'react-dom/client'
  */
 export function mountServiceHost(holder: HTMLElement, node: ReactNode, service: string): Root | null {
   let root: Root | null = null
+  // 同步挂载宿主；任何一步出错都发诊断并返回 null，不向调用方抛
   try {
     root = createRoot(holder)
     // 同步提交这一帧：createRoot().render() 是排队的，而服务建好之后紧接着就可能收到命令

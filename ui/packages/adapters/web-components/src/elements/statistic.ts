@@ -96,16 +96,19 @@ export class XhStatisticElement extends XhElement {
    * 作者自己写了内容（文字或节点）就不动。标准结构生成的 value 由结构同步写字，这里跳过。
    */
   private fillValue(el: HTMLElement, text: string | undefined): void {
+    // 标准结构生成的 value 由结构同步写字，这里不动
     if (el.hasAttribute(GEN_ATTR))
       return
     const written = this.writtenValue.get(el)
     const ours = written !== undefined && el.childElementCount === 0 && el.textContent === written
     // 只有空白的文字是模板缩进留下的，不算作者内容；放了节点（图标、数值动画）就算
     const authored = !ours && (el.childElementCount > 0 || (el.textContent ?? '').trim() !== '')
+    // 作者自己写了内容：不覆盖，也不再认领
     if (authored) {
       this.writtenValue.delete(el)
       return
     }
+    // 没有格式化结果：若里面还是元素上次写的字就清空，作者写的不碰
     if (text === undefined) {
       if (ours)
         el.textContent = ''
@@ -118,6 +121,7 @@ export class XhStatisticElement extends XhElement {
     this.writtenValue.set(el, text)
   }
 
+  /** 把 connect 给的属性铺到各部件上，再在 value 部件里填格式化好的数值。 */
   protected wire(): void {
     const api = this.api()
 
@@ -129,6 +133,7 @@ export class XhStatisticElement extends XhElement {
     this.put('trend', api.getTrendProps())
 
     const value = this.getPart('value')
+    // 有 value 部件才填数值
     if (value)
       this.fillValue(value, api.valueText)
   }

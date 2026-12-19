@@ -31,10 +31,13 @@ export interface LineOptions<T> {
   readonly digits?: number
 }
 
+/** 把绘制函数包成生成器：给了 sink 就画进去，没给就返回路径字符串。 */
 function generator<T>(digits: number | undefined, draw: (data: readonly T[], sink: PathSink) => void): ShapeGenerator<T> {
   function run(data: readonly T[]): string
   function run(data: readonly T[], sink: PathSink): void
+  // 生成器本体
   function run(data: readonly T[], sink?: PathSink): string | void {
+    // 画进给定的 sink
     if (sink) {
       draw(data, sink)
       return
@@ -51,6 +54,7 @@ function runs<T>(data: readonly T[], defined: (d: T, i: number) => boolean): Arr
   const out: Array<Array<[T, number]>> = []
   let current: Array<[T, number]> = []
   data.forEach((d, i) => {
+    // 点存在：累积进当前段
     if (defined(d, i)) {
       current.push([d, i])
     }
@@ -59,6 +63,7 @@ function runs<T>(data: readonly T[], defined: (d: T, i: number) => boolean): Arr
       current = []
     }
   })
+  // 末尾还有一段
   if (current.length > 0)
     out.push(current)
   return out
@@ -69,6 +74,7 @@ export function line<T>(options: LineOptions<T>): ShapeGenerator<T> {
   const { x, y, curve = curveLinear } = options
   const defined = options.defined ?? ((d: T, i: number) => Number.isFinite(x(d, i)) && Number.isFinite(y(d, i)))
   return generator<T>(options.digits, (data, sink) => {
+    // 每个连续段独立成一笔，缺失点处断开
     for (const segment of runs(data, defined))
       curve.draw(segment.map(([d, i]): Point => [x(d, i), y(d, i)]), sink, 'line')
   })
@@ -97,6 +103,7 @@ export interface AreaOptions<T> {
 export function area<T>(options: AreaOptions<T>): ShapeGenerator<T> {
   const x0 = options.x0 ?? options.x
   const y0 = options.y0 ?? options.y
+  // x 与 y 两个方向至少要给一个
   if (!x0 || !y0)
     throw invalidArgument('面积需要 x（或 x0）与 y（或 y0）', { options: Object.keys(options) })
   const x1 = options.x1 ?? x0
@@ -105,6 +112,7 @@ export function area<T>(options: AreaOptions<T>): ShapeGenerator<T> {
   const defined = options.defined
     ?? ((d: T, i: number) => [x0, x1, y0, y1].every(channel => Number.isFinite(channel(d, i))))
   return generator<T>(options.digits, (data, sink) => {
+    // 每个连续段：先画上沿，再把下沿反向画回，闭合
     for (const segment of runs(data, defined)) {
       curve.draw(segment.map(([d, i]): Point => [x1(d, i), y1(d, i)]), sink, 'area-top')
       curve.draw(segment.map(([d, i]): Point => [x0(d, i), y0(d, i)]).reverse(), sink, 'area-bottom')

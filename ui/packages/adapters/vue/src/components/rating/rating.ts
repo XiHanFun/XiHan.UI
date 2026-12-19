@@ -70,6 +70,7 @@ export const XhRatingRoot = defineComponent({
     default?: (props: RatingRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // 按顺序：把值与预览变化转成事件（含 v-model 的 update:value）→ 接入 fieldset 禁用 → 建机器并 provide → 渲染根：默认插槽优先，否则铺缺省结构
   setup(props, { slots, emit }) {
     const onValueChange: RatingProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -102,6 +103,7 @@ export const XhRatingRoot = defineComponent({
 
 export const XhRatingLabel = defineComponent({
   name: 'XhRatingLabel',
+  // 渲染标题并登记它在场
   setup(_, { slots }) {
     const ctx = useRatingContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -112,6 +114,7 @@ export const XhRatingLabel = defineComponent({
 
 export const XhRatingControl = defineComponent({
   name: 'XhRatingControl',
+  // 渲染评分带，接入表单字段的标题与说明
   setup(_, { slots }) {
     const ctx = useRatingContext()
     // 放进表单字段时，字段的标题与说明接到星组上：读屏进组时念组名与说明
@@ -123,6 +126,7 @@ export const XhRatingControl = defineComponent({
 
 export const XhRatingValueText = defineComponent({
   name: 'XhRatingValueText',
+  // 渲染分值文本
   setup(_, { slots }) {
     const ctx = useRatingContext()
     // 分值文本：写在 root 里、control 的兄弟；没给内容就填当前该点亮到的那个数
@@ -143,6 +147,7 @@ export const XhRatingItem = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: RatingItemSlotProps) => VNode[]
   }>,
+  // 提供星的序号，盯住焦点锚点随序号变化与卸载，渲染一颗星
   setup(props, { slots }) {
     const ctx = useRatingContext()
     const item = computed(() => ({ value: Number(props.value) }))
@@ -150,16 +155,20 @@ export const XhRatingItem = defineComponent({
     // 本条目持有焦点时，序号变更重报焦点条目，卸载时上报评分带失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => item.value.value, (next, prev) => {
+      // 序号没变：不用重报
       if (next === prev)
         return
       const { service } = ctx
+      // 机器还没启动或已停止：不送事件
       if (service.getStatus() !== 'Started')
         return
+      // 这颗星当下持有焦点：把焦点锚点跟到新的序号上
       if (itemEl.value && service.scope.getActiveElement() === itemEl.value)
         service.send({ type: 'ITEM.FOCUS', index: next })
     })
     onBeforeUnmount(() => {
       const { service } = ctx
+      // 机器已停止：不送事件
       if (service.getStatus() !== 'Started')
         return
       // 按「本节点当下正持有焦点」判定，不按序号比对
@@ -169,7 +178,9 @@ export const XhRatingItem = defineComponent({
 
     // 作者在星里放了自己的内容（文字或带名字的节点）就以内容为名，connect 不写缺省名；按渲染出的节点判断
     const authored = ref(false)
+    // 读星里有没有作者自己的命名内容
     const readAuthored = (): void => {
+      // 星节点已挂上
       if (itemEl.value)
         authored.value = hasNamingContent(itemEl.value)
     }
@@ -185,6 +196,7 @@ export const XhRatingItem = defineComponent({
 
 export const XhRatingHiddenInput = defineComponent({
   name: 'XhRatingHiddenInput',
+  // 渲染表单用的影子输入
   setup() {
     const ctx = useRatingContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

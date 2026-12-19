@@ -23,6 +23,7 @@ export interface RatingContext {
   service: Service<RatingSchema>
 }
 
+/** 建立评分机器并接入 fieldset 禁用；返回 api、service 与标题登记函数。 */
 export function useRating(props: RatingSchema['props']): RatingContext {
   const scope = useReactScope()
   const { present: labelled, register: registerLabel } = usePartPresence()

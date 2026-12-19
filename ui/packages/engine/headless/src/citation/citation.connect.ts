@@ -33,18 +33,25 @@ import { CITATION_DEFAULT_PLACEMENT, citationPreviewId, citationSourceLinkId } f
 
 const parts = citationAnatomy.build()
 
+/** 来源的标题文字：没有来源返回空串；没写标题时网页来源用网址、文档来源用来源 id。 */
 function citationSourceTitle(source: CitationSource | undefined): string {
+  // 来源已不在 sources 里
   if (!source)
     return ''
+  // 写了标题：直接用
   if (source.title)
     return source.title
   return source.type === 'source-url' ? source.url : source.sourceId
 }
 
+/** 来源的出处文字：网页取域名，文档取媒体类型（没写就用「文档」的本地化文字）；没有来源返回空串。 */
 function citationSourceMetaText(source: CitationSource | undefined, documentLabel: string): string {
+  // 来源已不在 sources 里
   if (!source)
     return ''
+  // 网页来源：显示域名
   if (source.type === 'source-url') {
+    // 网址解析不了：原样显示
     try {
       return new URL(source.url).host
     }
@@ -57,14 +64,17 @@ function citationSourceMetaText(source: CitationSource | undefined, documentLabe
 
 /** 一处行内引用引到的来源：sourceId 与 sourceIds 只写一个，至少一个来源。 */
 function triggerSourceIds(item: CitationTriggerProps): readonly string[] {
+  // 两个都写了：互相矛盾，报错
   if (item.sourceId !== undefined && item.sourceIds !== undefined)
     throw new Error('[xh] Citation trigger 的 sourceId 与 sourceIds 只能写一个')
   const ids = item.sourceIds ?? (item.sourceId === undefined ? [] : [item.sourceId])
+  // 一个来源都没引：报错
   if (ids.length === 0)
     throw new Error('[xh] Citation trigger 至少要引一个来源：写 sourceId 或 sourceIds')
   return ids
 }
 
+/** 引用组件的 connect：算出开合、当前来源、一处多源的位置等派生状态，再产出各部件的属性与事件。 */
 export function connectCitation<T extends PropTypes>(
   service: Service<CitationSchema>,
   normalize: NormalizeProps<T>,
@@ -107,6 +117,7 @@ export function connectCitation<T extends PropTypes>(
     triggerId: triggerId(item),
   })
   const source = (sourceId: string): CitationSource | undefined => sourceOf.get(sourceId)
+  /** 某条预览的引文：预览的就是当前来源时以机器记下的锚点为准，否则用传入的，都没有取第一个；没有引文返回空串。 */
   const quote = (item: CitationPreviewProps): string => {
     const current = source(item.sourceId)
     const index = item.sourceId === activeSourceId ? activeAnchorIndex ?? item.anchorIndex ?? 0 : item.anchorIndex ?? 0
@@ -121,7 +132,9 @@ export function connectCitation<T extends PropTypes>(
   const usable = (item: CitationTriggerProps, blocked = disabled): boolean =>
     !blocked && !item.disabled && triggerSourceIds(item).some(id => sourceOf.has(id))
 
+  /** 点一处引用：引的来源都不可用时什么也不做，否则交给机器切换开合。 */
   const activateCitation = (item: CitationTriggerProps): void => {
+    // 禁用，或引的来源一个都不在 sources 里：不响应
     if (!usable(item))
       return
     send({ type: 'CITATION.ACTIVATE', target: targetOf(item), toggle: true })
@@ -133,42 +146,52 @@ export function connectCitation<T extends PropTypes>(
    */
   const staysInHover = (related: EventTarget | null): boolean => {
     const node = related as Node | null
+    // 没有焦点去向（焦点离开了页面）：当作不在卡片这一侧
     if (node === null)
       return false
     const floating = refs.get('getFloatingEl')()
+    // 去向在卡片里：仍算在这一侧
     if (contains(floating, node))
       return true
     const el = node.nodeType === 1 ? node as Element : node.parentElement
     return el?.closest(parts.trigger.selector) != null
   }
 
+  /** 悬停卡片失焦：焦点没有移到卡片或某处引用上，才通知机器收起。 */
   const onHoverBlur = (event: FocusEvent): void => {
+    // 焦点去向仍在卡片这一侧：不收
     if (!staysInHover(event.relatedTarget))
       send({ type: 'HOVER.BLUR' })
   }
 
   /** 该预览在一处多源里的位置；不在当前那组里时为 null。 */
   const positionOf = (item: CitationPreviewProps): { index: number, total: number } | null => {
+    // 不在一处多源里，或预览不属于当前这一组：没有位置
     if (activeGroup === null || !activeGroup.includes(item.sourceId))
       return null
     return { index: activeGroup.indexOf(item.sourceId) + 1, total: activeGroup.length }
   }
 
+  /** 点来源列表里的一行：整组禁用、该行禁用或来源已不在 sources 里时不响应。 */
   const activateSource = (item: CitationSourceItemProps): void => {
+    // 不可操作：不响应
     if (disabled || item.disabled || !sourceOf.has(item.sourceId))
       return
     send({ type: 'SOURCE.ACTIVATE', sourceId: item.sourceId })
   }
 
+  /** 在来源列表里按意图移动焦点，并把新焦点项告诉机器。 */
   const focusBy = (list: HTMLElement, intent: NavIntent): void => {
     const target = navigateItems(listItems(list), anchor, intent, { loop })
     const next = itemValue(target)
+    // 没有可去的项
     if (next == null)
       return
     focusItem(target)
     send({ type: 'SOURCE.FOCUS', sourceId: next })
   }
 
+  /** 把焦点还给触发它的那处引用；那处不在了就退到当前来源在列表里的那一行。 */
   const restoreFocus = (root: HTMLElement): void => {
     const candidate = activeTriggerId ? root.ownerDocument.getElementById(activeTriggerId) : null
     const trigger = candidate && root.contains(candidate) ? candidate : null
@@ -222,13 +245,16 @@ export function connectCitation<T extends PropTypes>(
       'data-preview-mode': previewMode,
       'data-disabled': dataAttr(disabled),
       'data-size': prop('size'),
+      // Escape：展开着就收起；焦点在预览里时还要把焦点还给触发它的引用
       'onKeyDown': (event: KeyboardEvent) => {
+        // 不是 Escape，或没展开：不管
         if (event.key !== 'Escape' || !open)
           return
         event.preventDefault()
         const root = event.currentTarget as HTMLElement
         const target = event.target as HTMLElement
         send({ type: 'OPEN.SET', open: false, src: 'esc' })
+        // 焦点在预览里：收起后还回触发处，免得焦点落进被藏起的卡片
         if (target.closest(parts.preview.selector))
           restoreFocus(root)
       },
@@ -236,6 +262,7 @@ export function connectCitation<T extends PropTypes>(
     getTextProps: () => normalize.element({
       ...parts.text.attrs,
     }),
+    // 行内引用钮：展开态、名字（单来源写序号与标题，一处多源写几个序号）与 hover 档的指针、聚焦打开都在这里接
     getTriggerProps: (item) => {
       const ids = triggerSourceIds(item)
       const id = triggerId(item)
@@ -267,12 +294,14 @@ export function connectCitation<T extends PropTypes>(
         'onClick': () => activateCitation(item),
         'onPointerEnter': hoverTarget
           ? (event: PointerEvent) => {
+              // 触屏没有悬停：交给点按，不当悬停处理
               if (event.pointerType !== 'touch')
                 send({ type: 'TRIGGER.ENTER', target: targetOf(item) })
             }
           : undefined,
         'onPointerLeave': hoverTarget
           ? (event: PointerEvent) => {
+              // 触屏的指针离开不算收起
               if (event.pointerType !== 'touch')
                 send({ type: 'POINTER.LEAVE' })
             }
@@ -299,12 +328,14 @@ export function connectCitation<T extends PropTypes>(
         : {},
       'onPointerEnter': hover
         ? (event: PointerEvent) => {
+            // 触屏不当悬停处理
             if (event.pointerType !== 'touch')
               send({ type: 'FLOATING.ENTER' })
           }
         : undefined,
       'onPointerLeave': hover
         ? (event: PointerEvent) => {
+            // 触屏的指针离开不算收起
             if (event.pointerType !== 'touch')
               send({ type: 'POINTER.LEAVE' })
           }
@@ -312,6 +343,7 @@ export function connectCitation<T extends PropTypes>(
       'onFocusIn': hover ? () => send({ type: 'FLOATING.FOCUS' }) : undefined,
       'onFocusOut': hover ? onHoverBlur : undefined,
     }),
+    // 预览卡片：只有当前来源展开的那一份可见；刚收起的那一份播完退场才藏起
     getPreviewProps: (item) => {
       const visible = isVisible(item.sourceId)
       // 收起后先播完退场（收回 0）才藏起：这几帧里预览还留着，但已不接交互
@@ -355,6 +387,7 @@ export function connectCitation<T extends PropTypes>(
     }),
     sourceMetaText: source => citationSourceMetaText(source, labels.document),
     previewLinkText: item => (source(item.sourceId)?.type === 'source-document' ? labels.previewLinkDocument : labels.previewLinkSource),
+    // 预览里的打开链接：网页来源是真链接，文档来源是按钮；点击通知宿主打开这一条来源与锚点
     getPreviewLinkProps: (item) => {
       const current = source(item.sourceId)
       const anchorIndex = item.sourceId === activeSourceId ? activeAnchorIndex ?? item.anchorIndex ?? 0 : item.anchorIndex ?? 0
@@ -371,7 +404,9 @@ export function connectCitation<T extends PropTypes>(
         'data-xh-action-variant': current?.type === 'source-document' ? 'ghost' : undefined,
         'data-xh-action-size': current?.type === 'source-document' ? 'sm' : undefined,
         'data-xh-action-display': current?.type === 'source-document' ? 'always' : undefined,
+        // 点击：通知宿主打开这一条来源
         'onClick': () => {
+          // 来源已不在 sources 里：不通知
           if (current)
             send({ type: 'SOURCE.OPEN', sourceId: item.sourceId, anchorIndex })
         },
@@ -387,9 +422,11 @@ export function connectCitation<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       'data-xh-action-size': 'xs',
       'data-xh-action-display': 'always',
+      // 预览里的关闭钮：收起并把焦点还给触发处
       'onClick': (event: MouseEvent) => {
         send({ type: 'OPEN.SET', open: false, src: 'close-trigger' })
         const root = (event.currentTarget as HTMLElement).closest<HTMLElement>(parts.root.selector)
+        // 找得到根才还焦点
         if (root)
           restoreFocus(root)
       },
@@ -410,34 +447,43 @@ export function connectCitation<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
       // 列表只作编程聚焦的兜底；真正的唯一 Tab 位始终在 source-link 上。
       'tabindex': -1,
+      // 键盘：导航键移动焦点，Enter / Space 激活
       'onKeyDown': (event: KeyboardEvent) => {
+        // 整组禁用：键盘不响应
         if (disabled)
           return
         const list = event.currentTarget as HTMLElement
         const intent = navIntentFromKey(event.key, { axis: 'vertical', dir: prop('dir') ?? 'ltr' })
+        // 方向键等导航键：移动焦点到相邻来源
         if (intent) {
           event.preventDefault()
           focusBy(list, intent)
           return
         }
+        // Enter / Space（长按重复的不算）：激活焦点所在的那一行
         if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
           const item = (event.target as HTMLElement).closest<HTMLElement>(parts['source-link'].selector)
           const sourceId = itemValue(item)
+          // 焦点不在某个可用的来源行上：忽略
           if (sourceId == null || !item || isItemDisabled(item))
             return
           event.preventDefault()
           activateSource({ sourceId })
         }
       },
+      // 焦点落到列表容器本身时转交给具体一行：优先上次的锚点，没有就取第一个可用项
       'onFocus': (event: FocusEvent) => {
         const list = event.currentTarget as HTMLElement
+        // 焦点落在内部某一行，或是从列表里面移过来的：不转交
         if (event.target !== list || contains(list, event.relatedTarget as Node | null))
           return
         const items = listItems(list)
         focusItem(items.find(item => itemValue(item) === anchor && !isItemDisabled(item)) ?? navigateItems(items, null, 'first', { loop }))
       },
+      // 焦点移出整个列表时通知机器清掉焦点记录
       'onFocusOut': (event: FocusEvent) => {
         const list = event.currentTarget as HTMLElement
+        // 焦点只是在列表内部移动：不清
         if (!contains(list, event.relatedTarget as Node | null))
           send({ type: 'LIST.BLUR' })
       },
@@ -448,6 +494,7 @@ export function connectCitation<T extends PropTypes>(
       'data-state': isActive(item.sourceId) ? 'active' : 'inactive',
       'data-disabled': dataAttr(disabled || !!item.disabled),
     }),
+    // 来源行的按钮：只有锚点那一行是 Tab 停靠点，其余用方向键到达
     getSourceLinkProps: (item) => {
       const current = source(item.sourceId)
       const off = disabled || !!item.disabled || !current
@@ -472,7 +519,9 @@ export function connectCitation<T extends PropTypes>(
         'data-xh-action-size': prop('size') ?? 'md',
         'data-xh-action-display': 'always',
         'onClick': () => activateSource(item),
+        // 聚焦时记下焦点所在的来源，供键盘导航与下次进入列表定位
         'onFocus': (event: FocusEvent) => {
+          // 只认按钮自己得焦，里面的子节点得焦不算
           if (event.target === event.currentTarget)
             send({ type: 'SOURCE.FOCUS', sourceId: item.sourceId })
         },

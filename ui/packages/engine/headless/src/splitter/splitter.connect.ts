@@ -15,6 +15,7 @@ import { isCollapsed, panelRange } from './splitter.sizing'
 
 const parts = splitterAnatomy.build()
 
+/** 把分栏机器的状态投影成 root、panel、resize-trigger 三类部件的属性与命令式方法。 */
 export function connectSplitter<T extends PropTypes>(
   service: Service<SplitterSchema>,
   normalize: NormalizeProps<T>,
@@ -82,8 +83,10 @@ export function connectSplitter<T extends PropTypes>(
   })
   const animating = context.get('animating')
 
+  // 切换面板：可折叠才有效；已折叠就展开，否则折叠
   const togglePanel = (index: number): void => {
     const panel = panelAt(index)
+    // 面板不可折叠：不响应
     if (!panel.collapsible)
       return
     send({ type: panel.collapsed ? 'PANEL.EXPAND' : 'PANEL.COLLAPSE', index: panel.index })
@@ -141,6 +144,7 @@ export function connectSplitter<T extends PropTypes>(
       })
     },
 
+    // 第 index 条分隔条（夹进合法范围）的属性：ARIA 数值、键盘、指针与双击
     getResizeTriggerProps: (index) => {
       const boundary = clampBoundary(index)
       const panel = panelAt(boundary)
@@ -173,6 +177,7 @@ export function connectSplitter<T extends PropTypes>(
         'data-dragging': dataAttr(dragging && boundary === activeIndex),
         // 触摸拖动要接管手势：不关掉浏览器滚动/缩放，指针事件会被系统收走（pointercancel）
         'style': { touchAction: 'none' },
+        // 左键按下开始拖拽：之后的移动与松手由机器挂的指针会话接管
         'onPointerDown': (event: PointerEvent) => {
           // 只认主键：右键会顺带弹出上下文菜单，中键是自动滚动
           if (disabled || event.button !== 0)
@@ -185,12 +190,14 @@ export function connectSplitter<T extends PropTypes>(
         },
         // 双击与 Enter 同一件事：折叠 / 展开这条分隔条一侧可折叠的面板，展开回到折叠前的尺寸
         'onDblClick': (event: MouseEvent) => {
+          // 禁用，或两侧面板都不可折叠：不接双击
           if (disabled || !toggleTarget)
             return
           event.preventDefault()
           togglePanel(toggleTarget.index)
         },
         'onFocus': () => send({ type: 'BOUNDARY.FOCUS', index: boundary }),
+        // 方向键步进（Shift 为大步长），Home / End 走到可达区间两端，Enter 折叠或展开
         'onKeyDown': (event: KeyboardEvent) => {
           // 推不动时不吞键；Shift 是大步长开关要放行，带其余修饰键的组合一律不接
           if (disabled || hasCommandModifier(event))

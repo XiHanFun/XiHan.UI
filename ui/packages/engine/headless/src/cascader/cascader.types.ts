@@ -558,8 +558,10 @@ export interface CascaderApi<T extends PropTypes = PropTypes> {
   /** 移除一条选中路径，其余保持选中先后。 */
   deselect: (path: readonly string[]) => void
   getRootProps: () => T['element']
-  /** 每条路径独立编码，适配器按 value 渲染重复同名字段。 */
-  /** 一条完整路径的表单影子；不给 path 是必填且没选值时的空值占位，带原生 required。 */
+  /**
+   * 一条完整路径的表单影子：每条路径独立编码，多个值由适配器渲染成重复的同名字段。
+   * 不给 path 是必填且没选值时的空值占位，带原生 required。
+   */
   getHiddenInputProps: (props?: { path: readonly string[] }) => T['input']
   getLabelProps: () => T['element']
   getControlProps: () => T['element']

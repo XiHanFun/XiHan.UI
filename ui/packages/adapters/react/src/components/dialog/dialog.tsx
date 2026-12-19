@@ -74,6 +74,7 @@ export interface XhDialogRootProps {
   children?: SlotChildren<DialogRootSlotProps>
 }
 
+/** 对话框根：建出上下文提供给后代；传了 children 就交给作者，否则按标准结构铺触发钮、标题、说明、正文与页脚。 */
 export function XhDialogRoot({
   children,
   trigger,
@@ -103,6 +104,7 @@ XhDialogRoot.xhEvents = ['open-change', 'exit-complete', 'confirm-error', 'cance
 
 export interface XhDialogTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
 
+/** 触发钮：asChild 时把属性合到作者的节点上，否则渲染 button。 */
 export function XhDialogTrigger({ children, asChild, ...rest }: XhDialogTriggerProps): ReactNode {
   const ctx = useDialogContext()
   const props = mergePartProps(
@@ -117,6 +119,7 @@ export interface XhDialogContentProps extends ComponentPropsWithRef<'div'> {
   container?: () => Element | null
 }
 
+/** 浮层内容：没打开过、或退场播完且要卸载时不渲染；否则搬到 portal 落点，模态时带遮罩，收起后常驻的以内联 display 收起。 */
 export function XhDialogContent({ children, container, ...rest }: XhDialogContentProps): ReactNode {
   const ctx = useDialogContext()
   const api = ctx.api
@@ -154,6 +157,7 @@ export function XhDialogContent({ children, container, ...rest }: XhDialogConten
 }
 
 export interface XhDialogHeaderProps extends ComponentPropsWithRef<'header'> {}
+/** 标题栏：可拖动时它是拖动区。 */
 export function XhDialogHeader({ children, ...rest }: XhDialogHeaderProps): ReactNode {
   const ctx = useDialogContext()
   return <header {...mergeReactProps(ctx.api.getHeaderProps(), rest)}>{children}</header>
@@ -174,6 +178,7 @@ export function XhDialogIndicator({ children, ...rest }: XhDialogIndicatorProps)
 }
 
 export interface XhDialogTitleProps extends ComponentPropsWithRef<'h2'> {}
+/** 标题：登记在场，内容面板的 aria-labelledby 才会引用它。 */
 export function XhDialogTitle({ children, ...rest }: XhDialogTitleProps): ReactNode {
   const ctx = useDialogContext()
   useTitleDescriptionPart(ctx.presence, 'title')
@@ -181,6 +186,7 @@ export function XhDialogTitle({ children, ...rest }: XhDialogTitleProps): ReactN
 }
 
 export interface XhDialogDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 说明：登记在场，读不出一句话的说明不进描述链。 */
 export function XhDialogDescription({ children, ...rest }: XhDialogDescriptionProps): ReactNode {
   const ctx = useDialogContext()
   // 读不出一句话的说明不进描述链
@@ -189,12 +195,14 @@ export function XhDialogDescription({ children, ...rest }: XhDialogDescriptionPr
 }
 
 export interface XhDialogBodyProps extends ComponentPropsWithRef<'div'> {}
+/** 正文：面板里唯一会滚动的一段。 */
 export function XhDialogBody({ children, ...rest }: XhDialogBodyProps): ReactNode {
   const ctx = useDialogContext()
   return <div {...mergeReactProps(ctx.api.getBodyProps(), rest)}>{children}</div>
 }
 
 export interface XhDialogFooterProps extends ComponentPropsWithRef<'footer'> {}
+/** 页脚：放确定、取消等动作按钮。 */
 export function XhDialogFooter({ children, ...rest }: XhDialogFooterProps): ReactNode {
   const ctx = useDialogContext()
   return <footer {...mergeReactProps(ctx.api.getFooterProps(), rest)}>{children}</footer>
@@ -215,6 +223,7 @@ export function XhDialogCancelTrigger({ children, ...rest }: XhDialogCancelTrigg
 }
 
 export interface XhDialogCloseTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 关闭钮：面板角落的叉，点了收起面板。 */
 export function XhDialogCloseTrigger({ children, ...rest }: XhDialogCloseTriggerProps): ReactNode {
   const ctx = useDialogContext()
   return <button {...mergeReactProps(ctx.api.getCloseTriggerProps(), rest)}>{children}</button>

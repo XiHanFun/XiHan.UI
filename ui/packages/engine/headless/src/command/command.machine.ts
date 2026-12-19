@@ -64,6 +64,7 @@ export const commandMachine = createMachine({
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解、焦点与模态资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
   effects: ['trackOverlay'],
+  // 订阅外部写入：开合受控时回写状态；模态策略变了切换行为资源；检索串与清单变化时重挑锚点；隐藏镜像变化时重核锚点；转入加载时松开按压
   watch: ({ track, prop, context, action }) => {
     // 受控时用户事件只发意图；宿主写回 open 后由这条 watch 派发 CONTROLLED.* 回写状态
     track([() => prop('open')], () => action(['syncOpen']))
@@ -96,6 +97,7 @@ export const commandMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
         ],
+        // 与 OPEN 相同：受控时只发意图，否则转入展开并通知
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
@@ -111,10 +113,12 @@ export const commandMachine = createMachine({
       // 条目可见性只服务逻辑展开；行为与模态资源由顶层 effect 延后到真实退场释放。
       effects: ['trackItemVisibility'],
       on: {
+        // 关闭：受控时只发意图，否则转入收起并通知
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
         ],
+        // 展开态再 TOGGLE 即收起，处理同 CLOSE
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
@@ -147,6 +151,7 @@ export const commandMachine = createMachine({
     actions: {
       ...controlledOpenActions<CommandSchema>({ reason: true }),
       clearOpenedAtMount,
+      // 记下正按着的命令
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -155,19 +160,24 @@ export const commandMachine = createMachine({
       // 只收自己那一下：另一条命令的抬起不该把正按着的这条松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的不是正按着的那一条：忽略
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
       releasePress: ({ context }) => context.set('pressedValue', null),
       markArrivalsTracked: ({ context }) => context.set('arrivalsTracked', true),
       resetArrivals: ({ context }) => context.set('arrivalsTracked', false),
+      // 按住途中转入加载：替它松开
       releaseWhenInert: ({ context, prop }) => {
+        // 没按着命令，或没在加载：不用管
         if (context.get('pressedValue') != null && prop('loading'))
           context.set('pressedValue', null)
       },
 
+      // 记下检索串的新值
       setInputValue: ({ context, event }) => {
         const e = event.current()
+        // 打字与外部设值都落到检索串
         if (e.type === 'INPUT.CHANGE' || e.type === 'INPUT.SET')
           context.set('inputValue', e.value)
       },
@@ -175,6 +185,7 @@ export const commandMachine = createMachine({
       /** 回到 defaultInputValue（缺省即空串）。受控时只发意图，宿主不写回就照旧。 */
       resetInputValue: ({ context, prop }) => context.set('inputValue', prop('defaultInputValue') ?? ''),
 
+      // 记下指针或键盘移动到的锚点命令
       setHighlightedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.HIGHLIGHT')
@@ -185,6 +196,7 @@ export const commandMachine = createMachine({
 
       /** 锚点落在首条可用命令上；一条都没有就留空。收起态不动锚点，退出动作已经清过。 */
       highlightFirst: ({ context, prop, state }) => {
+        // 收起态不动锚点
         if (state.get() !== 'open')
           return
         const first = navigateCommandResults(commandResults(prop, context.get('inputValue')), null, 'first', true)
@@ -193,10 +205,12 @@ export const commandMachine = createMachine({
 
       /** 锚点还指得着就不动；指不着了（清单换了、那条被禁用了）才落回首条。 */
       highlightIfDangling: ({ context, prop, state }) => {
+        // 收起态不动锚点
         if (state.get() !== 'open')
           return
         const results = commandResults(prop, context.get('inputValue'))
         const current = context.get('highlightedValue')
+        // 锚点还指着可用结果：不动
         if (current != null && results.some(item => item.value === current && !item.disabled))
           return
         context.set('highlightedValue', navigateCommandResults(results, null, 'first', true)?.value ?? null)
@@ -204,11 +218,13 @@ export const commandMachine = createMachine({
 
       // 在 DOM 提交后按新的 hidden 镜像重核；不能拿上一帧 hidden 阻止检索结果重新出现。
       highlightVisibleIfDangling: ({ context, prop, state }) => {
+        // 收起态不动锚点
         if (state.get() !== 'open')
           return
         const hidden = new Set(context.get('hiddenValues'))
         const results = commandResults(prop, context.get('inputValue')).filter(item => !hidden.has(item.value))
         const current = context.get('highlightedValue')
+        // 锚点还指着没被隐藏的可用结果：不动
         if (current != null && results.some(item => item.value === current && !item.disabled))
           return
         context.set('highlightedValue', navigateCommandResults(results, null, 'first', true)?.value ?? null)
@@ -223,24 +239,32 @@ export const commandMachine = createMachine({
       syncModalResources: ({ refs }) => refs.get('syncModalResources')?.(),
     },
     effects: {
+      // 观察列表里命令的 hidden 变化并镜像进 hiddenValues，列表节点换代时重新绑定；返回的清理函数撤销观察与到达追踪
       trackItemVisibility: ({ refs, context, send, flush }) => {
         let alive = true
         let observer: MutationObserver | undefined
         let stopArrivals: (() => void) | undefined
         let observedList: HTMLElement | null = null
+        // 把列表里作者明确隐藏的命令镜像进 context
         const sync = (): void => {
+          // 效应已清理：忽略晚到的回调
           if (!alive)
             return
           const next = [...hiddenCommandValues(observedList)].sort()
           const previous = context.get('hiddenValues')
+          // 排序后逐项对比，有变化才写入
           if (next.length !== previous.length || next.some((value, index) => value !== previous[index]))
             context.set('hiddenValues', next)
         }
+        // 列表节点出现、消失或换代时：撤旧观察，对新列表接上到达追踪与 hidden 观察
         const rebind = (): void => {
+          // 效应已清理：不处理
           if (!alive)
             return
           const list = refs.get('getListEl')()
+          // 还是同一张列表：不重绑
           if (list === observedList) {
+            // 没有列表：仍重算一次隐藏镜像
             if (!list)
               sync()
             return
@@ -260,20 +284,24 @@ export const commandMachine = createMachine({
           stopArrivals = trackArrivals(list, { item: COMMAND_ITEM_SELECTOR, reveal: 'instant' })
           send({ type: 'ARRIVALS.TRACKED' })
           const win = list.ownerDocument.defaultView
+          // 列表没有所属 Window：无法建观察器，视为错误
           if (!win)
             throw new Error('[xh] Command 列表缺少所属 Window')
           observer = new win.MutationObserver(sync)
           observer.observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'data-scope', 'data-part', 'data-value'] })
           sync()
         }
+        // 清理：停掉观察与到达追踪，并撤掉登记的重绑函数
         const dispose = (): void => {
           alive = false
           observer?.disconnect()
           stopArrivals?.()
+          // 只撤自己登记的那一份
           if (refs.get('syncListVisibility') === rebind)
             refs.set('syncListVisibility', null)
         }
         refs.set('syncListVisibility', rebind)
+        // 首次绑定放进 flush 里做；失败时先清理再抛出
         try {
           flush(rebind)
         }
@@ -283,6 +311,7 @@ export const commandMachine = createMachine({
         }
         return dispose
       },
+      // 建立面板的层、消解、焦点域与模态资源：逻辑展开时获取，退场播完才释放
       trackOverlay: ({ refs, prop, scope, send, flush, state, track }) => {
         let reactivateFocus: (() => void) | null = null
         let returnFocusNow: (() => void) | null = null
@@ -291,6 +320,7 @@ export const commandMachine = createMachine({
           presence: () => refs.get('presence'),
           open: () => state.get() === 'open',
           track,
+          // 获取资源：在层登记事务里依次建消解层、焦点域、模态滚动锁与背景失活
           acquire: () => {
             const config = refs.get('config')
             const registerLayer = refs.get('registerLayer')
@@ -308,14 +338,19 @@ export const commandMachine = createMachine({
                 layer,
                 // 退场期只占原栈位屏蔽下层，不再重复发关闭；两个公开开关仍可动态更新。
                 onEscapeKeyDown: (e) => {
+                  // 退场期，或关闭了 Escape 收起：拦下，不触发关闭
                   if (state.get() !== 'open' || !(prop('closeOnEscape') ?? true))
                     e.preventDefault()
                 },
+                // 层外交互：退场期，或关闭了层外收起（缺省跟 modal 走）时拦下
                 onInteractOutside: (e) => {
+                  // 退场期，或关闭了层外收起：拦下
                   if (state.get() !== 'open' || !(prop('closeOnInteractOutside') ?? prop('modal') ?? true))
                     e.preventDefault()
                 },
+                // 消解层上报关闭：只在展开态才转成 CLOSE
                 onDismiss: (reason) => {
+                  // 退场期的消解忽略
                   if (state.get() === 'open')
                     send({ type: 'CLOSE', src: dismissCloseSrc(reason) })
                 },
@@ -363,12 +398,14 @@ export const commandMachine = createMachine({
               defer(modalResources.dispose)
               revealBackgroundNow = modalResources.reveal
               defer(() => {
+                // 只清自己登记的那一份
                 if (revealBackgroundNow === modalResources.reveal)
                   revealBackgroundNow = null
               })
               const syncModalResources = (): void => modalResources.sync()
               refs.set('syncModalResources', syncModalResources)
               defer(() => {
+                // 只清自己登记的那一份
                 if (refs.get('syncModalResources') === syncModalResources)
                   refs.set('syncModalResources', null)
               })
@@ -377,7 +414,9 @@ export const commandMachine = createMachine({
             // 关闭时撤下背景失活并归还焦点：滚动锁留到退场播完，焦点不能跟着等。先撤下再归还，
             // 焦点不落进还对读屏藏着的背景（见 createModalLayerResources.reveal）
             return release && Object.assign(() => release(), {
+              // 关闭时归还焦点：背景失活还在就先撤下再归还
               returnFocus: () => {
+                // 背景失活还在：先撤下，撤完再归还焦点
                 if (revealBackgroundNow)
                   revealBackgroundNow(returnFocusNow ?? undefined)
                 else

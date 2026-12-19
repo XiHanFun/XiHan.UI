@@ -22,6 +22,7 @@ export const XhAspectRatio = defineComponent({
   props: {
     ratio: { type: Number },
   },
+  // 没有状态机：合并全局缺省后，直接由 connect 算出根属性
   setup(props, { slots }) {
     // 没有状态机，全局配置（组件级缺省）在这里并进来
     const configured = withXhConfig('aspect-ratio', props)

@@ -31,6 +31,7 @@ export interface TimeRangePickerContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 建出时间范围选择器的整套接线：机器、浮层退场闸门与 Portal 落点、各部件的节点引用，以及 connect 产出的 api。 */
 export function useTimeRangePicker(
   props: TimeRangePickerSchema['props'],
   handlers: Pick<TimeRangePickerSchema['props'], 'onValueChange' | 'onOpenChange'> = {},
@@ -60,6 +61,7 @@ export function useTimeRangePicker(
       branches: () => [controlRef.value, positionerRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 机器建好后登记定位引擎与几个取节点的函数，机器据此定位浮层、归还焦点
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取整个输入行
       service.refs.set('position', createDeferredPositionEngine())

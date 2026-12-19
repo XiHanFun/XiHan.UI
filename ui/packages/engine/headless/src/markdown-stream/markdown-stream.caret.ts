@@ -45,8 +45,10 @@ function lastGlyphIn(block: HTMLElement): Glyph | undefined {
   const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT)
   const range = doc.createRange()
   let node = walker.lastChild() as Text | null
+  // 从最后一个文本节点往前找，最多看 SCAN_LIMIT 个，取第一个排得出矩形的字
   for (let scanned = 0; node && scanned < SCAN_LIMIT; scanned++, node = walker.previousNode() as Text | null) {
     const text = node.data.trimEnd()
+    // 全是空白的节点：跳过
     if (!text)
       continue
     const last = graphemes(text.slice(-TAIL)).at(-1) ?? ''
@@ -66,11 +68,14 @@ function lastGlyphIn(block: HTMLElement): Glyph | undefined {
 /** 外壳里最后一个字：从最后一块往前找，嵌套在块里的别的流式正文不算。 */
 function lastGlyph(root: HTMLElement): Glyph | undefined {
   const blocks = root.querySelectorAll<HTMLElement>(parts.block.selector)
+  // 从最后一块往前找第一个有字的块
   for (let index = blocks.length - 1; index >= 0; index--) {
     const block = blocks[index]!
+    // 这一块属于嵌套在里面的别的流式正文：跳过
     if (block.closest(parts.root.selector) !== root)
       continue
     const glyph = lastGlyphIn(block)
+    // 这一块里有字就是末字，没有就继续往前一块找
     if (glyph)
       return glyph
   }
@@ -94,6 +99,7 @@ function durationMs(raw: string): number {
 function fadeOut(root: HTMLElement): Animation | null {
   const style = root.ownerDocument.defaultView?.getComputedStyle(root)
   const duration = durationMs(style?.getPropertyValue('--xh-motion-duration-exit') ?? '')
+  // 读不到有效时长，或宿主不支持 Web Animations：不播淡出
   if (!(duration > 0) || typeof root.animate !== 'function')
     return null
   return root.animate([{ opacity: 1, visibility: 'visible' }, { opacity: 0, visibility: 'visible' }], {
@@ -108,9 +114,12 @@ function fadeOut(root: HTMLElement): Animation | null {
  * 还没有字时撤掉落点，光标留在文档流里撑起一行。外壳没排版时不动。
  */
 function place(root: HTMLElement, written: Map<string, string>): void {
+  // 往外壳上写一条私有槽，并记在 written 里；值为 null 表示撤掉
   const write = (name: string, value: string | null): void => {
+    // 与已写入的相同：不重复写
     if ((written.get(name) ?? null) === value)
       return
+    // 撤掉这条槽
     if (value === null) {
       written.delete(name)
       root.style.removeProperty(name)
@@ -120,10 +129,13 @@ function place(root: HTMLElement, written: Map<string, string>): void {
       root.style.setProperty(name, value)
     }
   }
+  // 外壳还没排版（隐藏或未挂上）：无从量起，不动
   if (!root.offsetWidth || !root.offsetHeight)
     return
   const glyph = lastGlyph(root)
+  // 还没有字：撤掉所有落点槽，光标留在文档流里撑起一行
   if (!glyph) {
+    // 逐条撤掉位置、横纵偏移与字号这几个槽
     for (const name of Object.values(SLOTS))
       write(name, null)
     return
@@ -158,21 +170,26 @@ function place(root: HTMLElement, written: Map<string, string>): void {
 export function trackMarkdownStreamCaret(root: HTMLElement): () => void {
   const win = root.ownerDocument.defaultView
   const MutationObserverCtor = win?.MutationObserver
+  // 宿主没有 MutationObserver：不跟踪，返回空的释放函数
   if (!win || typeof MutationObserverCtor !== 'function')
     return () => {}
   const written = new Map<string, string>()
   let showing = root.hasAttribute('data-caret')
   let leaving: Animation | null = null
 
+  // 重新量一次落点，并处理淡出的进退
   const sync = (): void => {
     const next = root.hasAttribute('data-caret')
+    // 光标在场，或刚刚撤下 data-caret：都要量一次，让淡出落在最后一个字后面
     if (next || showing)
       place(root, written)
+    // 刚撤下 data-caret：播退场淡出
     if (showing && !next) {
       leaving?.cancel()
       leaving = fadeOut(root)
     }
     else if (next && !showing) {
+      // 又开始流式：撤掉还在播的淡出，进场归皮肤
       leaving?.cancel()
       leaving = null
     }
@@ -187,6 +204,7 @@ export function trackMarkdownStreamCaret(root: HTMLElement): () => void {
   root.addEventListener('scroll', sync, { capture: true, passive: true })
   const fonts = root.ownerDocument.fonts as FontFaceSet | undefined
   fonts?.addEventListener?.('loadingdone', sync)
+  // 接上时光标已在场：先量一次
   if (showing)
     place(root, written)
 

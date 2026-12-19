@@ -77,6 +77,7 @@ export function XhStatisticValue({ children, ...rest }: XhStatisticValueProps): 
 
 export interface XhStatisticPrefixProps extends ComponentPropsWithRef<'span'> {}
 
+/** 前缀部件：渲染 span，属性来自统计上下文的 getPrefixProps，与作者属性合并。 */
 export function XhStatisticPrefix({ children, ...rest }: XhStatisticPrefixProps): ReactNode {
   const ctx = useStatisticContext()
   return (
@@ -88,6 +89,7 @@ export function XhStatisticPrefix({ children, ...rest }: XhStatisticPrefixProps)
 
 export interface XhStatisticSuffixProps extends ComponentPropsWithRef<'span'> {}
 
+/** 后缀部件：渲染 span，属性来自统计上下文的 getSuffixProps，与作者属性合并。 */
 export function XhStatisticSuffix({ children, ...rest }: XhStatisticSuffixProps): ReactNode {
   const ctx = useStatisticContext()
   return (

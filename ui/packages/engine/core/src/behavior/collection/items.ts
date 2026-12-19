@@ -27,6 +27,7 @@ export function normalizeItemIndex(raw: number | string | null | undefined, fall
   return Number.isFinite(value) ? value : fallback
 }
 
+/** 由条目的 scope 与 part 拼出属性选择器。 */
 export function itemQuerySelector(q: ItemQuery): string {
   return `[${DATA_SCOPE}="${q.scope}"][${DATA_PART}="${q.part}"]`
 }
@@ -36,18 +37,21 @@ export function itemQuerySelector(q: ItemQuery): string {
  * 按归属过滤，嵌套的同类集合互不吞并。
  */
 export function queryItems(container: HTMLElement | null, q: ItemQuery): HTMLElement[] {
+  // 容器还没有：没有条目
   if (!container)
     return []
   // 退场替身（列表离场、密集展开收起时留在原处的那一份）只是旧画面，不算条目
   const items = [...container.querySelectorAll<HTMLElement>(itemQuerySelector(q))].filter(el => !el.closest('[data-xh-ghost]'))
   // 归属判据取容器自己的 part，条目与容器间可能隔着同 scope 的其它 part
   const part = container.getAttribute(DATA_PART)
+  // 容器自己没有 part 标记：无从判断归属，不过滤
   if (part == null)
     return items
   const containerSel = `[${DATA_SCOPE}="${q.scope}"][${DATA_PART}="${part}"]`
   return items.filter(el => el.parentElement?.closest(containerSel) === container)
 }
 
+/** 取条目的值；元素为空或没有值属性时返回 null。 */
 export function itemValue(el: HTMLElement | null): string | null {
   return el?.getAttribute(ITEM_VALUE_ATTR) ?? null
 }
@@ -64,13 +68,16 @@ export function isItemDisabled(el: HTMLElement): boolean {
  * 于是 `item.disabled ?? collection` 的回退永远够不着。
  */
 export function declaredItemDisabled(el: HTMLElement): boolean | undefined {
+  // 写了 disabled 属性：声明为禁用
   if (el.hasAttribute('disabled'))
     return true
   const aria = el.getAttribute('aria-disabled')
   return aria == null ? undefined : aria === 'true'
 }
 
+/** 值对应的条目下标；没有值或找不到返回 -1。 */
 export function indexOfValue(items: readonly HTMLElement[], value: string | null): number {
+  // 没有值：没有对应条目
   if (value == null)
     return -1
   return items.findIndex(el => itemValue(el) === value)
@@ -97,6 +104,7 @@ export function anchorItem(
   options: Pick<NavigateOptions, 'focusDisabled'> = {},
 ): HTMLElement | null {
   const index = indexOfValue(items, value)
+  // 值对不上任何条目：没有锚点
   if (index < 0)
     return null
   const el = items[index]!
@@ -120,6 +128,7 @@ export function navigateItems(
 
 /** 聚焦条目并滚入可视区。 */
 export function focusItem(el: FocusableElement | null): void {
+  // 没有目标条目：什么也不做
   if (!el)
     return
   focusSafely(el)

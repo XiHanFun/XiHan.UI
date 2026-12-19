@@ -40,6 +40,7 @@ export const XhClipboardRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ClipboardRootSlotProps) => VNode[]
   }>,
+  // setup：先接上 fieldset 禁用，建机器并把状态与失败两路通知转成 emit，向后代提供上下文，最后返回渲染根容器的函数
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const ctx = useClipboard(withXhConfig('clipboard', props) as ClipboardProps, {
@@ -58,6 +59,7 @@ export const XhClipboardRoot = defineComponent({
 
 export const XhClipboardLabel = defineComponent({
   name: 'XhClipboardLabel',
+  // 标题：渲出时向根登记，输入与按钮的 aria-labelledby 才会指过来
   setup(_, { slots }) {
     const ctx = useClipboardContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -69,6 +71,7 @@ export const XhClipboardLabel = defineComponent({
 
 export const XhClipboardControl = defineComponent({
   name: 'XhClipboardControl',
+  // 输入与按钮的外框
   setup(_, { slots }) {
     const ctx = useClipboardContext()
     return () => h('div', ctx.api.value.getControlProps(), slots.default?.())
@@ -77,6 +80,7 @@ export const XhClipboardControl = defineComponent({
 
 export const XhClipboardInput = defineComponent({
   name: 'XhClipboardInput',
+  // 只读输入框
   setup() {
     const ctx = useClipboardContext()
     // 自己渲染 <input>，label 的 for 指向这个节点
@@ -86,6 +90,7 @@ export const XhClipboardInput = defineComponent({
 
 export const XhClipboardCopyTrigger = defineComponent({
   name: 'XhClipboardCopyTrigger',
+  // 复制钮
   setup(_, { slots }) {
     const ctx = useClipboardContext()
     // 原生 <button>，激活行为交给平台
@@ -96,6 +101,7 @@ export const XhClipboardCopyTrigger = defineComponent({
 /** 复制成功的播报区：读屏可朗读，屏幕上不占位。未提供内容时朗读 announcement。 */
 export const XhClipboardStatus = defineComponent({
   name: 'XhClipboardStatus',
+  // 复制成功的播报区：未提供内容时朗读 announcement
   setup(_, { slots }) {
     const ctx = useClipboardContext()
     return () => h(
@@ -112,6 +118,7 @@ export const XhClipboardIndicator = defineComponent({
     /** 该标记属于哪一侧：true = 复制成功后的对勾，false（默认）= 平时的复制图标。 */
     copied: Boolean,
   },
+  // 复制 / 成功两侧的状态图标
   setup(props, { slots }) {
     const ctx = useClipboardContext()
     // 节点常挂并叠在同一格，切换时保持按钮宽度

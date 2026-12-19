@@ -35,6 +35,7 @@ export const XhGridRoot = defineComponent({
     justifyItems: { type: String as PropType<GridProps['justifyItems']> },
     split: { type: Boolean, default: undefined },
   },
+  // setup：把属性归一（字符串与逐档对象都收）后交给 connect，经上下文把 api 分发给各格，返回渲染函数
   setup(props, { slots }) {
     const api = computed(() => connectGrid({
       columns: normalizeGridTier(props.columns) as GridProps['columns'],
@@ -66,6 +67,7 @@ export const XhGridItem = defineComponent({
       type: [Number, String, Object] as PropType<GridRowCount | string | RowSpanByBreakpoint>,
     },
   },
+  // 每一格按自己的跨列、错列、跨行取占位属性
   setup(props, { slots }) {
     const ctx = useGridContext()
     return () => h(

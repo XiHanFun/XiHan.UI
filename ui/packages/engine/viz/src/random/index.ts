@@ -24,6 +24,7 @@ export function createRandom(seed: number): RandomSource {
 /** 把一个字符串散成 32 位种子（FNV-1a）：数据的身份串直接当种子用。 */
 export function hashSeed(text: string): number {
   let hash = 0x811C9DC5
+  // FNV-1a：逐字符异或，再乘质数
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i)
     hash = Math.imul(hash, 0x01000193)
@@ -36,6 +37,7 @@ export function hashSeed(text: string): number {
  * 同一个身份永远落在同一处，数据换了次序、图重渲染了，点都不会跳。
  */
 export function jitter(identity: string, amount: number): number {
+  // 幅度不是正数：不抖动
   if (!(amount > 0))
     return 0
   return (createRandom(hashSeed(identity))() - 0.5) * amount

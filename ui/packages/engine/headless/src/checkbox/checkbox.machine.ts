@@ -11,6 +11,7 @@ const { createMachine } = setup<CheckboxSchema>()
 
 /** 三态的初值：'indeterminate' 单独一档，其余按真假分。 */
 function initialFrom(checked: boolean | 'indeterminate' | undefined): 'off' | 'on' | 'indeterminate' {
+  // 半选单独一档
   if (checked === 'indeterminate')
     return 'indeterminate'
   return checked ? 'on' : 'off'
@@ -35,6 +36,7 @@ export const checkboxMachine = createMachine({
   on: {
     'PRESS.START': { guard: 'canPress', actions: ['startPress'] },
     'PRESS.END': { actions: ['endPress'] },
+    // 表单重置依次命中：受控只通知宿主还原；默认半选转到 indeterminate；默认选中转到 on；其余转到 off
     'FORM.RESET': [
       { guard: 'isCheckedControlled', actions: ['invokeReset'] },
       { guard: 'defaultsToIndeterminate', target: 'indeterminate', actions: ['invokeReset'] },
@@ -43,12 +45,15 @@ export const checkboxMachine = createMachine({
     ],
   },
   states: {
+    // off：未勾选
     off: {
       on: {
+        // 受控只发意图，等宿主写回 checked 后由 CONTROLLED.ON 转入；非受控直接转到 on 并通知
         'TOGGLE': [
           { guard: 'isCheckedControlled', actions: ['invokeOnCheck'] },
           { target: 'on', actions: ['invokeOnCheck'] },
         ],
+        // 命令式设为勾选：与 TOGGLE 同一套
         'CHECK': [
           { guard: 'isCheckedControlled', actions: ['invokeOnCheck'] },
           { target: 'on', actions: ['invokeOnCheck'] },
@@ -57,12 +62,15 @@ export const checkboxMachine = createMachine({
         'CONTROLLED.INDETERMINATE': { target: 'indeterminate' },
       },
     },
+    // on：已勾选
     on: {
       on: {
+        // 受控只发意图，等宿主写回 checked 后由 CONTROLLED.OFF 转出；非受控直接转到 off 并通知
         'TOGGLE': [
           { guard: 'isCheckedControlled', actions: ['invokeOnUncheck'] },
           { target: 'off', actions: ['invokeOnUncheck'] },
         ],
+        // 命令式设为未勾选：与 TOGGLE 同一套
         'UNCHECK': [
           { guard: 'isCheckedControlled', actions: ['invokeOnUncheck'] },
           { target: 'off', actions: ['invokeOnUncheck'] },
@@ -74,14 +82,17 @@ export const checkboxMachine = createMachine({
     // 半选：点击走向全选（APG 的父项约定），命令式设值两个方向都认
     indeterminate: {
       on: {
+        // 点击走向全选：受控只发意图，非受控转到 on 并通知
         'TOGGLE': [
           { guard: 'isCheckedControlled', actions: ['invokeOnCheck'] },
           { target: 'on', actions: ['invokeOnCheck'] },
         ],
+        // 命令式设为勾选：与 TOGGLE 同一套
         'CHECK': [
           { guard: 'isCheckedControlled', actions: ['invokeOnCheck'] },
           { target: 'on', actions: ['invokeOnCheck'] },
         ],
+        // 命令式设为未勾选：受控只发意图，非受控转到 off 并通知
         'UNCHECK': [
           { guard: 'isCheckedControlled', actions: ['invokeOnUncheck'] },
           { target: 'off', actions: ['invokeOnUncheck'] },
@@ -101,7 +112,9 @@ export const checkboxMachine = createMachine({
     },
     actions: {
       ...pressChannelActions,
+      // 按住途中变成禁用或只读：把按压面收起来
       releaseWhenInert: ({ context, prop }) => {
+        // 禁用或只读了才收
         if (prop('disabled') || prop('readOnly'))
           context.set('pressed', false)
       },
@@ -109,6 +122,7 @@ export const checkboxMachine = createMachine({
       invokeOnUncheck: ({ prop }) => prop('onCheckedChange')?.({ checked: false }),
       // 受控且宿主没声明 defaultChecked 时不发：那句兜底的 off 是组件的空值、不是宿主说过的默认值
       invokeReset: ({ prop, state }) => {
+        // 受控又没声明默认值：不发
         if (prop('checked') !== undefined && prop('defaultChecked') === undefined)
           return
         const next = initialFrom(prop('defaultChecked'))
@@ -121,10 +135,13 @@ export const checkboxMachine = createMachine({
           return
         prop('onCheckedChange')?.({ checked: next === 'on' })
       },
+      // 受控模式下宿主写回 checked 后，把它同步成对应的状态转移
       syncChecked: ({ prop, send }) => {
         const checked = prop('checked')
+        // 没给 checked：非受控，没有可同步的
         if (checked === undefined)
           return
+        // 外部给了半选：转到 indeterminate
         if (checked === 'indeterminate') {
           send({ type: 'CONTROLLED.INDETERMINATE' })
           return

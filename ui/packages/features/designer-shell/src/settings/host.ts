@@ -69,6 +69,7 @@ type Axis = (typeof AXES)[number]
 
 /** 建一个设置宿主：读写设置，并把主题与主题色落到设计器根上。 */
 export function createDesignerSettingsHost(options: DesignerSettingsHostOptions): DesignerSettingsHost {
+  // 启用本地存储必须同时给出处理存储错误的回调，不静默吞掉
   if (options.storageKey !== undefined && !options.onStorageError)
     throw new TypeError('启用 storageKey 必须提供 onStorageError')
   const { root } = options
@@ -101,9 +102,12 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
   /** 根以外最近的祖先上写的这个属性。 */
   const inherited = (name: Axis): string | null => root.parentElement?.closest(`[${name}]`)?.getAttribute(name) ?? null
 
+  // 根上的属性与目标值不同才写；null 表示去掉该属性
   const write = (name: Axis, value: string | null): void => {
+    // 已经是目标值：不动
     if (root.getAttribute(name) === value)
       return
+    // null：去掉属性
     if (value === null)
       root.removeAttribute(name)
     else
@@ -115,6 +119,7 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
    * 主题色时照抄外层的主题（外层没写就是亮色）；根上新写了主题时，语义令牌在这里重新声明，外层的对比度也要照抄过来。
    */
   const sync = (): void => {
+    // 主题：亮、暗按设置；跟随系统取系统模式；跟随页面时，选了主题色就照抄外层的主题（没有则亮色），否则保持根原有的
     const ownTheme = theme === 'light' || theme === 'dark'
       ? theme
       : theme === 'system'
@@ -127,20 +132,24 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
 
   /** 根上写了外层取来的值时，外层的主题与对比度变了就重写。 */
   const watch = (on: boolean): void => {
+    // 关闭：停止观察
     if (!on) {
       observer?.disconnect()
       observer = undefined
       return
     }
+    // 已经在观察
     if (observer)
       return
     observer = new MutationObserver((records) => {
+      // 只关心根之外的变化：外层的主题、对比度变了就重写根上的属性
       if (records.some(record => !root.contains(record.target)))
         sync()
     })
     observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-contrast'], subtree: true })
   }
 
+  // 注销本设计器注册的品牌并清掉记录
   const releaseBrand = (): void => {
     unregisterBrand?.()
     unregisterBrand = undefined
@@ -152,14 +161,18 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
    * （@xihan-ui/tokens 的 registerBrand）；取不出品牌梯度的值不生效。
    */
   const resolveBrand = (value: JsonValue | undefined): string | undefined => {
+    // UI 预设品牌：直接用，并注销之前注册的自定义品牌
     if (typeof value === 'string' && (BRAND_PRESETS as readonly string[]).includes(value)) {
       releaseBrand()
       return value
     }
+    // 自定义颜色：非空字符串才处理
     if (typeof value === 'string' && value !== '') {
+      // 已为这个颜色注册过：沿用
       if (registeredColor === value)
         return brandId
       releaseBrand()
+      // 注册失败（取不出品牌梯度）：不生效
       try {
         unregisterBrand = registerBrand(brandId, value, { doc })
       }
@@ -173,6 +186,7 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
     return undefined
   }
 
+  // 落定新语言：记下配置，通知根上的配置变了，并让外面刷新
   const setLocale = (language: DesignerLanguage | undefined, config: XhConfig): void => {
     appliedLanguage = language
     localeConfig = config
@@ -182,18 +196,22 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
 
   /** 换到这种语言：跟随页面当场换回空配置，选了语言时取完配置再换；取的期间又换了就丢掉旧的那一份。 */
   const switchLanguage = (language: DesignerLanguage | undefined): void => {
+    // 要的语言没变：不重复处理
     if (language === wantedLanguage)
       return
     wantedLanguage = language
     const request = ++localeRequest
+    // 跟随页面：当场换回空配置
     if (language === undefined) {
       setLocale(undefined, FOLLOW_PAGE)
       return
     }
     void Promise.resolve(options.locale!(language)).then((config) => {
+      // 取回来时已经又换过语言：丢掉这一份
       if (request === localeRequest)
         setLocale(language, config)
     }, (error: unknown) => {
+      // 取失败且仍是最新一次请求：把想要的语言退回已落定的；错误照样抛出去
       if (request === localeRequest)
         wantedLanguage = appliedLanguage
       throw error
@@ -204,9 +222,11 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
 
   /** 跟随系统时盯着浏览器的语言偏好。 */
   const watchLanguages = (on: boolean): void => {
+    // 状态没变，或没有 window：不处理
     if (on === watchingLanguages || !win)
       return
     watchingLanguages = on
+    // 开启：监听浏览器的语言偏好变化；关闭：移除监听
     if (on)
       win.addEventListener('languagechange', onLanguageChange)
     else
@@ -214,20 +234,26 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
   }
 
   return {
+    // 当前的语言配置，供外面取用
     get localeConfig() {
       return localeConfig
     },
+    // 读本地存储里的设置：没启用存储、没存过都返回空对象；读失败或存的不是对象时走 onStorageError 并返回空对象
     load() {
       const key = options.storageKey
+      // 没启用存储
       if (key === undefined)
         return {}
       try {
+        // 没有 window 就没有 localStorage
         if (!win)
           throw new Error('当前 realm 没有可用的 localStorage')
         const raw = win.localStorage.getItem(key)
+        // 没存过
         if (raw === null)
           return {}
         const value: unknown = JSON.parse(raw)
+        // 存的不是对象：当作坏数据报错
         if (typeof value !== 'object' || value === null || Array.isArray(value) || !isJsonValue(value))
           throw new TypeError('存储里的设置不是一个对象')
         return value as DesignerSettings
@@ -237,8 +263,10 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
         return {}
       }
     },
+    // 写本地存储：密钥类文字条目不落盘；失败走 onStorageError
     save(settings, sections = []) {
       const key = options.storageKey
+      // 没启用存储
       if (key === undefined)
         return
       const secret = new Set(sections.flatMap(section => section.items
@@ -246,6 +274,7 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
         .map(item => settingKey(section, item))))
       const stored = Object.fromEntries(Object.entries(settings).filter(([name]) => !secret.has(name)))
       try {
+        // 没有 window 就没有 localStorage
         if (!win)
           throw new Error('当前 realm 没有可用的 localStorage')
         win.localStorage.setItem(key, JSON.stringify(stored))
@@ -254,11 +283,13 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
         options.onStorageError!({ operation: 'write', key, error })
       }
     },
+    // 应用设置：定主题与系统订阅，解析主题色，写根属性，必要时监听外层变化，并按语言设置换语言包
     apply(settings) {
       const next = settings[DESIGNER_SETTING_KEYS.theme]
       theme = (['system', 'light', 'dark'] as const).includes(next as never) ? next as DesignerThemeSetting : 'follow'
       unsubscribeSystem?.()
       unsubscribeSystem = undefined
+      // 跟随系统：订阅系统明暗变化，变了就重写根属性
       if (theme === 'system') {
         signals ??= createEnvSignals(win)
         unsubscribeSystem = signals.subscribe(sync)
@@ -266,12 +297,14 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
       brand = resolveBrand(settings[DESIGNER_SETTING_KEYS.brand])
       sync()
       watch(theme !== 'follow' || brand !== undefined)
+      // 给了取语言包的办法才处理语言：记下设置，跟随系统时盯着浏览器语言偏好，并按此刻设置换语言
       if (options.locale) {
         lastSettings = settings
         watchLanguages(settings[DESIGNER_SETTING_KEYS.language] === 'system')
         onLanguageChange()
       }
     },
+    // 释放：取消订阅与观察，注销品牌，把根上的属性还原成最初的，语言回到跟随页面
     dispose() {
       unsubscribeSystem?.()
       unsubscribeSystem = undefined
@@ -279,6 +312,7 @@ export function createDesignerSettingsHost(options: DesignerSettingsHostOptions)
       releaseBrand()
       theme = 'follow'
       brand = undefined
+      // 三个属性逐个还原成宿主原本写的值
       for (const name of AXES)
         write(name, initial[name])
       watchLanguages(false)

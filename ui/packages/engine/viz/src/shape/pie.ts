@@ -37,14 +37,18 @@ const TAU = 2 * Math.PI
 /** 饼布局。值为负时抛 `XH_VIZ_NEGATIVE_SHARE`：占比类图形不能表达负数。 */
 export function pie<T>(values: readonly T[], options: PieOptions<T>): PieSlice<T>[] {
   const { sort = 'none', startAngle = 0, endAngle = TAU, padAngle = 0 } = options
+  // 起止角必须是有限数，间隙角不能为负
   if (!Number.isFinite(startAngle) || !Number.isFinite(endAngle) || !(padAngle >= 0))
     throw invalidArgument('饼的起止角必须是有限数，间隙角不能为负', { startAngle, endAngle, padAngle })
   const amounts = values.map((d, i) => {
     const v = options.value(d, i)
+    // 缺失值按 0 占比
     if (!isPresent(v))
       return 0
+    // 负数不能表达占比
     if (v < 0)
       throw new VizError('XH_VIZ_NEGATIVE_SHARE', '饼图的值不能为负', { index: i, value: v })
+    // 无穷大
     if (!Number.isFinite(v))
       throw invalidArgument('饼图的值必须是有限数', { index: i, value: v })
     return v
@@ -57,6 +61,7 @@ export function pie<T>(values: readonly T[], options: PieOptions<T>): PieSlice<T
   const k = total > 0 ? (span - n * signedPad) / total : 0
 
   const order = amounts.map((_, i) => i)
+  // 降序排：值相同的保持原次序
   if (sort === 'descending')
     order.sort((a, b) => (amounts[b] as number) - (amounts[a] as number) || a - b)
 
@@ -92,12 +97,15 @@ export interface FoldResult<T> {
 /** 把尾部的小扇区并成「其他」：并入的条目原样保留，调用方据此生成「其他」扇区与提示框内容。 */
 export function foldSmall<T>(values: readonly T[], options: FoldOptions<T>): FoldResult<T> {
   const { maxSlices = Number.POSITIVE_INFINITY, minShare = 0 } = options
+  // maxSlices 至少为 2
   if (!(maxSlices >= 2))
     throw invalidArgument('maxSlices 至少为 2（一个保留扇区加「其他」）', { maxSlices })
+  // minShare 要在 [0, 1) 内
   if (!(minShare >= 0 && minShare < 1))
     throw invalidArgument('minShare 必须在 [0, 1) 内', { minShare })
   const amounts = values.map((d, i) => {
     const v = options.value(d, i)
+    // 负值不能表达占比
     if (isPresent(v) && v < 0)
       throw new VizError('XH_VIZ_NEGATIVE_SHARE', '饼图的值不能为负', { index: i, value: v })
     return isPresent(v) ? v : 0
@@ -105,11 +113,14 @@ export function foldSmall<T>(values: readonly T[], options: FoldOptions<T>): Fol
   const total = amounts.reduce((a, b) => a + b, 0)
   const fold = new Set<number>()
   amounts.forEach((v, i) => {
+    // 占比低于 minShare：并入「其他」
     if (total > 0 && v / total < minShare)
       fold.add(i)
   })
   const ranked = amounts.map((_, i) => i).filter(i => !fold.has(i)).sort((a, b) => (amounts[b] as number) - (amounts[a] as number) || a - b)
+  // 保留的扇区再加上「其他」超过上限：把排名靠后的保留项也并进去
   if (ranked.length + (fold.size > 0 ? 1 : 0) > maxSlices) {
+    // 排名在 maxSlices − 1 之后的项
     for (const i of ranked.slice(maxSlices - 1))
       fold.add(i)
   }
@@ -120,6 +131,7 @@ export function foldSmall<T>(values: readonly T[], options: FoldOptions<T>): Fol
   const folded: T[] = []
   let otherValue = 0
   values.forEach((d, i) => {
+    // 并入的项累加到「其他」，其余保留
     if (fold.has(i)) {
       folded.push(d)
       otherValue += amounts[i] as number

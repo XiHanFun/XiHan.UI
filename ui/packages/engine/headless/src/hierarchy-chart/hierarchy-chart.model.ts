@@ -55,12 +55,15 @@ export function normalizeHierarchySpec(
   colorBy: HierarchyColorBy,
   rootLabel: string,
 ): HierarchySpec {
+  // 没有数据：空规格
   if (data == null || (Array.isArray(data) && data.length === 0))
     return EMPTY_SPEC
   const issues: ChartSpecIssue[] = []
   let root: HierarchyTreeNode
+  // 扁平的行用 stratify 按父子身份组树；嵌套的按 childrenField 取子节点
   try {
     if (Array.isArray(data)) {
+      // 扁平的行必须写 idField 与 parentField，否则组不成树
       if (!idField || !parentField)
         return { ...EMPTY_SPEC, issues: [{ code: DIAGNOSTIC_CODES.chartHierarchyShape, message: '扁平的行要写 idField 与 parentField 才组得成树', detail: { idField, parentField } }] }
       root = stratify(data as readonly ChartRow[], {
@@ -76,6 +79,7 @@ export function normalizeHierarchySpec(
     }
   }
   catch (error) {
+    // 组树抛的是可识别的规格错误：转成问题报出，其余的错误照抛
     if (isVizError(error))
       return { ...EMPTY_SPEC, issues: [{ code: DIAGNOSTIC_CODES.chartHierarchyShape, message: error.message, detail: { ...error.detail } }] }
     throw error
@@ -84,15 +88,18 @@ export function normalizeHierarchySpec(
   // 聚合：叶子取自己的值，上层是子孙之和（上层行里写的值不计，免得算两遍）；负值报错
   let negative: { name: string, value: number } | null = null
   root.eachAfter((node) => {
+    // 有子节点：值是子孙之和
     if (node.children) {
       node.value = node.children.reduce((sum, child) => sum + (child.value ?? 0), 0)
       return
     }
     const value = chartNumber(node.data[valueField]) ?? 0
+    // 记下第一个负值，聚合完统一报错
     if (value < 0 && !negative)
       negative = { name: String(node.data[nameField] ?? ''), value }
     node.value = Math.max(0, value)
   })
+  // 有负值：整份规格作废
   if (negative)
     return { ...EMPTY_SPEC, issues: [{ code: DIAGNOSTIC_CODES.chartNegativeShare, message: '层级图的值不能为负', detail: negative }] }
   // 色槽跟着分支走、不跟着名次走：按数据次序分，排序之前先记下来
@@ -105,12 +112,14 @@ export function normalizeHierarchySpec(
   const rowIndex = Array.isArray(data) ? new Map((data as readonly ChartRow[]).map((row, i) => [row, i])) : null
   const meta = new Map<HierarchyTreeNode, HierarchyMeta>()
   const byKey = new Map<string, HierarchyTreeNode>()
+  // 第一层分支数超过分类色个数：提示改用别的着色方式
   if (colorBy === 'branch' && branches.length > CHART_SLOT_COUNT)
     issues.push({ code: DIAGNOSTIC_CODES.chartTooManySeries, message: `第一层分支有 ${branches.length} 个，分类色只有 ${CHART_SLOT_COUNT} 个：改用 colorBy="value"（顺序色阶）或 "uniform"（统一色槽，靠标签区分）`, detail: { count: branches.length } })
   root.eachBefore((node) => {
     const parent = node.parent
     const name = node === root && node.data[nameField] == null ? rootLabel : String(node.data[nameField] ?? '')
     let key: string
+    // 身份取 idField；根没有 idField 时是空串；其余用名字路径
     if (idField && node.data[idField] != null) {
       key = String(node.data[idField])
     }
@@ -142,16 +151,20 @@ export interface HierarchyDerived {
   readonly depth: number
 }
 
+/** 派生：定下当前的根（rootKey 找不到或指着叶子时回退），再取它下面 depth 层的节点作为看得见的节点。 */
 export function deriveHierarchy(spec: HierarchySpec, rootKey: string | null, depth: number): HierarchyDerived {
   const root = spec.root
+  // 没有数据：没有根，什么都看不见
   if (!root)
     return { spec, current: null, visible: [], visibleSet: new Set(), depth }
   let current = rootKey == null ? root : spec.byKey.get(rootKey) ?? root
+  // rootKey 指着叶子：取它的父节点
   if (!current.children && current.parent)
     current = current.parent
   const visible: HierarchyTreeNode[] = []
   const limit = current.depth + depth
   current.eachBefore((node) => {
+    // 看得见的是根下面 depth 层，根本身不算
     if (node !== current && node.depth <= limit)
       visible.push(node)
   })
@@ -165,6 +178,7 @@ export interface HierarchyFormats {
   readonly share: (share: number) => string
 }
 
+/** 格式化器：数值用作者给的函数或格式描述（缺省按 locale 的数字格式），占比固定一位小数的百分数。 */
 export function hierarchyFormats(locale: string, format: NumberFormatSpec | ((value: number) => string) | undefined): HierarchyFormats {
   return {
     value: typeof format === 'function' ? format : createNumberFormat(locale, format ?? {}),
@@ -220,6 +234,7 @@ export interface HierarchyLayoutResult {
   readonly font: FontSpec
 }
 
+/** 布局：按 layout 把看得见的节点排进给定尺寸，矩形树图、圆堆积、冰柱（横向或纵向）与旭日各算各的几何、锚点与名字位置。 */
 export function layoutHierarchy(
   derived: HierarchyDerived,
   options: HierarchyLayoutOptions,
@@ -233,6 +248,7 @@ export function layoutHierarchy(
   const current = derived.current
   const meta = derived.spec.meta
   const empty: HierarchyLayoutResult = { derived, options, size, nodes: [], byKey: new Map(), hole: null, metrics, font }
+  // 没有根、没有可见节点或根的值为 0：没有东西可排
   if (!current || derived.visible.length === 0 || (current.value ?? 0) <= 0)
     return empty
   const limit = derived.depth
@@ -243,6 +259,7 @@ export function layoutHierarchy(
   const fits = (text: string, room: number): boolean => measurer.measure(text, font).width + LABEL_PAD * 2 <= room
   const out: HierarchyNodeGeometry[] = []
 
+  // 矩形树图：分组在顶部留出标题条，叶子的名字写在块内左上角
   if (options.layout === 'treemap') {
     treemap(current, {
       size: [width, height],
@@ -251,12 +268,14 @@ export function layoutHierarchy(
       paddingOuter: node => (node !== current && isGroup(node) ? gap : 0),
       paddingTop: node => (node !== current && isGroup(node) ? headerHeight : 0),
     })
+    // 逐个节点取几何与名字位置
     for (const node of derived.visible) {
       const w = node.x1 - node.x0
       const h = node.y1 - node.y0
       const group = isGroup(node)
       const name = meta.get(node)!.name
       let label: HierarchyLabelLayout | null = null
+      // 分组的名字写在顶部标题条里（过长截断），叶子的名字写在块内；放不下就不写
       if (group && h >= headerHeight && w > LABEL_PAD * 2)
         label = { text: ellipsize(name, w - LABEL_PAD * 2, font, measurer), x: node.x0 + LABEL_PAD, y: node.y0 + headerHeight / 2, anchor: 'start', baseline: 'middle', part: 'group-header' }
       else if (!group && fits(name, w) && h >= font.lineHeight + LABEL_PAD * 2)
@@ -266,6 +285,7 @@ export function layoutHierarchy(
   }
   else if (options.layout === 'pack') {
     pack(current, { size: [width, height], padding: gap * 2 })
+    // 圆堆积：叶子的名字在圆内居中，放不下就不写
     for (const node of derived.visible) {
       const group = isGroup(node)
       const name = meta.get(node)!.name
@@ -278,10 +298,12 @@ export function layoutHierarchy(
   else {
     // 冰柱与旭日共用一份分区：横向的比例（x0 / x1）来自分区，每层一条带
     partition(current, { size: [1, current.height + 1] })
+    // 冰柱：每层一条带，纵向时带沿纵轴排、横向时沿横轴排
     if (options.layout === 'icicle') {
       const horizontal = options.orientation === 'horizontal'
       const band = (horizontal ? width : height) / limit
       const span = horizontal ? height : width
+      // 节点按分区比例占带内一段，名字放得下才写
       for (const node of derived.visible) {
         const level = levelOf(node)
         const a0 = node.x0 * span
@@ -302,6 +324,7 @@ export function layoutHierarchy(
       const outer = Math.max(0, Math.min(width, height) / 2 - gap)
       const hole = outer * SUNBURST_HOLE
       const ring = (outer - hole) / limit
+      // 旭日：每层一圈环，节点按分区比例占一段弧；名字横着写，沿弧与沿半径都放得下才写
       for (const node of derived.visible) {
         const level = levelOf(node)
         const inner = hole + (level - 1) * ring
@@ -347,6 +370,7 @@ export function hierarchyNodeKey(key: string): string {
   return `node:${key}`
 }
 
+/** 把布局转成场景：每个节点一个标记（矩形、扇形或整圈弧），名字另作文字标记放在前景层。 */
 export function hierarchyScene(layout: HierarchyLayoutResult, version: number): HierarchyScene {
   const data: Mark[] = []
   const front: Mark[] = []
@@ -370,6 +394,7 @@ export function hierarchyScene(layout: HierarchyLayoutResult, version: number): 
       const mark: ArcMark = { kind: 'arc', ...base, cx: g.shape.cx, cy: g.shape.cy, innerRadius: 0, outerRadius: g.shape.r, startAngle: 0, endAngle: 2 * Math.PI }
       data.push(mark)
     }
+    // 有名字位置的节点：名字画在前景层，压在颜色之上
     if (g.label) {
       const text: TextMark = { kind: 'text', key: `label:${g.key}`, part: g.label.part, x: g.label.x, y: g.label.y, text: g.label.text, anchor: g.label.anchor, baseline: g.label.baseline }
       front.push(text)
@@ -388,8 +413,10 @@ export function hierarchyEntryScene(target: Scene): Scene {
   const sectors = target.layers.data.filter((mark): mark is ArcMark => mark.kind === 'arc' && !isCircle(mark))
   const origin = sectors.length > 0 ? Math.min(...sectors.map(arc => arc.startAngle)) : 0
   const data = target.layers.data.map((mark): Mark => {
+    // 矩形：从全透明起；文字：同样淡入
     if (mark.kind === 'rect')
       return { ...mark, opacity: 0 }
+    // 圆（整圈弧）：半径从 0 长出；扇区：起止角收在起始角上再展开
     if (mark.kind === 'arc')
       return isCircle(mark) ? { ...mark, outerRadius: 0 } : { ...mark, startAngle: origin, endAngle: origin }
     return { ...mark, opacity: 0 }
@@ -399,6 +426,7 @@ export function hierarchyEntryScene(target: Scene): Scene {
 
 /* ---------- 无障碍 ---------- */
 
+/** 读屏用的两样东西：一句摘要（当前的根、总量、子节点数、最大的一个）与整棵树的数据表（路径、值、占上一层的比例）。 */
 export function hierarchyA11y(
   derived: HierarchyDerived,
   formats: HierarchyFormats,
@@ -420,6 +448,7 @@ export function hierarchyA11y(
   // 数据表列出整棵树：路径让读屏分得清同名的节点
   const rows: TableModel['rows'][number][] = []
   spec.root?.eachBefore((node) => {
+    // 根自己不进表
     if (node === spec.root)
       return
     const path = node.ancestors().reverse().slice(1).map(n => spec.meta.get(n)!.name).join(' / ')

@@ -142,6 +142,7 @@ export const XhTimeRangePickerRoot = defineComponent({
     /** 不写默认插槽时标题的内容，盖过 label 文字。 */
     label?: () => VNode[]
   }>,
+  // 先把值与开合的变化同时通知给事件和 v-model，再建机器并下发上下文，最后返回渲染函数
   setup(props, { slots, emit }) {
     const notifyValue: TimeRangePickerProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -181,6 +182,7 @@ export const XhTimeRangePickerRoot = defineComponent({
 
 export const XhTimeRangePickerLabel = defineComponent({
   name: 'XhTimeRangePickerLabel',
+  // 标题：渲染时向根登记「有标题」，其余可聚焦部件的 aria-labelledby 据此决定指不指过来
   setup(_, { slots }) {
     const ctx = useTimeRangePickerContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -192,6 +194,7 @@ export const XhTimeRangePickerLabel = defineComponent({
 
 export const XhTimeRangePickerControl = defineComponent({
   name: 'XhTimeRangePickerControl',
+  // 输入行：整行是浮层的定位锚点，节点引用交给上下文
   setup(_, { slots }) {
     const ctx = useTimeRangePickerContext()
     return () => h('div', {
@@ -207,6 +210,7 @@ export const XhTimeRangePickerSegmentGroup = defineComponent({
     // 端号：0 起点、1 终点，兼收字符串以支持模板里写 index="1"
     index: { type: [Number, String] as PropType<number | string>, default: 0 },
   },
+  // 一端的段位容器：把端号换算成 0 / 1 并下发给组内的段位与影子输入
   setup(props, { slots }) {
     const ctx = useTimeRangePickerContext()
     const index = computed<TimeRangePickerEndIndex>(() => resolveTimeRangePickerEndIndex(props.index))
@@ -222,6 +226,7 @@ export const XhTimeRangePickerSegment = defineComponent({
     // 段的身份由作者声明；属于哪一端跟着所在的段位容器走
     segment: { type: String as PropType<TimeSegmentType>, required: true },
   },
+  // 一个时间段：端号取所在容器，身份取 segment prop
   setup(props, { slots }) {
     const ctx = useTimeRangePickerContext()
     const end = useTimeRangePickerEndContext()
@@ -236,6 +241,7 @@ export const XhTimeRangePickerSegment = defineComponent({
 
 export const XhTimeRangePickerRangeSeparator = defineComponent({
   name: 'XhTimeRangePickerRangeSeparator',
+  // 起止两组段位之间的分隔符，缺省显示「-」
   setup(_, { slots }) {
     const ctx = useTimeRangePickerContext()
     return () => h(
@@ -248,6 +254,7 @@ export const XhTimeRangePickerRangeSeparator = defineComponent({
 
 export const XhTimeRangePickerTrigger = defineComponent({
   name: 'XhTimeRangePickerTrigger',
+  // 展开钮：并入字段的描述与标签线，节点引用交给上下文，浮层收起时焦点归还给它
   setup(_, { slots }) {
     // 放进字段时字段的说明与错误文案接到触发钮上；按钮不收 aria-required / aria-readonly，只取描述链，
     // 只读、必填与校验状态由各段自己按字段状态投影
@@ -266,6 +273,7 @@ export const XhTimeRangePickerTrigger = defineComponent({
 
 export const XhTimeRangePickerClearTrigger = defineComponent({
   name: 'XhTimeRangePickerClearTrigger',
+  // 清空按钮：属性与点击行为都来自 connect
   setup(_, { slots }) {
     const ctx = useTimeRangePickerContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -280,6 +288,7 @@ export const XhTimeRangePickerPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 浮层定位层：经 Portal 搬到落点，随退场闸门保留到退场播完；横向溢出时的自绘横条与 content 同级
   setup(props, { slots, attrs }) {
     const ctx = useTimeRangePickerContext()
     // 浮层面板的自绘条：两组时列并排放不下时面板整体横滚，横条与 content 同级挂在已经 fixed 的 positioner 上，
@@ -302,6 +311,7 @@ export const XhTimeRangePickerPositioner = defineComponent({
 
 export const XhTimeRangePickerContent = defineComponent({
   name: 'XhTimeRangePickerContent',
+  // 浮层内容：节点常驻，可见性跟着退场闸门走；面板是否挂载由 headless 判定
   setup(_, { slots }) {
     const ctx = useTimeRangePickerContext()
     return () => h('div', {
@@ -324,6 +334,7 @@ export const XhTimeRangePickerPresetGroup = defineComponent({
   }>,
   // 根是片段（选项列节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列节点上
   inheritAttrs: false,
+  // 快捷选项列：没写插槽时按 presets 数据铺条目；列定高竖滚，自绘滚动条贴在列旁
   setup(_, { slots, attrs }) {
     const ctx = useTimeRangePickerContext()
     const presetGroupRef = ref<HTMLElement | null>(null)
@@ -369,6 +380,7 @@ export const XhTimeRangePickerPreset = defineComponent({
     /** 条目内容；未写时使用数据中的 label。 */
     default?: () => VNode[]
   }>,
+  // 一条快捷选项：写了插槽用插槽，否则显示 presets 数据里同 value 那条的 label
   setup(props, { slots }) {
     const ctx = useTimeRangePickerContext()
     return () => {
@@ -392,6 +404,7 @@ export const XhTimeRangePickerColumnGroup = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: TimeRangePickerColumnGroupSlotProps) => VNode[]
   }>,
+  // 一端的时列外壳：把端号下发给组内的小标题、列与选项，插槽收到这一端的列
   setup(props, { slots }) {
     const ctx = useTimeRangePickerContext()
     const index = computed<TimeRangePickerEndIndex>(() => resolveTimeRangePickerEndIndex(props.index))
@@ -407,6 +420,7 @@ export const XhTimeRangePickerColumnGroup = defineComponent({
 
 export const XhTimeRangePickerColumnGroupLabel = defineComponent({
   name: 'XhTimeRangePickerColumnGroupLabel',
+  // 列组顶上的小标题，端号取所在列组
   setup(_, { slots }) {
     const ctx = useTimeRangePickerContext()
     const end = useTimeRangePickerEndContext()
@@ -424,6 +438,7 @@ export const XhTimeRangePickerColumn = defineComponent({
   }>,
   // 根是片段（列节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列节点上
   inheritAttrs: false,
+  // 一列时间选项：按端号与 unit 定位这一列并下传 unit，插槽收到这一列的选项；自绘滚动条贴在列旁
   setup(props, { slots, attrs }) {
     const ctx = useTimeRangePickerContext()
     const end = useTimeRangePickerEndContext()
@@ -459,6 +474,7 @@ export const XhTimeRangePickerItem = defineComponent({
     /** 两位补零的显示串（'09' / '30'）；上下午列写 '00' / '01'。 */
     value: { type: String, required: true },
   },
+  // 一格时间选项：端号取所在列组，单位取所在列，value 是两位补零的显示串
   setup(props, { slots }) {
     const ctx = useTimeRangePickerContext()
     const end = useTimeRangePickerEndContext()
@@ -478,6 +494,7 @@ export const XhTimeRangePickerHiddenInput = defineComponent({
     // 写在段位容器外面时用它指明属于哪一端；写在容器里面不必给，跟着容器走
     index: { type: [Number, String] as PropType<number | string> },
   },
+  // 影子输入：index 缺省时跟随所在容器的端号，写在容器外面时用 index 指明
   setup(props) {
     const ctx = useTimeRangePickerContext()
     const end = useTimeRangePickerEndContext()

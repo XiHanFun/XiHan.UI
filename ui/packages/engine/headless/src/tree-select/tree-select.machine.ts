@@ -48,6 +48,7 @@ export function isTreeSelectLazyBranch(node: TreeSelectNode): boolean {
   return isLazyBranch(node)
 }
 
+/** 按值在数据树里找节点（取回的子项也算）；找不到返回 null。 */
 export function findTreeSelectNode(
   nodes: readonly TreeSelectNode[],
   value: string,
@@ -111,34 +112,40 @@ function branchLoadPort(params: TreeSelectActionParams): BranchLoadPort<TreeSele
   }
 }
 
+/** 为一个分支发起取数；force 为 true 是显式重试，失败过的也重发。 */
 function beginBranchLoad(params: TreeSelectActionParams, value: string, force: boolean): void {
   beginLazyBranchLoad(branchLoadPort(params), value, force)
 }
 
+/** 中止一个分支在途的取数，相位回到 idle。 */
 function cancelBranchLoad(params: TreeSelectActionParams, value: string): void {
   cancelLazyBranchLoad(branchLoadPort(params), value)
 }
 
+/** 中止除 except 以外所有分支在途的取数。 */
 function cancelBranchLoads(params: TreeSelectActionParams, except: ReadonlySet<string> = new Set()): void {
   cancelLazyBranchLoads(branchLoadPort(params), except)
 }
 
-/**
- * 容器里的全部节点元素（叶子与分支），按可见序排列，只在事件那一刻读活 DOM。
- * 顺序不取文档序：收起分支的子节点仍留在文档里，按文档序走会走进看不见的子树。
- */
 /** 节点身份所在的两个部件：虚拟窗口交接焦点时按它在条目外壳里找节点。 */
 export const TREE_SELECT_NODE_SELECTOR = `${itemQuerySelector(treeSelectBranchQuery)}, ${itemQuerySelector(treeSelectItemQuery)}`
 
+/**
+ * 按可见行的顺序取出对应的节点元素（分支与叶子合并后按行序排），只在事件那一刻读活 DOM；容器还没挂上返回空数组。
+ * 顺序不取文档序：收起分支的子节点仍留在文档里，按文档序走会走进看不见的子树。
+ */
 export function treeSelectNodeEls(
   container: HTMLElement | null,
   rows: readonly TreeVisibleNode[],
 ): HTMLElement[] {
+  // 容器还没挂上
   if (!container)
     return []
   const byValue = new Map<string, HTMLElement>()
+  // 分支与叶子各查一遍，建成 value → 元素 的对照表
   for (const el of [...queryItems(container, treeSelectBranchQuery), ...queryItems(container, treeSelectItemQuery)]) {
     const value = itemValue(el)
+    // 取不出值的元素跳过；同一个值出现多次只认第一个
     if (value != null && !byValue.has(value))
       byValue.set(value, el)
   }
@@ -149,10 +156,13 @@ export function treeSelectNodeEls(
 
 /** 按值取节点元素，不问可见与否：收起子树里的节点仍在文档中，只是带着 hidden。 */
 export function findTreeSelectNodeEl(container: HTMLElement | null, value: string | null): HTMLElement | null {
+  // 容器没挂上或没给值：查不到
   if (!container || value == null)
     return null
+  // 分支与叶子的查询各试一遍
   for (const q of [treeSelectBranchQuery, treeSelectItemQuery]) {
     const hit = queryItems(container, q).find(el => itemValue(el) === value)
+    // 命中就返回
     if (hit)
       return hit
   }
@@ -171,10 +181,13 @@ function virtualAnchorIndex(
   options: { repick: boolean, disabled: (value: string) => boolean, loop: boolean },
 ): number {
   const nav = { value: (row: TreeVisibleNode) => row.value, disabled: (row: TreeVisibleNode) => options.disabled(row.value) }
+  // 展开时落在选中行上
   if (intent === 'selected') {
+    // 没有选中值且不是补挑：不落锚点
     if (selected.length === 0 && !options.repick)
       return -1
     const current = rows.findIndex(row => selected.includes(row.value) && !options.disabled(row.value))
+    // 选中行可停留就停在它上面；否则退回首个可用行
     if (current >= 0)
       return current
     return virtualCollectionTarget(rows, null, 'first', nav)?.index ?? -1
@@ -285,6 +298,7 @@ export const treeSelectMachine = createMachine({
     'INPUT.CHANGE': { actions: ['setInputValue'] },
   },
   states: {
+    // closed：浮层收起，也是缺省的初始态
     closed: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
@@ -295,6 +309,7 @@ export const treeSelectMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen', 'resumeBranchLoads'] },
         ],
+        // 受控时只发开的意图，等宿主写回 open；非受控转到 open 并通知
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen', 'resumeBranchLoads'] },
@@ -302,6 +317,7 @@ export const treeSelectMachine = createMachine({
         'CONTROLLED.OPEN': { target: 'open', actions: ['resumeBranchLoads'] },
       },
     },
+    // open：浮层展开，树与搜索框可交互
     open: {
       // 锚点在进入展开态时就位；节点常挂，此刻查到的顺序即最终顺序。lazyMount 下树这一帧才挂上，挑锚点靠推迟一拍的补挑
       entry: ['markOpened', 'setInitialFocusedValue'],
@@ -313,10 +329,12 @@ export const treeSelectMachine = createMachine({
       // 子层的高度补间也只在展开时接：收着时树不在版面里
       effects: ['trackPosition', 'trackBranchDisclosure'],
       on: {
+        // 受控时只发关的意图；非受控转到 closed、中止在途取数并通知
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['cancelBranchLoads', 'setReturnFocus', 'invokeOnClose'] },
         ],
+        // 受控时只发关的意图；非受控转到 closed、中止在途取数并通知
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['cancelBranchLoads', 'setReturnFocus', 'invokeOnClose'] },
@@ -340,8 +358,10 @@ export const treeSelectMachine = createMachine({
       // 禁用、只读与加载都改不了值，一票否决；节点自身的禁用随事件带入；清空按钮没有值可清时不进
       canPress: ({ prop, context, event }) => {
         const e = event.current()
+        // 事件不对、控件禁用 / 只读 / 加载中、或这个节点自己禁用：都不进按压态
         if (e.type !== 'PRESS.START' || prop('disabled') || prop('readOnly') || prop('loading') || e.disabled)
           return false
+        // 节点随时可按；清空按钮要有值可清才可按
         return e.part !== 'clear-trigger' || context.get('value').length > 0
       },
     },
@@ -352,6 +372,7 @@ export const treeSelectMachine = createMachine({
       markOpened,
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 记下按住的是哪个部件，节点还要记住是哪一个值
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -371,27 +392,35 @@ export const treeSelectMachine = createMachine({
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 按着的途中控件变得不可操作（禁用、只读、加载中、值被清空）：替它松开
       releaseWhenInert: ({ context, prop }) => {
         const part = context.get('pressedPart')
         const inert = prop('disabled') || prop('readOnly') || prop('loading')
           || (part === 'clear-trigger' && context.get('value').length === 0)
+        // 没按着任何部件，或部件仍可操作：不用管
         if (!part || !inert)
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
 
+      // collection 变了：先对账取数状态，浮层展开着就给仍展开的分支补发取数
       syncBranchLoads: (params) => {
         syncLazyBranchLoads(branchLoadPort(params))
+        // 浮层收起时不取数，下次展开再补
         if (params.state.get() === 'open') {
+          // 已取回或在途的分支不会重复发请求
           for (const value of params.context.get('expandedValue'))
             beginBranchLoad(params, value, false)
         }
       },
 
+      // 记下作者手写节点的数量：NODES.SYNC 整份覆盖，挂载 / 卸载逐个加减（不低于 0）
       syncRenderedNodes: ({ context, event }) => {
         const e = event.current()
+        // 整份同步
         if (e.type === 'NODES.SYNC') {
+          // 数量没变就不写
           if (context.get('renderedNodeCount') !== e.values.length)
             context.set('renderedNodeCount', e.values.length)
           return
@@ -402,6 +431,7 @@ export const treeSelectMachine = createMachine({
         context.set('renderedNodeCount', e.type === 'NODE.MOUNT' ? current + 1 : Math.max(0, current - 1))
       },
 
+      // 记下这次展开想把焦点落在哪，缺省落在选中节点
       setFocusIntent: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'OPEN' || e.type === 'TOGGLE')
@@ -429,14 +459,17 @@ export const treeSelectMachine = createMachine({
         if (repick && virtualizer) {
           const anchor = context.get('focusedValue')
           const view = treeSelectView(prop, context)
+          // 虚拟窗口只是把持焦点的行回收了，行还在可见数据里：不算节点丢失，焦点由桥继续交接
           if (anchor != null && flattenTree(view.nodes, view.expanded).some(row => row.value === anchor))
             return
         }
         if (repick) {
+          // 此前就没有锚点：没什么可重挑
           if (context.get('focusedValue') == null)
             return
           context.set('focusedValue', null)
         }
+        // 在可见行里挑锚点：虚拟窗口按数据挑，否则按 DOM 节点挑；挑不到就留空
         const pick = (): void => {
           const view = treeSelectView(prop, context)
           const rows = flattenTree(view.nodes, view.expanded)
@@ -449,6 +482,7 @@ export const treeSelectMachine = createMachine({
             })
             const row = index >= 0 ? rows[index] : undefined
             context.set('focusedValue', row?.value ?? null)
+            // 挑到了行才让桥把它滚进窗口并交接焦点
             if (row)
               virtualizer.focusIndex(index, { align: 'auto', selector: TREE_SELECT_NODE_SELECTOR })
             return
@@ -480,11 +514,13 @@ export const treeSelectMachine = createMachine({
         pick()
         // 初始即展开时节点身份标记可能尚未写入，推迟一拍补挑；已挑到或已收起则不补
         flush(() => {
+          // 推迟的这一拍里仍展开却还没挑到锚点：再挑一次
           if (state.get() === 'open' && context.get('focusedValue') == null)
             pick()
         })
       },
 
+      // 记下当前锚点节点
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'NODE.FOCUS')
@@ -494,6 +530,7 @@ export const treeSelectMachine = createMachine({
       clearFocusedValue: ({ context }) => context.set('focusedValue', null),
       clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),
 
+      // 选中节点：多选级联按整枝传导，多选普通是点一下切换，单选直接替换
       selectNode: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'NODE.SELECT')
@@ -513,6 +550,7 @@ export const treeSelectMachine = createMachine({
           }
           // 选满了：只拦加选这一路，取消选中在上面已经放行；级联那一路在更上面已经返回，不按上限拦
           const max = resolveMaxSelected(prop('maxSelected'))
+          // 已选满：不再追加
           if (max != null && current.length >= max)
             return
           context.set('value', [...current, e.value])
@@ -522,6 +560,7 @@ export const treeSelectMachine = createMachine({
         context.set('value', [e.value])
       },
 
+      // 外部直接设值：归一后整组替换
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -534,16 +573,20 @@ export const treeSelectMachine = createMachine({
       // 默认全部展开而数据晚到：挂载时 collection 还是空的，第一份非空的到了才展开，只此一次。
       // 等的这段时间里展开集合已被写过或转成了受控，就不再替作者决定
       seedExpandAll: ({ context, prop, refs }) => {
+        // 没在等首份数据（不是默认全部展开，或已展开过）：不管
         if (!refs.get('expandAllPending'))
           return
         const collection = prop('collection') ?? []
+        // 数据还是空的：继续等
         if (collection.length === 0)
           return
         refs.set('expandAllPending', false)
+        // 等的这段时间里展开集合没被写过、也没转成受控：才替作者展开全部分支
         if (prop('expandedValue') === undefined && context.get('expandedValue').length === 0)
           context.set('expandedValue', expandableBranches(collection))
       },
 
+      // 外部整组设置展开集合，去重后写入
       setExpanded: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'EXPANDED.SET')
@@ -564,9 +607,12 @@ export const treeSelectMachine = createMachine({
         context.set('searchExpanded', search?.expanded ?? [])
       },
 
+      // 收起浮层时清掉检索词与搜索视图的展开集合
       clearInput: ({ context }) => {
+        // 本来就是空的不写
         if (context.get('inputValue') !== '')
           context.set('inputValue', '')
+        // 本来就是空的不写
         if (context.get('searchExpanded').length > 0)
           context.set('searchExpanded', [])
       },
@@ -576,27 +622,34 @@ export const treeSelectMachine = createMachine({
         const e = params.event.current()
         if (e.type !== 'BRANCH.EXPAND' && e.type !== 'BRANCH.TOGGLE')
           return
+        // 这个分支此刻还没展开：先发起取数；已展开的重复事件不再发请求
         if (!treeSelectView(params.prop, params.context).expanded.includes(e.value))
           beginBranchLoad(params, e.value, false)
       },
 
+      // 重试：强制重发取数
       retryBranch: (params) => {
         const e = params.event.current()
         if (e.type === 'BRANCH.RETRY')
           beginBranchLoad(params, e.value, true)
       },
 
+      // 展开集合整体变了（受控写入、初值或接口改写）：中止不在新集合里的在途请求，给其余展开的分支补发取数
       loadExpandedBranches: (params) => {
+        // 浮层收起时不取数，下次展开再补
         if (params.state.get() !== 'open')
           return
         const expanded = new Set(params.context.get('expandedValue'))
         cancelBranchLoads(params, expanded)
+        // 展开的分支各发起一次取数（已取回或在途的不会重复发）
         for (const value of expanded)
           beginBranchLoad(params, value, false)
       },
 
+      // 重新展开浮层：推迟一拍给仍展开的分支补发取数（收起时在途的已被中止）
       resumeBranchLoads: (params) => {
         params.flush(() => params.scope.getWin().queueMicrotask(() => {
+          // 这一拍里浮层又收起了：不发
           if (params.state.get() !== 'open')
             return
           for (const value of params.context.get('expandedValue'))
@@ -611,11 +664,13 @@ export const treeSelectMachine = createMachine({
           return
         const key = treeSelectView(prop, context).searching ? 'searchExpanded' : 'expandedValue'
         const current = context.get(key)
+        // 已经展开：不重复写
         if (current.includes(e.value))
           return
         context.set(key, [...current, e.value])
       },
 
+      // 收起分支：中止它在途的取数，再从展开集合里去掉
       collapseBranch: (params) => {
         const { context } = params
         const e = params.event.current()
@@ -626,6 +681,7 @@ export const treeSelectMachine = createMachine({
         context.set(key, context.get(key).filter(v => v !== e.value))
       },
 
+      // 切换分支：收起时同时中止它在途的取数
       toggleBranch: (params) => {
         const { context } = params
         const e = params.event.current()
@@ -633,6 +689,7 @@ export const treeSelectMachine = createMachine({
           return
         const key = treeSelectView(params.prop, context).searching ? 'searchExpanded' : 'expandedValue'
         const current = context.get(key)
+        // 当前已展开：这一下是收起
         if (current.includes(e.value))
           cancelBranchLoad(params, e.value)
         context.set(
@@ -647,6 +704,7 @@ export const treeSelectMachine = createMachine({
     effects: {
       /** 子层的展开与收起按实测高度补间。虚拟滚动的行会被回收复用，不补；检索词一变先 hold，搜索换枝当场落定 */
       trackBranchDisclosure: ({ scope, prop, context, track, flush }) => {
+        // 虚拟滚动的行会被回收复用，不做高度补间
         if (prop('virtualizer'))
           return
         const motion = attachDisclosureMotion(scope, flush, scope.partId('tree-select', 'tree'), () => ({
@@ -657,7 +715,9 @@ export const treeSelectMachine = createMachine({
       },
       // 组件卸载时中止所有请求；分支/浮层收起由动作同步取消。
       trackBranchLoads: (params) => {
+        // 初始就展开着：推迟一拍给展开的分支发起取数
         params.flush(() => params.scope.getWin().queueMicrotask(() => {
+          // 这一拍里浮层已收起：不发
           if (params.state.get() !== 'open')
             return
           for (const value of params.context.get('expandedValue'))
@@ -708,6 +768,7 @@ export const treeSelectMachine = createMachine({
             active: () => state.get() === 'open',
             // Escape 分两拍：检索词还在就先清词回整棵树，词已空才收浮层
             onDismiss: (reason) => {
+              // Escape：检索词还在就先清词回整棵树，词已空才收浮层
               if (reason === 'escape-key' && context.get('inputValue') !== '') {
                 send({ type: 'INPUT.CHANGE', value: '' })
                 return
@@ -724,12 +785,14 @@ export const treeSelectMachine = createMachine({
               // 作者放在树前面的搜索框会把焦点抢走，而键盘处理器挂在树上，方向键就此失灵
               initialFocus: () => {
                 const content = refs.get('getContentEl')()
+                // 内容节点还没挂上：返回 null，让焦点域稍后重试
                 if (!content)
                   return null
                 // 开了搜索：焦点先落在搜索框上，打字即过滤；下方向键再把焦点交给树
                 if (prop('searchable'))
                   return content.querySelector<HTMLElement>(treeSelectAnatomy.build().input.selector)
                 const anchor = context.get('focusedValue')
+                // 有锚点：落在锚点节点上
                 if (anchor != null)
                   return findTreeSelectNodeEl(content, anchor)
                 // 本轮该有锚点却还没挑出来（节点身份标记晚一拍写上）：返回 null 让焦点域重试，

@@ -35,9 +35,11 @@ export class HierarchyNode<T> {
   /** 逐层遍历（广度优先），自根而下。 */
   each(visit: (node: HierarchyNode<T>, index: number) => void): this {
     const queue: HierarchyNode<T>[] = [this]
+    // 广度优先：队列里逐个访问，并把子节点排到队尾
     for (let i = 0; i < queue.length; i++) {
       const node = queue[i]!
       visit(node, i)
+      // 有子节点：排到队尾
       if (node.children)
         queue.push(...node.children)
     }
@@ -48,10 +50,13 @@ export class HierarchyNode<T> {
   eachBefore(visit: (node: HierarchyNode<T>, index: number) => void): this {
     const stack: HierarchyNode<T>[] = [this]
     let index = 0
+    // 用栈迭代：弹出一个就访问一个
     while (stack.length > 0) {
       const node = stack.pop()!
       visit(node, index++)
+      // 有子节点：倒序压栈，弹出时就是原来的次序
       if (node.children) {
+        // 从最后一个子节点开始压
         for (let i = node.children.length - 1; i >= 0; i--)
           stack.push(node.children[i]!)
       }
@@ -64,9 +69,11 @@ export class HierarchyNode<T> {
     // 兄弟按原次序压栈、弹出时根在前子在后且兄弟倒序；整串反过来就是兄弟按原次序的后根序
     const stack: HierarchyNode<T>[] = [this]
     const out: HierarchyNode<T>[] = []
+    // 先根序的变体（兄弟倒序）收集全部节点，最后整串反过来
     while (stack.length > 0) {
       const node = stack.pop()!
       out.push(node)
+      // 有子节点：压栈
       if (node.children)
         stack.push(...node.children)
     }
@@ -79,7 +86,9 @@ export class HierarchyNode<T> {
     return this.eachAfter((node) => {
       const own = Number(value(node.data))
       let total = Number.isFinite(own) ? own : 0
+      // 有子节点：加上它们已经算好的值
       if (node.children) {
+        // 逐个子节点
         for (const child of node.children)
           total += child.value ?? 0
       }
@@ -104,6 +113,7 @@ export class HierarchyNode<T> {
   /** 自身到根的节点，自身在前。 */
   ancestors(): HierarchyNode<T>[] {
     const out: HierarchyNode<T>[] = [this]
+    // 顺着父节点一路往上到根
     for (let node = this.parent; node; node = node.parent)
       out.push(node)
     return out
@@ -120,6 +130,7 @@ export class HierarchyNode<T> {
   leaves(): HierarchyNode<T>[] {
     const out: HierarchyNode<T>[] = []
     this.eachBefore((node) => {
+      // 叶子：没有子节点
       if (!node.children)
         out.push(node)
     })
@@ -130,6 +141,7 @@ export class HierarchyNode<T> {
   links(): { source: HierarchyNode<T>, target: HierarchyNode<T> }[] {
     const out: { source: HierarchyNode<T>, target: HierarchyNode<T> }[] = []
     this.each((node) => {
+      // 以自身为根时，自身不产生连线（它的父节点不在这棵子树里）
       if (node !== this && node.parent)
         out.push({ source: node.parent, target: node })
     })
@@ -141,6 +153,7 @@ export class HierarchyNode<T> {
     const up = this.ancestors()
     const down = target.ancestors()
     const common = up.find(node => down.includes(node))
+    // 两个节点没有共同祖先：不在同一棵树上
     if (!common)
       throw hierarchyError('两个节点不在同一棵树上', {})
     return [...up.slice(0, up.indexOf(common) + 1), ...down.slice(0, down.indexOf(common)).reverse()]
@@ -150,6 +163,7 @@ export class HierarchyNode<T> {
   find(predicate: (node: HierarchyNode<T>) => boolean): HierarchyNode<T> | undefined {
     let hit: HierarchyNode<T> | undefined
     this.eachBefore((node) => {
+      // 只记先根次序里第一个命中的
       if (!hit && predicate(node))
         hit = node
     })
@@ -162,16 +176,21 @@ export function hierarchy<T>(root: T, children: (data: T) => Iterable<T> | null 
   const top = new HierarchyNode(root)
   const seen = new Set<unknown>([root])
   const queue: HierarchyNode<T>[] = [top]
+  // 广度优先：逐个节点取它的子节点
   for (let i = 0; i < queue.length; i++) {
     const node = queue[i]!
     const kids = children(node.data)
+    // 没有子节点：是叶子
     if (!kids)
       continue
     const list = Array.from(kids)
+    // 子节点是空列表：同样当叶子
     if (list.length === 0)
       continue
     node.children = list.map((data) => {
+      // 对象型数据用身份判重
       if (typeof data === 'object' && data !== null) {
+        // 同一个对象出现第二次：数据成环或共享了子树
         if (seen.has(data))
           throw hierarchyError('同一个节点在树上出现了两次：数据成环或共享了子树', { depth: node.depth + 1 })
         seen.add(data)

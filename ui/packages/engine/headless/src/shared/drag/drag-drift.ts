@@ -25,9 +25,11 @@ export function snapshotDrift(
   value: string,
   axis: 'x' | 'y',
 ): number {
+  // 没有拖动源：没有漂移
   if (!source)
     return 0
   const at = rects.find(rect => rect.value === value)
+  // 快照里找不到这一项：没有参照，按没漂移算
   if (!at)
     return 0
   const box = source.getBoundingClientRect()

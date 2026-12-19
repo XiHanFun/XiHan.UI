@@ -64,6 +64,7 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
  */
 function nodeStructure(node: TreeNode): TreeStructureNode {
   const text = node.label ?? node.value
+  // 带 children 的是分支（懒分支已补上子层），其余是叶子条目
   if (node.children) {
     return {
       key: `branch:${node.value}`,
@@ -106,6 +107,7 @@ function nodeStructure(node: TreeNode): TreeStructureNode {
 export function treeStructure(model: Pick<TreeApi, 'collection'>, options: TreeStructureOptions = {}): TreeStructureNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: TreeStructureNode[] = []
+  // 手写了标题插槽就用插槽；否则有 label 文字就铺文字标题
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

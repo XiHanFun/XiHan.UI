@@ -49,6 +49,7 @@ export function swatchEditor(initial: FieldContext): FieldInstance {
     }
     none.pressed = true
     picker.value = ''
+    // 有颜色框时清空它，免得与「不写」并存
     if (custom)
       custom.value = ''
     context.setValue(undefined)
@@ -58,9 +59,11 @@ export function swatchEditor(initial: FieldContext): FieldInstance {
     event.stopPropagation()
     const { value } = (event as ValueChange<string | null>).detail
     const option = control.options.find(item => item.color === value)
+    // 点到的色不在选项里：忽略
     if (!option)
       return
     picker.value = option.color
+    // 选了预设色：颜色框清空
     if (custom)
       custom.value = ''
     context.setValue(option.value)
@@ -70,12 +73,14 @@ export function swatchEditor(initial: FieldContext): FieldInstance {
     event.stopPropagation()
     const { value } = (event as ValueChange<string>).detail
     custom.value = value
+    // 颜色框被清空：不算一种取值，不写入
     if (value === '')
       return
     picker.value = ''
     context.setValue(value)
     context.commit()
   })
+  // 每轮刷新：色板选中格、「不写」钮与颜色框
   const update = (next: FieldContext): void => {
     context = next
     const label = next.descriptor.label
@@ -83,17 +88,21 @@ export function swatchEditor(initial: FieldContext): FieldInstance {
     picker.toggleAttribute('read-only', next.readonly)
     const option = next.mixed ? undefined : control.options.find(item => item.value === next.value)
     const color = option?.color ?? ''
+    // 色板选中格与取值对应的选项色不同才写
     if (picker.value !== color)
       picker.value = color
+    // 「不写」钮：取值没写时按下，只读时禁用
     if (none) {
       none.pressed = !next.mixed && next.value === undefined
       none.toggleAttribute('disabled', next.readonly)
     }
+    // 颜色框：取值不在选项里时显示在这里
     if (custom) {
       setAttributes(custom, { 'aria-label': next.translations.customColor })
       custom.toggleAttribute('read-only', next.readonly)
       placeholder(custom, next, '#rrggbb')
       const text = !next.mixed && !option && typeof next.value === 'string' ? next.value : ''
+      // 文字与框里不同才写
       if (custom.value !== text)
         custom.value = text
     }

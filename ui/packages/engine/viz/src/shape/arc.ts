@@ -33,26 +33,33 @@ export interface ArcParams {
 const TAU = 2 * Math.PI
 const EPSILON = 1e-9
 
+/** 校验弧参数：给出的必须是有限数，半径、间隙与圆角不能为负。 */
 function check(params: ArcParams): void {
   const fields = ['innerRadius', 'outerRadius', 'startAngle', 'endAngle', 'padAngle', 'padRadius', 'cornerRadius'] as const
+  // 逐个参数
   for (const name of fields) {
     const value = params[name]
+    // 给了就必须是有限数
     if (value !== undefined && !Number.isFinite(value))
       throw invalidArgument(`弧的参数 ${name} 必须是有限数`, { [name]: value })
   }
+  // 半径不能为负
   if (params.innerRadius < 0 || params.outerRadius < 0)
     throw invalidArgument('弧的半径不能为负', { innerRadius: params.innerRadius, outerRadius: params.outerRadius })
+  // 间隙与圆角不能为负
   if ((params.padAngle ?? 0) < 0 || (params.cornerRadius ?? 0) < 0 || (params.padRadius ?? 0) < 0)
     throw invalidArgument('padAngle、padRadius 与 cornerRadius 不能为负', { params })
 }
 
 /** 按起始角与带符号的扫角画一段圆弧；扫角几乎为 0 时不画。 */
 function sweepArc(sink: PathSink, cx: number, cy: number, r: number, from: number, sweep: number): void {
+  // 扫角几乎为 0 或半径几乎为 0：不画
   if (Math.abs(sweep) < EPSILON || r < EPSILON)
     return
   sink.arc(cx, cy, r, from, from + sweep, sweep < 0)
 }
 
+/** 画一段环形扇区：先处理整圈与塌缩的情形，再按间隙与圆角依次画外沿、内沿（或尖端）。 */
 function drawArc(params: ArcParams, sink: PathSink): void {
   check(params)
   const r0 = Math.min(params.innerRadius, params.outerRadius)
@@ -62,6 +69,7 @@ function drawArc(params: ArcParams, sink: PathSink): void {
   const da = Math.abs(endAngle - startAngle)
   const mid = (startAngle + endAngle) / 2
 
+  // 外半径几乎为 0：退化成一个点
   if (r1 < EPSILON) {
     sink.moveTo(0, 0)
     sink.closePath()
@@ -72,6 +80,7 @@ function drawArc(params: ArcParams, sink: PathSink): void {
     const [x1, y1] = pointRadial(startAngle, r1)
     sink.moveTo(x1, y1)
     sweepArc(sink, 0, 0, r1, startAngle - Math.PI / 2, dir * TAU)
+    // 有内半径：再画一个反向的内圆
     if (r0 > EPSILON) {
       const [x0, y0] = pointRadial(startAngle, r0)
       sink.moveTo(x0, y0)
@@ -98,19 +107,25 @@ function drawArc(params: ArcParams, sink: PathSink): void {
   // 外角圆角：圆心离原点 r1 − c、离径向线 h + c；α 是圆角与外圆切点相对径向线的角度
   const outerAlong = (c: number): number => Math.sqrt(Math.max(0, (r1 - c) ** 2 - (h + c) ** 2))
   const innerAlong = (c: number): number => Math.sqrt(Math.max(0, (r0 + c) ** 2 - (h + c) ** 2))
+  // 圆角半径 c 能否放得下：外角、内角（或尖端）的圆角都不能越过扇区
   const fits = (c: number): boolean => {
+    // 外角放不下：圆角圆心够不着，或两个外角圆角合起来超过扇区的宽度
     if ((r1 - c) ** 2 <= (h + c) ** 2 || 2 * Math.atan2(h + c, outerAlong(c)) > da)
       return false
+    // 内沿收成尖端：外角圆角的切点不能越过尖端
     if (innerCollapsed)
       return outerAlong(c) >= tipAlong
     return (r0 + c) ** 2 > (h + c) ** 2 && 2 * Math.atan2(h + c, innerAlong(c)) <= da
   }
   let c = Math.max(0, Math.min(params.cornerRadius ?? 0, (r1 - r0) / 2))
+  // 要求的圆角放不下：二分找能放下的最大半径
   if (c > 0 && !fits(c)) {
     let low = 0
     let high = c
+    // 二分 40 次，足够收敛
     for (let i = 0; i < 40; i++) {
       const m = (low + high) / 2
+      // 放得下：可以更大
       if (fits(m))
         low = m
       else
@@ -129,6 +144,7 @@ function drawArc(params: ArcParams, sink: PathSink): void {
   const inward0 = phi0 + (dir * Math.PI) / 2
   const inward1 = phi1 - (dir * Math.PI) / 2
 
+  // 外沿：先画起始侧的外角圆角，再画外圆弧，最后画结束侧的外角圆角
   const s1 = outerAlong(c)
   const alpha = Math.atan2(h + c, s1)
   const outerStartCenter = onEdge(phi0, inward0, s1, h + c)
@@ -146,6 +162,7 @@ function drawArc(params: ArcParams, sink: PathSink): void {
     const tip = da < Math.PI - EPSILON
       ? Math.max(0, Math.min(params.cornerRadius ?? 0, (s1 - tipAlong) * slope))
       : 0
+    // 尖端倒圆的半径足够大才画圆弧；否则直接连到尖端
     if (tip > EPSILON) {
       const [ex, ey] = onEdge(phi1, inward1, tipAlong + tip / slope, h)
       const [fx, fy] = pointRadial(mid, tipDistance + tip / Math.sin(da / 2))
@@ -174,7 +191,9 @@ function drawArc(params: ArcParams, sink: PathSink): void {
 /** 弧的路径：不传 sink 返回 SVG 路径字符串（2 位小数），传入 sink 时直接写入。 */
 export function arc(params: ArcParams): string
 export function arc(params: ArcParams, sink: PathSink): void
+/** 给了 sink 就画进去；没给就返回 SVG 路径字符串 */
 export function arc(params: ArcParams, sink?: PathSink): string | void {
+  // 画进给定的 sink
   if (sink) {
     drawArc(params, sink)
     return

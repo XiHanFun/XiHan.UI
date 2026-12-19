@@ -22,6 +22,7 @@ const BRANCH_OR_PANEL = `${BRANCH_CONTENT}, ${scoped('content')}`
 export function branchChainOf(el: Element): string[] {
   const chain: string[] = []
   let node = el.parentElement?.closest<HTMLElement>(BRANCH_OR_PANEL) ?? null
+  // 一路向外：遇到子级容器就把它的 value 插到链首，遇到面板就停
   while (node && node.matches(BRANCH_CONTENT)) {
     chain.unshift(node.getAttribute(ITEM_VALUE_ATTR) ?? '')
     node = node.parentElement?.closest<HTMLElement>(BRANCH_OR_PANEL) ?? null
@@ -32,6 +33,7 @@ export function branchChainOf(el: Element): string[] {
 /** 焦点落在展开路径上的哪一枝里：由内往外找第一枝装着焦点的，报它的 value 与开关；焦点不在任何一枝里时为 null。 */
 export function branchHoldingFocus(scope: Scope, path: readonly string[]): { value: string, trigger: HTMLElement | null } | null {
   const active = scope.getActiveElement()
+  // 路径由外到内，所以从末尾往前找，最内层的优先
   for (let index = path.length - 1; index >= 0; index--) {
     const value = path[index]!
     const content = scope.getById(navigationMenuPartId(scope, 'branch-content', value))
@@ -67,18 +69,22 @@ export function sharedPanelTabStop(
   const content = scope.getById(navigationMenuPartId(scope, 'content', value))
   const trigger = scope.getById(navigationMenuPartId(scope, 'trigger', value))
   const viewport = content?.closest<HTMLElement>(scoped('viewport'))
+  // 面板或入口缺席，或面板不在共享外壳里：文档序本就如此，不插手
   if (!content || !trigger || !viewport || !contains(root, viewport))
     return null
   const all = reachable(root)
   const outside = all.filter(el => !contains(viewport, el))
   const at = outside.indexOf(trigger)
+  // 展开的入口不在可到达的元素里
   if (at < 0)
     return null
   const order = [...outside.slice(0, at + 1), ...reachable(content), ...outside.slice(at + 1)]
   const index = order.indexOf(from as FocusableElement)
+  // 焦点所在的元素不在这条顺序里
   if (index < 0)
     return null
   const next = order[index + (backward ? -1 : 1)]
+  // 顺序里还有下一站：直接过去
   if (next)
     return { focus: next }
   const edge = backward ? all[0] : all.at(-1)
@@ -93,9 +99,11 @@ export function sharedPanelTabStop(
 export function currentBranchPathIn(scope: Scope, value: string): string[] {
   const content = scope.getById(navigationMenuPartId(scope, 'content', value))
   const current = content?.querySelector<HTMLElement>(`${scoped('link')}[aria-current="page"]`) ?? null
+  // 面板里没有当前页链接
   if (!current)
     return []
   const path: string[] = []
+  // 由外到内逐层收：遇到开关缺席或禁用的那一层就停在它外面
   for (const branch of branchChainOf(current)) {
     const trigger = scope.getById(navigationMenuPartId(scope, 'branch-trigger', branch))
     if (!trigger || isItemDisabled(trigger))
@@ -117,11 +125,13 @@ export function branchPopoutOptions(scope: Scope, value: string, dir: string | u
   const rtl = (dir ?? (trigger ? win.getComputedStyle(trigger).direction : 'ltr')) === 'rtl'
   let offset = 0
   let crossOffset = 0
+  // 开关在文档里：量它到外层浮面外缘的距离，作为子级起始缘的偏移（RTL 取左缘）
   if (trigger) {
     const panel = trigger.closest<HTMLElement>(scoped('content'))
     const surface = trigger.parentElement?.closest<HTMLElement>(BRANCH_OR_PANEL) ?? null
     // 面板装在共享外壳里时，看得见的那块浮面是外壳
     const outer = surface && surface !== panel ? surface : (trigger.closest<HTMLElement>(scoped('viewport')) ?? panel)
+    // 减去外层浮面的描边宽，让两道描边叠成一道
     if (outer) {
       const edge = outer.getBoundingClientRect()
       const own = trigger.getBoundingClientRect()
@@ -131,6 +141,7 @@ export function branchPopoutOptions(scope: Scope, value: string, dir: string | u
         : edge.right - own.right - (Number.parseFloat(style.borderRightWidth) || 0)
     }
   }
+  // 子级浮面自己的上内边距与上描边往上让出，首行才与开关同高
   if (floating) {
     const style = win.getComputedStyle(floating)
     crossOffset = -((Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.borderTopWidth) || 0))

@@ -30,6 +30,7 @@ export function footnoteSlug(label: string): string {
 /** 取某个脚注标签的序号，没有就按先后分配下一个。 */
 export function footnoteNumber(ctx: RenderContext, label: string): number {
   const known = ctx.footnotes.get(label)
+  // 这个标签已分过序号：直接复用，同一脚注多次引用编号不变
   if (known !== undefined)
     return known
   const next = ctx.footnotes.size + 1

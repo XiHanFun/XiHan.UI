@@ -10,6 +10,7 @@
 
 /** maxSelected 的生效值：非整数向下取整，小于 1 或不是有限数时不设上限（返回 null）。 */
 export function resolveMaxSelected(raw: number | undefined): number | null {
+  // 没给或不是有限数：不设上限
   if (raw == null || !Number.isFinite(raw))
     return null
   const max = Math.floor(raw)

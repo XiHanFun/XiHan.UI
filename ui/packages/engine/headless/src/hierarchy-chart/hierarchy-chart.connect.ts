@@ -56,6 +56,7 @@ export function hierarchyMarkTag(mark: Mark): HierarchyMarkTag {
   return mark.kind === 'group' ? 'g' : mark.kind === 'text' ? 'text' : 'path'
 }
 
+/** 把机器状态与整条管线的结果翻译成各部件的属性与事件：先算当前根、激活节点、提示框与下钻路径，再给出各部件的 props。 */
 export function connectHierarchyChart<T extends PropTypes>(
   service: Service<HierarchyChartSchema>,
   normalize: NormalizeProps<T>,
@@ -93,6 +94,7 @@ export function connectHierarchyChart<T extends PropTypes>(
   const activeNode = active ? model.spec.byKey.get(active.ref.seriesId) : undefined
   // 指着一个节点时，与它不在同一条祖孙链上的节点淡出
   const related = new Set<HierarchyTreeNode>()
+  // 有激活节点：它的祖先与子孙算相关，其余节点会被淡出
   if (activeNode) {
     activeNode.ancestors().forEach(n => related.add(n))
     activeNode.descendants().forEach(n => related.add(n))
@@ -100,7 +102,9 @@ export function connectHierarchyChart<T extends PropTypes>(
   // 按值着色：同一层里按最大值归一，色阶只用从 30% 起的一段；图例每层一条色阶
   const levelMax = hierarchyLevelMax(model)
   const legendScales = invalid ? [] : hierarchyLegendScales(model, translations, levelMax)
+  // 节点的颜色：按值着色取同层归一后的色阶位置，否则取分支色槽或统一色槽
   const toneOf = (node: HierarchyTreeNode): Record<string, unknown> => {
+    // 按值着色：值占同层最大值的比例定位置；同层全是 0 时取色阶起点
     if (model.colorBy === 'value') {
       const max = levelMax.get(node.depth) ?? 0
       const stop = chartSequentialStop(0.3 + 0.7 * (max > 0 ? (node.value ?? 0) / max : 0))
@@ -112,6 +116,7 @@ export function connectHierarchyChart<T extends PropTypes>(
 
   /** 提示框的落点：指针触发时取指针位置，键盘与联动取节点的锚点。 */
   const tip = ((): ReturnType<typeof placeChartTooltip> | null => {
+    // 没有激活的节点或还没量出绘图区尺寸：没有落点
     if (!details || !size)
       return null
     const hover = context.get('hover')
@@ -122,9 +127,11 @@ export function connectHierarchyChart<T extends PropTypes>(
   /** 指针在绘图区里的坐标：按绘图区的实际显示尺寸换算，祖先有缩放时也对得上。 */
   const pointerAt = (event: PointerEvent | MouseEvent): { x: number, y: number } | null => {
     const el = event.currentTarget as Element | null
+    // 事件目标不在或还没量出尺寸：换算不了
     if (!el || !size)
       return null
     const rect = el.getBoundingClientRect()
+    // 绘图区被隐藏（宽高为 0）：换算不了
     if (rect.width === 0 || rect.height === 0)
       return null
     return {
@@ -139,18 +146,23 @@ export function connectHierarchyChart<T extends PropTypes>(
 
   /** 下钻到一个有子节点的节点：键盘带过来时焦点落到它的第一个子节点上。 */
   const drillInto = (node: HierarchyTreeNode, moveFocus: boolean): void => {
+    // 叶子没有可下钻的子节点
     if (!node.children)
       return
     send({ type: 'ROOT.SET', key: model.spec.meta.get(node)!.key })
+    // 键盘下钻：焦点落到第一个子节点上
     if (moveFocus)
       focusTo(hierarchyRefOf(model, node.children[0]!), true, true)
   }
   /** 上钻一层：键盘带过来时焦点落回刚才的根上。 */
   const drillUp = (moveFocus: boolean): void => {
+    // 已在最顶层：没有可上钻的
     if (!current?.parent)
       return
     const parent = current.parent
+    // 上钻到最顶层时根键写 null
     send({ type: 'ROOT.SET', key: parent.parent ? model.spec.meta.get(parent)!.key : null })
+    // 键盘上钻：焦点落回刚才的根上
     if (moveFocus)
       focusTo(hierarchyRefOf(model, current), true, true)
   }
@@ -233,6 +245,7 @@ export function connectHierarchyChart<T extends PropTypes>(
       'data-xh-collection-context': 'nav',
       'data-xh-collection-terminal': dataAttr(item.current),
       ...pathHandlers(item),
+      // 当前这一项不响应；点其余祖先回到那一层
       'onClick': () => {
         if (!item.current)
           send({ type: 'ROOT.SET', key: item.key })
@@ -284,9 +297,11 @@ export function connectHierarchyChart<T extends PropTypes>(
       'width': size?.width,
       'height': size?.height,
       'viewBox': size ? `0 0 ${size.width} ${size.height}` : undefined,
+      // 指针移动：命中某个节点就设为悬停，落在空白处清掉悬停
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
         const hit = at ? hierarchyHitTest(model, at.x, at.y) : null
+        // 没命中任何节点：确有悬停才清，免得空发事件
         if (!hit || !at) {
           if (context.get('hover') != null)
             send({ type: 'HOVER.CLEAR' })
@@ -300,22 +315,27 @@ export function connectHierarchyChart<T extends PropTypes>(
       // 点有子节点的节点下钻、点叶子报告按下；旭日图点空洞上钻
       'onClick': (event: MouseEvent) => {
         const at = pointerAt(event)
+        // 旭日图点中间的空洞：上钻一层
         if (at && hierarchyInHole(model, at.x, at.y)) {
           drillUp(false)
           return
         }
         const hover = context.get('hover')
         const node = hover ? model.spec.byKey.get(hover.ref.seriesId) : undefined
+        // 没有悬停的节点：不处理
         if (!node)
           return
+        // 有子节点的下钻
         if (node.children) {
           drillInto(node, false)
           return
         }
+        // 叶子：报告按下，载荷与悬停详情同源
         const pressed = hierarchyDetails(model, hover!.ref)
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },
+      // Escape 收起提示框；Enter 下钻或按下，Space 按下，Backspace 上钻，方向键等在树上走，其余键不管
       'onKeyDown': (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           // 不 preventDefault：外层浮层的关闭仍归它自己
@@ -323,25 +343,30 @@ export function connectHierarchyChart<T extends PropTypes>(
             send({ type: 'DISMISS' })
           return
         }
+        // 带命令修饰键的组合留给宿主
         if (hasCommandModifier(event))
           return
         const from = focused && focusWithin ? focused : anchor
         const node = from ? model.spec.byKey.get(from.seriesId) : undefined
         // Enter 下钻，叶子上报告按下；Space 总是报告按下
         if (event.key === 'Enter' || event.key === ' ') {
+          // 没有可操作的节点
           if (!node || !from)
             return
           event.preventDefault()
+          // Enter 且有子节点：下钻并把焦点带到第一个子节点；否则按叶子处理，报告按下
           if (event.key === 'Enter' && node.children) {
             drillInto(node, true)
             return
           }
           const own = hierarchyDetails(model, from)
+          // 报告这一节点的按下
           if (own)
             send({ type: 'PRESS', details: own })
           return
         }
         if (event.key === 'Backspace') {
+          // 已在最顶层：Backspace 留给宿主
           if (!current?.parent)
             return
           event.preventDefault()
@@ -354,9 +379,11 @@ export function connectHierarchyChart<T extends PropTypes>(
           return
         event.preventDefault()
         const next = hierarchyNavTarget(model, from, intent)
+        // 到头了就原地不动
         if (next)
           focusTo(next, true, true)
       },
+      // 焦点落到某个节点上：记下焦点，仅 :focus-visible 时才画焦点环；节点必须是看得见的
       'onFocusIn': (event: FocusEvent) => {
         const target = event.target as Element
         const visible = typeof target.matches === 'function' && target.matches(':focus-visible')
@@ -365,6 +392,7 @@ export function connectHierarchyChart<T extends PropTypes>(
         if (node && model.derived.visibleSet.has(node))
           focusTo(hierarchyRefOf(model, node), visible, false)
       },
+      // 焦点离开绘图区：通知机器收尾
       'onFocusOut': (event: FocusEvent) => {
         // 绘图区内部换焦点不算离场，提示框要跟着焦点继续显示
         if (contains(event.currentTarget as Element, event.relatedTarget as Node | null))
@@ -373,10 +401,12 @@ export function connectHierarchyChart<T extends PropTypes>(
       },
     }),
 
+    // 一个场景标记的属性：文字标记是节点名字，节点标记带树项语义与着色，其余（如焦点环）对读屏隐藏
     getMarkProps: (mark) => {
       const part = parts[mark.part as keyof typeof parts]
       // 焦点环由 Chart 家族配方画：投影家族部件名
       const base = part ? { ...part.attrs, 'data-xh-chart-part': mark.part === 'focus-ring' ? mark.part : undefined } : {}
+      // 文字标记：位置与对齐取自场景，颜色按所属节点的层与着色方式
       if (mark.kind === 'text') {
         const text = mark as TextMark
         const node = model.spec.byKey.get(mark.key.slice('label:'.length))
@@ -400,10 +430,12 @@ export function connectHierarchyChart<T extends PropTypes>(
         d: chartMarkPath(mark),
         opacity: mark.opacity,
       }
+      // 节点标记：着色、层号与树项语义
       if (mark.part === 'node') {
         const key = mark.datum?.seriesId
         const node = key == null ? undefined : model.spec.byKey.get(key)
         const geometry = key == null ? undefined : model.scene?.layout.byKey.get(key)
+        // 对应节点还在树里：按节点着色并记层号；否则退回标记自带的色槽
         if (node) {
           Object.assign(props, toneOf(node))
           // 层按当前的根数：下钻之后看得见的第一层照样是满色
@@ -412,6 +444,7 @@ export function connectHierarchyChart<T extends PropTypes>(
         else if (mark.paint?.slot != null) {
           props['data-xh-chart-slot'] = String(mark.paint.slot)
         }
+        // 正在退场或没有几何的节点：对读屏隐藏，不当作树项
         if (mark.exiting || !node || !geometry) {
           props['aria-hidden'] = true
         }

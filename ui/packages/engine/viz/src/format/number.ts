@@ -27,13 +27,16 @@ const cache = new Map<string, Intl.NumberFormat>()
 function numberFormat(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const key = `${locale}|${JSON.stringify(options)}`
   let format = cache.get(key)
+  // 这组参数还没建过格式对象
   if (!format) {
+    // 构造可能失败（语言标签或货币代码不合法），统一转成 VizError
     try {
       format = new Intl.NumberFormat(locale, options)
     }
     catch (error) {
       throw invalidArgument('数字格式参数不合法', { locale, options, reason: (error as Error).message })
     }
+    // 缓存满了就整个清掉，免得无限增长
     if (cache.size >= CACHE_LIMIT)
       cache.clear()
     cache.set(key, format)
@@ -41,38 +44,51 @@ function numberFormat(locale: string, options: Intl.NumberFormatOptions): Intl.N
   return format
 }
 
+/** 把格式规格里与精度无关的部分转成 Intl 选项；货币与单位样式缺必要参数时报错。 */
 function baseOptions(spec: NumberFormatSpec): Intl.NumberFormatOptions {
   const style = spec.style ?? 'decimal'
+  // 货币样式必须给 currency
   if (style === 'currency' && !spec.currency)
     throw invalidArgument('货币格式缺少 currency', { spec })
+  // 单位样式必须给 unit
   if (style === 'unit' && !spec.unit)
     throw invalidArgument('单位格式缺少 unit', { spec })
   const options: Intl.NumberFormatOptions = { style }
+  // 只写给了的选项，其余交给 Intl 缺省
   if (spec.notation)
     options.notation = spec.notation
+  // 货币样式带上货币代码
   if (style === 'currency')
     options.currency = spec.currency
+  // 单位样式带上单位
   if (style === 'unit')
     options.unit = spec.unit
+  // 正负号显示方式
   if (spec.signDisplay)
     options.signDisplay = spec.signDisplay
   return options
 }
 
+/** 精度位数必须是 0 到 max 的整数，否则报错。 */
 function checkDigits(digits: number, max: number): number {
+  // 不是整数或越界
   if (!Number.isInteger(digits) || digits < 0 || digits > max)
     throw invalidArgument(`精度位数必须是 0–${max} 的整数`, { digits })
   return digits
 }
 
+/** 把精度规格转成 Intl 选项：fixed 是固定小数位，另一种是有效数字位数；auto 不加限制。 */
 function precisionOptions(precision: NumberFormatSpec['precision']): Intl.NumberFormatOptions {
+  // 没给精度或自动精度：交给 Intl 的缺省
   if (!precision || precision === 'auto')
     return {}
+  // 固定小数位：最小与最大位数相同
   if (precision.type === 'fixed') {
     const digits = checkDigits(precision.digits, 20)
     return { minimumFractionDigits: digits, maximumFractionDigits: digits }
   }
   const digits = checkDigits(precision.digits, 21)
+  // 有效数字至少要 1 位
   if (digits === 0)
     throw invalidArgument('有效数字位数至少为 1', { digits })
   return { maximumSignificantDigits: digits }
@@ -91,8 +107,10 @@ export function createNumberFormat(locale: string, spec: NumberFormatSpec = {}):
 function leastDigitPower(step: number): number {
   const x = Math.abs(step)
   let power = Math.floor(Math.log10(x) + 1e-9)
+  // 从估计的最高位往低位试，找到第一个让 x / 10^power 变成整数的位
   for (let i = 0; i < 20; i++, power--) {
     const q = power >= 0 ? x / 10 ** power : x * 10 ** -power
+    // 商已经是整数（留一点容差）：这一位就是最低的非零位
     if (Math.abs(q - Math.round(q)) < 1e-6)
       return power
   }
@@ -105,14 +123,17 @@ function leastDigitPower(step: number): number {
  * 显式给了 precision 时按它格式化。
  */
 export function tickFormat(step: number, locale: string, spec: NumberFormatSpec = {}): (value: number) => string {
+  // 显式给了精度：直接按它格式化
   if (spec.precision && spec.precision !== 'auto')
     return createNumberFormat(locale, spec)
   const base = baseOptions(spec)
   const magnitude = Math.abs(step) * (base.style === 'percent' ? 100 : 1)
+  // 步长不是正的有限数，推导不出精度：退回普通格式
   if (!(magnitude > 0) || !Number.isFinite(magnitude))
     return createNumberFormat(locale, spec)
 
   const notation = spec.notation ?? 'standard'
+  // 标准记数：小数位数取到步长最低的一位，同一根轴上的标签小数位一致
   if (notation === 'standard') {
     const digits = Math.min(20, Math.max(0, -leastDigitPower(magnitude)))
     const format = numberFormat(locale, { ...base, minimumFractionDigits: digits, maximumFractionDigits: digits })
@@ -121,6 +142,7 @@ export function tickFormat(step: number, locale: string, spec: NumberFormatSpec 
   const stepPower = leastDigitPower(magnitude)
   return (value) => {
     const scaled = Math.abs(value) * (base.style === 'percent' ? 100 : 1)
+    // 0 或非有限数：不推导有效数字，按基础格式写
     if (scaled === 0 || !Number.isFinite(scaled))
       return numberFormat(locale, base).format(value)
     const significant = Math.min(21, Math.max(1, Math.floor(Math.log10(scaled) + 1e-9) - stepPower + 1))
@@ -135,13 +157,17 @@ export function tickFormat(step: number, locale: string, spec: NumberFormatSpec 
  */
 export function roundToTotal(values: readonly number[], total: number, digits: number): number[] {
   checkDigits(digits, 15)
+  // 合计必须是有限数
   if (!Number.isFinite(total))
     throw invalidArgument('合计必须是有限数', { total })
+  // 逐个检查参与取整的值
   for (const [i, value] of values.entries()) {
+    // 值必须是非负有限数
     if (!(value >= 0) || !Number.isFinite(value))
       throw invalidArgument('参与取整的值必须是非负有限数', { index: i, value })
   }
   const sum = values.reduce((a, b) => a + b, 0)
+  // 全是 0：没法按比例分，全部返回 0
   if (sum === 0)
     return values.map(() => 0)
   const scale = 10 ** digits
@@ -152,7 +178,9 @@ export function roundToTotal(values: readonly number[], total: number, digits: n
   const order = exact
     .map((value, i) => ({ i, remainder: value - (floors[i] as number) }))
     .sort((a, b) => b.remainder - a.remainder || a.i - b.i)
+  // 把差额按余数大小的顺序，每项加一个最小单位
   for (const { i } of order) {
+    // 差额分完了
     if (remaining <= 0)
       break
     floors[i] = (floors[i] as number) + 1

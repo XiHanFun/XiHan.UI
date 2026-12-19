@@ -64,6 +64,7 @@ export function connectBreadcrumb<T extends PropTypes>(
       ...parts.item.attrs,
     }),
 
+    // 链接属性：当前页标 aria-current 并退出 Tab 序列，其余沿用 <a href> 的原生行为；按压通道按 value 记
     getLinkProps: (link) => {
       const current = !!link.current
       const handlers = press(link.value, current)
@@ -86,6 +87,7 @@ export function connectBreadcrumb<T extends PropTypes>(
         'data-pressed': dataAttr(pressedValue === link.value),
         // 当前页那条拦下点击，避免 href 跳到自己
         'onClick': (event: MouseEvent) => {
+          // 当前页：点了也不跳转
           if (current)
             event.preventDefault()
         },
@@ -127,10 +129,12 @@ export function connectBreadcrumb<T extends PropTypes>(
       'data-xh-collection-item': '',
       'data-xh-collection-size': prop('size') ?? 'md',
       'data-xh-collection-context': 'nav',
+      // 点触发器展开整条路径：把所在列表与「触发器之前有几条链接」交给机器，展开后按它落焦点
       'onClick': (event: MouseEvent) => {
         const trigger = event.currentTarget as HTMLElement | null
         const list = trigger?.closest<HTMLElement>(parts.list.selector) ?? null
         const links = list ? [...list.querySelectorAll<HTMLElement>(parts.link.selector)] : []
+        // 触发器之前的链接数，就是展开后第一条新露出来的链接的下标
         const focusIndex = trigger
           ? links.filter(link => link.compareDocumentPosition(trigger) & trigger.DOCUMENT_POSITION_FOLLOWING).length
           : undefined

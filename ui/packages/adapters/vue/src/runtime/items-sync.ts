@@ -17,11 +17,13 @@ export interface ItemsSyncService {
 export function createItemsSync(service: ItemsSyncService): () => void {
   let scheduled = false
   return () => {
+    // 本拍已排好上报：同一批候选进出合并成一次
     if (scheduled)
       return
     scheduled = true
     void nextTick(() => {
       scheduled = false
+      // 机器已启动才送；还没启动或已停机就丢弃
       if (service.getStatus() === 'Started')
         service.send({ type: 'ITEMS.SYNC' })
     })

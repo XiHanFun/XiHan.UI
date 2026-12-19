@@ -46,13 +46,16 @@ export function hideOutside(
 ): Cleanup {
   const { scope, layerRegistry } = config
   const doc = scope.getDoc()
+  // 引用计数表是按 document 建的，层注册表必须属于同一个 document
   if (layerRegistry.ownerDocument !== doc)
     throw new Error('[xh] hideOutside 的 layerRegistry 必须属于 Scope 的 Document')
   const win = scope.getWin()
   const body = doc.body
+  // 没有 body 就没有可藏的背景
   if (!body)
     throw new Error('[xh] hideOutside 的 Document 没有 body')
   const MutationObserver = win.MutationObserver
+  // 需要所属 Window 的 MutationObserver 监视背景变化
   if (typeof MutationObserver !== 'function')
     throw new Error('[xh] hideOutside 所属 Window 不支持 MutationObserver')
   const ariaHidden = getAriaHiddenRegistry(doc)
@@ -63,6 +66,7 @@ export function hideOutside(
   // 上次重算向下走过的容器；只有它们的直接子节点增删才会改变结果。
   let walked = new Set<Node>()
 
+  // 本次调用对元素登记一次藏起；已经持有就不重复登记。
   const acquire = (el: HTMLElement): void => {
     if (held.has(el))
       return
@@ -70,6 +74,7 @@ export function hideOutside(
     ariaHidden.acquire(el)
   }
 
+  // 释放本次调用对元素的藏起；本来就没持有就忽略。
   const release = (el: HTMLElement): void => {
     if (!held.delete(el))
       return
@@ -83,10 +88,13 @@ export function hideOutside(
   /** 各节点到 body 的祖先链的并集。 */
   const chainOf = (nodes: readonly Element[]): Set<Element> => {
     const chain = new Set<Element>()
+    // 逐个节点向上走到 body，把沿途的祖先都记进链里
     for (const node of nodes) {
       let cursor: Element | null = node
+      // 走到 body 或遇到已记过的祖先就停
       while (cursor && !chain.has(cursor)) {
         chain.add(cursor)
+        // 到 body 为止，不再往上
         if (cursor === body)
           break
         cursor = cursor.parentElement
@@ -98,6 +106,7 @@ export function hideOutside(
   /** 按当前 targets 重算应罩住的集合，与已持有的集合做差分，多退少补。 */
   const sync = (): void => {
     const targets = getTargets()
+    // target 必须与 Scope 同属一个 Document
     if (targets.some(target => !isElement(target) || target.ownerDocument !== doc))
       throw new Error('[xh] hideOutside 的 target 必须属于 Scope 的 Document')
     // 豁免节点与 target 一样要留出通路：它们的祖先只递归、不整块藏起
@@ -107,9 +116,12 @@ export function hideOutside(
     const next = new Set<HTMLElement>()
     const nextWalked = new Set<Node>()
 
+    /** 从 parent 往下走：链上的子节点继续往里走，链外的兄弟进入待藏集合。 */
     const walk = (parent: Element): void => {
       nextWalked.add(parent)
+      // 逐个子节点判断
       for (const child of Array.from(parent.children)) {
+        // 在祖先链上：是通路，不整块藏起
         if (chain.has(child)) {
           // 走到 target 本身即止，其内部一律不动
           if (!stop.has(child))
@@ -120,21 +132,27 @@ export function hideOutside(
         }
       }
     }
+    // body 自己就是 target 或豁免节点：没有背景可藏
     if (!stop.has(body))
       walk(body)
 
+    // 上次藏起而这次不再需要的：释放
     for (const el of Array.from(held)) {
       if (!next.has(el))
         release(el)
     }
+    // 这次需要藏起的：登记（已持有的会被忽略）
     for (const el of next) acquire(el)
     walked = nextWalked
 
     // aria-hidden 不像 inert 那样让浏览器把焦点从藏起的子树里收走：焦点还留在背景里（展开中才切成模态之类）
     // 就照 inert 的样子放掉，免得停在读屏读不到的地方；之后再往背景里塞焦点，由焦点域拉回
     const active = doc.activeElement
+    // 焦点还在要被藏起的背景里：把它放掉
     if (active && active !== body && isHTMLElement(active)) {
+      // 逐个待藏元素看是否包含焦点
       for (const el of next) {
+        // 焦点在这个元素里：失焦并停止检查
         if (el.contains(active)) {
           active.blur()
           break
@@ -153,6 +171,7 @@ export function hideOutside(
   // 藏起、要么在 target 内，它们的变动改不了结果，回调里筛一遍就跳过。
   // 构造器严格取自 Scope Window：跨 iframe 时使用 ambient 构造器不会收到目标文档的变更。
   const observer = new MutationObserver((records) => {
+    // 只有祖先链上的容器增删子节点或豁免节点增删才需要重算
     if (records.some(record =>
       walked.has(record.target) || touchesExempt(record.addedNodes) || touchesExempt(record.removedNodes),
     )) {
@@ -160,6 +179,7 @@ export function hideOutside(
     }
   })
   let unsubscribe: Cleanup = () => {}
+  // 先开始监视并订阅层栈变化，再算第一次；中途出错要把已做的撤干净再抛出
   try {
     observer.observe(body, { childList: true, subtree: true })
     unsubscribe = layerRegistry.subscribe(() => sync())
@@ -168,17 +188,20 @@ export function hideOutside(
   catch (error) {
     observer.disconnect()
     unsubscribe()
+    // 失败回滚：释放已经登记的藏起
     for (const el of Array.from(held)) release(el)
     throw error
   }
 
   let disposed = false
   return () => {
+    // 重复调用只生效一次
     if (disposed)
       return
     disposed = true
     observer.disconnect()
     unsubscribe()
+    // 撤销本次施加的全部藏起
     for (const el of Array.from(held)) release(el)
   }
 }

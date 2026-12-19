@@ -68,6 +68,7 @@ export function filterBuilderView(
     canAddGroup: canAddFilterGroup(tree, path, options.maxDepth),
     items: node.conditions.map((child, index) => {
       const at = [...path, index]
+      // 子节点是组：递归成组视图；否则是条件，往下算它的字段、运算符、来源与问题
       if (isFilterGroup(child))
         return group(child, at)
       const key = filterNodeKey(child, at)
@@ -97,6 +98,7 @@ export function filterBuilderView(
 /** 视图里路径上的节点。 */
 function viewAt(root: FilterBuilderGroupView, path: FilterPath): FilterBuilderGroupView | FilterBuilderConditionView | undefined {
   let node: FilterBuilderGroupView | FilterBuilderConditionView = root
+  // 沿路径逐级下探：中途遇到条件（不能再往下）或下标越界就找不到
   for (const index of path) {
     if (node.kind !== 'group')
       return undefined
@@ -113,6 +115,7 @@ function optionKey(index: number): string {
   return `o${index}`
 }
 
+/** 把条件树编辑器的状态机投影成 api：条件树视图、各部件的属性与处理器，以及行内各控件（下拉、输入框、开关等）的 props。 */
 export function connectFilterBuilder<T extends PropTypes>(
   service: Service<FilterBuilderSchema>,
   normalize: NormalizeProps<T>,
@@ -137,6 +140,7 @@ export function connectFilterBuilder<T extends PropTypes>(
   })
   const hasIssues = conditions.some(condition => condition.issue !== undefined)
   const paths = new Map<string, FilterPath>()
+  // 登记每个节点身份到路径的映射，供 nodePath 反查
   const index = (node: FilterBuilderGroupView | FilterBuilderConditionView): void => {
     paths.set(node.key, node.path)
     if (node.kind === 'group')
@@ -191,6 +195,7 @@ export function connectFilterBuilder<T extends PropTypes>(
   const literalControl = (view: FilterBuilderConditionView, current: unknown, index: number, apply: (next: unknown) => void): FilterOperandControl => {
     const field = view.field
     const named = { ...shared, ariaLabel: operandName(view, index) }
+    // 字段带候选值：单值用下拉从候选里选，选项按位置编键，值从候选里按键回查
     if (field?.options && view.shape === 'single') {
       const options = field.options
       const selected = options.findIndex(option => option.value === current)
@@ -207,6 +212,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         },
       }
     }
+    // 按字段类型挑控件：布尔是真 / 假下拉，数字是数字框，日期与日期时间是日期框，其余是文本框
     switch (field?.type) {
       case 'boolean':
         return {
@@ -268,18 +274,23 @@ export function connectFilterBuilder<T extends PropTypes>(
     }
   }
 
+  // 按操作数形状与来源算出这一行要铺的控件：不要操作数没有控件，区间两端各一个，参数引用走参数下拉，单值走字面值控件，一组值走多选或标签输入
   const operandControls = (view: FilterBuilderConditionView): FilterOperandControl[] => {
     const operand = view.condition.value
+    // 为空 / 不为空这类运算符：没有操作数
     if (view.shape === 'none')
       return []
+    // 区间：两端各一个控件
     if (view.shape === 'range') {
       const bounds = Array.isArray(operand) ? operand : []
       return [0, 1].map(index => (view.source === 'parameter'
         ? parameterControl(view, bounds[index], view.condition.operator, index, next => setBound(view, index, next))
         : literalControl(view, bounds[index], index, next => setBound(view, index, next))))
     }
+    // 来源是参数引用：从兼容的参数里选
     if (view.source === 'parameter')
       return [parameterControl(view, operand, view.condition.operator, 0, next => setOperand(view.path, next))]
+    // 单值：一个字面值控件
     if (view.shape === 'single')
       return [literalControl(view, operand, 0, next => setOperand(view.path, next))]
     // 一组值：有候选值时多选下拉，没有时标签输入
@@ -413,6 +424,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         'data-invalid': dataAttr(view?.issue !== undefined),
         // 行里按 Alt+Shift+↑ / ↓ 在同组内挪这一行，Ctrl+Delete 删除这一行；其余按键交给行里的控件
         'onKeyDown': (event: KeyboardEvent) => {
+          // 禁用与只读时不响应键盘
           if (disabled || readOnly)
             return
           if (event.altKey && event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
@@ -474,6 +486,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         collection: (['and', 'or'] as const).map(logic => ({ value: logic, label: t.logic(logic) })),
         value: group?.group.logic ?? 'and',
         allowEmpty: false,
+        // 逻辑切换变了：只认 and / or，写进条件树
         onValueChange: (details) => {
           const logic = Array.isArray(details.value) ? details.value[0] : details.value
           if (logic === 'and' || logic === 'or')
@@ -489,6 +502,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         invalid: view?.issue === 'field-missing',
         collection: fields.map(field => ({ value: field.name, label: field.label ?? field.name })),
         value: view && fields.some(field => field.name === view.condition.field) ? [view.condition.field] : [],
+        // 字段下拉变了：换字段，运算符与操作数随之调整
         onValueChange: (details) => {
           const field = details.value[0]
           if (field !== undefined)
@@ -496,6 +510,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         },
       }
     },
+    // 运算符下拉：候选是当前字段可用的运算符，选中的不在候选里时显示为空
     getOperatorControlProps: (path) => {
       const view = conditionAt(path)
       const operators = view?.operators ?? []
@@ -505,6 +520,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         invalid: view?.issue === 'operator-invalid',
         collection: operators.map(operator => ({ value: operator, label: t.operatorOption(operator) })),
         value: view && operators.includes(view.condition.operator) ? [view.condition.operator] : [],
+        // 运算符下拉变了：只接受候选里的运算符
         onValueChange: (details) => {
           const operator = details.value[0] as FilterOperator | undefined
           if (operator !== undefined && operators.includes(operator))
@@ -520,6 +536,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         collection: (['value', 'parameter'] as const).map(source => ({ value: source, label: t.sourceOption(source) })),
         value: view?.source ?? 'value',
         allowEmpty: false,
+        // 来源切换变了：只认「值」与「参数」
         onValueChange: (details) => {
           const source = Array.isArray(details.value) ? details.value[0] : details.value
           if (source === 'value' || source === 'parameter')

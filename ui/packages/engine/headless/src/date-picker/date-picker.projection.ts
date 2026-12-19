@@ -7,6 +7,7 @@ export type DatePickerIndexInput = number | string | undefined
 
 /** 公开部件的面板下标：缺席、空串或非法值都回到调用方提供的真实父面板。 */
 export function resolveDatePickerPanelIndex(input: DatePickerIndexInput, fallback: number): number {
+  // 没写或写空：跟随所在的面板
   if (input === undefined || input === '')
     return fallback
   const parsed = Math.trunc(Number(input))

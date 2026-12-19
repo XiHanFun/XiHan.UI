@@ -44,6 +44,7 @@ export const XhSparkline = defineComponent({
     locale: { type: String },
     translations: { type: Object as PropType<Partial<SparklineTranslations>> },
   },
+  // 建机器；渲染一张 svg：摘要 desc 排最前，其后依次是参考带、数据层、标记点，各画成一条 path
   setup(props) {
     const ctx = useSparkline(withXhConfig('sparkline', props) as SparklineProps)
     return () => {

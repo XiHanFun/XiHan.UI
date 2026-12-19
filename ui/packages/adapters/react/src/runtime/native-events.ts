@@ -36,6 +36,7 @@ export function useNativeEvents(props: Record<string, unknown>, only?: readonly 
   const attrs: Record<string, unknown> = {}
   const handlers = new Map<string, (event: Event) => void>()
   const wanted = only ? new Set(only) : null
+  // 逐个分拣：on* 且是函数（并落在 only 范围内）的转成原生监听器名单，其余原样留在 attrs
   for (const [key, value] of Object.entries(props)) {
     const name = eventNameOf(key)
     if (name !== null && typeof value === 'function' && (!wanted || wanted.has(key)))
@@ -53,6 +54,7 @@ export function useNativeEvents(props: Record<string, unknown>, only?: readonly 
   const sync = useCallback(() => {
     const on = attached.current
     const wanted = node.current ? new Set(latest.current.keys()) : new Set<string>()
+    // 摘掉名单里已经没有的监听器
     for (const [type, off] of on) {
       if (!wanted.has(type)) {
         off()
@@ -60,9 +62,11 @@ export function useNativeEvents(props: Record<string, unknown>, only?: readonly 
       }
     }
     const host = node.current
+    // 还没接上节点：只摘不装
     if (!host)
       return
     for (const type of wanted) {
+      // 已装过的类型不重装：装的是转发器，触发时现读最新处理器
       if (on.has(type))
         continue
       const forward = (event: Event): void => latest.current.get(type)?.(event)
@@ -72,6 +76,7 @@ export function useNativeEvents(props: Record<string, unknown>, only?: readonly 
   }, [])
 
   const ref = useCallback<RefCallback<HTMLElement>>((el) => {
+    // 同一个节点重复交进来：不动
     if (node.current === el)
       return
     // 节点换了：旧节点上的监听器先摘干净，再装到新节点上

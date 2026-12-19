@@ -46,6 +46,7 @@ export class VirtualizerWiring {
 
   constructor(private readonly spreader: Spreader, private readonly host: VirtualizerWiringHost) {}
 
+  /** 把虚拟化接线铺到视口、内容与各条目上，并登记条目元素；上一轮在、这一轮不在的条目登记为 null */
   wire(api: VirtualizerApi): void {
     const viewport = this.host.viewport()
     if (viewport)
@@ -56,6 +57,7 @@ export class VirtualizerWiring {
 
     // 条目是多实例 part，逐个打：身份取作者写的 value
     const next = new Set<number>()
+    // 条目逐个：按下标铺属性、登记元素；窗口内且没量过的量一次尺寸
     for (const el of this.host.items()) {
       const index = itemIndex(el)
       next.add(index)
@@ -70,11 +72,13 @@ export class VirtualizerWiring {
         api.measureElement(el)
       }
     }
+    // 上一轮登记过、这一轮已不在的：撤销登记
     for (const index of this.registered) {
       if (!next.has(index))
         api.registerItemElement(index, null)
     }
     this.registered.clear()
+    // 记下这一轮在场的条目
     for (const index of next) this.registered.add(index)
   }
 }

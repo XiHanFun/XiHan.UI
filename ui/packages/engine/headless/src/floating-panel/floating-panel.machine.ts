@@ -111,6 +111,7 @@ export const floatingPanelMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
         ],
+        // 同 OPEN：受控只发意图，非受控转入展开
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
@@ -118,6 +119,7 @@ export const floatingPanelMachine = createMachine({
         'CONTROLLED.OPEN': { target: 'open' },
       },
     },
+    // 展开态分三段：idle 闲置、dragging 指针搬动、resizing 指针改尺寸；展开期间加入窗口叠放序，收起时退出
     open: {
       initial: 'idle',
       // 展开期间在页面的窗口叠放序里：一展开就提到最上面，收起时退出；收拢时正文的退场也只在展开期间接
@@ -125,10 +127,12 @@ export const floatingPanelMachine = createMachine({
       on: {
         'WINDOW.RAISE': { actions: ['raiseWindow'] },
         'WINDOW.DEPTH': { actions: ['setWindowDepth'] },
+        // 关闭：受控只发意图交宿主写回 open，非受控转入收起
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
         ],
+        // 同 CLOSE：展开时再切换即收起
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
@@ -136,6 +140,7 @@ export const floatingPanelMachine = createMachine({
         'CONTROLLED.CLOSE': { target: 'closed' },
       },
       states: {
+        // 闲置：等在把手上按下，按下后依守卫进入拖动或改尺寸
         idle: {
           on: {
             // 按下不改矩形：面板本来就在指针底下，位移从下一次 DRAG.MOVE 才开始算
@@ -143,6 +148,7 @@ export const floatingPanelMachine = createMachine({
             'RESIZE.START': { guard: 'canResize', target: 'open.resizing', actions: ['startSession'] },
           },
         },
+        // 搬动面板：指针移动更新位置，松手回到闲置
         dragging: {
           effects: ['trackPointer'],
           // 松手、系统收回指针、面板中途收起或改了形态，离开拖动态都从这里报结束
@@ -152,6 +158,7 @@ export const floatingPanelMachine = createMachine({
             'DRAG.END': { target: 'open.idle' },
           },
         },
+        // 改尺寸：指针移动按所拖的边重算位置与尺寸，松手回到闲置
         resizing: {
           effects: ['trackPointer'],
           on: {
@@ -181,6 +188,7 @@ export const floatingPanelMachine = createMachine({
     actions: {
       ...controlledOpenActions<FloatingPanelSchema>({ reason: true }),
       clearOpenedAtMount,
+      // 记下正被按住的按钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -200,9 +208,11 @@ export const floatingPanelMachine = createMachine({
       syncWindowAnimation: ({ context, refs, send, flush }) => {
         const next = context.get('windowState')
         const prev = context.get('settledWindowState')
+        // 形态没变：不用动
         if (next === prev)
           return
         context.set('settledWindowState', next)
+        // 只有进出最大化才挂几何过渡；收拢与还原之间的高度补间另在 setWindowState 里起头
         if (next !== 'maximized' && prev !== 'maximized')
           return
         context.set('windowAnimating', true)
@@ -212,6 +222,7 @@ export const floatingPanelMachine = createMachine({
             ? positioner.getAnimations().filter(animation => 'transitionProperty' in animation)
             : []
           void Promise.allSettled(moves.map(animation => animation.finished)).then(() => {
+            // 等的这段时间里形态又变了：这一轮的收尾作废
             if (context.get('windowState') === next)
               send({ type: 'WINDOW_STATE.SETTLED' })
           })
@@ -219,28 +230,33 @@ export const floatingPanelMachine = createMachine({
       },
       clearWindowAnimation: ({ context }) => context.set('windowAnimating', false),
       raiseWindow: ({ refs, scope }) => getWindowStack(scope.getDoc()).raise(refs.get('stackKey')),
+      // 记下本面板在叠放序里自上往下数第几扇，层号据此往下减
       setWindowDepth: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'WINDOW.DEPTH')
           context.set('windowDepth', e.depth)
       },
+      // 形态钮被按住时控件被禁用：替它松开
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') && context.get('pressed')?.startsWith('window-state:'))
           context.set('pressed', null)
       },
 
+      // 写入作者指定的位置
       setPosition: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'POSITION.SET')
           return
         context.set('position', { x: e.position.x, y: e.position.y })
       },
+      // 方向键推动：在现有位置上平移
       nudgePosition: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'POSITION.NUDGE')
           return
         context.set('position', moveFloatingPanel(context.get('position'), e.dx, e.dy))
       },
+      // 写入作者指定的尺寸，先夹进上下限
       setDimensions: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'DIMENSIONS.SET')
@@ -248,6 +264,7 @@ export const floatingPanelMachine = createMachine({
         // 公开出口不得造出界面造不出的值：小于下限的尺寸拖也拖不出来
         context.set('dimensions', clampFloatingPanelSize(e.dimensions, prop('minSize'), prop('maxSize')))
       },
+      // 方向键推某条边：按边重算位置与尺寸，受上下限约束
       nudgeDimensions: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'DIMENSIONS.NUDGE')
@@ -279,6 +296,7 @@ export const floatingPanelMachine = createMachine({
           ? tweenBlockSize(content)
           : null
         context.set('windowState', e.windowState)
+        // 收拢与还原之间才有高度补间：宿主提交后起补
         if (start)
           flush(() => start())
       },
@@ -299,6 +317,7 @@ export const floatingPanelMachine = createMachine({
           size: { ...context.get('dimensions') },
         })
       },
+      // 记下拖动起点并通知拖动开始
       invokeDragStart: ({ prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'DRAG.START')
@@ -306,6 +325,7 @@ export const floatingPanelMachine = createMachine({
         refs.set('dragPoint', { clientX: e.point.clientX, clientY: e.point.clientY })
         prop('onDragStart')?.({ clientX: e.point.clientX, clientY: e.point.clientY })
       },
+      // 离开拖动态时通知拖动结束；没记过起点（不是从拖动进来的）就不报
       invokeDragEnd: ({ prop, refs, event }) => {
         const last = refs.get('dragPoint')
         if (!last)
@@ -317,22 +337,27 @@ export const floatingPanelMachine = createMachine({
         const end = !canceled && e.type === 'DRAG.END' && e.point ? e.point : last
         prop('onDragEnd')?.({ clientX: end.clientX, clientY: end.clientY, canceled })
       },
+      // 指针移动：按会话起点算位移，搬动或改尺寸
       dragMove: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'DRAG.MOVE')
           return
         const session = refs.get('session')
+        // 没有会话依据（已收尾）：忽略
         if (!session)
           return
+        // 拖动中才记着最新指针点，结束被收回时报这一点
         if (refs.get('dragPoint'))
           refs.set('dragPoint', { clientX: e.point.clientX, clientY: e.point.clientY })
         // 基准是按下那一刻的矩形，不是上一帧：增量累加在顶到尺寸下限之后回不来
         const dx = e.point.clientX - session.origin.clientX
         const dy = e.point.clientY - session.origin.clientY
+        // 搬动：按下那一刻的位置加上位移
         if (session.kind === 'move') {
           context.set('position', moveFloatingPanel(session.position, dx, dy))
           return
         }
+        // 改尺寸却没记是哪条边：无从计算
         if (!session.edge)
           return
         const next = resizeFloatingPanel(

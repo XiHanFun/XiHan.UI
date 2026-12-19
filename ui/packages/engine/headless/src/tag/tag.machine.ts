@@ -33,6 +33,7 @@ export const tagMachine = createMachine({
     'ROOT.RENDERED': { actions: ['setRendered'] },
   },
   states: {
+    // closed：标签已收起。OPEN 受控时只发意图、不自改状态，非受控转入 open；CONTROLLED.OPEN 是宿主回写，直接转入 open
     closed: {
       on: {
         // 受控命中 → 只发意图；非受控 → 落 target 并一并通知
@@ -47,6 +48,7 @@ export const tagMachine = createMachine({
       // 收起时钮随标签一起 hidden，按着 Enter 关掉的那一下不会再来 keyup：离开 open 即松开
       exit: ['releasePress'],
       on: {
+        // CLOSE 与 OPEN 对称：受控时只发意图，非受控转入 closed；CONTROLLED.CLOSED 是宿主回写，直接转入 closed
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
@@ -61,8 +63,10 @@ export const tagMachine = createMachine({
       // 关闭钮嵌在本体里，按在钮上那一下会冒泡到本体：先到的（事件目标）算数，按住期间另一个部件不进
       canPress: ({ context, prop, event }) => {
         const e = event.current()
+        // 不是按下事件、已有部件被按住、整个标签禁用或只读：不进按压态
         if (e.type !== 'PRESS.START' || context.get('pressed') != null || prop('disabled') || prop('readOnly'))
           return false
+        // 本体随时可按；关闭钮要标签开放关闭才可按
         return e.part !== 'close-trigger' || !!prop('closable')
       },
     },
@@ -79,7 +83,7 @@ export const tagMachine = createMachine({
     },
     actions: {
       ...controlledOpenActions<TagSchema>(),
-      // 只在受控（open 为布尔）时回写；open 变回 undefined = 转非受控，不强制收起
+      // 记下正被按住的部件（本体或关闭钮）
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -91,19 +95,23 @@ export const tagMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressed') === e.part)
           context.set('pressed', null)
       },
+      // 按住途中变得不可操作（禁用、只读、关闭钮被收回）：替它松开
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
         if (pressed != null && (prop('disabled') || prop('readOnly') || (pressed === 'close-trigger' && !prop('closable'))))
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 记下根节点是否仍渲染着：退场播完才算真收起
       setRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ROOT.RENDERED')
           context.set('rendered', e.rendered)
       },
+      // 受控（open 为布尔）时把宿主的值回写成 CONTROLLED.* 事件；open 变回 undefined 是转非受控，不强制收起
       syncOpen: ({ prop, send }) => {
         const open = prop('open')
+        // 非受控（open 为 undefined）：不回写
         if (open === undefined)
           return
         send(open ? { type: 'CONTROLLED.OPEN' } : { type: 'CONTROLLED.CLOSED' })

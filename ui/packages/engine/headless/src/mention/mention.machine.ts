@@ -20,8 +20,10 @@ export const MENTION_DEFAULT_PLACEMENT = OVERLAY_PLACEMENT_LIST
 
 /** 触发按字段比。引用比会让每次重算都算成变化，onQueryChange 因此空转。 */
 function sameTrigger(a: MentionTrigger | null, b: MentionTrigger | null | undefined): boolean {
+  // 引用相同（含两边都是 null）：相等
   if (a === b)
     return true
+  // 一边有触发、一边没有：不相等
   if (!a || !b)
     return false
   return a.index === b.index && a.prefix === b.prefix && a.query === b.query
@@ -104,11 +106,13 @@ export const mentionMachine = createMachine({
     'MENTION.DELETE': { actions: ['deleteMention'] },
   },
   states: {
+    // 收起：光标处没有触发。只认 OPEN，由 syncTrigger 在光标处出现触发时发来
     closed: {
       on: {
         OPEN: { target: 'open', actions: ['invokeOnOpen'] },
       },
     },
+    // 展开：光标处有触发。收起的路径有三条：CLOSE（点外面、失焦、Tab、触发消失）、ESCAPE（记下这一处）、ITEM.SELECT（插入后收起）
     open: {
       // 先结算候选条数，再把高亮落到首条：提及浮层恒有高亮，回车才有确定的落点
       entry: ['syncItems', 'highlightFirst'],
@@ -135,6 +139,7 @@ export const mentionMachine = createMachine({
     actions: {
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 记下正被按住的候选 value
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -147,6 +152,7 @@ export const mentionMachine = createMachine({
           context.set('pressedValue', null)
       },
       releasePress: ({ context }) => context.set('pressedValue', null),
+      // 按着途中控件变得不可操作（禁用、只读、加载）：替它松开
       releaseWhenInert: ({ context, prop }) => {
         if (context.get('pressedValue') != null && (prop('disabled') || prop('readOnly') || prop('loading')))
           context.set('pressedValue', null)
@@ -183,6 +189,7 @@ export const mentionMachine = createMachine({
         const e = event.current()
         if (e.type !== 'INPUT.CHANGE' && e.type !== 'CARET.SYNC')
           return
+        // 禁用或只读：清掉触发并收起，不再弹候选
         if (prop('disabled') || prop('readOnly')) {
           context.set('trigger', null)
           send({ type: 'CLOSE' })
@@ -212,9 +219,11 @@ export const mentionMachine = createMachine({
        */
       refreshCandidates: ({ refs, context, state, flush }) => {
         flush(() => {
+          // 浮层没开：不用结算
           if (state.get() !== 'open')
             return
           const content = refs.get('getContentEl')()
+          // 内容节点还没挂上：等下一轮刷新再查
           if (!content)
             return
           const items = visibleItems(content)
@@ -229,17 +238,20 @@ export const mentionMachine = createMachine({
       /** 只结算条数并摘掉悬空高亮。进入展开态时也跑它，那一刻 state 还没翻，不能按状态分支。 */
       syncItems: ({ refs, context }) => {
         const content = refs.get('getContentEl')()
+        // 内容节点还没挂上：没法数候选
         if (!content)
           return
         const items = visibleItems(content)
         context.set('itemCount', items.length)
         const highlighted = context.get('highlightedValue')
+        // 高亮指向的候选已经不在了：摘掉
         if (highlighted != null && !items.some(el => itemValue(el) === highlighted))
           context.set('highlightedValue', null)
       },
 
       /** 展开即高亮首条。 */
       highlightFirst: ({ refs, context, state, flush }) => {
+        // 把高亮落到首条候选；列表还没挂上就什么也不做
         const pick = (): void => {
           const content = refs.get('getContentEl')()
           if (content)
@@ -248,6 +260,7 @@ export const mentionMachine = createMachine({
         pick()
         // 展开这一刻候选可能还没挂上身份标记，推迟一拍再挑一次
         flush(() => {
+          // 展开过了一拍还没高亮（候选晚挂上）：再挑一次
           if (state.get() === 'open' && context.get('highlightedValue') == null)
             pick()
         })
@@ -255,6 +268,7 @@ export const mentionMachine = createMachine({
 
       /** 候选集合变过之后补一个高亮，展开态恒有落点。 */
       ensureHighlight: ({ refs, context, state }) => {
+        // 没展开，或已经有高亮：不用补
         if (state.get() !== 'open' || context.get('highlightedValue') != null)
           return
         const content = refs.get('getContentEl')()
@@ -262,6 +276,7 @@ export const mentionMachine = createMachine({
           context.set('highlightedValue', firstItemValue(content))
       },
 
+      // 把高亮落到事件指定的那一条
       setHighlightedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.HIGHLIGHT')
@@ -284,6 +299,7 @@ export const mentionMachine = createMachine({
         if (e.type !== 'ITEM.SELECT')
           return
         const trigger = context.get('trigger')
+        // 没有触发点（光标不在查询串里）：无处可插
         if (!trigger)
           return
         const label = e.label ?? e.value
@@ -304,8 +320,10 @@ export const mentionMachine = createMachine({
         // 正文落定才移光标。受控宿主没把这次改动写回来时 context 里还是旧文，此时不动框里的东西
         flush(() => {
           const el = refs.get('getInputEl')()
+          // 正文没写回到这一版（受控宿主没接受）：不动输入框
           if (!el || context.get('value') !== value)
             return
+          // 框里的字还没同步成新正文：先写进去，再放光标
           if (el.value !== value)
             el.value = value
           el.setSelectionRange?.(caret, caret)
@@ -315,6 +333,7 @@ export const mentionMachine = createMachine({
       /** 正文变过之后，提及按两版正文的差挪到新位置；被改到内部的撤掉。 */
       remapMentions: ({ context }) => {
         const value = context.get('value')
+        // 正文与记录提及位置所对应的那一版相同：位置不用挪
         if (value === context.get('mentionsSource'))
           return
         context.set('mentions', remapMentionRanges(context.get('mentions'), context.get('mentionsSource'), context.get('value')))
@@ -327,11 +346,13 @@ export const mentionMachine = createMachine({
        */
       deleteMention: ({ context, prop, event, refs, send, flush }) => {
         const e = event.current()
+        // 禁用或只读：整条删除也不动正文
         if (e.type !== 'MENTION.DELETE' || prop('disabled') || prop('readOnly'))
           return
         const before = context.get('value')
         const mentions = remapMentionRanges(context.get('mentions'), context.get('mentionsSource'), context.get('value'))
         const target = mentions.find(m => m.start === e.start)
+        // 这个起点上已经没有提及（正文刚变过）：不删
         if (!target)
           return
         const value = before.slice(0, target.start) + before.slice(target.end)
@@ -345,8 +366,10 @@ export const mentionMachine = createMachine({
         // 正文落定才移光标。受控宿主没把这次改动写回来时 context 里还是旧文，此时不动框里的东西
         flush(() => {
           const el = refs.get('getInputEl')()
+          // 正文没写回到这一版（受控宿主没接受）：不动输入框
           if (!el || context.get('value') !== value)
             return
+          // 框里的字还没同步成新正文：先写进去，再放光标
           if (el.value !== value)
             el.value = value
           el.setSelectionRange?.(target.start, target.start)
@@ -359,6 +382,7 @@ export const mentionMachine = createMachine({
         let reattach: (() => void) | null = null
         // 多行时浮层锚在这条提及的前缀处：前缀换了位置就重挂一轮
         track([context.dep('trigger')], () => {
+          // 多行输入框的浮层锚在触发前缀处：触发点换了就重挂一轮定位
           if (refs.get('getInputEl')()?.localName === 'textarea')
             reattach?.()
         })
@@ -372,6 +396,7 @@ export const mentionMachine = createMachine({
           // 单行锚输入框本体；多行锚前缀所在的那个字符，量不出时退回输入框
           getAnchor: () => {
             const input = refs.get('getInputEl')()
+            // 单行锚输入框本体；多行锚触发前缀所在的字符
             if (!input || input.localName !== 'textarea')
               return input
             return { getBoundingClientRect: () => caretClientRect(input, context.get('trigger')?.index ?? input.selectionEnd ?? 0) ?? input.getBoundingClientRect() }
@@ -401,6 +426,7 @@ export const mentionMachine = createMachine({
           registerLayer: refs.get('registerLayer'),
           flush,
           active: () => state.get() === 'open',
+          // 层被消解：Escape 记下这一处并收起；点外面照常收起；焦点离开层交给输入框自己的 blur 处理
           onDismiss: (reason) => {
             // Escape 要记下这一处，与点外面收起不是一回事
             if (reason === 'escape-key') {

@@ -319,6 +319,7 @@ export type XhElementTagMap = { [K in keyof typeof XH_ELEMENTS]: InstanceType<(t
 
 /** 宿主登记与版本核对：注册过任何一个元素后执行一次。 */
 let hostRegistered = false
+/** 登记宿主与适配器版本，整个页面只做一次。 */
 function registerHost(): void {
   if (hostRegistered)
     return
@@ -342,19 +343,23 @@ export function defineXhElement<K extends keyof XhElementTagMap>(tag: K, ctor: n
  * 不能只看标签上已注册的是不是这个类：同一版本的元素类被打包出两份时，后一份重复注册不报错也注册不上。
  */
 function defineWithDependencies(tag: string, ctor: CustomElementConstructor, visited = new Set<string>()): void {
+  // 本轮已走过这个标签（依赖成环）：停
   if (visited.has(tag))
     return
   visited.add(tag)
+  // 已注册的就是这个类：不重复注册
   if (typeof customElements !== 'undefined' && customElements.get(tag) === ctor)
     return
   defineElement(tag, ctor, VERSION)
   const dependencies = (ctor as { dependencies?: Readonly<Record<string, CustomElementConstructor>> }).dependencies
+  // 沿依赖递归注册
   for (const [dependencyTag, dependency] of Object.entries(dependencies ?? {}))
     defineWithDependencies(dependencyTag, dependency, visited)
 }
 
 // 注册全部 xh-* 元素，需显式调用，主入口 import 不注册。
 export function defineXhElements(): void {
+  // 逐个注册表里的元素
   for (const [tag, ctor] of Object.entries(XH_ELEMENTS))
     defineElement(tag, ctor, VERSION)
   registerHost()

@@ -70,6 +70,7 @@ export const XhSignaturePadRoot = defineComponent({
     default?: (props: SignaturePadRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // 按顺序：把机器的通知转成 Vue 事件，接上 fieldset 禁用与表单属性，建机器并提供上下文，最后渲染根节点
   setup(props, { slots, emit }) {
     const onDraw: SignaturePadProps['onDraw'] = details => emit('draw', details)
     const onDrawEnd: SignaturePadProps['onDrawEnd'] = details => emit('draw-end', details)
@@ -105,6 +106,7 @@ export const XhSignaturePadRoot = defineComponent({
 
 export const XhSignaturePadLabel = defineComponent({
   name: 'XhSignaturePadLabel',
+  // 标题部件：渲出来就向根登记，画布的 aria-labelledby 才会指过来
   setup(_, { slots }) {
     const ctx = useSignaturePadContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -116,6 +118,7 @@ export const XhSignaturePadLabel = defineComponent({
 
 export const XhSignaturePadControl = defineComponent({
   name: 'XhSignaturePadControl',
+  // 画布部件：接收指针的 svg，笔迹与基准线画在它里面
   setup(_, { slots }) {
     // 放进字段时字段的标题并进画布的名字，说明与错误文案进描述链；画布是 role=img，只取组类接线
     const fieldWiring = useFieldGroupWiring()
@@ -132,6 +135,7 @@ export const XhSignaturePadControl = defineComponent({
 
 export const XhSignaturePadGuide = defineComponent({
   name: 'XhSignaturePadGuide',
+  // 基准线部件
   setup() {
     const ctx = useSignaturePadContext()
     return () => h('line', ctx.api.value.getGuideProps())
@@ -140,6 +144,7 @@ export const XhSignaturePadGuide = defineComponent({
 
 export const XhSignaturePadPath = defineComponent({
   name: 'XhSignaturePadPath',
+  // 笔迹部件：所有笔迹合成一条 path
   setup() {
     const ctx = useSignaturePadContext()
     // 全部笔迹落在这一条路径上，每一笔是它的一条子路径
@@ -149,6 +154,7 @@ export const XhSignaturePadPath = defineComponent({
 
 export const XhSignaturePadClearTrigger = defineComponent({
   name: 'XhSignaturePadClearTrigger',
+  // 清空按钮
   setup(_, { slots }) {
     const ctx = useSignaturePadContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -157,6 +163,7 @@ export const XhSignaturePadClearTrigger = defineComponent({
 
 export const XhSignaturePadUndoTrigger = defineComponent({
   name: 'XhSignaturePadUndoTrigger',
+  // 撤销按钮
   setup(_, { slots }) {
     const ctx = useSignaturePadContext()
     return () => h('button', ctx.api.value.getUndoTriggerProps(), slots.default?.())
@@ -165,6 +172,7 @@ export const XhSignaturePadUndoTrigger = defineComponent({
 
 export const XhSignaturePadRedoTrigger = defineComponent({
   name: 'XhSignaturePadRedoTrigger',
+  // 重做按钮
   setup(_, { slots }) {
     const ctx = useSignaturePadContext()
     return () => h('button', ctx.api.value.getRedoTriggerProps(), slots.default?.())
@@ -173,6 +181,7 @@ export const XhSignaturePadRedoTrigger = defineComponent({
 
 export const XhSignaturePadStatus = defineComponent({
   name: 'XhSignaturePadStatus',
+  // 状态提示部件：读屏用的活区域
   setup(_, { slots }) {
     const ctx = useSignaturePadContext()
     // 作者不写内容就用内建那句话，读屏才有东西可念
@@ -186,6 +195,7 @@ export const XhSignaturePadStatus = defineComponent({
 
 export const XhSignaturePadHiddenInput = defineComponent({
   name: 'XhSignaturePadHiddenInput',
+  // 表单影子输入：把签名序列化成 SVG 随表单提交
   setup() {
     const ctx = useSignaturePadContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

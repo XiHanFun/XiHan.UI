@@ -49,6 +49,7 @@ export const XhPromptInputRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: PromptInputRootSlotProps) => VNode[]
   }>,
+  // 依次：接上字段集的禁用；建机器，并把值变化、提交与停止转成 emit；提供给子部件；渲染默认插槽
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const ctx = usePromptInput(withXhConfig('prompt-input', props) as Props, {
@@ -75,6 +76,7 @@ export const XhPromptInputRoot = defineComponent({
 
 export const XhPromptInputControl = defineComponent({
   name: 'XhPromptInputControl',
+  // 控制层：渲染后输入框与按钮并排收在里面
   setup(_, { slots }) {
     const ctx = usePromptInputContext()
     // 渲了这一层，输入框与按钮并排收在它里面，root 翻成竖排
@@ -84,6 +86,7 @@ export const XhPromptInputControl = defineComponent({
 
 export const XhPromptInputInput = defineComponent({
   name: 'XhPromptInputInput',
+  // 输入框：渲染原生 textarea
   setup() {
     const ctx = usePromptInputContext()
     // 渲染原生 textarea，换行与撤销栈交给浏览器；自动长高是皮肤的两行 CSS
@@ -93,6 +96,7 @@ export const XhPromptInputInput = defineComponent({
 
 export const XhPromptInputSubmitTrigger = defineComponent({
   name: 'XhPromptInputSubmitTrigger',
+  // 发送钮：渲染 button，生成期间原位变成停止钮
   setup(_, { slots }) {
     const ctx = usePromptInputContext()
     // 生成期间原位切换为停止，只改 data-mode 与 aria-label

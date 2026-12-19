@@ -70,6 +70,7 @@ export const XhNumberFieldRoot = defineComponent({
     default?: (props: NumberFieldRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // setup 按顺序：先把值变更同时转成 value-change 与 update:value 两个事件，再建机器并向子部件注入，最后返回渲染函数（有默认插槽按插槽，没有则铺标准结构）
   setup(props, { slots, emit }) {
     const notify: NumberFieldProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -99,6 +100,7 @@ export const XhNumberFieldRoot = defineComponent({
 
 export const XhNumberFieldLabel = defineComponent({
   name: 'XhNumberFieldLabel',
+  // 标题部件：渲出 label 元素
   setup(_, { slots }) {
     const ctx = useNumberFieldContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -109,6 +111,7 @@ export const XhNumberFieldLabel = defineComponent({
 
 export const XhNumberFieldControl = defineComponent({
   name: 'XhNumberFieldControl',
+  // 控件盒部件：包住输入框与加减钮的视觉容器
   setup(_, { slots }) {
     const ctx = useNumberFieldContext()
     // 视觉盒：输入框与加减钮都放进来，皮肤把描边、底色、聚焦环画在它身上
@@ -118,6 +121,7 @@ export const XhNumberFieldControl = defineComponent({
 
 export const XhNumberFieldPrefix = defineComponent({
   name: 'XhNumberFieldPrefix',
+  // 前缀装饰段
   setup(_, { slots }) {
     const ctx = useNumberFieldContext()
     return () => h('span', ctx.api.value.getPrefixProps(), slots.default?.())
@@ -126,6 +130,7 @@ export const XhNumberFieldPrefix = defineComponent({
 
 export const XhNumberFieldSuffix = defineComponent({
   name: 'XhNumberFieldSuffix',
+  // 后缀装饰段
   setup(_, { slots }) {
     const ctx = useNumberFieldContext()
     return () => h('span', ctx.api.value.getSuffixProps(), slots.default?.())
@@ -134,6 +139,7 @@ export const XhNumberFieldSuffix = defineComponent({
 
 export const XhNumberFieldInput = defineComponent({
   name: 'XhNumberFieldInput',
+  // 输入框部件：并入字段的说明与标签接线，再挂 connect 给的属性
   setup() {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -146,6 +152,7 @@ export const XhNumberFieldInput = defineComponent({
 
 export const XhNumberFieldIncrementTrigger = defineComponent({
   name: 'XhNumberFieldIncrementTrigger',
+  // 加一钮
   setup(_, { slots }) {
     const ctx = useNumberFieldContext()
     return () => h('button', ctx.api.value.getIncrementTriggerProps(), slots.default?.())
@@ -154,6 +161,7 @@ export const XhNumberFieldIncrementTrigger = defineComponent({
 
 export const XhNumberFieldDecrementTrigger = defineComponent({
   name: 'XhNumberFieldDecrementTrigger',
+  // 减一钮
   setup(_, { slots }) {
     const ctx = useNumberFieldContext()
     return () => h('button', ctx.api.value.getDecrementTriggerProps(), slots.default?.())
@@ -163,6 +171,7 @@ export const XhNumberFieldDecrementTrigger = defineComponent({
 /** 表单出口：给了 formatOptions 时提交原值，name 从输入框挪到这里。 */
 export const XhNumberFieldHiddenInput = defineComponent({
   name: 'XhNumberFieldHiddenInput',
+  // 表单出口的隐藏输入，不渲染任何内容
   setup() {
     const ctx = useNumberFieldContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

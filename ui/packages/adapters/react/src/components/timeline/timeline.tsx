@@ -72,6 +72,7 @@ export function XhTimelineLabel({ children, ...rest }: XhTimelineLabelProps): Re
 
 export interface XhTimelineIndicatorProps extends ComponentPropsWithRef<'span'> {}
 
+/** 圆点：语气取所在条目的声明。 */
 export function XhTimelineIndicator({ children, ...rest }: XhTimelineIndicatorProps): ReactNode {
   const ctx = useTimelineContext()
   const item = useTimelineItemContext()
@@ -84,6 +85,7 @@ export function XhTimelineIndicator({ children, ...rest }: XhTimelineIndicatorPr
 
 export interface XhTimelineConnectorProps extends ComponentPropsWithRef<'span'> {}
 
+/** 条目之间的连线。 */
 export function XhTimelineConnector({ children, ...rest }: XhTimelineConnectorProps): ReactNode {
   const ctx = useTimelineContext()
   return (
@@ -95,6 +97,7 @@ export function XhTimelineConnector({ children, ...rest }: XhTimelineConnectorPr
 
 export interface XhTimelineContentProps extends ComponentPropsWithRef<'div'> {}
 
+/** 内容区：时刻、标题与说明的容器。 */
 export function XhTimelineContent({ children, ...rest }: XhTimelineContentProps): ReactNode {
   const ctx = useTimelineContext()
   return (
@@ -106,6 +109,7 @@ export function XhTimelineContent({ children, ...rest }: XhTimelineContentProps)
 
 export interface XhTimelineTitleProps extends ComponentPropsWithRef<'div'> {}
 
+/** 标题。 */
 export function XhTimelineTitle({ children, ...rest }: XhTimelineTitleProps): ReactNode {
   const ctx = useTimelineContext()
   return (
@@ -117,6 +121,7 @@ export function XhTimelineTitle({ children, ...rest }: XhTimelineTitleProps): Re
 
 export interface XhTimelineDescriptionProps extends ComponentPropsWithRef<'div'> {}
 
+/** 说明文字。 */
 export function XhTimelineDescription({ children, ...rest }: XhTimelineDescriptionProps): ReactNode {
   const ctx = useTimelineContext()
   return (

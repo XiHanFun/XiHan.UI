@@ -100,6 +100,7 @@ export const hoverCardMachine = createMachine({
         'CONTROLLED.OPEN': { target: 'visible.open' },
       },
     },
+    // 等待态：指针已进入 trigger，等 openDelay 到点才展开；等待期内离开、失焦、Escape 或命令关闭只撤销等待，不发通知
     opening: {
       effects: ['waitForOpenDelay'],
       on: {
@@ -125,6 +126,7 @@ export const hoverCardMachine = createMachine({
         'CONTROLLED.CLOSE': { target: 'closed' },
       },
       states: {
+        // 展开稳定态：指针移出且焦点不在卡片内就进收起等待；焦点在卡片内时指针移出被忽略，改由失焦收起
         open: {
           on: {
             // 移出先进收起等待态；焦点仍在卡片内时消费掉事件，改由 BLUR 收起
@@ -138,6 +140,7 @@ export const hoverCardMachine = createMachine({
             'CLOSE': CLOSE_FROM_OPEN,
           },
         },
+        // 收起等待态：等 closeDelay 到点才真正收起；等待期内指针或焦点回到卡片就撤销收起
         closing: {
           effects: ['waitForCloseDelay'],
           on: {

@@ -179,6 +179,7 @@ export class XhTagsInputElement extends XhElement {
     onBuilt: svc => svc.refs.set('getControlEl', () => this.getPart('control')),
   })
 
+  /** 把元素上的属性收成机器的 props：禁用、只读、必填、无效合成表单状态，布尔项缺省落 false，回调接到各个 notify。 */
   private machineProps(): Partial<TagsInputSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -234,6 +235,7 @@ export class XhTagsInputElement extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 当前没有焦点标签：无需上报
     if (focusedValue == null)
       return
     // data-value 只写在 item 上，标签内的文本、按钮与编辑框离场不会误判
@@ -244,6 +246,7 @@ export class XhTagsInputElement extends XhElement {
   /** 首次见到该节点时若已有内容则判为归作者，之后一概不碰。 */
   private readonly ownsText = createOwnedText()
 
+  /** 把机器状态按部件铺到作者写的节点上：根、标题、控件、输入框、清空钮、计数、表单出口，以及每枚标签和它里面的预览、文字、删除钮与编辑框。 */
   protected wire(): void {
     const api = connectTagsInput(this.ctrl.service, wcNormalize)
 
@@ -255,6 +258,7 @@ export class XhTagsInputElement extends XhElement {
     this.put('count', api.getCountProps())
     // 计数的数字由元素填；作者第一次就写了内容的节点判为归作者，之后一概不碰
     const countEl = this.getPart('count')
+    // 作者写了计数节点才处理
     if (countEl)
       this.ownsText.fill(countEl, api.maxTags === undefined ? String(api.count) : `${api.count} / ${api.maxTags}`)
     this.put('hidden-input', api.getHiddenInputProps())

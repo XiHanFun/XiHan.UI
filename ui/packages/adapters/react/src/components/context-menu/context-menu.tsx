@@ -107,6 +107,7 @@ export interface XhContextMenuRootProps extends Omit<ComponentPropsWithRef<'div'
   children?: SlotChildren<ContextMenuRootSlotProps>
 }
 
+/** 上下文菜单根：合并全局配置后启动机器；作者写了 children 就交出状态与命令，没写则照标准结构铺整套菜单。 */
 export function XhContextMenuRoot({
   collection,
   checkboxValue,
@@ -164,6 +165,7 @@ export function XhContextMenuRoot({
     onRadioValueChange,
   }) as ContextMenuProps)
 
+  // 作者写了 children 就把开合状态、光标坐标与各项命令交给他；没写则按标准结构铺（触发区内容与条目三槽由渲染函数接管）
   const body = children != null
     ? renderSlot(children, {
         open: ctx.api.open,
@@ -227,6 +229,7 @@ export function XhContextMenuPositioner({ children, container, ...rest }: XhCont
 }
 
 export interface XhContextMenuContentProps extends ComponentPropsWithRef<'div'> {}
+/** 菜单内容面：条目挂不挂载由 headless 按 lazyMount / unmountOnExit 判，收起时节点隐藏但不卸载。 */
 export function XhContextMenuContent({ children, ...rest }: XhContextMenuContentProps): ReactNode {
   const ctx = useContextMenuContext()
   // content 自身得焦时清锚点，收的是不冒泡的 DOM focus：合成事件挂在冒泡的 focusin 上，
@@ -261,10 +264,12 @@ export interface XhContextMenuItemProps extends Omit<ComponentPropsWithRef<'div'
 interface ContextMenuItemImplProps extends ComponentPropsWithRef<'div'> {
   item: ContextMenuAnyItemProps
 }
+/** 普通、勾选、单选三种条目共用的实现：按 kind 取 connect 的属性，接原生监听，并在焦点条目变化或卸载时向机器上报。 */
 function ContextMenuItemImpl({ item, children, ...rest }: ContextMenuItemImplProps): ReactNode {
   const ctx = useContextMenuContext()
   const itemEl = useRef<HTMLElement | null>(null)
   const previous = useRef(item.value)
+  // 按条目种类取对应的属性字典
   const headlessProps = item.kind === 'checkbox'
     ? ctx.api.getCheckboxItemProps(item)
     : item.kind === 'radio'
@@ -280,11 +285,14 @@ function ContextMenuItemImpl({ item, children, ...rest }: ContextMenuItemImplPro
   useEffect(() => {
     const prev = previous.current
     previous.current = item.value
+    // value 没变：不用重报
     if (prev === item.value)
       return
     const svc = ctx.service
+    // 机器已停机（根在卸载）：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 只有本条目正持有焦点才重报，否则会抢走别的条目的锚点
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.FOCUS', value: item.value })
   }, [ctx.service, item.value])
@@ -292,8 +300,10 @@ function ContextMenuItemImpl({ item, children, ...rest }: ContextMenuItemImplPro
   // 卸载时上报焦点丢失：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已停机：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 本条目正持有焦点就上报焦点丢失，让机器重挑锚点
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.LOST' })
   }, [ctx.service])
@@ -314,18 +324,21 @@ function ContextMenuItemImpl({ item, children, ...rest }: ContextMenuItemImplPro
   )
 }
 
+/** 把 value 与禁用态声明成普通条目，交给共用实现渲染。 */
 export function XhContextMenuItem({ value, disabled, children, ...rest }: XhContextMenuItemProps): ReactNode {
   const item = useMemo<ContextMenuAnyItemProps>(() => ({ value, disabled, kind: 'item' }), [value, disabled])
   return <ContextMenuItemImpl item={item} {...rest}>{children}</ContextMenuItemImpl>
 }
 
 export interface XhContextMenuCheckboxItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, ContextMenuCheckboxItemProps {}
+/** 把 value、禁用态与 closeOnSelect 声明成勾选条目，交给共用实现渲染。 */
 export function XhContextMenuCheckboxItem({ value, disabled, closeOnSelect, children, ...rest }: XhContextMenuCheckboxItemProps): ReactNode {
   const item = useMemo<ContextMenuAnyItemProps>(() => ({ value, disabled, closeOnSelect, kind: 'checkbox' }), [value, disabled, closeOnSelect])
   return <ContextMenuItemImpl item={item} {...rest}>{children}</ContextMenuItemImpl>
 }
 
 export interface XhContextMenuRadioItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, Omit<ContextMenuRadioItemProps, 'group'> {}
+/** 声明成单选条目：所属分组取自外层的单选组上下文，交给共用实现渲染。 */
 export function XhContextMenuRadioItem({ value, disabled, closeOnSelect, children, ...rest }: XhContextMenuRadioItemProps): ReactNode {
   const group = useContextMenuGroupContext()
   const item = useMemo<ContextMenuAnyItemProps>(() => ({ value, disabled, closeOnSelect, kind: 'radio', group: group.value }), [value, disabled, closeOnSelect, group.value])
@@ -383,6 +396,7 @@ export function XhContextMenuItemSuffix({ children, ...rest }: XhContextMenuItem
 export interface XhContextMenuGroupProps extends ComponentPropsWithRef<'div'> {
   value: string
 }
+/** 渲染普通分组容器，并把分组声明经上下文交给组内的标题部件。 */
 export function XhContextMenuGroup({ value, children, ...rest }: XhContextMenuGroupProps): ReactNode {
   const ctx = useContextMenuContext()
   const group = useMemo<ContextMenuGroupProps>(() => ({ value }), [value])
@@ -396,6 +410,7 @@ export function XhContextMenuGroup({ value, children, ...rest }: XhContextMenuGr
 export interface XhContextMenuRadioGroupProps extends ComponentPropsWithRef<'div'> {
   value: string
 }
+/** 渲染单选分组容器：属性里带分组 value，组内单选条目靠它判断自己属于哪一组。 */
 export function XhContextMenuRadioGroup({ value, children, ...rest }: XhContextMenuRadioGroupProps): ReactNode {
   const ctx = useContextMenuContext()
   const group = useMemo<ContextMenuGroupProps>(() => ({ value }), [value])
@@ -407,6 +422,7 @@ export function XhContextMenuRadioGroup({ value, children, ...rest }: XhContextM
 }
 
 export interface XhContextMenuGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 渲染分组标题：它的 id 被所在分组的 aria-labelledby 引用。 */
 export function XhContextMenuGroupLabel({ children, ...rest }: XhContextMenuGroupLabelProps): ReactNode {
   const ctx = useContextMenuContext()
   const group = useContextMenuGroupContext()
@@ -414,12 +430,14 @@ export function XhContextMenuGroupLabel({ children, ...rest }: XhContextMenuGrou
 }
 
 export interface XhContextMenuSeparatorProps extends ComponentPropsWithRef<'div'> {}
+/** 渲染条目之间的分隔线。 */
 export function XhContextMenuSeparator({ children, ...rest }: XhContextMenuSeparatorProps): ReactNode {
   const ctx = useContextMenuContext()
   return <div {...mergeReactProps(ctx.api.getSeparatorProps(), rest)}>{children}</div>
 }
 
 export interface XhContextMenuArrowProps extends ComponentPropsWithRef<'div'> {}
+/** 渲染菜单箭头，落点由定位引擎的结果决定。 */
 export function XhContextMenuArrow({ children, ...rest }: XhContextMenuArrowProps): ReactNode {
   const ctx = useContextMenuContext()
   return <div {...mergeReactProps(ctx.api.getArrowProps(), rest)}>{children}</div>
@@ -462,6 +480,7 @@ export interface XhContextMenuSubProps {
  * 不给 children 时照标准结构铺自己那一层：触发条目、定位层与按 collection 铺的条目。
  */
 export function XhContextMenuSub({ value, label, icon, disabled, children, ...props }: XhContextMenuSubProps): ReactNode {
+  // 子层运行自己的 menu 机器（submenu 模式）；语气、尺寸、方向缺省继承父层
   const parent = useContextMenuContext()
   const sub = useMenuWithParent({
     ...props,
@@ -477,10 +496,13 @@ export function XhContextMenuSub({ value, label, icon, disabled, children, ...pr
   const parentOpen = parent.api.open
   const setOpenRef = useLatest(sub.api.setOpen)
   useEffect(() => {
+    // 父层已收起：子层也收起
     if (!parentOpen)
       setOpenRef.current(false)
   }, [parentOpen])
 
+  // 按数据铺时，图标缺省取父层 collection 里这一条的图标
+  // 返回时：作者写了 children 就交给作者；没写则铺标准子层（触发条目、定位层与按数据铺的条目）
   const entryIcon = icon ?? parent.api.collection.find(node => node.value === value)?.icon
   return (
     <MenuProvider value={sub}>
@@ -506,6 +528,7 @@ export function XhContextMenuSub({ value, label, icon, disabled, children, ...pr
 }
 
 export interface XhContextMenuSubTriggerProps extends ComponentPropsWithRef<'div'> {}
+/** 子菜单的触发条目：同时是父层的一个条目和子层的触发器，两份属性合并到同一个节点上。 */
 export function XhContextMenuSubTrigger({ children, ...rest }: XhContextMenuSubTriggerProps): ReactNode {
   const handle = useContextMenuSubContext()
   const sub = useMenuContext()
@@ -540,6 +563,7 @@ export function XhContextMenuSubTrigger({ children, ...rest }: XhContextMenuSubT
 function ContextMenuStructureItem({ value, children }: { value: string, children?: ReactNode }): ReactNode {
   const ctx = useContextMenuContext()
   const meta = ctx.api.collection.find(node => node.value === value)
+  // 数据里标明勾选 / 单选的用各自的部件，其余按普通条目
   if (meta?.kind === 'checkbox')
     return <XhContextMenuCheckboxItem value={value} closeOnSelect={meta.closeOnSelect}>{children}</XhContextMenuCheckboxItem>
   if (meta?.kind === 'radio')
@@ -580,16 +604,20 @@ const CONTEXT_MENU_INSTANCES = { menu: XhContextMenuSub, icon: XhIcon }
  * 触发区的内容归作者（trigger）；条目文字、行首、行尾可由三个渲染函数逐槽接管，其余照数据铺。
  */
 function renderDefaultStructure(api: ContextMenuApi, trigger: ReactNode, renderers: ContextMenuItemRenderers): ReactNode[] {
+  // 作者接管了的槽：结构函数据此不再铺缺省内容
   const slotted = (name: string): boolean => name === 'trigger'
     ? trigger != null
     : (name === 'item' ? renderers.item : name === 'item-prefix' ? renderers.prefix : name === 'item-suffix' ? renderers.suffix : undefined) != null
   return renderStructure(contextMenuStructure(api, { slotted }), CONTEXT_MENU_PARTS, (node: StructureNode) => {
     const name = node.slot?.name
+    // 触发区的内容整个归作者
     if (name === 'trigger')
       return trigger
     const render = name === 'item' ? renderers.item : name === 'item-prefix' ? renderers.prefix : name === 'item-suffix' ? renderers.suffix : undefined
+    // 这个槽没有渲染函数：交回 undefined，结构照缺省内容铺
     if (!render)
       return undefined
+    // 条目数据优先取节点自带的，缺了再按槽的 key 回 collection 查
     const meta = (node.data as ContextMenuNodeMeta | undefined) ?? api.collection.find(item => item.value === node.slot!.key)
     return meta ? render(meta) : undefined
   }, CONTEXT_MENU_INSTANCES)

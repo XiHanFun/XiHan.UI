@@ -26,6 +26,10 @@ export interface SideNavContext {
   setTooltip: (tooltip: Service<TooltipSchema> | null) => void
 }
 
+/**
+ * 建侧栏的机器：建运行时配置，在机器创建时注入弹出面板的层登记、定位引擎与取节点函数，
+ * 再建名称提示的内嵌机器占位，返回 api、机器、配置与浮层落点。
+ */
 export function useSideNav(props: SideNavSchema['props']): SideNavContext {
   const idGenerator = useReactIdGenerator()
   // 弹出面板的三件套按配对 id 现查，那些 id 由 scope 派生，故自建一个
@@ -40,6 +44,7 @@ export function useSideNav(props: SideNavSchema['props']): SideNavContext {
 
   // 机器的挂载效应会立刻读 refs，交在 onCreate 里才赶得上
   const onCreate = useCallback((service: Service<SideNavSchema>) => {
+    // 没有 DOM（服务端）：不接弹出面板的资源
     if (!config)
       return
     // 弹出面板与触发按钮按当前弹出分支现查：配对 id 由 connect 派生，同一 scope 算得出来

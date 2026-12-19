@@ -31,17 +31,23 @@ export function cartesianAnnotationIssues(spec: CartesianSpec, annotations: read
     return id != null && spec.keyIndex.has(id)
   }
   annotations.forEach((a, index) => {
+    // 针对某个系列的注释（标出的点、平均线、趋势线）：核对系列存在，标出的点还要核对 x 在轴上
     if (a.kind === 'point' || a.kind === 'average' || a.kind === 'trend') {
+      // 系列 id 不存在（被隐藏的不算）
       if (!ids.has(a.series))
         issues.push({ code: DIAGNOSTIC_CODES.chartAnnotationTarget, message: `注释指向的系列「${a.series}」不存在`, detail: { index, series: a.series } })
+      // 标出的点指定了 x：必须在自变量轴上
       if (a.kind === 'point' && typeof a.at === 'object' && !onAxis(a.at.x))
         issues.push({ code: DIAGNOSTIC_CODES.chartAnnotationTarget, message: '注释要标出的 x 不在自变量轴上', detail: { index, x: a.at.x } })
       return
     }
+    // 参考线与参考带只在类目自变量轴上才需要核对类目是否存在
     if (a.axis !== 'x' || !category)
       return
     const keys = a.kind === 'line' ? [a.value] : [a.from, a.to]
+    // 逐个端点
     for (const key of keys) {
+      // 类目名不在轴上
       if (!onAxis(key))
         issues.push({ code: DIAGNOSTIC_CODES.chartAnnotationTarget, message: `注释指向的类目「${String(key)}」不在自变量轴上`, detail: { index, key } })
     }

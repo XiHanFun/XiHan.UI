@@ -32,8 +32,10 @@ export class XhContainerElement extends XhElement {
 
   declare maxWidth?: ContainerMaxWidth
 
+  /** 把 connect 的根属性打到作者写的根部件上。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写根部件：不接线
     if (!root)
       return
 

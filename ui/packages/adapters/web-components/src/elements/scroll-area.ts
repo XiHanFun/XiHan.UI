@@ -103,6 +103,7 @@ export class XhScrollAreaElement extends XhElement {
     emitEvent(this, 'reach-end', details)
   }
 
+  /** 收集滚动区属性并并入全局配置；forceVisible 缺席按 false 处理，滚动与触底通知指向元素自己的事件派发。 */
   private areaProps(): ScrollAreaProps {
     return this.configured('scroll-area', {
       revealMode: this.revealMode,
@@ -120,6 +121,7 @@ export class XhScrollAreaElement extends XhElement {
   /** 滚动 viewport：与原生 Element.scrollTo 同形，数字形式按 (left, top) 解读。 */
   override scrollTo(options?: ScrollToOptions): void
   override scrollTo(x: number, y: number): void
+  /** 兼容 scrollTo(x, y) 与 scrollTo(options) 两种写法，统一成选项后交给 api 滚动视口 */
   override scrollTo(first?: ScrollToOptions | number, second?: number): void {
     const options: ScrollToOptions = typeof first === 'number' ? { left: first, top: second } : first ?? {}
     connectScrollArea(
@@ -150,6 +152,7 @@ export class XhScrollAreaElement extends XhElement {
     svc.refs.set('getRootEl', () => this.barEl(axis))
   }
 
+  /** 每次渲染：连出 api，把属性写到根、视口、内容层、每条滚动条（含其轨道与滑块）和交叉口上。 */
   protected wire(): void {
     const api = connectScrollArea(
       { vertical: this.verticalCtrl.service, horizontal: this.horizontalCtrl.service },
@@ -157,6 +160,7 @@ export class XhScrollAreaElement extends XhElement {
       wcNormalize,
     )
 
+    // 作者写了这个部件才写属性
     const put = (el: HTMLElement | null, props: Record<string, unknown>): void => {
       if (el)
         this.spreader.spread(el, props)
@@ -169,6 +173,7 @@ export class XhScrollAreaElement extends XhElement {
     for (const el of this.getParts('scrollbar')) {
       const bar: ScrollAreaScrollbarProps = { orientation: this.barOrientation(el) }
       this.spreader.spread(el, api.getScrollbarProps(bar))
+      // 轨道：在该滚动条节点里面找
       for (const track of this.partsIn(el, 'track'))
         this.spreader.spread(track, api.getTrackProps(bar))
       // 滑块的 style 是对象（两条轴的键每帧写全），spreader 见对象 style 会逐条写内联样式

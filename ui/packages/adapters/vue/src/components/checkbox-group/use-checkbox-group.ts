@@ -25,6 +25,7 @@ export interface CheckboxGroupContext {
   labelCount: Ref<number>
 }
 
+/** 建复选组：机器随 props 更新，api 随机器状态重算；返回 api、服务与标题登记计数。 */
 export function useCheckboxGroup(
   props: CheckboxGroupSchema['props'],
   onValueChange?: CheckboxGroupSchema['props']['onValueChange'],

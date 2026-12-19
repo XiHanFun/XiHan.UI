@@ -9,6 +9,7 @@ import { wiringOnly } from './field'
 
 const EMPTY: Record<string, unknown> = {}
 
+/** 不在字段内时原样返回属性。 */
 function identity(props: Record<string, unknown>): Record<string, unknown> {
   return props
 }
@@ -21,6 +22,7 @@ function identity(props: Record<string, unknown>): Record<string, unknown> {
  */
 export function useFieldControl(): Record<string, unknown> {
   const ctx = useOptionalFieldContext()
+  // 不在字段内：没有接线可给
   if (!ctx)
     return EMPTY
   return wiringOnly(ctx.api.getControlProps())
@@ -29,6 +31,7 @@ export function useFieldControl(): Record<string, unknown> {
 /** 字段的说明、校验与只读状态，供薄封装补到自己的可聚焦节点上。 */
 export function useFieldStateWiring(): Record<string, unknown> {
   const ctx = useOptionalFieldContext()
+  // 不在字段内：没有接线可给
   if (!ctx)
     return EMPTY
   return fieldStateAttrs(fieldControlWiring(ctx.api))
@@ -42,6 +45,7 @@ export function useFieldStateWiring(): Record<string, unknown> {
  */
 export function useFieldGroupWiring(): Record<string, unknown> {
   const ctx = useOptionalFieldContext()
+  // 不在字段内：没有接线可给
   if (!ctx)
     return EMPTY
   return fieldGroupAttrs(fieldControlWiring(ctx.api))
@@ -61,6 +65,7 @@ export function useFieldGroupWiring(): Record<string, unknown> {
  */
 export function useFieldLabelWiring(): (props: Record<string, unknown>) => Record<string, unknown> {
   const ctx = useOptionalFieldContext()
+  // 不在字段内：属性原样返回
   if (!ctx)
     return identity
   const { labelId, describedBy } = fieldControlWiring(ctx.api)

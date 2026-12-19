@@ -38,16 +38,21 @@ export function joinSortableGroup(member: SortableGroupMember): () => void {
  * 换行网格的四个方向键都用在列表内，没有键留给列表间，拖进来也没有「末项之后」那一格可算。
  */
 export function assertSortableGroupProps(props: { group?: string, listId?: string, orientation?: SortableAxis }): void {
+  // 没写 group：不入组，不用核对
   if (props.group == null)
     return
+  // group 写成空串：多半是误写，报错提示
   if (props.group === '')
     throw new Error('[xh] Sortable 的 group 不能是空串：不入组就不写 group')
+  // 入组但没写 listId：事件说不清从哪来、到哪去
   if (!props.listId)
     throw new Error(`[xh] Sortable 入了组（group="${props.group}"）就必须写 listId：transfer 事件靠它说明从哪来、到哪去`)
+  // 换行网格不能入组：方向键没有留给列表间的
   if (props.orientation === 'both')
     throw new Error('[xh] Sortable 换行网格（orientation="both"）不能入组：四个方向键都用在列表内，没有键留给列表间移动')
 }
 
+/** 元素在视口里的矩形。 */
 function rectOf(el: Element): DndRect {
   const r = el.getBoundingClientRect()
   return { x: r.x, y: r.y, width: r.width, height: r.height }
@@ -86,11 +91,14 @@ export function measureSortableGroup(group: string, selfRoot: HTMLElement): Sort
   const doc = selfRoot.ownerDocument
   const peers: SortableGroupPeer[] = []
   const seen = new Set<string>()
+  // 挑出同一文档里同组、仍在文档中的列表
   for (const member of members) {
     const root = member.root()
+    // 不是本组、没有根节点、不在同一文档或已脱离文档的：跳过
     if (member.group() !== group || !root || root.ownerDocument !== doc || !root.isConnected)
       continue
     const listId = member.listId() ?? ''
+    // listId 重复：落点说不清是哪一个，直接报错
     if (seen.has(listId))
       throw new Error(`[xh] Sortable 组 "${group}" 里有两个列表的 listId 都是 "${listId}"：组内的 listId 不能重复`)
     seen.add(listId)
@@ -116,10 +124,13 @@ export function measureSortableGroup(group: string, selfRoot: HTMLElement): Sort
  */
 export function peerAt(peers: readonly SortableGroupPeer[], point: { x: number, y: number }): SortableGroupPeer | null {
   let hit: SortableGroupPeer | null = null
+  // 找容器矩形含住该点的列表
   for (const peer of peers) {
     const b = peer.bounds
+    // 点在这个列表外：跳过
     if (point.x < b.x || point.x > b.x + b.width || point.y < b.y || point.y > b.y + b.height)
       continue
+    // 还没命中，或这个列表嵌在已命中的列表里面：取里层的
     if (!hit || hit.root.contains(peer.root))
       hit = peer
   }

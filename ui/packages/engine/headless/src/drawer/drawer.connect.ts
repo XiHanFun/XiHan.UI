@@ -57,6 +57,7 @@ export function connectDrawer<T extends PropTypes>(
   const gate = createConfirmGate(service, intents, () => send({ type: 'CLOSE', src: 'close-trigger' }))
   const pending = gate.isPending()
 
+  // 程序开合：确认挂起时拒绝收起；状态已经一致就不发事件
   const setOpen = (next: boolean): void => {
     // 确认尚未落定时，程序调用与触发器都不能从侧门收起；取消钮、关闭钮与兑现各有显式出口
     if (!next && gate.isLocked())
@@ -119,6 +120,7 @@ export function connectDrawer<T extends PropTypes>(
       ...press('trigger'),
       // 确认挂起时触发器收不起抽屉（非模态时它点得到）
       'onClick': () => {
+        // 抽屉打开着且确认挂起时，触发器点不收；其余情况切换开合
         if (!(open && gate.isLocked()))
           send({ type: 'TOGGLE' })
       },
@@ -249,6 +251,7 @@ export function connectDrawer<T extends PropTypes>(
         'hidden': !resizable || undefined,
         // 触摸拖动要接管手势：不关掉浏览器滚动与缩放，指针事件会被系统收走
         'style': { touchAction: 'none' },
+        // 按下把手：以按下的坐标为起点开始一场改尺
         'onPointerDown': (event: PointerEvent) => {
           // 只认主键：右键会顺带弹出上下文菜单，中键是自动滚动
           if (!resizable || event.button !== 0)
@@ -257,13 +260,17 @@ export function connectDrawer<T extends PropTypes>(
           event.preventDefault()
           send({ type: 'RESIZE.START', point: { clientX: event.clientX, clientY: event.clientY }, pointerId: event.pointerId })
         },
+        // 得焦时量一次当前厚度，aria-valuenow 才有值
         'onFocus': () => {
           if (resizable)
             send({ type: 'RESIZE.MEASURE' })
         },
+        // Home / End 直达下限 / 上限，方向键按步长推，Shift 加大步长
         'onKeyDown': (event: KeyboardEvent) => {
+          // 没开改尺，或带了命令修饰键（留给浏览器快捷键）：放行
           if (!resizable || hasCommandModifier(event))
             return
+          // Home / End：直达下限或上限
           if (event.key === 'Home' || event.key === 'End') {
             event.preventDefault()
             send({ type: 'RESIZE.TO_BOUND', bound: event.key === 'Home' ? 'min' : 'max' })

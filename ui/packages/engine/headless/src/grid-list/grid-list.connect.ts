@@ -16,6 +16,7 @@ import { gridListAnatomy, gridListRowQuery, gridListRowText } from './grid-list.
 
 const parts = gridListAnatomy.build()
 
+/** 把机器状态与行元数据投成各部件的属性与交互处理，每次渲染重新调用。 */
 export function connectGridList<T extends PropTypes>(
   service: Service<GridListSchema>,
   normalize: NormalizeProps<T>,
@@ -73,7 +74,9 @@ export function connectGridList<T extends PropTypes>(
       : null,
   })
 
+  /** 选中某行：整体改不了值、不可选或该行禁用时不动；多选是切换，单选是选中。 */
   const commitSelection = (rowValue: string): void => {
+    // 整体不可编辑、不可选，或这一行自己禁用：不选
     if (!editable || !selectable || metaOf.get(rowValue)?.disabled)
       return
     send(selectionMode === 'multiple'
@@ -83,6 +86,7 @@ export function connectGridList<T extends PropTypes>(
 
   /** Shift 扩选：从锚点到这一行那一段并进扩选开始前的选中集，只在多选下生效。 */
   const extendTo = (root: HTMLElement, rowValue: string): void => {
+    // 不可编辑，或不是多选：扩选无效
     if (!editable || selectionMode !== 'multiple')
       return
     const order = grid.order(root)
@@ -134,7 +138,9 @@ export function connectGridList<T extends PropTypes>(
       'data-readonly': dataAttr(readOnly),
       'data-invalid': dataAttr(invalid),
       'data-loading': dataAttr(loading),
+      // 键盘：整体禁用、输入法组合中、落在可编辑控件上都放行；其余按按键种类分流
       'onKeyDown': (event: KeyboardEvent) => {
+        // 键盘：Ctrl + A 全选，方向键 / Home / End 移动焦点（Shift 同时扩选），Enter 触发行主操作，Space 选中，其余字符连打检索
         // 输入法组合中的按键归候选框；落在可编辑控件上的按键归那个控件——行外的也算
         // （空态、加载态里作者放的输入框同在 grid 之内），不放行的话打字会被连打检索吃掉，
         // 确认候选的那一下 Enter 会触发焦点行的主操作
@@ -151,11 +157,14 @@ export function connectGridList<T extends PropTypes>(
           typeahead: (prop('typeahead') ?? true) ? refs.get('typeahead') : null,
         })
         const rowValue = row?.getAttribute(ITEM_VALUE_ATTR) ?? focusedValue
+        // 按按键种类分流：全选、移动焦点、确认、连打检索、空格；不认识的键放行
         switch (key?.kind) {
           case 'select-all': {
+            // 只有多选才有全选
             if (selectionMode !== 'multiple')
               return
             event.preventDefault()
+            // 长按不重复全选；不可编辑时只拦下浏览器默认行为
             if (!event.repeat && editable)
               send({ type: 'VALUE.SET', value: grid.selectAll(root, value) })
             return
@@ -169,9 +178,11 @@ export function connectGridList<T extends PropTypes>(
             return
           }
           case 'enter': {
+            // 没有焦点行：没有可触发的行
             if (rowValue == null)
               return
             event.preventDefault()
+            // 长按的确认键不重复触发
             if (event.repeat)
               return
             // 确认键恒为行主操作，选择归 Space。不按「有没有 onAction」分叉：Vue 与 Web Components 的适配器
@@ -185,9 +196,11 @@ export function connectGridList<T extends PropTypes>(
             return
           }
           case 'space': {
+            // 没有焦点行：没有可选的行
             if (rowValue == null)
               return
             event.preventDefault()
+            // 长按的空格不重复选中
             if (event.repeat)
               return
             // Shift + Space：锚点到焦点行那一段并进选中（只在多选下；单选照常选中这一行）
@@ -199,7 +212,9 @@ export function connectGridList<T extends PropTypes>(
         }
       },
       'onFocus': (event: FocusEvent) => grid.enter(event),
+      // 焦点移出网格
       'onFocusOut': (event: FocusEvent) => {
+        // 焦点完全离开网格才通知机器清掉焦点行
         if (grid.leaves(event))
           send({ type: 'GRID.BLUR' })
       },
@@ -211,6 +226,7 @@ export function connectGridList<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
     }),
 
+    // 一行：role=row，带状态与按压反馈，只有锚点行在 Tab 序里
     getRowProps: (row) => {
       const handlers = press(row)
       const off = isDisabled(row)
@@ -227,7 +243,9 @@ export function connectGridList<T extends PropTypes>(
         'aria-disabled': off ? 'true' : 'false',
         'tabindex': anchor === row.value ? 0 : -1,
         'data-pressed': dataAttr(pressedValue === row.value),
+        // 点行：选中、扩选或触发行主操作
         'onClick': (event: MouseEvent) => {
+          // 行禁用，或点在行内的按钮、输入等控件上：不当作点行
           if (off || fromInlineControl(event.target, event.currentTarget as HTMLElement))
             return
           // Shift + 点击：锚点到这一行那一段并进选中（只在多选下）；actionOnClick 下照样是选择手势
@@ -245,10 +263,12 @@ export function connectGridList<T extends PropTypes>(
           }
           commitSelection(row.value)
         },
+        // 行自己获得焦点：记为焦点行
         'onFocus': (event: FocusEvent) => {
           if (event.target === event.currentTarget)
             send({ type: 'ROW.FOCUS', value: row.value })
         },
+        // 行自己上的按键参与按压反馈
         'onKeyDown': (event: KeyboardEvent) => {
           if (event.target === event.currentTarget)
             handlers.onKeyDown(event)
@@ -277,11 +297,13 @@ export function connectGridList<T extends PropTypes>(
       'onClick': actionOnClick && selectable
         ? (event: MouseEvent) => {
             event.stopPropagation()
+            // 行禁用或只读：方框点击无效
             if (isDisabled(row) || readOnly)
               return
             const root = event.shiftKey && selectionMode === 'multiple'
               ? (event.currentTarget as HTMLElement).closest<HTMLElement>(parts.root.selector)
               : null
+            // Shift 点击在多选下按范围扩选，否则按普通选中
             if (root)
               extendTo(root, row.value)
             else

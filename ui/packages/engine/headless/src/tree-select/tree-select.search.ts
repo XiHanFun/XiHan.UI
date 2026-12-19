@@ -32,6 +32,7 @@ export function resolveTreeSelectSearch(
   nodes: readonly TreeSelectNode[],
   options: { searchable: boolean, inputValue: string, filter: TreeSelectFilter | undefined },
 ): TreeSelectSearchView | null {
+  // 没开 searchable：永远不进搜索视图
   if (!options.searchable)
     return null
   return resolveTreeSearch(nodes, options.inputValue, options.filter ?? defaultTreeSelectFilter)

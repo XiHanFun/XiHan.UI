@@ -54,6 +54,7 @@ export function fromLinearRgb(r: number, g: number, b: number, alpha = 1): Rgba 
   return { r: channel(r), g: channel(g), b: channel(b), a: alpha }
 }
 
+/** 线性 sRGB（0–1）换成 OKLab。 */
 function linearToOklab(r: number, g: number, b: number, alpha: number): Oklab {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
@@ -78,28 +79,33 @@ export function oklabToLinearRgb(color: Oklab): [number, number, number] {
   ]
 }
 
+/** sRGB（0–255 的 Rgba）换成 OKLab。 */
 export function toOklab(color: Rgba): Oklab {
   const [r, g, b] = toLinearRgb(color)
   return linearToOklab(r, g, b, color.a)
 }
 
+/** OKLab 换成 OKLCH：彩度是 a、b 的模，色相是它们的夹角；彩度几乎为 0（无彩色）时色相记 0。 */
 export function oklabToOklch(color: Oklab): Oklch {
   const c = Math.hypot(color.a, color.b)
   const h = c < 1e-7 ? 0 : ((Math.atan2(color.b, color.a) * 180) / Math.PI + 360) % 360
   return { l: color.l, c, h, alpha: color.alpha }
 }
 
+/** OKLCH 换回 OKLab。 */
 export function oklchToOklab(color: Oklch): Oklab {
   const radians = (color.h * Math.PI) / 180
   return { l: color.l, a: color.c * Math.cos(radians), b: color.c * Math.sin(radians), alpha: color.alpha }
 }
 
+/** sRGB 换成 OKLCH。 */
 export function toOklch(color: Rgba): Oklch {
   return oklabToOklch(toOklab(color))
 }
 
 const GAMUT_EPSILON = 1e-7
 
+/** 线性 RGB 的三个分量是否都在 [0, 1] 内（留一点浮点容差）。 */
 function inGamut(linear: readonly number[]): boolean {
   return linear.every(v => v >= -GAMUT_EPSILON && v <= 1 + GAMUT_EPSILON)
 }
@@ -109,16 +115,21 @@ function inGamut(linear: readonly number[]): boolean {
  * 色相不漂移；L ≥ 1 为白，L ≤ 0 为黑。
  */
 export function fromOklch(color: Oklch): Rgba {
+  // 亮度到顶：纯白
   if (color.l >= 1)
     return { r: 255, g: 255, b: 255, a: color.alpha }
+  // 亮度到底：纯黑
   if (color.l <= 0)
     return { r: 0, g: 0, b: 0, a: color.alpha }
   let linear = oklabToLinearRgb(oklchToOklab(color))
+  // 超出 sRGB 色域：保持亮度与色相，二分查找仍在色域内的最大彩度
   if (!inGamut(linear)) {
     let low = 0
     let high = color.c
+    // 二分 40 次，足够把彩度收敛到浮点精度
     for (let i = 0; i < 40; i++) {
       const mid = (low + high) / 2
+      // mid 彩度仍在色域内：可以更大，抬高下界；否则压低上界
       if (inGamut(oklabToLinearRgb(oklchToOklab({ ...color, c: mid }))))
         low = mid
       else

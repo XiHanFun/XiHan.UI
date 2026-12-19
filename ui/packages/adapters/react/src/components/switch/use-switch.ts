@@ -15,6 +15,7 @@ export interface SwitchContext {
   service: Service<SwitchSchema>
 }
 
+/** 建开关机器（随原生 fieldset 的禁用）；返回 connect 出的 api 与服务。 */
 export function useSwitch(props: SwitchSchema['props']): SwitchContext {
   const service = useMachine(switchMachine, () => props, { fieldset: useFieldsetDisabled })
   return { api: connectSwitch(service, reactNormalize), service }

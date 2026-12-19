@@ -46,11 +46,15 @@ const FORM_SERVICE = Symbol.for('xh.form.service')
  * 缺的那几档会安静地退回一列，而作者看不出是哪里写坏了。
  */
 const COLUMNS_CONVERTER = {
+  // 属性值转列数：整数写法给统一列数，以 { 开头按 JSON 对象解析成逐档列数，解析不出对象当没写
   fromAttribute: (v: string | null) => {
+    // 属性缺席：当没写
     if (v === null)
       return undefined
+    // 不以 { 开头：当作整数列数
     if (!v.trimStart().startsWith('{'))
       return Number(v) as FormColumnCount
+    // 以 { 开头：按 JSON 对象解析
     try {
       const parsed: unknown = JSON.parse(v)
       return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -69,8 +73,10 @@ const COLUMNS_CONVERTER = {
  */
 function fieldSpanOf(el: HTMLElement): FormFieldSpan | undefined {
   const raw = el.getAttribute('span')
+  // 属性缺席或为空：当没写
   if (raw == null || raw.trim() === '')
     return undefined
+  // 写 full：占满整行
   if (raw.trim() === 'full')
     return 'full'
   const n = Number(raw)
@@ -83,6 +89,7 @@ function fieldSpanOf(el: HTMLElement): FormFieldSpan | undefined {
  */
 function fieldPathOf(el: HTMLElement): FormPath {
   const raw = el.getAttribute('data-path')
+  // 写了 data-path：必须是非空的 string / number 数组 JSON，否则抛错
   if (raw != null) {
     try {
       const parsed: unknown = JSON.parse(raw)
@@ -224,6 +231,7 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
     // 落焦与"哪个字段排在前面"都要现查这棵子树，机器因此得拿到那个 <form>。
     // getter 而不是当下的节点：角色节点是作者渲染的，随时可能换一批
     {
+      // 机器建好（含重连后重建）：登记服务供子元素查找，并交出根节点的取法
       onBuilt: (svc) => {
         const host = this as unknown as { [FORM_SERVICE]?: Service<FormSchema> }
         host[FORM_SERVICE] = svc
@@ -232,6 +240,7 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
     },
   )
 
+  /** 把元素上的属性与回调收成机器的 props，值类型只给作者看，交给机器时擦回缺省的值表。 */
   private machineProps(): Partial<FormSchema['props']> {
     // 值类型只给作者看：交给机器时擦回缺省的值表
     const valueTyped = {
@@ -268,6 +277,7 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
    * 尚未进入文档就发出命令是调用方的时序问题，明确报错好过把命令静默丢弃。
    */
   private commands(): FormApi {
+    // 机器要进入文档后才建立
     if (!this.ctrl.service)
       throw new Error('[xh] <xh-form> 还没进文档，命令式接口此时不可用')
     return connectForm(this.ctrl.service, wcNormalize)
@@ -283,6 +293,7 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
     this.commands().setFieldError(name as FormPath, message)
   }
 
+  /** 清空所有错误。 */
   clearErrors(): void {
     this.commands().clearErrors()
   }
@@ -342,6 +353,7 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
     return this.commands().getFieldId(name as FormPath)
   }
 
+  /** 读某个字段的当前值。 */
   getFieldValue<P extends FormFieldPath<TValues>>(name: P): FormPathValue<TValues, P> | undefined {
     return this.commands().getFieldValue(name as FormPath) as FormPathValue<TValues, P> | undefined
   }
@@ -356,6 +368,7 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
     return this.commands().errorNames
   }
 
+  /** 当前有错误的字段数。 */
   get errorCount(): number {
     return this.commands().errorCount
   }
@@ -375,6 +388,7 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
     return this.commands().validationError as FormValidationErrorDetails<TValues> | null
   }
 
+  /** 每次渲染后把连接层的属性分发到各角色节点，并向字段里的控件交出值端口与最近的状态。 */
   protected wire(): void {
     const api = connectForm(this.ctrl.service, wcNormalize)
 
@@ -398,10 +412,12 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
       const model = formFieldModel(this.ctrl.service, () => fieldPathOf(el))
       // 表单只发现 Light-DOM 控件并交出最近状态；实例优先级与实际交互都由控件机器处理。
       for (const control of el.querySelectorAll<FormControlHost>(`xh-field, ${FORM_CONTROL_HOST_SELECTOR}`)) {
+        // 组件自己生成的内嵌控件（标准结构里铺出来的）不归字段组直接管
         if (isComposedControl(control))
           continue
         // 字段边界后面的控件与 Field 不归这个字段组：边界落在字段组里面时跳过
         const boundary = control.parentElement?.closest('xh-field-boundary')
+        // 字段边界落在这个字段组里面：边界后面的控件与 Field 不归它
         if (boundary && el.contains(boundary))
           continue
         // 值不经 Field 转手：Field 里的控件也直接从字段组接值端口。字段组嵌套时按文档序后到的内层盖过外层
@@ -414,6 +430,7 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
       }
     }
 
+    // 摘要条目也是多实例 part：按各自的 name 接线，显隐照连接层给的 hidden
     for (const el of this.getParts('error-summary-item')) {
       const name = fieldPathOf(el)
       const itemProps = api.getErrorSummaryItemProps({ name })

@@ -51,6 +51,7 @@ export function tableColumnValue(record: TableRecord, column: Pick<TableColumnBa
 /** 格子里显示的文字：列的 format 优先，没有就把字段值转成字符串，空值显示为空。 */
 export function tableCellText(record: TableRecord, column: TableColumnBase): string {
   const value = tableColumnValue(record, column)
+  // 列给了 format：用它出文字
   if (column.format)
     return column.format(value, record)
   return value == null ? '' : String(value)
@@ -58,6 +59,7 @@ export function tableCellText(record: TableRecord, column: TableColumnBase): str
 
 /** 记录的行 id：rowKey 是函数就问它，是字段名就取那个字段；取不到时退回它在 data 里的下标。 */
 function rowIdOf(record: TableRecord, index: number, rowKey: TableSchema['props']['rowKey']): string {
+  // rowKey 是函数：问它取行 id
   if (typeof rowKey === 'function')
     return rowKey(record)
   const raw = record[rowKey ?? 'id']
@@ -73,6 +75,7 @@ let collator: Intl.Collator | null = null
  * 空值不在这里比：调用方把它们恒排在最后。
  */
 export function tableCompareValues(a: unknown, b: unknown): number {
+  // 数字、日期、布尔按值比；其余按字符串比（数字串按数值序）
   if (typeof a === 'number' && typeof b === 'number')
     return a - b
   if (a instanceof Date && b instanceof Date)
@@ -85,9 +88,11 @@ export function tableCompareValues(a: unknown, b: unknown): number {
 
 /** 这一列有没有命中勾选的筛选值。 */
 function matchesFilter(record: TableRecord, column: TableColumnBase, values: readonly string[]): boolean {
+  // 列自带 filter：交给它判
   if (column.filter)
     return column.filter(record, values)
   const value = tableColumnValue(record, column)
+  // 字段值是数组：任一项命中勾选值即算命中
   if (Array.isArray(value))
     return value.some(item => values.includes(String(item)))
   return values.includes(value == null ? '' : String(value))
@@ -95,8 +100,10 @@ function matchesFilter(record: TableRecord, column: TableColumnBase, values: rea
 
 /** 按排序链比两条记录：链上逐环比，前一环分出高下就不看后面；没声明 sortable 的列不参与。 */
 function compareRecords(a: TableRecord, b: TableRecord, chain: readonly { column: TableColumnBase, desc: boolean }[]): number {
+  // 按排序链逐环比，前一环分出高下就不看后面
   for (const { column, desc } of chain) {
     let diff: number
+    // 列自带 compare：用它比
     if (column.compare) {
       diff = column.compare(a, b)
     }
@@ -105,12 +112,14 @@ function compareRecords(a: TableRecord, b: TableRecord, chain: readonly { column
       const right = tableColumnValue(b, column)
       // 空值无论升降都排最后：倒过来排时不能把它们翻到最前面
       if (isEmpty(left) || isEmpty(right)) {
+        // 一边为空：空值无论升降都排最后；两边都空这一环算平
         if (isEmpty(left) !== isEmpty(right))
           return isEmpty(left) ? 1 : -1
         continue
       }
       diff = tableCompareValues(left, right)
     }
+    // 这一环分出高下：降序取反
     if (diff !== 0)
       return desc ? -diff : diff
   }
@@ -142,9 +151,11 @@ function remoteCount(recordCount: number | undefined, fallback: number): number 
 export function computeTableDataView(input: TableDataInput): TableDataView {
   const keyed = input.data.map((record, index) => ({ record, id: rowIdOf(record, index, input.rowKey) }))
   const byId = new Map(keyed.map(entry => [entry.id, entry.record]))
+  // 远程模式：data 已经是服务端处理好的这一页，不再自己筛、排、切
   if (input.remote)
     return pagedView(keyed, remoteCount(input.recordCount, keyed.length), input, byId, false)
 
+  // 本地模式三步：按勾选值筛选（每一列都要命中）→ 按排序链稳定排序 → 切页
   const leaves = tableLeafColumns(input.columns)
   const byColumn = new Map(leaves.map(column => [column.id, column]))
   const filters = Object.entries(input.filterValue).flatMap(([id, values]) => {
@@ -184,10 +195,12 @@ function pagedView(
   let pageCount = 1
   let pageSize = 0
   let paged = entries
+  // 开了分页才算页数、夹页码
   if (input.paginate) {
     pageSize = Math.max(1, Math.trunc(input.pageSize) || TABLE_DEFAULT_PAGE_SIZE)
     pageCount = Math.max(1, Math.ceil(count / pageSize))
     page = Math.min(Math.max(1, Math.trunc(input.page) || 1), pageCount)
+    // 本地模式才切片；远程模式 entries 本身就是这一页
     if (slice)
       paged = entries.slice((page - 1) * pageSize, page * pageSize)
   }
@@ -210,6 +223,7 @@ interface CacheEntry {
 /** 按 data 的身份各记最后一份：同一份 data 喂给几张表时互不挤掉。 */
 const cache = new WeakMap<readonly TableRecord[], CacheEntry>()
 
+/** 比较除 data 外的输入引用是否都没变。 */
 function sameInput(a: Omit<TableDataInput, 'data'>, b: Omit<TableDataInput, 'data'>): boolean {
   return a.columns === b.columns && a.rowKey === b.rowKey && a.sort === b.sort && a.filterValue === b.filterValue
     && a.paginate === b.paginate && a.page === b.page && a.pageSize === b.pageSize
@@ -221,6 +235,7 @@ type DataSource = Readonly<{ prop: PropFn<TableSchema>, context: Pick<ContextFac
 /** 数据驱动模式这一刻的那一页；没给 data 时为 null。 */
 export function tableDataViewOf({ prop, context }: DataSource): TableDataView | null {
   const data = prop('data')
+  // 没给 data：不是数据驱动模式
   if (!data)
     return null
   const input: Omit<TableDataInput, 'data'> = {
@@ -235,6 +250,7 @@ export function tableDataViewOf({ prop, context }: DataSource): TableDataView | 
     recordCount: prop('recordCount'),
   }
   const hit = cache.get(data)
+  // 同一份 data 且输入没变：直接用缓存
   if (hit && sameInput(hit.input, input))
     return hit.view
   const view = computeTableDataView({ ...input, data })

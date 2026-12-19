@@ -16,11 +16,13 @@ const parts = loadingBarAnatomy.build()
 
 /** 厚度归一：数字按像素，字符串原样，缺省用默认值。 */
 function toBlockSize(height: string | number | undefined): string {
+  // 数字按像素
   if (typeof height === 'number')
     return `${height}px`
   return height ?? LOADING_BAR_HEIGHT
 }
 
+/** 连接加载条：相位取自状态机，进度夹进 0–100，不确定进度时不报 aria-valuenow。 */
 export function connectLoadingBar<T extends PropTypes>(
   service: Service<LoadingBarSchema>,
   normalize: NormalizeProps<T>,
@@ -29,6 +31,7 @@ export function connectLoadingBar<T extends PropTypes>(
   const translations = resolveTranslations(LOADING_BAR_EN_US, prop('translations'))
   const fade = resolveLoadingBarFadeDuration(prop('fadeDuration'))
 
+  // 相位即机器状态：idle 收起，loading / complete / finishing 都算在场
   const phase = state.get()
   const visible = phase !== 'idle'
   const determinate = isLoadingBarDeterminate(prop('value'))

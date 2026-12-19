@@ -40,6 +40,7 @@ export function invalidateMachineProps(): void {
   machineEpoch += 1
 }
 
+/** 空函数：flushSync 只为把排队的更新同步提交，不需要回调体。 */
 function noop(): void {}
 
 export interface ReactRuntime extends ReactiveRuntime {
@@ -63,6 +64,7 @@ export interface ReactRuntime extends ReactiveRuntime {
   reset: () => void
 }
 
+/** 建一份 React 运行时：把状态机的 cell、tracker、挂载与清理钩子、异步回调接到 React 的渲染与提交周期上；服务端不挂载。 */
 export function createReactRuntime(): ReactRuntime {
   const isServer = typeof window === 'undefined'
 
@@ -85,6 +87,7 @@ export function createReactRuntime(): ReactRuntime {
   let draining = false
   let microtaskScheduled = false
 
+  // 任一 cell 变化：版本号与全局机器版本号各加一，再通知订阅者（useSyncExternalStore 据此重渲）
   function notify(): void {
     version += 1
     machineEpoch += 1
@@ -115,6 +118,7 @@ export function createReactRuntime(): ReactRuntime {
   function runBatch(): void {
     const batch = pending.splice(0, pending.length)
     for (const fn of batch) {
+      // 已卸载：这一批剩余的回调作废
       if (disposed)
         return
       fn()
@@ -123,6 +127,7 @@ export function createReactRuntime(): ReactRuntime {
 
   /** 强制路径：先用 flushSync 把排队的更新同步提交，再运行回调。 */
   function drainForced(): void {
+    // 已卸载、正在排空，或队列为空：不重复进入
     if (disposed || draining || pending.length === 0)
       return
     draining = true
@@ -132,6 +137,7 @@ export function createReactRuntime(): ReactRuntime {
       // eslint-disable-next-line no-unmodified-loop-condition
       while (pending.length > 0 && !disposed && rounds < MAX_FLUSH_ROUNDS) {
         rounds += 1
+        // 客户端且不在渲染或 effect 里：先同步提交排队的更新，回调才读得到落定的 DOM
         if (!isServer && !blocked())
           flushSync(noop)
         runBatch()
@@ -144,6 +150,7 @@ export function createReactRuntime(): ReactRuntime {
 
   /** 提交后路径：本轮的 DOM 已落定，直接运行；回调自身再排队的留给下一轮。 */
   function drainAfterCommit(): void {
+    // 已卸载、正在排空，或队列为空：不重复进入
     if (disposed || draining || pending.length === 0)
       return
     draining = true
@@ -153,6 +160,7 @@ export function createReactRuntime(): ReactRuntime {
     finally {
       draining = false
     }
+    // 回调运行期间又排了新的：留给下一轮
     if (!disposed && pending.length > 0)
       schedule()
   }
@@ -160,6 +168,7 @@ export function createReactRuntime(): ReactRuntime {
   // 不在调用点直接跑：机器写状态 cell 是在转移的最后一步，
   // 调用点此刻还没有可提交的更新。等提交后的 effect 或这条微任务来收。
   function schedule(): void {
+    // 已在排空，或微任务已排好：不重复排
     if (draining || microtaskScheduled)
       return
     microtaskScheduled = true
@@ -169,6 +178,7 @@ export function createReactRuntime(): ReactRuntime {
     })
   }
 
+  // 建一个 cell；值变化时通知订阅者
   function cell<V>(params: () => CellParams<V>): Bindable<V> {
     return createCell(params, { changed: notify, notify })
   }
@@ -180,14 +190,18 @@ export function createReactRuntime(): ReactRuntime {
 
     track: trackers.track,
 
+    // 排队一个等 DOM 落定后运行的回调；已卸载则丢弃
     flush(fn) {
+      // 排队一个等 DOM 落定后运行的回调；已卸载则丢弃
       if (disposed)
         return
       pending.push(fn)
       schedule()
     },
 
+    // 登记挂载回调：服务端不跑；已挂载就立即运行，否则等 mount 统一跑
     onMount(fn) {
+      // 登记挂载回调：服务端不跑；已挂载就立即运行，否则等 mount 统一跑
       if (isServer)
         return
       mounts.push(fn)
@@ -195,11 +209,15 @@ export function createReactRuntime(): ReactRuntime {
         fn()
     },
 
+    // 登记卸载时的清理，卸载时逆序运行
     onCleanup(fn) {
+      // 登记卸载时的清理，卸载时逆序运行
       cleanups.push(fn)
     },
 
+    // 订阅 cell 变化，返回取消订阅函数
     subscribe(fn) {
+      // 订阅 cell 变化，返回取消订阅函数
       subscribers.add(fn)
       return () => void subscribers.delete(fn)
     },
@@ -207,7 +225,9 @@ export function createReactRuntime(): ReactRuntime {
     getVersion: () => version,
     notify,
 
+    // 开始一次渲染：打上渲染中标记并记下读到的版本号
     beginRender() {
+      // 开始一次渲染：打上渲染中标记并记下读到的版本号
       rendering = true
       renderedVersion = version
       // 渲染体没有收尾钩子。正常路径由随后的 effect 撤旗（见 inEffect）；
@@ -217,7 +237,9 @@ export function createReactRuntime(): ReactRuntime {
       })
     },
 
+    // 提交后挂载：运行登记的挂载回调，并撤掉卸载旗
     mount() {
+      // 服务端或已挂载过：不重复挂载
       if (isServer || mounted)
         return
       mounted = true
@@ -228,7 +250,9 @@ export function createReactRuntime(): ReactRuntime {
       })
     },
 
+    // 卸载：先立卸载旗作废排队的回调，再逆序运行清理
     unmount() {
+      // 没挂载过：不用卸载
       if (!mounted)
         return
       mounted = false
@@ -241,12 +265,14 @@ export function createReactRuntime(): ReactRuntime {
       cleanups.length = 0
     },
 
+    // 每次提交后调用：撤掉渲染中标记；这一轮渲染之后没有新变化才运行排队的回调
     flushCommitted() {
       rendering = false
       // 刚落定的这一轮渲染是在版本号还是 renderedVersion 时算出来的。
       // 两者不等说明这次提交之后又有 cell 变了，DOM 还欠一轮，
       // 回调留给下一次提交（微任务只做兜底，接不上时用 flushSync 逼出来）
       if (version !== renderedVersion) {
+        // 还欠一轮渲染：有排队的回调就排上兜底，等下一次提交再跑；本次不运行
         if (pending.length > 0)
           schedule()
         return
@@ -254,11 +280,15 @@ export function createReactRuntime(): ReactRuntime {
       inEffect(drainAfterCommit)
     },
 
+    // 逐个 tracker 拉取依赖比对，有变化则触发；放在 effect 禁区里，其内部发起的 flush 改走微任务
     runTrackers() {
+      // 逐个 tracker 拉取依赖比对，有变化则触发；放在 effect 禁区里，其内部发起的 flush 改走微任务
       inEffect(trackers.run)
     },
 
+    // 重建机器前复位：清空钩子与 tracker、各种旗标，丢弃排队的回调；订阅者与版本号保留
     reset() {
+      // 重建机器前复位：清空钩子与 tracker、各种旗标，丢弃排队的回调；订阅者与版本号保留
       mounts = []
       cleanups = []
       trackers.reset()

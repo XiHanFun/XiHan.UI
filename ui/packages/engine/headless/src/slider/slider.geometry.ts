@@ -42,6 +42,7 @@ export function displayPercent(percent: number, inverted?: boolean): number {
  * delta 已是 step 的整数倍、原值都在网格上，平移后仍在网格上；只收浮点尾巴。
  */
 export function shiftThumbValues(values: readonly number[], delta: number, o: { min: number, max: number, step: number }): number[] {
+  // 没有值可挪
   if (values.length === 0)
     return []
   const lo = Math.min(...values)
@@ -52,6 +53,7 @@ export function shiftThumbValues(values: readonly number[], delta: number, o: { 
 
 /** 值在区间里的位置，0-1。min === max 时退化为 0，不产生 NaN。 */
 export function valueToPercent(value: number, min: number, max: number): number {
+  // 区间退化成一点：位置记为 0
   if (max === min)
     return 0
   return clamp((value - min) / (max - min), 0, 1)
@@ -68,6 +70,7 @@ export function percentToValue(percent: number, min: number, max: number, step: 
  * 以 min 而不是 0 为原点：min=5 step=10 时刻度该是 5/15/25，不是 0/10/20。
  */
 export function snapToStep(value: number, min: number, max: number, step: number): number {
+  // 步长无效：只夹进区间，不做吸附
   if (step <= 0)
     return clamp(value, min, max)
   const steps = Math.round((value - min) / step)
@@ -116,8 +119,10 @@ export function normalizeMarkValues(marks: ReadonlyArray<{ value: number }>, min
 export function snapToMarkValues(value: number, markValues: readonly number[]): number {
   let best = value
   let bestDist = Number.POSITIVE_INFINITY
+  // 找离 value 最近的刻度
   for (const v of markValues) {
     const dist = Math.abs(v - value)
+    // 更近才换；并列取先遇到的
     if (dist < bestDist) {
       bestDist = dist
       best = v
@@ -128,16 +133,22 @@ export function snapToMarkValues(value: number, markValues: readonly number[]): 
 
 /** 沿方向取下一档刻度；已在尽头原地不动。 */
 export function stepMarkValue(current: number, direction: 1 | -1, markValues: readonly number[]): number {
+  // 没有刻度：原地不动
   if (markValues.length === 0)
     return current
+  // 向 max 走：取第一个比当前值大的刻度
   if (direction === 1) {
+    // 刻度表按升序，从前往后找
     for (const v of markValues) {
+      // 找到：就是下一档
       if (v > current)
         return v
     }
     return current
   }
+  // 向 min 走：从后往前取第一个比当前值小的刻度
   for (let i = markValues.length - 1; i >= 0; i--) {
+    // 找到：就是上一档
     if (markValues[i]! < current)
       return markValues[i]!
   }
@@ -165,8 +176,10 @@ export function setThumbValue(
 export function closestThumb(values: readonly number[], target: number): number {
   let best = 0
   let bestDist = Number.POSITIVE_INFINITY
+  // 找离目标最近的拇指，并列时靠后的胜出
   for (let i = 0; i < values.length; i++) {
     const dist = Math.abs(values[i]! - target)
+    // 距离不大于已知最近的就换：并列时让后一个拇指赢
     if (dist <= bestDist) {
       bestDist = dist
       best = i
@@ -180,8 +193,10 @@ export function rangeExtent(
   values: readonly number[],
   o: { min: number, max: number },
 ): { start: number, end: number } {
+  // 没有值：区间为空
   if (values.length === 0)
     return { start: 0, end: 0 }
+  // 单拇指：从起点画到当前值
   if (values.length === 1)
     return { start: 0, end: valueToPercent(values[0]!, o.min, o.max) }
   const sorted = [...values].sort((a, b) => a - b)

@@ -37,6 +37,7 @@ export function connectRadioGroup<T extends PropTypes, V = string>(
   } as RadioGroupApi<T, V>
 }
 
+/** 单选组的 connect 本体：算出选中、焦点锚点、条目元信息，再给出各部件的属性与交互。 */
 function connectRadioGroupKeys<T extends PropTypes>(
   service: Service<RadioGroupSchema>,
   normalize: NormalizeProps<T>,
@@ -93,7 +94,9 @@ function connectRadioGroupKeys<T extends PropTypes>(
     'data-invalid': dataAttr(invalid),
   })
 
+  /** 选中一个条目：禁用或只读时不动。 */
   const select = (item: RadioGroupItemProps): void => {
+    // 禁用或只读：不选
     if (!isDisabled(item) && !readOnly)
       send({ type: 'ITEM.SELECT', value: item.value })
   }
@@ -142,6 +145,7 @@ function connectRadioGroupKeys<T extends PropTypes>(
       // 焦点在组外时容器可 Tab，进入后让位给条目。
       // 判据只能用 focusedValue：anchor 可能指向一个已不存在的值，那时没有条目认领 tabindex=0
       'tabindex': focusedValue == null ? 0 : -1,
+      // 焦点落在组容器自己上（Tab 进组）时转投到锚点条目
       'onFocus': (e: FocusEvent) => {
         const container = e.currentTarget as HTMLElement
         // 只接管从组外进来的焦点：组内 Shift+Tab 往外退时转投会把人困在组里
@@ -151,12 +155,15 @@ function connectRadioGroupKeys<T extends PropTypes>(
         const items = queryItems(container, ITEM_QUERY)
         focusItem(anchorItem(items, anchor) ?? navigateItems(items, null, 'first'))
       },
+      // 焦点离开整个组才上报失焦；组内换条目不算
       'onFocusOut': (e: FocusEvent) => {
         const container = e.currentTarget as HTMLElement
+        // 焦点仍在组内
         if (contains(container, e.relatedTarget as Node | null))
           return
         send({ type: 'GROUP.BLUR' })
       },
+      // 方向键在条目间移动焦点，并同步选中
       'onKeyDown': (e: KeyboardEvent) => {
         // 内层控件已经处理过的按键不再接手
         if (groupDisabled || e.defaultPrevented)
@@ -178,10 +185,12 @@ function connectRadioGroupKeys<T extends PropTypes>(
         e.preventDefault()
         const target = navigateItems(items, anchor, intent, { loop })
         const next = itemValue(target)
+        // 没有可落脚的条目：不动
         if (next == null)
           return
         // 方向键移动焦点的同时选中；只读时焦点照走，只是不落值
         focusItem(target)
+        // 只读：焦点照走，不落值
         if (!readOnly)
           send({ type: 'ITEM.SELECT', value: next })
       },
@@ -216,6 +225,7 @@ function connectRadioGroupKeys<T extends PropTypes>(
         'onClick': () => select(item),
         // 禁用条目被聚焦也记锚点
         'onFocus': () => send({ type: 'ITEM.FOCUS', value: item.value }),
+        // 非 Enter 的按键交给按压通道，Space 才会选中条目
         'onKeyDown': (e: KeyboardEvent) => {
           // role=radio 只有 Space 是激活键：Enter 在这里什么都不做，也就没有按压面可言
           if (e.key !== 'Enter')

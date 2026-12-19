@@ -20,6 +20,7 @@ export interface ResizableContext {
   rootRef: Ref<HTMLElement | null>
 }
 
+/** 建上下文：起机器（把两个通知回调并进属性）、登记根节点 getter、连出 api。 */
 export function useResizable(
   props: ResizableSchema['props'],
   onDimensionsChange?: ResizableSchema['props']['onDimensionsChange'],

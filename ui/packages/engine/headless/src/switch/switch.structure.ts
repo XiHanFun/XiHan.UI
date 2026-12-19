@@ -37,6 +37,7 @@ export interface SwitchStructureOptions {
 /** 开关在 root（按钮）里的标准结构：滑块，以及可选的表单影子。 */
 export function switchStructure(options: SwitchStructureOptions = {}): SwitchNode[] {
   const nodes: SwitchNode[] = [{ key: 'thumb', tag: 'span', part: 'thumb' }]
+  // 作者给了 name 才铺表单影子
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

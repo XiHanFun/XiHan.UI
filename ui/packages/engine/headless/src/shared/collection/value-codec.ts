@@ -33,6 +33,7 @@ interface CodecState extends ValueCodec {
 
 const codecs = new WeakMap<Scope, CodecState>()
 
+/** 建一个值编解码器：把任意类型的选中值编成字符串键交给机器，再按键解回原值 */
 function createCodec(): CodecState {
   // 非字符串的值按键记一份；对象按身份发的键另记，同一个对象每次拿到同一个键
   const values = new Map<string, unknown>()
@@ -41,12 +42,15 @@ function createCodec(): CodecState {
   const codec: CodecState = {
     identity: true,
     valueKey: undefined,
+    // 值 → 键：字符串原样；对象按 valueKey 取，没给就按对象身份发号；其余转成字符串；非字符串的值会被记住
     key: (value) => {
       if (typeof value === 'string')
         return value
       let key: string
+      // 对象：键由 valueKey 或对象身份决定
       if (typeof value === 'object' && value !== null) {
         const valueKey = codec.valueKey as string | ((value: object) => string) | undefined
+        // valueKey 是函数就用它算，是字段名就取该字段，都没给就按对象身份发一个稳定的键
         if (typeof valueKey === 'function') {
           key = valueKey(value)
         }
@@ -76,10 +80,12 @@ function createCodec(): CodecState {
  */
 export function valueCodecOf(scope: Scope, options?: { valueKey: SelectionValueKey<never> | undefined }): ValueCodec {
   let codec = codecs.get(scope)
+  // 这个服务还没有编解码器：建一个
   if (!codec) {
     codec = createCodec()
     codecs.set(scope, codec)
   }
+  // 归一 props 时传入了 valueKey：换成这一轮的
   if (options)
     codec.valueKey = options.valueKey as SelectionValueKey<unknown> | undefined
   return codec
@@ -87,6 +93,7 @@ export function valueCodecOf(scope: Scope, options?: { valueKey: SelectionValueK
 
 /** 选中值的入参（裸值、数组、null、undefined）编成键，形状不变：undefined 仍是非受控，null 仍是受控且无选中。 */
 export function encodeSelection(codec: ValueCodec, value: unknown): string | string[] | null | undefined {
+  // undefined（非受控）与 null（受控且无选中）原样保留
   if (value === undefined || value === null)
     return value
   return Array.isArray(value) ? value.map(codec.key) : codec.key(value)
@@ -107,14 +114,17 @@ const originals = new WeakMap<object, object>()
  * 值全是字符串时原样返回，不复制。
  */
 export function encodeNodes<N extends { value: unknown }>(codec: ValueCodec, nodes: readonly N[] | undefined): (Omit<N, 'value'> & { value: string })[] | undefined {
+  // 没有条目，或值全是字符串：不用编码，原样返回
   if (!nodes || nodes.every(node => typeof node.value === 'string'))
     return nodes as (Omit<N, 'value'> & { value: string })[] | undefined
   let cache = encodedNodes.get(codec)
+  // 这个编解码器还没有缓存：建一份（按数组身份缓存）
   if (!cache) {
     cache = new WeakMap()
     encodedNodes.set(codec, cache)
   }
   const hit = cache.get(nodes)
+  // 同一个数组已编过：复用，保持引用不变
   if (hit)
     return hit as (Omit<N, 'value'> & { value: string })[]
   const encoded = nodes.map((node) => {
@@ -151,6 +161,7 @@ export function encodeSelectionProps<P extends SelectionProps>(props: P, codec: 
     defaultValue: encodeSelection(codec, props.defaultValue),
     collection: encodeNodes(codec, props.collection),
   }
+  // 作者给了 onValueChange：包一层，把机器交出的键解回原值
   if (onValueChange) {
     encoded.onValueChange = ((details: { value: string | string[] | null }) => onValueChange({
       ...details,
@@ -166,6 +177,7 @@ export function encodeSelectionProps<P extends SelectionProps>(props: P, codec: 
  */
 export function keyedGetters<A extends object>(codec: ValueCodec, api: A, names: readonly (keyof A & string)[]): Partial<A> {
   const out: Partial<A> = {}
+  // 逐个换成「先编码再交给原 getter」的版本
   for (const name of names) {
     const get = api[name] as (props: { value: unknown }) => unknown
     out[name] = ((props: { value: unknown }) => get(encodeValueProp(codec, props))) as A[typeof name]
@@ -191,14 +203,17 @@ export function decodeMetas<M extends { value: string }>(codec: ValueCodec, meta
   if (codec.identity)
     return metas as unknown as (Omit<M, 'value'> & { value: unknown })[]
   let cache = source ? decodedMetas.get(codec) : undefined
+  // 给了 source 且还没有缓存：建一份（按 source 身份缓存）
   if (source && !cache) {
     cache = new WeakMap()
     decodedMetas.set(codec, cache)
   }
   const hit = source ? cache!.get(source) : undefined
+  // 同一个 source 已解过：复用
   if (hit)
     return hit as (Omit<M, 'value'> & { value: unknown })[]
   const decoded = metas.map(meta => ({ ...meta, value: codec.value(meta.value) }))
+  // 给了 source 就记下这次的结果
   if (source)
     cache!.set(source, decoded)
   return decoded

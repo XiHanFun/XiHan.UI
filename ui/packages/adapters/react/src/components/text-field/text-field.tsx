@@ -69,6 +69,7 @@ export interface XhTextFieldRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<TextFieldRootSlotProps>
 }
 
+/** 文本框根：把表单控件属性并入全局配置后建出机器，经上下文下发给各部件；写了 children 交给作者铺，否则按标准结构铺默认内容。 */
 export function XhTextFieldRoot({
   ariaLabel,
   label,
@@ -180,6 +181,7 @@ export interface XhTextFieldInputProps extends Omit<ComponentPropsWithRef<'input
   as?: TextFieldInputHost
 }
 
+/** 输入框部件：渲染 input 或 textarea，叠上字段的说明 / 校验接线；多行宿主按 autoSize 量高。 */
 export function XhTextFieldInput({ as = 'input', ...rest }: XhTextFieldInputProps): ReactNode {
   // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
   const fieldWiring = useFieldStateWiring()
@@ -190,15 +192,19 @@ export function XhTextFieldInput({ as = 'input', ...rest }: XhTextFieldInputProp
   const value = ctx.api.value
   const autoSize = ctx.api.autoSize
   const autoSizeRef = useLatest(autoSize)
+  // 接 ref：多行宿主挂上时按 autoSize 量一次高，换掉或卸下时归还接管的内联样式
   const setInputRef = useCallback((node: HTMLElement | null): (() => void) | undefined => {
     const next = as === 'textarea' ? node as HTMLTextAreaElement | null : null
+    // 宿主换了节点（input 与 textarea 互换）：旧 textarea 归还内联样式
     if (el.current && el.current !== next)
       autoSizeTextarea(el.current, false)
     el.current = next
+    // 当前宿主是单行 input 或节点已卸下：没有 textarea 可量
     if (!next)
       return undefined
     autoSizeTextarea(next, autoSizeRef.current)
     return () => {
+      // 卸下的已不是当前记着的节点（被新节点顶替了）：交给新节点处理，不动记录
       if (el.current !== next)
         return
       autoSizeTextarea(next, false)
@@ -208,6 +214,7 @@ export function XhTextFieldInput({ as = 'input', ...rest }: XhTextFieldInputProp
 
   // 程序化写值（setValue / 表单重置 / 受控回写）不触发 input 事件，量高在渲染后补一次
   useIsomorphicLayoutEffect(() => {
+    // 只有多行宿主才有节点可量
     if (el.current)
       autoSizeTextarea(el.current, autoSize)
   }, [as, value, autoSize])
@@ -230,6 +237,7 @@ export function XhTextFieldInput({ as = 'input', ...rest }: XhTextFieldInputProp
 }
 
 export interface XhTextFieldPrefixProps extends ComponentPropsWithRef<'span'> {}
+/** 前缀部件：装饰段（货币符、图标等），不进名字链。 */
 export function XhTextFieldPrefix({ children, ...rest }: XhTextFieldPrefixProps): ReactNode {
   const ctx = useTextFieldContext()
   return (
@@ -240,6 +248,7 @@ export function XhTextFieldPrefix({ children, ...rest }: XhTextFieldPrefixProps)
 }
 
 export interface XhTextFieldSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 后缀部件：装饰段（单位、图标等），不进名字链。 */
 export function XhTextFieldSuffix({ children, ...rest }: XhTextFieldSuffixProps): ReactNode {
   const ctx = useTextFieldContext()
   return (
@@ -261,6 +270,7 @@ export function XhTextFieldLoading({ children, ...rest }: XhTextFieldLoadingProp
 }
 
 export interface XhTextFieldClearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 清空按钮部件：点击清值并通知 onClear，焦点回到输入框。 */
 export function XhTextFieldClearTrigger({ children, ...rest }: XhTextFieldClearTriggerProps): ReactNode {
   const ctx = useTextFieldContext()
   return (

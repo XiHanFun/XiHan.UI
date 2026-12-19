@@ -47,22 +47,28 @@ export function createTooltipGroup(defaults: () => TooltipGroupOptions = () => N
 
   return {
     defaults,
+    // 是否处在热窗口：别的提示正开着，或刚有提示收起不久（skipDelay 毫秒内）；窗口内新开的提示免等待并接替
     isWarm(self, skipDelay) {
+      // skipDelay 为 0：组内不接替
       if (skipDelay <= 0)
         return false
+      // 只要有别的成员还开着就是热的
       for (const id of visible.keys()) {
         if (id !== self)
           return true
       }
       return Date.now() - lastClosedAt < skipDelay
     },
+    // 登记为开着的成员并返回撤销函数；先让组里别的成员收起，同组只开一个
     join(self, dismiss) {
+      // 同组其余成员立即收起
       for (const [id, member] of [...visible]) {
         if (id !== self)
           member.dismiss()
       }
       visible.set(self, { dismiss })
       return () => {
+        // 只撤自己登记的那一份，并记下收起时刻供热窗口使用
         if (visible.get(self)?.dismiss === dismiss) {
           visible.delete(self)
           lastClosedAt = Date.now()

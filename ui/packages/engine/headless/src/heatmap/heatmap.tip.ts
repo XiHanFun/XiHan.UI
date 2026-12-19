@@ -68,6 +68,7 @@ export function resolveHeatmapTip(
 
 /** 两次量测是否一样：不给它，每次量测都是新对象，版本号会一直空转自增。 */
 export function sameHeatmapTip(a: HeatmapTipRect | null, b: HeatmapTipRect | null | undefined): boolean {
+  // 任一边为空：只有两边都空才算一样
   if (a == null || b == null)
     return a === b
   return a.inlineStart === b.inlineStart && a.blockStart === b.blockStart
@@ -80,6 +81,7 @@ export function sameHeatmapTip(a: HeatmapTipRect | null, b: HeatmapTipRect | nul
  * 按行序算而不按像素算，两个适配器与无布局环境给出的结论一致。
  */
 export function heatmapTipPlacement(rowIndex: number, rowCount: number): 'block-start' | 'block-end' {
+  // 没有行可比：摆下边
   if (rowCount <= 0)
     return 'block-end'
   return rowIndex >= Math.ceil(rowCount / 2) ? 'block-start' : 'block-end'

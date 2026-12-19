@@ -56,6 +56,7 @@ export function XhTypographyHeading({ level, as = 'p', children, ...rest }: XhTy
 
 export interface XhTypographyParagraphProps extends ComponentPropsWithRef<'p'> {}
 
+/** 段落。 */
 export function XhTypographyParagraph({ children, ...rest }: XhTypographyParagraphProps): ReactNode {
   const ctx = useTypographyContext()
   return (

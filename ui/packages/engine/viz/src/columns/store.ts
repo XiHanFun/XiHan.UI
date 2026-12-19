@@ -64,10 +64,13 @@ const MIN_SLACK = 1024
 
 /** 一格的值写成数：日期取时间值，缺失与非有限数写 NaN，其余类型报错。 */
 function cell(value: unknown, field: string): number {
+  // 缺失写成 NaN
   if (value == null)
     return Number.NaN
+  // 数值：非有限数（Infinity）也写成 NaN
   if (typeof value === 'number')
     return Number.isFinite(value) ? value : Number.NaN
+  // 日期：取时间值，无效日期写成 NaN
   if (value instanceof Date) {
     const time = value.valueOf()
     return Number.isFinite(time) ? time : Number.NaN
@@ -77,6 +80,7 @@ function cell(value: unknown, field: string): number {
 
 /** 值是不是列式数据：有字段表、列视图与订阅，且不是数组。 */
 export function isColumnSource(value: unknown): value is ColumnSource {
+  // 数组、null 与非对象都不是列式数据
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     return false
   const candidate = value as Partial<ColumnSource>
@@ -86,17 +90,21 @@ export function isColumnSource(value: unknown): value is ColumnSource {
 /** 建一个列式数据仓。字段须是不重复的非空字符串，上限须是正整数，初始各列须等长。 */
 export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
   const fields = Object.freeze([...options.fields])
+  // 至少要有一个字段
   if (fields.length === 0)
     throw invalidArgument('列式数据至少要有一个字段', { fields })
   const slots = new Map<string, number>()
   fields.forEach((field, i) => {
+    // 字段名必须是非空字符串
     if (typeof field !== 'string' || field === '')
       throw invalidArgument('字段名必须是非空字符串', { field })
+    // 字段名不能重复
     if (slots.has(field))
       throw invalidArgument('字段名重复', { field })
     slots.set(field, i)
   })
   const capacity = options.capacity ?? null
+  // 上限要是正整数
   if (capacity !== null && !(Number.isInteger(capacity) && capacity > 0))
     throw invalidArgument('capacity 必须是正整数', { capacity })
   const ceiling = capacity === null ? Number.POSITIVE_INFINITY : capacity + Math.max(MIN_SLACK, Math.ceil(capacity / 4))
@@ -115,11 +123,14 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
   // —— 初始数据 ——
   const initial = options.columns ?? {}
   const given = Object.keys(initial)
+  // 初始数据里的字段都必须是声明过的
   for (const field of given) {
+    // 没声明的字段
     if (!slots.has(field))
       throw invalidArgument('初始数据里的字段没有声明', { field })
   }
   const lengths = new Set(given.map(field => (initial[field] as ArrayLike<number>).length))
+  // 各列长度不一致
   if (lengths.size > 1)
     throw invalidArgument('初始数据的各列必须等长', { lengths: [...lengths] })
   const count = lengths.size === 0 ? 0 : [...lengths][0] as number
@@ -127,9 +138,11 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
     // 不设上限：Float64Array 直接接管（写满后追加时再复制扩容），其余按数值拷进来
     buffers = fields.map((field) => {
       const source = initial[field]
+      // 初始列恰好是 Float64Array：直接接管，不复制
       if (source instanceof Float64Array && count > 0)
         return source
       const out = new Float64Array(Math.max(INITIAL_SIZE, count))
+      // 其余情况按数值拷进来，缺这一列的补 NaN
       for (let i = 0; i < count; i++)
         out[i] = source ? cell(source[i], field) : Number.NaN
       return out
@@ -144,6 +157,7 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
     buffers = fields.map((field) => {
       const source = initial[field]
       const out = new Float64Array(size)
+      // 只拷最后 capacity 行
       for (let i = 0; i < kept; i++)
         out[i] = source ? cell(source[skipped + i], field) : Number.NaN
       return out
@@ -158,6 +172,7 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
   /** 数据段整段挪到新的物理容量里（扩容）或挪回开头（有上限时的滑动）。 */
   const relocate = (size: number): void => {
     buffers = buffers.map((buffer) => {
+      // 容量不变（有上限时的滑动）：原地把数据段挪回缓冲开头
       if (size === buffer.length) {
         buffer.copyWithin(0, head, head + length)
         return buffer
@@ -171,8 +186,10 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
 
   /** 保证尾部还能再写一行。 */
   const room = (): void => {
+    // 尾部还有空位：不用动
     if (head + length < physical())
       return
+    // 没有上限：物理容量翻倍
     if (capacity === null) {
       relocate(Math.max(INITIAL_SIZE, physical() * 2))
       return
@@ -184,6 +201,7 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
 
   /** 行数超出上限时从头部挤掉最旧的行。 */
   const evict = (): void => {
+    // 有上限且超出：从头部丢掉最旧的行，head 与 start 同步前移
     if (capacity !== null && length > capacity) {
       const over = length - capacity
       head += over
@@ -192,17 +210,22 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
     }
   }
 
+  // 数据变动一次：版本加一，并通知所有订阅者；遍历副本，回调里取消订阅也安全
   const notify = (): void => {
     version += 1
+    // 逐个通知订阅者
     for (const listener of [...listeners])
       listener()
   }
 
+  // 在尾部写一行：每个字段转成数，行里没给的字段写 NaN
   const writeRow = (row: ColumnRow): void => {
+    // 一行必须是对象
     if (typeof row !== 'object' || row === null)
       throw invalidArgument('一行必须是对象', { row })
     room()
     const at = head + length
+    // 逐字段写入
     for (let f = 0; f < fields.length; f++) {
       const field = fields[f] as string
       const buffer = buffers[f] as Float64Array
@@ -215,34 +238,44 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
   const store: ColumnStore = {
     fields,
     capacity,
+    // 当前行数
     get length() {
       return length
     },
+    // 窗口起点的序号：已滑出窗口的行数
     get start() {
       return start
     },
+    // 数据每变动一次加一，用于判断视图缓存是否过期
     get version() {
       return version
     },
+    // 清空的次数，极值索引等据此丢掉缓存
     get epoch() {
       return epoch
     },
+    // 返回字段的列视图（不复制的子数组）；字段没声明返回 undefined
     column(field) {
       const slot = slots.get(field)
+      // 字段没声明
       if (slot === undefined)
         return undefined
+      // 数据变过了：视图缓存全部作废
       if (viewsAt !== version) {
         views.clear()
         viewsAt = version
       }
       let view = views.get(field)
+      // 这个版本里还没建过这一列的视图
       if (!view) {
         view = (buffers[slot] as Float64Array).subarray(head, head + length)
         views.set(field, view)
       }
       return view
     },
+    // 订阅变动，返回取消订阅的函数
     subscribe(listener) {
+      // 回调必须是函数
       if (typeof listener !== 'function')
         throw invalidArgument('订阅的回调必须是函数', { listener })
       listeners.add(listener)
@@ -250,30 +283,40 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
         listeners.delete(listener)
       }
     },
+    // 追加一行或多行，追加完通知一次
     append(rows) {
       const list = Array.isArray(rows) ? rows as readonly ColumnRow[] : [rows as ColumnRow]
+      // 空数组：什么也不做，不通知
       if (list.length === 0)
         return
+      // 逐行写入
       for (const row of list)
         writeRow(row)
       notify()
     },
+    // 按列追加：各列等长、字段都是声明过的，缺的列补 NaN，追加完通知一次
     appendColumns(columns) {
       const names = Object.keys(columns)
+      // 逐个检查给出的字段
       for (const field of names) {
+        // 字段没声明
         if (!slots.has(field))
           throw invalidArgument('追加的字段没有声明', { field })
       }
       const sizes = new Set(names.map(field => (columns[field] as ArrayLike<number>).length))
+      // 各列长度不一致
       if (sizes.size > 1)
         throw invalidArgument('按列追加时各列必须等长', { lengths: [...sizes] })
       const n = sizes.size === 0 ? 0 : [...sizes][0] as number
+      // 没有数据可追加
       if (n === 0)
         return
       const sources = fields.map(field => columns[field])
+      // 逐行追加
       for (let i = 0; i < n; i++) {
         room()
         const at = head + length
+        // 逐字段写入，没给的列写 NaN
         for (let f = 0; f < fields.length; f++) {
           const source = sources[f]
           const buffer = buffers[f] as Float64Array
@@ -284,33 +327,43 @@ export function createColumnStore(options: ColumnStoreOptions): ColumnStore {
       }
       notify()
     },
+    // 改写最后一行：只写行里给出的字段，其余字段保持不变
     setLast(row) {
+      // 没有行可改写
       if (length === 0)
         throw invalidArgument('没有行可改写', {})
+      // 一行必须是对象
       if (typeof row !== 'object' || row === null)
         throw invalidArgument('一行必须是对象', { row })
       const at = head + length - 1
+      // 逐字段检查
       for (let f = 0; f < fields.length; f++) {
         const field = fields[f] as string
         const buffer = buffers[f] as Float64Array
+        // 行里没给的字段不改
         if (Object.hasOwn(row, field))
           buffer[at] = cell(row[field], field)
       }
       notify()
     },
+    // 丢掉头部 count 行（它们滑出窗口，序号起点前移）
     shift(count) {
+      // 行数必须是非负整数
       if (!(Number.isInteger(count) && count >= 0))
         throw invalidArgument('shift 的行数必须是非负整数', { count })
       const n = Math.min(count, length)
+      // 一行都不丢：不通知
       if (n === 0)
         return
       head += n
       start += n
       length -= n
+      // 全丢空了：head 回到缓冲开头
       if (length === 0)
         head = 0
       notify()
     },
+    // 清空所有行：序号起点前移到它们之后（序号不回退），epoch 加一让依赖缓存失效
     clear() {
       start += length
       length = 0

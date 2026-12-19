@@ -31,6 +31,7 @@ export const XhCardRoot = defineComponent({
     content?: () => VNode[]
     footer?: () => VNode[]
   }>,
+  // 取机器配置并生成 api，provide 给子部件；写了默认插槽用作者的结构，否则按四个具名插槽铺标准结构
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('card', props)
@@ -44,6 +45,7 @@ export const XhCardRoot = defineComponent({
 
 export const XhCardHeader = defineComponent({
   name: 'XhCardHeader',
+  // 取上下文，渲染页头容器
   setup(_, { slots }) {
     const ctx = useCardContext()
     return () => h('div', ctx.api.value.getHeaderProps(), slots.default?.())
@@ -52,6 +54,7 @@ export const XhCardHeader = defineComponent({
 
 export const XhCardTitle = defineComponent({
   name: 'XhCardTitle',
+  // 取上下文，渲染标题 h3
   setup(_, { slots }) {
     const ctx = useCardContext()
     return () => h('h3', ctx.api.value.getTitleProps(), slots.default?.())
@@ -72,11 +75,13 @@ export const XhCardTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 合并作者直通属性与部件属性；asChild 落到作者的子节点，有 href 渲染 a，否则渲染 button
   setup(props, { slots, attrs }) {
     const ctx = useCardContext()
     return () => {
       const part = mergePartProps(ctx.api.value.getTriggerProps(), attrs)
       const children = slots.default?.()
+      // asChild：属性落到作者给的子节点上（如路由链接），不再自己渲染元素
       if (props.asChild)
         return mergeIntoChild(children, part, 'card')
       return props.href == null
@@ -88,6 +93,7 @@ export const XhCardTrigger = defineComponent({
 
 export const XhCardDescription = defineComponent({
   name: 'XhCardDescription',
+  // 取上下文，渲染说明 p
   setup(_, { slots }) {
     const ctx = useCardContext()
     return () => h('p', ctx.api.value.getDescriptionProps(), slots.default?.())
@@ -96,6 +102,7 @@ export const XhCardDescription = defineComponent({
 
 export const XhCardContent = defineComponent({
   name: 'XhCardContent',
+  // 取上下文，渲染正文容器
   setup(_, { slots }) {
     const ctx = useCardContext()
     return () => h('div', ctx.api.value.getContentProps(), slots.default?.())
@@ -104,6 +111,7 @@ export const XhCardContent = defineComponent({
 
 export const XhCardFooter = defineComponent({
   name: 'XhCardFooter',
+  // 取上下文，渲染页脚容器
   setup(_, { slots }) {
     const ctx = useCardContext()
     return () => h('div', ctx.api.value.getFooterProps(), slots.default?.())

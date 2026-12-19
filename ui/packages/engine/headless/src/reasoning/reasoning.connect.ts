@@ -34,10 +34,12 @@ export function reasoningStatusText(
     // 只换了 thinking 没给 thinkingFor 的，照旧显示 thinking：不把英文缺省串混进本地化过的文案。
     // 判据看作者原本给的那份，并上语言包之后两个键恒有值，分不出来
     const keepThinking = translations?.thinkingFor === undefined && translations?.thinking !== undefined
+    // 还没有已用时可报，或作者只本地化了 thinking：显示不带秒数的思考中文案
     if (elapsedMs === undefined || keepThinking)
       return text.thinking
     return text.thinkingFor.replace('{seconds}', String(Math.floor(elapsedMs / 1000)))
   }
+  // 想完了却算不出时长（流被中止或没写结束时刻）：回退为折叠区的名字
   if (durationMs === undefined)
     return text.label
   const seconds = Math.round(durationMs / 100) / 10
@@ -78,6 +80,7 @@ export function connectReasoning<T extends PropTypes>(
     ? (props.startTime !== undefined && now !== null ? Math.max(0, now - props.startTime) : undefined)
     : durationMs
 
+  // 命令式开合：已经是目标状态就不发事件
   const setOpen = (next: boolean): void => {
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })
@@ -131,6 +134,7 @@ export function connectReasoning<T extends PropTypes>(
       'onPointerDown': press.onPointerDown,
       'onPointerUp': press.onPointerUp,
       'onPointerCancel': press.onPointerCancel,
+      // 点击切换开合；禁用时不响应
       'onClick': () => {
         if (!disabled)
           send({ type: 'TOGGLE' })

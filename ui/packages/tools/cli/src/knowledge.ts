@@ -136,6 +136,7 @@ export function defaultDataDir(): string {
   return join(dirname(fileURLToPath(import.meta.url)), '..', 'data')
 }
 
+/** 惰性读取：第一次调用才执行 load，之后复用结果。 */
 function lazy<T>(load: () => T): () => T {
   let cached: { value: T } | undefined
   return () => {
@@ -149,6 +150,7 @@ export function loadKnowledge(dataDir: string = defaultDataDir()): Knowledge {
   const text = (file: string): string => readFileSync(join(dataDir, file), 'utf8')
   const json = <T>(file: string): T => JSON.parse(text(file)) as T
   let meta: Meta
+  // meta.json 读不到：说明数据目录不对，带上目录便于排查
   try {
     meta = json<Meta>('meta.json')
   }
@@ -183,12 +185,15 @@ function normalize(name: string): string {
 /** 按标识、PascalCase 名、自定义元素标签、部件组件名或中文名找组件。 */
 export function findComponent(knowledge: Knowledge, name: string): ComponentEntry | undefined {
   const raw = name.trim()
+  // 名字是空白
   if (!raw)
     return undefined
   const id = normalize(raw)
   const exact = knowledge.components.find(c => c.id === id || c.name === raw)
+  // 标识或原名精确命中
   if (exact)
     return exact
+  // 补上 Xh 前缀，按各框架导出的组件名再找
   const exported = /^Xh[A-Z]/.test(raw) ? raw : `Xh${raw}`
   return knowledge.components.find(c => c.artifacts.components.includes(exported))
 }
@@ -196,9 +201,11 @@ export function findComponent(knowledge: Knowledge, name: string): ComponentEntr
 /** 两个字符串的编辑距离。 */
 function distance(a: string, b: string): number {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  // 滚动一维数组做动态规划，previous 记着左上角的值
   for (let i = 1; i <= a.length; i++) {
     let previous = row[0]!
     row[0] = i
+    // 逐列更新当前行
     for (let j = 1; j <= b.length; j++) {
       const current = row[j]!
       row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1))
@@ -211,6 +218,7 @@ function distance(a: string, b: string): number {
 /** 找不到组件时的候选：名字互相包含或编辑距离不超过 2。 */
 export function suggestComponents(knowledge: Knowledge, name: string, limit = 5): ComponentEntry[] {
   const id = normalize(name)
+  // 名字规整后是空：没有候选
   if (!id)
     return []
   return knowledge.components
@@ -226,6 +234,7 @@ export function findPage(knowledge: Knowledge, path: string): PageEntry | undefi
   const key = path.trim().replace(/^\/+|\/+$/g, '').replace(/\.md$/, '').replace(/\/index$/, '')
   const pages = knowledge.pages()
   const exact = pages.find(p => p.path === key)
+  // 完整路径命中
   if (exact)
     return exact
   const tail = pages.filter(p => p.path.split('/').pop() === key)
@@ -234,13 +243,17 @@ export function findPage(knowledge: Knowledge, path: string): PageEntry | undefi
 
 /** 把 vue / react / wc / web-components 等写法统一成框架标识。 */
 export function parseFramework(value: string | undefined): Framework | undefined {
+  // 没写
   if (value === undefined)
     return undefined
   const v = value.trim().toLowerCase()
+  // vue 写法
   if (v === 'vue')
     return 'vue'
+  // react（含 tsx 写法）
   if (v === 'react' || v === 'tsx')
     return 'react'
+  // web-components（含 wc、html 等简写）
   if (v === 'wc' || v === 'web-components' || v === 'webcomponents' || v === 'html')
     return 'web-components'
   return undefined

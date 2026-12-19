@@ -24,6 +24,7 @@ export interface ListboxContext {
   api: ListboxApi<PropTypes, unknown>
 }
 
+/** 建列表框状态机并连接：记录标题部件是否在场，并接上外层 fieldset 的禁用。 */
 export function useListbox(props: ListboxSchema['props']): ListboxContext {
   const scope = useReactScope()
   // 连打检索缓冲存在机器的 refs 里，适配器不必注入 refs

@@ -41,10 +41,13 @@ export function resolveDownloadFileName(fileName: string | undefined): string {
  * data 缺席即失败——没有内容可下载，不是"下载了一份空文件"。
  */
 export function resolveDownloadData(data: DownloadTriggerData | undefined): Promise<DownloadTriggerContent> {
+  // 没给 data：没有内容可下载，按失败处理
   if (data == null)
     return Promise.reject(new Error('[xh] download-trigger 没拿到 data，没有可下载的内容'))
+  // 值形态（字符串或 Blob）直接作为内容；函数形态才往下调用
   if (typeof data !== 'function')
     return Promise.resolve(data)
+  // 函数同步抛错也折成拒绝
   try {
     return Promise.resolve(data())
   }
@@ -65,6 +68,7 @@ export function toDownloadBlob(
   content: DownloadTriggerContent,
   mimeType: string | undefined,
 ): Blob {
+  // 字符串：包成 Blob，没给类型就用缺省类型
   if (typeof content === 'string')
     return new win.Blob([content], { type: mimeType ?? DOWNLOAD_TRIGGER_MIME_TYPE })
   return mimeType == null ? content : new win.Blob([content], { type: mimeType })
@@ -91,6 +95,7 @@ export function saveDownload(
   // 不参与排版、也不进 Tab 序列
   anchor.style.display = 'none'
   doc.body.appendChild(anchor)
+  // 点一下触发下载；无论成败都在 finally 里清理链接与地址
   try {
     anchor.click()
   }
@@ -122,10 +127,12 @@ export const downloadTriggerMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // idle：没在取数，可以发起下载；preparing：正在取数，成功或失败都回 idle
     idle: {
       on: {
         // 禁用守卫在机器这一层：点击、键盘激活与 api.download() 都从这里过，
         // 只在连接层挡的话，作者直接调 api 就能绕开禁用把文件写出去
+        // 第一条：禁用时命中，什么也不做；否则落到第二条，转入 preparing 开始取数
         'DOWNLOAD.TRIGGER': [
           { guard: 'isDisabled' },
           { target: 'preparing' },
@@ -152,15 +159,18 @@ export const downloadTriggerMachine = createMachine({
       ...pressChannelActions,
       // 按住途中被禁用：原生 disabled 的按钮不再派 keyup / blur，按压面得由机器自己收
       releaseWhenInert: ({ context, prop }) => {
+        // 变成禁用了：把按压面松开
         if (prop('disabled'))
           context.set('pressed', false)
       },
+      // 取数并保存成功：通知宿主下载完成，带上实际写出的文件名
       invokeComplete: ({ prop, event }) => {
         const e = event.current()
         if (e.type !== 'DOWNLOAD.SUCCESS')
           return
         prop('onDownloadComplete')?.({ fileName: e.fileName })
       },
+      // 取数或保存失败：通知宿主，带上错误与文件名
       invokeError: ({ prop, event }) => {
         const e = event.current()
         if (e.type !== 'DOWNLOAD.ERROR')
@@ -177,8 +187,10 @@ export const downloadTriggerMachine = createMachine({
 
         resolveDownloadData(prop('data')).then(
           (content) => {
+            // 已拆卸（离开了 preparing）：过期的回送丢弃
             if (disposed)
               return
+            // 取数成功：交给浏览器保存；保存本身抛错按失败算
             try {
               saveDownload(scope, content, fileName, mimeType)
             }
@@ -190,6 +202,7 @@ export const downloadTriggerMachine = createMachine({
             send({ type: 'DOWNLOAD.SUCCESS', fileName })
           },
           (error: unknown) => {
+            // 同样，过期的失败不再回送
             if (!disposed)
               send({ type: 'DOWNLOAD.ERROR', error, fileName })
           },

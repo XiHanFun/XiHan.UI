@@ -31,6 +31,7 @@ export const radarChartMachine = createMachine({
   // 建机器就核一遍规格：watch 只在依赖变化时跑，挂载那一刻的不合法组合得在这里报
   entry: ['reportIssues'],
   effects: ['trackViewport'],
+  // 盯着激活顶点的几处来源和规格的输入：激活变化时通知外部，规格变化时重新核对，目标场景或 animated 变化时重新安排过渡
   watch: ({ track, context, action, prop, computed }) => {
     // 激活的顶点由这几处合成，任一变都要重算；合成结果没变时 notifyActive 自己会闭嘴
     track([
@@ -69,6 +70,7 @@ export const radarChartMachine = createMachine({
           revealEasing: 'enter',
         },
       }),
+      // 按悬停、焦点与联动键合成当前激活的顶点，并通知外部
       notifyActive: (params) => {
         const model = radarModelOf(params)
         const active = radarActive(model, {
@@ -82,8 +84,10 @@ export const radarChartMachine = createMachine({
         const details = active == null || active.source === 'linked' ? null : radarDetails(model, active.ref)
         notifyChartActive(params, details)
       },
+      // 把规格的错误与提醒报到诊断通道
       reportIssues: (params) => {
         const model = radarModelOf(params)
+        // 规格不合法：按错误报
         for (const issue of model.issues)
           reportDiagnostic({ code: issue.code, level: 'error', scope: 'radar-chart', message: issue.message, detail: issue.detail })
         // 实体多了多边形互相遮挡：图照常画，按提醒报

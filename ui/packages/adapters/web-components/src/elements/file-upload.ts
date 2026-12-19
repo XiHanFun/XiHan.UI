@@ -207,6 +207,7 @@ export class XhFileUploadElement extends XhElement {
     { scope: this.uploadScope },
   )
 
+  /** 把元素的属性与受控状态汇成机器的 props；禁用、无效、只读、必填先与外层表单、字段的状态合并。 */
   private machineProps(): Partial<FileUploadSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -255,6 +256,7 @@ export class XhFileUploadElement extends XhElement {
 
   /** 命令式入口共用的取法；状态机在进入文档（hostConnected）后才建立，未建立则抛错。 */
   private commands(): FileUploadApi {
+    // 机器还没建立（元素没进文档）：命令式接口不可用，直接报错
     if (!this.ctrl.service)
       throw new Error('[xh] <xh-file-upload> 还没进文档，命令式接口此时不可用')
     return connectFileUpload(this.ctrl.service, wcNormalize)
@@ -314,12 +316,15 @@ export class XhFileUploadElement extends XhElement {
   /** 文本是否归元素填入：节点非空即判定为作者自定义渲染。首次见到时固定，之后不再回读：回读无法区分内容是作者写的还是上一帧自己写的。 */
   private readonly ownsText = new WeakMap<HTMLElement, boolean>()
 
+  /** 给部件写代填文字：只在这个节点本来就没有文字时才由元素写，文字没变就不重复写。 */
   private fillText(el: HTMLElement, text: string): void {
     let owned = this.ownsText.get(el)
+    // 第一次见到这个节点：原本没有文字才算归元素填，之后沿用这次的判定
     if (owned === undefined) {
       owned = (el.textContent ?? '').trim() === ''
       this.ownsText.set(el, owned)
     }
+    // 作者自己写了内容（不归元素管），或文字已经是对的：不动
     if (!owned || el.textContent === text)
       return
     el.textContent = text
@@ -331,9 +336,11 @@ export class XhFileUploadElement extends XhElement {
   /** 位子比文件多时整条交还：撤掉上一帧写的属性与处理器，代填的文字一并抹掉。 */
   private releaseItem(el: HTMLElement): void {
     this.spreader.release(el)
+    // 条目里的各子部件一并交还，元素代填的文字同时抹掉
     for (const name of XhFileUploadElement.ITEM_PARTS) {
       for (const child of this.partsIn(el, name)) {
         this.spreader.release(child)
+        // 只抹元素代填的文字，作者自己写的保留
         if (this.ownsText.get(child))
           child.textContent = ''
       }
@@ -343,6 +350,7 @@ export class XhFileUploadElement extends XhElement {
     this.setPartHidden(el, true)
   }
 
+  /** 把状态机的属性与处理器写到各部件上：单例部件直接写；条目按 allFiles 里对应位置的文件逐个写。 */
   protected wire(): void {
     const api = connectFileUpload(this.ctrl.service, wcNormalize)
 
@@ -358,6 +366,7 @@ export class XhFileUploadElement extends XhElement {
     const files = api.allFiles
     this.getParts('item').forEach((el, position) => {
       const file = files[declaredIndex(el, position)]
+      // 位子比文件多：这一条整条交还并收起
       if (!file) {
         this.releaseItem(el)
         return
@@ -365,24 +374,29 @@ export class XhFileUploadElement extends XhElement {
       const item = { file }
       this.setPartHidden(el, false)
       this.spreader.spread(el, api.getItemProps(item))
+      // 条目里的缩略图、进度条等子部件：作者写了几个就打几个
       for (const preview of this.partsIn(el, 'item-preview'))
         this.spreader.spread(preview, api.getItemPreviewProps(item))
       for (const progress of this.partsIn(el, 'item-progress'))
         this.spreader.spread(progress, api.getItemProgressProps(item))
+      // 文件名部件：属性照打，没有链接时由元素代填文件名
       for (const name of this.partsIn(el, 'item-name')) {
         this.spreader.spread(name, api.getItemNameProps(item))
         // 文件名里写了链接时字归链接
         if (this.partsIn(name, 'item-link').length === 0)
           this.fillText(name, file.name)
       }
+      // 附件链接：文字取文件名
       for (const link of this.partsIn(el, 'item-link')) {
         this.spreader.spread(link, api.getItemLinkProps(item))
         this.fillText(link, file.name)
       }
+      // 大小文字：取格式化后的文件大小
       for (const size of this.partsIn(el, 'item-size-text')) {
         this.spreader.spread(size, api.getItemSizeTextProps(item))
         this.fillText(size, api.getFileSizeText(file))
       }
+      // 条目删除钮
       for (const del of this.partsIn(el, 'item-delete-trigger'))
         this.spreader.spread(del, api.getItemDeleteTriggerProps(item))
     })

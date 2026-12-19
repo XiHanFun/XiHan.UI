@@ -41,6 +41,7 @@ const NO_PRESS: TagPressPort = {
   handlers: () => ({}) as never,
 }
 
+/** 按开合端口与按压端口算出标签的 connect 接口，有机器与无机器两条路共用。 */
 function buildTagApi<T extends PropTypes>(
   prop: <K extends keyof TagProps>(key: K) => TagProps[K],
   port: TagOpenPort,
@@ -59,6 +60,7 @@ function buildTagApi<T extends PropTypes>(
   // 关闭钮的原生 disabled 不算只因原生 fieldset 的那份禁用：浏览器已停用它，撤掉 fieldset 当场恢复
   const nativeCanClose = closable && !(disabled && !disabledByFieldset(prop)) && !prop('readOnly')
 
+  // 请求改开合：与当前相同就不发，免得重复通知
   const setOpen = (next: boolean): void => {
     if (next !== open)
       port.set(next)
@@ -108,6 +110,7 @@ function buildTagApi<T extends PropTypes>(
       // Space / Enter 与触屏按住投影 data-pressed，皮肤的按下面同时认它与指针 :active
       'data-pressed': dataAttr(press.pressed === 'close-trigger'),
       ...press.handlers('close-trigger'),
+      // 点关闭钮：把标签收起
       'onClick': () => {
         // 作者把这份 props 摊到非按钮节点上时原生 disabled 不生效，守卫得自己带
         if (!canClose)
@@ -118,6 +121,7 @@ function buildTagApi<T extends PropTypes>(
   }
 }
 
+/** 接上机器的标签 connect：开合取自机器状态，按压取自 context，关闭意图作为 OPEN / CLOSE 事件发给机器。 */
 export function connectTag<T extends PropTypes>(
   service: Service<TagSchema>,
   normalize: NormalizeProps<T>,
@@ -154,10 +158,8 @@ export function connectTag<T extends PropTypes>(
  *
  * 受控（open 给定）时 `store` 只管发意图，展开态每次都从 prop 现读；
  * 非受控时 `store` 是宿主自己的一个格子。两种语义与机器路逐条一致。
- */
-/**
- * 没有机器的静态标签：显隐由宿主的 store 给。press 是宿主替它供给的按压通道（tag-group 按条目记按住的那一枚），
- * 未提供时两个部件都不接按压。
+ *
+ * press 是宿主替它供给的按压通道（tag-group 按条目记按住的那一枚），未提供时两个部件都不接按压。
  */
 export function connectStaticTag<T extends PropTypes>(
   props: TagProps,
@@ -170,6 +172,7 @@ export function connectStaticTag<T extends PropTypes>(
     (<K extends keyof TagProps>(key: K) => props[key]) as never,
     {
       get: store.get,
+      // 请求改开合：非受控才写宿主的格子，受控与否都通知使用者
       set: (next) => {
         // 受控时不落内部值，只发意图——与机器路的 isOpenControlled 守卫同一条规矩
         if (!controlled)

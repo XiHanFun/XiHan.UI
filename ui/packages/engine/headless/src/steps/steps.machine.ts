@@ -21,6 +21,7 @@ export function normalizeStepCount(value: number | undefined): number {
  */
 export function clampStep(step: number | undefined, count: number | undefined): number {
   const max = normalizeStepCount(count)
+  // 没给或不是有限数：落在第 0 步
   if (step == null || !Number.isFinite(step))
     return 0
   return Math.min(Math.max(Math.trunc(step), 0), max)
@@ -64,6 +65,7 @@ export const stepsMachine = createMachine({
     track([context.dep('value')], () => action(['lowerUntouched']))
   },
   states: {
+    // 只有这一个状态：所有交互只改 context（步序、焦点锚点、按压），不换状态
     idle: {
       // 省略 target：只跑 actions，不换状态
       on: {
@@ -86,11 +88,13 @@ export const stepsMachine = createMachine({
       },
     },
     actions: {
+      // 步序往回退到比 untouchedBelow 还小时，把上界降下来（只降不升）
       lowerUntouched: ({ context }) => {
         const value = context.get('value')
         if (value < context.get('untouchedBelow'))
           context.set('untouchedBelow', value)
       },
+      // 记下按住的是哪一步
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -102,6 +106,7 @@ export const stepsMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressedStep') === e.step)
           context.set('pressedStep', null)
       },
+      // 整组转入禁用时松开按压面
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled'))
           context.set('pressedStep', null)
@@ -114,6 +119,7 @@ export const stepsMachine = createMachine({
       },
       goPrev: ({ context, prop }) => context.set('value', walk(context.get('value'), -1, stepCount(prop))),
       goNext: ({ context, prop }) => context.set('value', walk(context.get('value'), 1, stepCount(prop))),
+      // 记下焦点所在的那一步，作 roving tabindex 与方向键的起点
       setFocusedStep: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.FOCUS')

@@ -104,6 +104,7 @@ export interface XhFileUploadRootProps extends Omit<ComponentPropsWithRef<'div'>
   children?: SlotChildren<FileUploadRootSlotProps>
 }
 
+/** 文件上传根部件：把 props 交给状态机并经上下文下发给子部件；没写 children 时铺默认整套结构，写了就把状态与命令作为插槽参数交出去。 */
 export function XhFileUploadRoot({
   ariaLabel,
   files,
@@ -144,6 +145,7 @@ export function XhFileUploadRoot({
   children,
   ...rest
 }: XhFileUploadRootProps): ReactNode {
+  // 并入表单与字段下传的状态、全局配置缺省后，建出状态机与 api
   const ctx = useFileUpload(withXhConfig('file-upload', useFormControlProps({
     ariaLabel,
     files,
@@ -181,6 +183,7 @@ export function XhFileUploadRoot({
   })) as FileUploadProps)
   const api = ctx.api
 
+  // 没写 children：铺默认结构；写了 children：把状态与命令交给作者自己摆
   return (
     <FileUploadProvider value={ctx}>
       <div
@@ -233,6 +236,7 @@ export function XhFileUploadLabel({ children, ...rest }: XhFileUploadLabelProps)
 
 export interface XhFileUploadDropzoneProps extends ComponentPropsWithRef<'div'> {}
 
+/** 投放区部件：接上字段的名字链与描述链，并带上拖入、点击与键盘打开选择框的接线。 */
 export function XhFileUploadDropzone({ children, ...rest }: XhFileUploadDropzoneProps): ReactNode {
   // 放进字段时字段的标签并进名字链、说明与错误文案进描述链；投放区是按钮，只取描述链，aria-invalid 由组件自己投影
   const fieldWiring = useFieldGroupWiring()
@@ -247,6 +251,7 @@ export function XhFileUploadDropzone({ children, ...rest }: XhFileUploadDropzone
 
 export interface XhFileUploadTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
 
+/** 选择文件按钮：点击打开系统文件框；asChild 时把属性合并到作者给的子节点上。 */
 export function XhFileUploadTrigger({ children, asChild, ...rest }: XhFileUploadTriggerProps): ReactNode {
   const ctx = useFileUploadContext()
   const props = mergePartProps(
@@ -268,6 +273,7 @@ export function XhFileUploadHiddenInput({ ...rest }: XhFileUploadHiddenInputProp
 
 export interface XhFileUploadListProps extends ComponentPropsWithRef<'div'> {}
 
+/** 文件列表容器：带列表语义与列表动效用的标记。 */
 export function XhFileUploadList({ children, ...rest }: XhFileUploadListProps): ReactNode {
   const ctx = useFileUploadContext()
   return (
@@ -284,14 +290,18 @@ export interface XhFileUploadItemProps extends ComponentPropsWithRef<'div'> {
   index?: number | string
 }
 
+/** 列表中的一行：用 file 直接指定文件，或用 index 从 allFiles 里取，并给子部件提供条目上下文。 */
 export function XhFileUploadItem({ file, index, children, ...rest }: XhFileUploadItemProps): ReactNode {
   const ctx = useFileUploadContext()
   const allFiles = ctx.api.allFiles
   const resolved = useMemo<FileUploadFile | undefined>(() => {
+    // 直接给了 file 就用它
     if (file)
       return file
+    // 没给 file 也没给 index：没有对应的文件
     if (index == null)
       return undefined
+    // 按 index 从 allFiles（远程附件在前、本地在后）取，越界时得到 undefined
     return allFiles[Math.trunc(Number(index))]
   }, [file, index, allFiles])
   const item = useMemo(() => ({ file: resolved as FileUploadFile }), [resolved])
@@ -350,6 +360,7 @@ export function XhFileUploadItemSizeText({ children, ...rest }: XhFileUploadItem
 
 export interface XhFileUploadItemPreviewProps extends ComponentPropsWithRef<'div'> {}
 
+/** 条目的缩略图部件，装饰用。 */
 export function XhFileUploadItemPreview({ children, ...rest }: XhFileUploadItemPreviewProps): ReactNode {
   const ctx = useFileUploadContext()
   const item = useFileUploadItemContext()
@@ -375,6 +386,7 @@ export function XhFileUploadItemProgress({ children, ...rest }: XhFileUploadItem
 
 export interface XhFileUploadItemDeleteTriggerProps extends ComponentPropsWithRef<'button'> {}
 
+/** 条目的删除按钮：点击删除这一条文件。 */
 export function XhFileUploadItemDeleteTrigger({ children, ...rest }: XhFileUploadItemDeleteTriggerProps): ReactNode {
   const ctx = useFileUploadContext()
   const item = useFileUploadItemContext()
@@ -387,6 +399,7 @@ export function XhFileUploadItemDeleteTrigger({ children, ...rest }: XhFileUploa
 
 export interface XhFileUploadClearTriggerProps extends ComponentPropsWithRef<'button'> {}
 
+/** 清空按钮：点击清空整份列表。 */
 export function XhFileUploadClearTrigger({ children, ...rest }: XhFileUploadClearTriggerProps): ReactNode {
   const ctx = useFileUploadContext()
   return (
@@ -435,6 +448,7 @@ function renderDefaultStructure(api: FileUploadApi, content: FileUploadStructure
     slotted: name => slotted[name] === true,
   })
   return renderStructure(nodes, FILE_UPLOAD_PARTS, (node) => {
+    // 结构里的具名插槽位：标题与投放区换成作者给的节点，其余位置不另填
     switch (node.slot?.name) {
       case 'label':
         return label

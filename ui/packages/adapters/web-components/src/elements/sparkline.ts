@@ -29,9 +29,12 @@ const SUMMARY_KEY = 'summary'
 // 属性缺席翻成 undefined，缺省值由机器与 connect 决定。
 // 参考线：mean / median 原样，其余按数读；读不成数的也原样交给机器，由它报出规格问题
 const REFERENCE_CONVERTER = {
+  // 把 reference 属性转成值：空等于没写；mean / median 原样；其余按数读
   fromAttribute: (v: string | null): SparklineReference | undefined => {
+    // 属性缺席或为空串：当作没写
     if (v == null || v === '')
       return undefined
+    // 统计口径关键字：原样交给机器
     if (v === 'mean' || v === 'median')
       return v
     return Number(v)
@@ -105,6 +108,7 @@ export class XhSparklineElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性整理成机器的 props。 */
   private machineProps(): Partial<SparklineSchema['props']> {
     return {
       data: this.data,
@@ -132,9 +136,11 @@ export class XhSparklineElement extends XhElement {
   /** 生成节点的 key 表。 */
   readonly #keys: KeyedChildren = new WeakMap()
 
+  /** 给根铺属性，再把摘要与场景里的标记画进 svg：同一键的节点复用，重画时不整体重建。 */
   protected wire(): void {
     const api = connectSparkline(this.ctrl.service, wcNormalize)
     const root = this.getPart('root')
+    // 作者没写根节点：没东西可画
     if (!root)
       return
     this.spreader.spread(root, api.getRootProps())
@@ -144,10 +150,12 @@ export class XhSparklineElement extends XhElement {
       mark == null ? this.#paintSummary(root.ownerDocument, reuse, api) : this.#paintMark(root.ownerDocument, mark, reuse, api))
   }
 
+  /** 画摘要节点 desc：能复用就复用，文字有变才改写。 */
   #paintSummary(doc: Document, reuse: Element | undefined, api: SparklineApi): Element {
     const node = reuse?.localName === 'desc' ? reuse : doc.createElementNS(SVG_NS, 'desc')
     node.setAttribute(GEN_ATTR, '')
     this.spreader.spread(node as HTMLElement, api.getSummaryProps())
+    // 文字没变就不动，避免无谓重排
     if (node.textContent !== api.summary)
       node.textContent = api.summary
     return node

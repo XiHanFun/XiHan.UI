@@ -180,30 +180,35 @@ export function XhCalendarRangePickerRoot({
 XhCalendarRangePickerRoot.xhEvents = ['value-change'] as const
 
 export interface XhCalendarRangePickerHeaderProps extends ComponentPropsWithRef<'div'> {}
+/** 头部：月份导航钮与标题所在的容器。 */
 export function XhCalendarRangePickerHeader({ children, ...rest }: XhCalendarRangePickerHeaderProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   return <div {...mergeReactProps(ctx.api.getHeaderProps(), rest)}>{children}</div>
 }
 
 export interface XhCalendarRangePickerPrevYearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 大步往前翻按钮：日期层翻一年，其余层级一次翻十页。 */
 export function XhCalendarRangePickerPrevYearTrigger({ children, ...rest }: XhCalendarRangePickerPrevYearTriggerProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   return <button {...mergeReactProps(ctx.api.getPrevYearTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhCalendarRangePickerPrevTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 上一页按钮：按当前层级往前翻一页（日期层是一个月）。 */
 export function XhCalendarRangePickerPrevTrigger({ children, ...rest }: XhCalendarRangePickerPrevTriggerProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   return <button {...mergeReactProps(ctx.api.getPrevTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhCalendarRangePickerNextTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 下一页按钮：按当前层级往后翻一页（日期层是一个月）。 */
 export function XhCalendarRangePickerNextTrigger({ children, ...rest }: XhCalendarRangePickerNextTriggerProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   return <button {...mergeReactProps(ctx.api.getNextTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhCalendarRangePickerNextYearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 大步往后翻按钮：日期层翻一年，其余层级一次翻十页。 */
 export function XhCalendarRangePickerNextYearTrigger({ children, ...rest }: XhCalendarRangePickerNextYearTriggerProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   return <button {...mergeReactProps(ctx.api.getNextYearTriggerProps(), rest)}>{children}</button>
@@ -243,6 +248,7 @@ export interface XhCalendarRangePickerHeadingMonthTriggerProps extends Component
   /** 属于第几个面板，默认 0。单面板时不必写。 */
   index?: number
 }
+/** 面板标题里的月份按钮：index 选第几块面板，不写内容时显示该面板的月份名。 */
 export function XhCalendarRangePickerHeadingMonthTrigger({ index = 0, children, ...rest }: XhCalendarRangePickerHeadingMonthTriggerProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   const api = ctx.api
@@ -257,6 +263,7 @@ export interface XhCalendarRangePickerGridProps extends ComponentPropsWithRef<'d
   /** 属于第几个面板，默认 0。单面板时不必写。 */
   index?: number
 }
+/** 日期网格：index 选第几块面板；指针离开时清掉区间预览；第一块把 ref 交给上下文，键盘在它上面收口。 */
 export function XhCalendarRangePickerGrid({ index = 0, children, ...rest }: XhCalendarRangePickerGridProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   // 区间预览的清除挂在网格上，pointerleave 不冒泡，改装成原生监听器
@@ -280,12 +287,14 @@ export function XhCalendarRangePickerGrid({ index = 0, children, ...rest }: XhCa
 }
 
 export interface XhCalendarRangePickerGridHeadProps extends ComponentPropsWithRef<'div'> {}
+/** 网格表头：星期名所在的行。 */
 export function XhCalendarRangePickerGridHead({ children, ...rest }: XhCalendarRangePickerGridHeadProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   return <div {...mergeReactProps(ctx.api.getGridHeadProps(), rest)}>{children}</div>
 }
 
 export interface XhCalendarRangePickerGridBodyProps extends ComponentPropsWithRef<'div'> {}
+/** 网格主体：各周的格子所在的容器。 */
 export function XhCalendarRangePickerGridBody({ children, ...rest }: XhCalendarRangePickerGridBodyProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   return <div {...mergeReactProps(ctx.api.getGridBodyProps(), rest)}>{children}</div>
@@ -317,6 +326,7 @@ export interface XhCalendarRangePickerWeekDayProps extends Omit<ComponentPropsWi
   /** 列序 0-6，兼收字符串。 */
   value: number | string
 }
+/** 星期名：value 是星期序号，不写内容时显示 connect 给的星期标签。 */
 export function XhCalendarRangePickerWeekDay({ value, children, ...rest }: XhCalendarRangePickerWeekDayProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   const api = ctx.api
@@ -349,6 +359,7 @@ export function XhCalendarRangePickerCell({ value, index = 0, children, ...rest 
 }
 
 export interface XhCalendarRangePickerCellTriggerProps extends ComponentPropsWithRef<'div'> {}
+/** 单元格的可交互层：取当前格子的上下文，把 onFocus 与 onPointerEnter 装成原生监听（二者都不冒泡）。 */
 export function XhCalendarRangePickerCellTrigger({ children, ...rest }: XhCalendarRangePickerCellTriggerProps): ReactNode {
   const ctx = useCalendarRangePickerContext()
   const cell = useCalendarRangePickerCellContext()

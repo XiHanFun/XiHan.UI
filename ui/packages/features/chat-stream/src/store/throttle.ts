@@ -22,6 +22,7 @@ export interface FrameBatcher {
   cancel: () => void
 }
 
+/** 建一个按帧合并的发布器：同一帧内多次 schedule 只执行一次 run；有 requestAnimationFrame 就用它，否则用定时器兜底。 */
 export function createFrameBatcher(run: () => void, options?: FrameBatcherOptions): FrameBatcher {
   // 请求与取消成对选取同一套实现
   const nativeRaf = typeof globalThis.requestAnimationFrame === 'function'
@@ -39,7 +40,9 @@ export function createFrameBatcher(run: () => void, options?: FrameBatcherOption
   // 自增令牌，用于作废注入的 cancelFrame 没能取消掉的帧
   let token = 0
 
+  // 取消已排上的那一帧；令牌加一，让没能真正取消的帧回调失效
   const drop = (): void => {
+    // 没有排着的帧
     if (handle === null)
       return
     cancelFrame(handle)
@@ -47,11 +50,13 @@ export function createFrameBatcher(run: () => void, options?: FrameBatcherOption
     token += 1
   }
 
+  // 排一帧；已经排着就不重复
   const schedule = (): void => {
     if (handle !== null)
       return
     const current = token
     handle = requestFrame(() => {
+      // 这一帧在排好之后被取消过（令牌换了）：不执行
       if (current !== token)
         return
       // 先清 handle 再执行，使 run 内部的 schedule 能排上下一帧
@@ -60,7 +65,9 @@ export function createFrameBatcher(run: () => void, options?: FrameBatcherOption
     })
   }
 
+  // 立刻执行：有排着的帧就取消并马上 run，没有就什么都不做
   const flush = (): void => {
+    // 没有排着的帧：不用补发
     if (handle === null)
       return
     drop()

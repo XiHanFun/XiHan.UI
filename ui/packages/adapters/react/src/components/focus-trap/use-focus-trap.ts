@@ -20,6 +20,7 @@ export interface FocusTrapContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建焦点陷阱的机器与连接层，并登记一个行内层，让它与对话框、浮层按层次相互让位。 */
 export function useFocusTrap(props: FocusTrapSchema['props']): FocusTrapContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()

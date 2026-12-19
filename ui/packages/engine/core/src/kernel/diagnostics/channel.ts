@@ -20,26 +20,33 @@ function dedupeKey(record: DiagnosticRecord): string {
   return `${record.code}|${record.scope ?? ''}|${record.instanceId ?? ''}|${record.part ?? ''}|${record.message}`
 }
 
+/** 日志前缀：[xh] 或 [xh:作用域]。 */
 function formatPrefix(record: DiagnosticRecord): string {
   const parts = ['xh']
+  // 记录带作用域就写进前缀
   if (record.scope)
     parts.push(record.scope)
   return `[${parts.join(':')}]`
 }
 
+/** 输出到控制台：error 级走 console.error，其余走 console.warn。 */
 function writeConsole(record: DiagnosticRecord): void {
   const head = `${formatPrefix(record)} ${record.message} (${record.code})`
   const rest: unknown[] = []
+  // 有关联节点就一并输出，方便在控制台里点开
   if (record.node)
     rest.push(record.node)
+  // 有附加数据也一并输出
   if (record.detail)
     rest.push(record.detail)
+  // error 级用 console.error，其余用 console.warn
   if (record.level === 'error')
     console.error(head, ...rest)
   else
     console.warn(head, ...rest)
 }
 
+/** 建一个诊断通道：按级别阈值过滤、去重、输出到控制台、分发给订阅者。 */
 function createDiagnostics(): Diagnostics {
   const handlers = new Set<DiagnosticHandler>()
   const seen = new Set<string>()
@@ -48,21 +55,28 @@ function createDiagnostics(): Diagnostics {
   let dedupe = defaults.dedupe
   let consoleOutput = defaults.consoleOutput
 
+  // 上报一条记录：过阈值 → 去重 → 控制台 → 订阅者。
   const report: Diagnostics['report'] = (record) => {
+    // 级别比阈值更细（数值更大）：丢弃
     if (RANK[record.level] > RANK[level])
       return
+    // 去重：同样的记录只报一次
     if (dedupe) {
       const key = dedupeKey(record)
+      // 已经报过
       if (seen.has(key))
         return
+      // 记忆表满了就整张清空重来，避免无限增长
       if (seen.size >= SEEN_LIMIT)
         seen.clear()
       seen.add(key)
     }
+    // 开着控制台输出才写控制台
     if (consoleOutput)
       writeConsole(record)
     // 订阅方抛错不得回流进组件
     for (const handler of Array.from(handlers)) {
+      // 订阅者抛错只吞掉，不影响其他订阅者与组件
       try {
         handler(record)
       }
@@ -70,6 +84,7 @@ function createDiagnostics(): Diagnostics {
     }
   }
 
+  // 订阅诊断记录，返回取消订阅函数。
   const subscribe: Diagnostics['subscribe'] = (handler) => {
     handlers.add(handler)
     const off: Cleanup = () => {
@@ -85,14 +100,17 @@ function createDiagnostics(): Diagnostics {
       level = next
     },
     getLevel: () => level,
+    // 开关去重。
     setDedupe: (on) => {
       dedupe = on
+      // 关掉去重时顺带清空已报记录，重新打开后从头记
       if (!on)
         seen.clear()
     },
     setConsoleOutput: (on) => {
       consoleOutput = on
     },
+    // 恢复默认：清空订阅者与去重记录，阈值、去重与控制台开关回到初始值。
     reset: () => {
       handlers.clear()
       seen.clear()
@@ -109,26 +127,32 @@ export function getDiagnostics(): Diagnostics {
   return (g[GLOBAL_KEY] ??= createDiagnostics())
 }
 
+/** 上报一条诊断记录。 */
 export function reportDiagnostic(record: DiagnosticRecord): void {
   getDiagnostics().report(record)
 }
 
+/** 订阅诊断记录，返回取消订阅函数。 */
 export function onDiagnostic(handler: DiagnosticHandler): Cleanup {
   return getDiagnostics().subscribe(handler)
 }
 
+/** 设置诊断级别阈值。 */
 export function setDiagnosticsLevel(level: DiagnosticThreshold): void {
   getDiagnostics().setLevel(level)
 }
 
+/** 开关诊断去重。 */
 export function setDiagnosticsDedupe(on: boolean): void {
   getDiagnostics().setDedupe(on)
 }
 
+/** 开关诊断的控制台输出。 */
 export function setDiagnosticsConsoleOutput(on: boolean): void {
   getDiagnostics().setConsoleOutput(on)
 }
 
+/** 恢复诊断通道的默认设置。 */
 export function resetDiagnostics(): void {
   getDiagnostics().reset()
 }

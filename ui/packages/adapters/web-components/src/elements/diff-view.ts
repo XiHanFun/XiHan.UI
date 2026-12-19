@@ -141,6 +141,7 @@ export class XhDiffViewElement extends XhElement {
   /** 上一次铺出来的正文格，评论钮与评论容器就地更新。 */
   #cells: PaintedCell[] = []
 
+  /** 把机器状态投影到各角色节点：先写静态部件的属性并填统计与提示文字，再按行序重铺表体。 */
   protected wire(): void {
     const api = connectDiffView(this.ctrl.service, wcNormalize)
 
@@ -151,6 +152,7 @@ export class XhDiffViewElement extends XhElement {
     this.put('empty', api.getEmptyProps())
     // 提示条的文字由本元素填：留给作者填的话，作者不填就又变回一份看着完整的残缺差异
     const truncation = this.getPart('truncation')
+    // 作者放了截断提示条节点才接线并填字
     if (truncation) {
       this.spreader.spread(truncation, api.getTruncationProps())
       truncation.textContent = api.truncationText
@@ -172,6 +174,7 @@ export class XhDiffViewElement extends XhElement {
    */
   #paint(api: DiffViewApi): void {
     const host = this.getPart('body')
+    // 作者没放 body 节点：清掉上一次的铺设记录，免得之后误判为「没变」
     if (!host) {
       this.#painted = undefined
       this.#cells = []
@@ -187,6 +190,7 @@ export class XhDiffViewElement extends XhElement {
       // 行序没变就不重铺，但逐格的按压面（data-pressed）住在机器里、不进签名：把展开按钮的属性刷一遍
       for (const trigger of host.querySelectorAll<HTMLElement>('[data-part="gap-trigger"]')) {
         const gapId = trigger.getAttribute('data-value')
+        // 没带 data-value 的不是折叠格的展开钮，跳过
         if (gapId !== null)
           this.spreader.spread(trigger, api.getGapTriggerProps({ gapId }))
       }
@@ -200,7 +204,9 @@ export class XhDiffViewElement extends XhElement {
     const frame = doc.createDocumentFragment()
     const cells: PaintedCell[] = []
 
+    // 按行序铺节点：折叠格铺成占位行，其余行铺成「行号格 + 内容格」
     for (const row of api.rows) {
+      // 折叠格：一行占位，里面一颗展开钮，文字是被折起的行数
       if (row.kind === 'gap') {
         const gapId = row.gapId!
         const gap = doc.createElement('div')
@@ -219,6 +225,7 @@ export class XhDiffViewElement extends XhElement {
       const rowIndex = row.rowIndex
       const el = doc.createElement('div')
       this.spreader.spread(el, api.getRowProps({ rowIndex }))
+      // 单栏一侧、并排左右两侧：每一侧各铺一个行号格和一个内容格
       for (const side of sides) {
         const number = doc.createElement('span')
         this.spreader.spread(number, api.getLineNumberProps({ rowIndex, side }))
@@ -235,6 +242,7 @@ export class XhDiffViewElement extends XhElement {
         // 评论钮放在正文最前面，由皮肤定位到正文让出的那一列里；空侧不建
         const cell = { rowIndex, side }
         let trigger: HTMLElement | null = null
+        // 开了评论且这一侧有可评论的行号时才建评论钮
         if (api.commentable && api.commentRefAt(cell) !== undefined) {
           trigger = doc.createElement('button')
           this.spreader.spread(trigger, api.getCommentTriggerProps(cell))
@@ -256,10 +264,12 @@ export class XhDiffViewElement extends XhElement {
   #paintText(content: HTMLElement, api: DiffViewApi, rowIndex: number, side: DiffViewCellProps['side']): void {
     const doc = content.ownerDocument
     const segments = api.cellSegments({ rowIndex, side })
+    // 算了词级差异：按片段分别包一层，变更的片段由 data-change 着色
     if (segments.length > 0) {
       for (const segment of segments) {
         const span = doc.createElement('span')
         this.spreader.spread(span, api.getInlineChangeProps({ rowIndex, changed: segment.changed }))
+        // 片段没有着色记号就直接写文字，否则按记号再铺
         if (segment.tokens.length === 0)
           span.textContent = segment.text
         else
@@ -269,8 +279,10 @@ export class XhDiffViewElement extends XhElement {
       return
     }
     const tokens = api.cellTokens({ rowIndex, side })
+    // 没有着色记号：整行写成一段文本
     if (tokens.length === 0) {
       const text = api.cellText({ rowIndex, side })
+      // 这一侧是空侧（并排视图里没有内容的那边）：什么也不写
       if (text !== undefined) {
         const span = doc.createElement('span')
         span.textContent = text
@@ -289,14 +301,17 @@ export class XhDiffViewElement extends XhElement {
     const fresh: DiffViewCommentMount[] = []
     for (const painted of this.#cells) {
       const { cell, content, trigger } = painted
+      // 这一格建过评论钮才刷属性
       if (trigger)
         this.spreader.spread(trigger, api.getCommentTriggerProps(cell))
       const ref = api.commentRefAt(cell)
+      // 这一格没有评论（或取不到行号）：撤掉已有的评论容器
       if (!api.hasComment(cell) || ref === undefined) {
         painted.comment?.remove()
         painted.comment = null
         continue
       }
+      // 评论容器已经在：只刷新属性
       if (painted.comment) {
         this.spreader.spread(painted.comment, api.getCommentThreadProps(cell))
         continue
@@ -308,9 +323,11 @@ export class XhDiffViewElement extends XhElement {
       const line = api.rows[cell.rowIndex - 1]?.line
       fresh.push({ ...ref, change: line?.change ?? 'context', text: line?.text ?? '', element: comment })
     }
+    // 没有新铺出的评论容器，就不用派 comment-mount
     if (fresh.length === 0)
       return
     queueMicrotask(() => {
+      // 放到微任务里再派：等这一拍的 DOM 落定，中途又被卸掉的容器不派
       for (const mount of fresh) {
         if (mount.element.isConnected)
           emitEvent<DiffViewCommentMount>(this, 'comment-mount', mount)

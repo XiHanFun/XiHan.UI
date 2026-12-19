@@ -217,6 +217,7 @@ export class XhPaginationElement extends XhPortalHostElement {
     props: () => ({ size: 'sm' }),
   })
 
+  /** 取得每页条数下拉的退场闸门，第一次用时按当前展开态建立。 */
   private ensurePageSizeExit(open: boolean): ExitGate {
     this.pageSizeExit ??= createExitGate({
       open,
@@ -225,14 +226,17 @@ export class XhPaginationElement extends XhPortalHostElement {
     return this.pageSizeExit
   }
 
+  /** 把两个浮层搬走后的根节点交给基类，参与部件查找与清理。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return [...this.ellipsisPortal.roots, ...this.pageSizePortal.roots]
   }
 
   /** 当前展开的省略位节点：它是定位锚点。 */
   private openEllipsisEl(side: PaginationEllipsisSide | null): HTMLElement | null {
+    // 没有展开的省略位：没有锚点
     if (!side)
       return null
+    // 按作者写的 side 找到对应的那一个省略位
     for (const el of this.getParts('ellipsis-trigger')) {
       if (el.getAttribute('data-side') === side)
         return el as HTMLElement
@@ -251,6 +255,7 @@ export class XhPaginationElement extends XhPortalHostElement {
     })
   }
 
+  /** 给内嵌下拉的机器注入配置、层登记、退场闸门、定位引擎与元素 getter。 */
   private injectPageSizeRefs(svc: Service<SelectSchema>): void {
     svc.refs.set('config', this.overlay.config)
     svc.refs.set('registerLayer', this.registerPageSizeLayer)
@@ -359,6 +364,7 @@ export class XhPaginationElement extends XhPortalHostElement {
     this.api()?.closeEllipsis()
   }
 
+  /** 把元素上的 property 汇成翻页机的 props。 */
   private machineProps(): Partial<PaginationSchema['props']> {
     return {
       count: this.count,
@@ -382,6 +388,7 @@ export class XhPaginationElement extends XhPortalHostElement {
     }
   }
 
+  /** 每轮更新把两台机器的 connect 产出打到作者写的节点上：先静态部件，再逐个页码、省略位，最后内嵌下拉与折叠面板的显隐。 */
   protected wire(): void {
     const api = connectPagination(
       { root: this.ctrl.service, pageSizeSelect: this.pageSizeCtrl.service as Service<SelectSchema> },
@@ -423,6 +430,7 @@ export class XhPaginationElement extends XhPortalHostElement {
     // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const content = this.getPart('content')
     const anchor = this.openEllipsisEl(api.openEllipsis)
+    // 有展开的省略位就把它记为浮层的锚点
     if (anchor)
       this.ellipsisPortalSource = anchor
     const visible = this.overlay.sync(api.openEllipsis != null, content)
@@ -440,11 +448,14 @@ export class XhPaginationElement extends XhPortalHostElement {
    */
   private ensurePageSizeNodes(): PageSizeNodes | null {
     const mount = this.getPart('page-size-select')
+    // 作者没写下拉挂载点：不建
     if (!mount)
       return null
+    // 挂载点没变且节点已建好：复用
     if (this.pageSizeMount === mount && this.pageSizeNodes)
       return this.pageSizeNodes
 
+    // 挂载点换了：先拆旧的再建新的
     if (this.pageSizeNodes)
       this.releasePageSizeNodes()
 
@@ -476,13 +487,17 @@ export class XhPaginationElement extends XhPortalHostElement {
     return nodes
   }
 
+  /** 拆掉自建的下拉节点：先释放浮层，再逐个撤掉属性接线并移除节点。 */
   private releasePageSizeNodes(): void {
     const nodes = this.pageSizeNodes
+    // 本来就没建
     if (!nodes)
       return
     this.pageSizePortal.dispose()
+    // 撤掉各结构节点上的接线
     for (const node of [nodes.root, nodes.control, nodes.trigger, nodes.valueText, nodes.indicator, nodes.positioner, nodes.content, nodes.list])
       this.spreader.release(node)
+    // 撤掉每个选项上的接线
     for (const entry of nodes.items.values()) {
       this.spreader.release(entry.item)
       this.spreader.release(entry.text)
@@ -497,6 +512,7 @@ export class XhPaginationElement extends XhPortalHostElement {
   /** 把内嵌下拉的 api 接到自建的节点上；档位表变化时只补差额。 */
   private wirePageSizeSelect(select: SelectApi): void {
     const nodes = this.ensurePageSizeNodes()
+    // 没有挂载点，没得接
     if (!nodes)
       return
 
@@ -511,9 +527,11 @@ export class XhPaginationElement extends XhPortalHostElement {
     this.spreader.spread(nodes.list, select.getListProps())
 
     const alive = new Set<string>()
+    // 按档位表逐个对齐节点：有就复用，没有就新建
     for (const option of select.collection) {
       alive.add(option.value)
       let entry = nodes.items.get(option.value)
+      // 这一档还没有节点：建一个并挂进列表
       if (!entry) {
         const doc = this.ownerDocument
         entry = { item: doc.createElement('div'), text: doc.createElement('span'), indicator: doc.createElement('span') }
@@ -526,7 +544,9 @@ export class XhPaginationElement extends XhPortalHostElement {
       entry.text.textContent = option.label
       this.spreader.spread(entry.indicator, select.getItemIndicatorProps({ value: option.value }))
     }
+    // 清理档位表里已经没有的选项
     for (const [value, entry] of nodes.items) {
+      // 仍在档位表里：保留
       if (alive.has(value))
         continue
       this.spreader.release(entry.item)
@@ -547,6 +567,7 @@ export class XhPaginationElement extends XhPortalHostElement {
     this.pageSizePortal.sync(exit.visible)
   }
 
+  /** 断开时依序撤掉两个浮层、退场闸门与自建节点，并立即收起折叠面板。 */
   override disconnectedCallback(): void {
     this.ellipsisPortal.dispose()
     this.pageSizePortal.dispose()

@@ -263,6 +263,7 @@ export class XhTimePickerElement extends XhPortalHostElement {
     { scope: this.pickerScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素属性收成机器 props：禁用、只读、无效、必填先经 resolveControlState 合并上层继承的状态，defaultOpen 缺省为 false。 */
   private machineProps(): Partial<TimePickerSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -311,6 +312,7 @@ export class XhTimePickerElement extends XhPortalHostElement {
     }
   }
 
+  /** 浮层搬到 portal 落点后不在元素子树里，这里把那些根节点也交给基类按部件查找。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -368,6 +370,7 @@ export class XhTimePickerElement extends XhPortalHostElement {
   /** 多选时一个选中值一份同名隐藏输入：首值用作者的节点，其余由元素补在它后面。 */
   private readonly hiddenInputs = createRepeatedHiddenInputs(this.spreader)
 
+  /** 部件节点被释放（作者移除）时，同步释放它们对应的隐藏输入副本。 */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     this.hiddenInputs.release(nodes)
   }
@@ -394,12 +397,14 @@ export class XhTimePickerElement extends XhPortalHostElement {
 
   /** 多选：把浮层里拼好的草稿收进值；状态机尚未建立时不做任何事。 */
   add(): void {
+    // 状态机尚未建立（元素还没连接）：什么都不做
     if (this.ctrl.service)
       connectTimePicker(this.ctrl.service, wcNormalize).add()
   }
 
   /** 多选：摘掉一个选中值；状态机尚未建立时不做任何事。 */
   deselect(value: string): void {
+    // 状态机尚未建立（元素还没连接）：什么都不做
     if (this.ctrl.service)
       connectTimePicker(this.ctrl.service, wcNormalize).deselect(value)
   }
@@ -413,6 +418,7 @@ export class XhTimePickerElement extends XhPortalHostElement {
     return this.ctrl.service ? connectTimePicker(this.ctrl.service, wcNormalize).columns : []
   }
 
+  /** 把 connect 产出的属性逐部件打到作者写的节点上：标签、段、快捷选项、时间列与格逐个取身份，再按展开状态同步浮层的显隐、挂载与定位。 */
   protected wire(): void {
     const api = connectTimePicker(this.ctrl.service, wcNormalize)
 
@@ -422,12 +428,15 @@ export class XhTimePickerElement extends XhPortalHostElement {
     this.put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
+    // 标签：每枚按自己的 value 属性取身份，只有文字的补一层 label
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
       const label = this.tagLabels.ensure(el)
+      // 补出了 label 层才给它打属性
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
+    // 单独写的 tag-label 部件
     for (const el of this.getParts('tag-label'))
       this.spreader.spread(el, tagLabelProps)
     // 删除钮是所在标签那份 tag 的 close-trigger：身份取所在 tag 的 value 属性
@@ -437,9 +446,11 @@ export class XhTimePickerElement extends XhPortalHostElement {
     }
     // +N 那一枚：属性先落，文字填进 label；作者写了子节点就归作者
     const overflowTag = this.getPart('overflow-tag')
+    // 作者写了 +N 标签才处理
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
       const label = this.tagLabels.ensure(overflowTag)
+      // 补出了 label 层才打属性、填文字
       if (label) {
         this.spreader.spread(label, tagLabelProps)
         this.ownsText.fill(label, api.overflowText)
@@ -477,6 +488,7 @@ export class XhTimePickerElement extends XhPortalHostElement {
       const unit = declaredUnit(columnEl, position)
       this.spreader.spread(columnEl, api.getColumnProps({ unit }))
       this.setPartHidden(columnEl, !api.columns.some(column => column.unit === unit))
+      // 只取落在这一列子树里的格
       for (const itemEl of this.getParts('item').filter(el => columnEl.contains(el))) {
         const value = itemEl.getAttribute('value') ?? ''
         this.spreader.spread(itemEl, api.getItemProps({ unit, value }))
@@ -497,11 +509,13 @@ export class XhTimePickerElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 元素断开：撤掉 portal，走基类清理，再结清浮层退场；展开态以外的立即收起 content。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 不在展开态：content 立即收起；展开态的随机器停机一并撤层
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层随机器停机一并撤掉，此处不再管

@@ -85,6 +85,7 @@ function inert(prop: PropFn<TransferSchema>): boolean {
 /** 往 to 侧搬此刻是否可行：与 connect 的 canMove 同一口径（oneWay 封死往回搬，对面要有勾中的条目）。 */
 function canMoveTo(params: SetParams, to: TransferSide): boolean {
   const { prop, context } = params
+  // 禁用、只读，或单向模式下往源侧搬：不可搬
   if (prop('disabled') || prop('readOnly') || (to === 'source' && prop('oneWay')))
     return false
   return transferCheckedValues(operableOn(params, transferOppositeSide(to)), context.get('selection')).length > 0
@@ -185,6 +186,7 @@ export const transferMachine = createMachine({
         let armed = false
         let frame = 0
         const stops: Array<() => void> = []
+        // 选值变化时开一个短窗口（两帧后关），只有窗口内增删的条目才播动效；检索与翻页换来的条目不播
         track([() => context.get('value')], () => {
           armed = true
           win.cancelAnimationFrame(frame)
@@ -196,18 +198,23 @@ export const transferMachine = createMachine({
             })
           })
         })
+        // 机器启动后的微任务里给两侧列表各挂一份增删动效，再通知连接层可以播动效了
         flush(() => {
           win.queueMicrotask(() => {
+            // 机器已停止：不再接
             if (disposed)
               return
+            // 两侧各接一份；虚拟滚动的一侧不接
             for (const side of ['source', 'target'] as const) {
               const list = prop('virtualizers')?.[side] ? null : scope.getById(scope.partId('transfer', `${side}-list`))
+              // 取不到列表节点（虚拟滚动或尚未渲染）：跳过这一侧
               if (list)
                 stops.push(trackListMotion(list, { item: `[data-scope='transfer'][data-part='item']`, enabled: () => armed }))
             }
             send({ type: 'LIST.TRACKED' })
           })
         })
+        // 停止时：打上销毁标记、取消待执行的帧、撤掉两侧动效
         return () => {
           disposed = true
           win.cancelAnimationFrame(frame)
@@ -217,6 +224,7 @@ export const transferMachine = createMachine({
     },
     actions: {
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 记下正被按住的部件键
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -228,25 +236,31 @@ export const transferMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressed') === e.key)
           context.set('pressed', null)
       },
+      // 按住途中控件变得不可操作，或搬运按钮失去可搬条目：替它松开
       releaseWhenInert: (params) => {
         const { context, prop } = params
         const pressed = context.get('pressed')
+        // 没有按着任何部件：不用管
         if (pressed == null)
           return
         // 搬运按钮：按住 Enter 搬完这一批后对面再没有勾中的条目，按钮转入原生 disabled，不会再来 keyup
         const stranded = (pressed === 'to-target' || pressed === 'to-source')
           && !canMoveTo(params, pressed === 'to-target' ? 'target' : 'source')
+        // 整体不可操作，或搬运按钮已无条目可搬：松开
         if (inert(prop) || stranded)
           context.set('pressed', null)
       },
 
+      // 表单重置：值与勾选还原到各自的 default，其余瞬时状态一并清空
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         resetDeclaredValue(params, 'selection', 'selection', 'defaultSelection')
+        // 搜索串、焦点锚点、页码与选段锚点都还原成初值
         for (const key of ['selectionAnchor', 'selectionBaseline', 'sourceQuery', 'targetQuery', 'sourceFocusedValue', 'targetFocusedValue', 'sourcePage', 'targetPage'] as const)
           params.context.reset(key)
       },
 
+      // 外部整组替换右侧集合，去重后写入
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -254,6 +268,7 @@ export const transferMachine = createMachine({
         context.set('value', unique(e.value))
       },
 
+      // 外部整组替换勾选集合，去重后写入
       setSelection: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'SELECTION.SET')
@@ -267,12 +282,15 @@ export const transferMachine = createMachine({
        */
       toggleItem: ({ prop, context, event }) => {
         const e = event.current()
+        // 整体禁用：用户改不动勾选
         if (e.type !== 'ITEM.TOGGLE' || locked(prop))
           return
         const side = transferSideOf(context.get('value'), e.value)
+        // oneWay 下目标侧不能勾选
         if (!transferIsCheckable(side, prop('oneWay')))
           return
         const order = operableOn({ prop, context }, side)
+        // 条目此刻不可操作（禁用或被搜索藏起）
         if (!order.includes(e.value))
           return
 
@@ -299,10 +317,12 @@ export const transferMachine = createMachine({
         context.set('selectionBaseline', null)
       },
 
+      // 全选或取消全选一侧的可操作条目
       toggleAll: ({ prop, context, event }) => {
         const e = event.current()
         if (e.type !== 'SIDE.TOGGLE_ALL' || locked(prop))
           return
+        // oneWay 下目标侧不能勾选
         if (!transferIsCheckable(e.side, prop('oneWay')))
           return
         context.set('selection', transferToggleAll(operableOn({ prop, context }, e.side), context.get('selection')))
@@ -313,6 +333,7 @@ export const transferMachine = createMachine({
         const e = event.current()
         if (e.type !== 'GROUP.TOGGLE_ALL' || locked(prop))
           return
+        // oneWay 下目标侧不能勾选
         if (!transferIsCheckable(e.side, prop('oneWay')))
           return
         context.set('selection', transferToggleAll(groupOperableOn({ prop, context }, e.side, e.group), context.get('selection')))
@@ -340,6 +361,7 @@ export const transferMachine = createMachine({
         context.set('selection', next.selection)
       },
 
+      // 写入某一侧的搜索串
       setQuery: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'SEARCH.SET')
@@ -350,6 +372,7 @@ export const transferMachine = createMachine({
         // 不动焦点锚点：搜索把它藏起来时连接层会把锚点投影成 null，清空搜索后焦点还回得到原处
       },
 
+      // 翻到某一侧的指定页，夹回页数之内
       setPage: (params) => {
         const e = params.event.current()
         if (e.type !== 'PAGE.SET')
@@ -357,15 +380,18 @@ export const transferMachine = createMachine({
         params.context.set(transferPageKey(e.side), transferClampPage(e.page, pageCountOn(params, e.side)))
       },
 
+      // 页数变少后，把两侧页码夹回合法范围
       clampPages: (params) => {
         for (const side of ['source', 'target'] as const) {
           const key = transferPageKey(side)
           const clamped = transferClampPage(params.context.get(key), pageCountOn(params, side))
+          // 页码没变就不写，免得无谓触发更新
           if (clamped !== params.context.get(key))
             params.context.set(key, clamped)
         }
       },
 
+      // 记下某一侧的焦点锚点
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.FOCUS')

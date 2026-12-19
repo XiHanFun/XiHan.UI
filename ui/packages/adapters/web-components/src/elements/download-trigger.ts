@@ -68,6 +68,7 @@ export class XhDownloadTriggerElement extends XhElement {
 
   private readonly ctrl = new MachineController<DownloadTriggerSchema>(this, downloadTriggerMachine, () => this.machineProps())
 
+  /** 把元素上的 property 汇成机器 props，并接上下载完成 / 失败的通知。 */
   private machineProps(): Partial<DownloadTriggerSchema['props']> {
     return {
       data: this.data,
@@ -83,9 +84,11 @@ export class XhDownloadTriggerElement extends XhElement {
     }
   }
 
+  /** 把机器状态投影到根节点（作者提供的按钮）上。 */
   protected wire(): void {
     const api = connectDownloadTrigger(this.ctrl.service, wcNormalize)
     const root = this.getPart('root')
+    // 作者没写 root 角色节点就不接线
     if (root)
       this.spreader.spread(root, api.getRootProps())
   }

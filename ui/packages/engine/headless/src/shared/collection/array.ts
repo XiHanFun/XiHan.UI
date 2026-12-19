@@ -15,8 +15,10 @@ export function toggleArrayValue<T>(values: readonly T[], value: T): T[] {
 
 /** 裸值归一为单元素数组；null 是显式空集合，undefined 保留非受控语义。 */
 export function toArray<T>(value: T | readonly T[] | null | undefined): T[] | undefined {
+  // undefined：非受控，原样表示没给
   if (value === undefined)
     return undefined
+  // null：显式的空集合
   if (value === null)
     return []
   return Array.isArray(value) ? [...value] : [value as T]

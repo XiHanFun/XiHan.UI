@@ -19,6 +19,7 @@ export function useFormReset<T extends MachineSchema>(
 ): void {
   const declares = declaresFormReset(service.machine)
   useEffect(() => {
+    // 机器没声明表单重置：不建桥
     if (!declares)
       return
     let bridge: Disposable | null = createServiceFormResetBridge(() => service, () => nodeRef.current)

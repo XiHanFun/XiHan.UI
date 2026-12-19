@@ -136,6 +136,7 @@ export class XhFunnelChartElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的响应式属性整理成机器入参；通知回调指向元素自己的派发方法。 */
   private machineProps(): Partial<FunnelChartSchema['props']> {
     return {
       data: this.data,
@@ -219,6 +220,7 @@ export class XhFunnelChartElement extends XhElement {
   #tooltipKey = ''
   readonly #a11y = new ChartA11yPainter()
 
+  /** 每轮渲染：按 connect 的属性写回各部件，再补绘图区、提示框、空态与读屏摘要。 */
   protected wire(): void {
     const api = connectFunnelChart(this.ctrl.service, wcNormalize)
     const root = this.put('root', api.getRootProps())
@@ -226,21 +228,26 @@ export class XhFunnelChartElement extends XhElement {
     this.put('viewport', api.getViewportProps())
 
     const plot = this.put('plot', api.getPlotProps())
+    // 绘图区在场才画：数据层、前景层与焦点环叠成一组 SVG 标记
     if (plot)
       this.#paintPlot(plot, [...api.scene.layers.data, ...api.scene.layers.front, ...api.overlay.over], api)
 
     const tooltip = this.put('tooltip', api.getTooltipProps())
+    // 提示框部件在场才补缺省内容
     if (tooltip)
       this.#paintTooltip(tooltip, api)
 
     const empty = this.put('empty', api.getEmptyProps())
+    // 空态只在作者没写内容时补文字（取数中是「加载中」）
     if (empty && !hasAuthorContent(empty)) {
       const [own] = generatedChildren(empty)
       const span = own ?? empty.appendChild(createGeneratedElement(empty.ownerDocument, 'span'))
+      // 文字没变就不写，免得无谓改 DOM
       if (span.textContent !== api.emptyText)
         span.textContent = api.emptyText
     }
 
+    // 根在场才补读屏用的摘要与数据表
     if (root)
       this.#a11y.paint(root, api, this.spreader)
   }
@@ -255,11 +262,13 @@ export class XhFunnelChartElement extends XhElement {
     reconcile(parent, marks, this.#keys, mark => mark.key, (mark, reuse) => this.#paintMark(parent.ownerDocument, mark, reuse, api))
   }
 
+  /** 画一个标记：同标签的旧节点直接复用，否则新建 SVG 元素，再写上属性。 */
   #paintMark(doc: Document, mark: ChartMark, reuse: Element | undefined, api: FunnelChartApi): Element {
     const tag = api.markTag(mark)
     const node = reuse?.localName === tag ? reuse : doc.createElementNS(SVG_NS, tag)
     node.setAttribute(GEN_ATTR, '')
     this.spreader.spread(node as HTMLElement, api.getMarkProps(mark))
+    // 分组标记递归画子标记；文字标记写入文字，文字没变就不重写
     if (mark.kind === 'group')
       this.#paintMarks(node, mark.children, api)
     else if (mark.kind === 'text' && node.textContent !== mark.text)
@@ -269,14 +278,18 @@ export class XhFunnelChartElement extends XhElement {
 
   /** 提示框留空时写缺省内容：头部是阶段名，下面是数值与两种转化率。 */
   #paintTooltip(tooltip: HTMLElement, api: FunnelChartApi): void {
+    // 作者自己写了提示框内容：库不覆盖
     if (hasAuthorContent(tooltip))
       return
     const model = api.tooltip
     const key = model ? JSON.stringify([model.header, model.rows.map(row => [row.key, row.value, row.name])]) : ''
+    // 内容键没变，且「有没有生成内容」与「有没有激活的阶段」一致：不用重画
     if (key === this.#tooltipKey && (generatedChildren(tooltip).length > 0) === (model != null))
       return
     this.#tooltipKey = key
+    // 先清掉上一轮生成的节点，作者的节点不动
     for (const node of generatedChildren(tooltip)) node.remove()
+    // 没有激活的阶段：清完即止，不再重建
     if (!model)
       return
     const doc = tooltip.ownerDocument

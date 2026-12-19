@@ -110,6 +110,7 @@ export class XhRatingElement extends XhElement {
 
   private readonly ctrl = new MachineController<RatingSchema>(this, ratingMachine, () => this.machineProps())
 
+  /** 汇总元素上的各项属性与回调，交给机器作为 props */
   private machineProps(): Partial<RatingSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -151,6 +152,7 @@ export class XhRatingElement extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 没有焦点锚点：无需上报
     if (focusedValue == null)
       return
     // data-value 只写在 item 上，标题与表单影子离场不会误判；
@@ -176,6 +178,7 @@ export class XhRatingElement extends XhElement {
   /** 首次同步时连接层还没往星节点上写过名字，此刻读到的 aria-label / aria-labelledby 是作者的；按节点只读这一次。 */
   private itemNamedByAuthor(el: HTMLElement): boolean {
     let named = this.namedItems.get(el)
+    // 这颗星第一次来：现在读到的名字是作者写的，记下
     if (named === undefined) {
       named = ['aria-label', 'aria-labelledby'].some(attr => (el.getAttribute(attr) ?? '').trim() !== '')
       this.namedItems.set(el, named)
@@ -183,6 +186,7 @@ export class XhRatingElement extends XhElement {
     return named
   }
 
+  /** 把机器状态接到作者的节点上：根、标题、评分带、表单影子、分值文本，再逐颗铺星。 */
   protected wire(): void {
     const api = connectRating(this.ctrl.service, wcNormalize)
 
@@ -193,11 +197,13 @@ export class XhRatingElement extends XhElement {
 
     // 属性先落，再填显示文字；作者自己写了内容就归作者，元素不再改写
     const valueText = this.getPart('value-text')
+    // 有分值文本节点才画
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
       this.ownsValueText.fill(valueText, api.valueText)
     }
 
+    // 每颗星各铺一份属性
     for (const el of this.getParts('item'))
       this.spreader.spread(el, api.getItemProps(this.itemProps(el)))
   }

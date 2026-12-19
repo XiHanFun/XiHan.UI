@@ -23,6 +23,7 @@ const translationsCache = new WeakMap<object, SparklineTranslations>()
 
 /** 合并作者给的文案；同一个覆盖对象只合并一次，摘要段才不会因为文案对象每次新建而重算。 */
 export function sparklineTranslations(overrides: Partial<SparklineTranslations> | undefined): SparklineTranslations {
+  // 作者没给文案：直接用缺省
   if (!overrides)
     return SPARKLINE_TRANSLATIONS
   let hit = translationsCache.get(overrides)

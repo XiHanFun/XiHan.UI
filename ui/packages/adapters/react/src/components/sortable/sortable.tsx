@@ -58,6 +58,7 @@ export interface XhSortableRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: SlotChildren<SortableRootSlotProps>
 }
 
+/** 可排序列表的根：建机器并把 api 提供给子部件，函数式 children 拿到各项状态与整体拖动态。 */
 export function XhSortableRoot({
   ids,
   orientation,
@@ -124,6 +125,7 @@ export interface XhSortableItemProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: SlotChildren<SortableItemSlotProps>
 }
 
+/** 一项：按 itemId 取本项的拖动状态与下标交给函数式 children；itemId 不在 ids 里时下标给 -1。 */
 export function XhSortableItem({ itemId, disabled, children, ...rest }: XhSortableItemProps): ReactNode {
   const ctx = useSortableContext()
   const state = ctx.api.items.find(item => item.id === itemId)
@@ -146,6 +148,7 @@ export interface XhSortableItemDragTriggerProps extends ComponentPropsWithRef<'b
   disabled?: boolean
 }
 
+/** 拖动把手：指针与键盘都从它拾起这一项。 */
 export function XhSortableItemDragTrigger({ itemId, disabled, children, ...rest }: XhSortableItemDragTriggerProps): ReactNode {
   const ctx = useSortableContext()
   return (

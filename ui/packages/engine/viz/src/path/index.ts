@@ -35,6 +35,7 @@ const EPSILON = 1e-6
  * 半径为负时报错。
  */
 export function createSvgPath(digits = 2): SvgPath {
+  // 小数位数必须是 0–15 的整数
   if (!Number.isInteger(digits) || digits < 0 || digits > 15)
     throw invalidArgument('路径小数位必须是 0–15 的整数', { digits })
   const factor = 10 ** digits
@@ -51,6 +52,7 @@ export function createSvgPath(digits = 2): SvgPath {
   let sx = 0
   let sy = 0
 
+  // 起一条新子路径：记下当前点与子路径起点
   const move = (x: number, y: number): void => {
     d += `M${n(x)},${n(y)}`
     cx = x
@@ -58,6 +60,7 @@ export function createSvgPath(digits = 2): SvgPath {
     sx = x
     sy = y
   }
+  // 直线连到下一点
   const line = (x: number, y: number): void => {
     d += `L${n(x)},${n(y)}`
     cx = x
@@ -66,39 +69,50 @@ export function createSvgPath(digits = 2): SvgPath {
 
   const sink: SvgPath = {
     moveTo: move,
+    // 画直线
     lineTo(x, y) {
+      // 还没有子路径：第一个点当起点（M），之后才是连线（L）
       if (cx === null)
         move(x, y)
       else
         line(x, y)
     },
+    // 三次贝塞尔曲线
     bezierCurveTo(x1, y1, x2, y2, x, y) {
+      // 还没有当前点：先以第一个控制点起笔
       if (cx === null)
         move(x1, y1)
       d += `C${n(x1)},${n(y1)},${n(x2)},${n(y2)},${n(x)},${n(y)}`
       cx = x
       cy = y
     },
+    // 二次贝塞尔曲线
     quadraticCurveTo(x1, y1, x, y) {
+      // 还没有当前点：先以控制点起笔
       if (cx === null)
         move(x1, y1)
       d += `Q${n(x1)},${n(y1)},${n(x)},${n(y)}`
       cx = x
       cy = y
     },
+    // 圆弧：圆心 (x, y)、半径 r，从 a0 画到 a1，ccw 为逆时针
     arc(x, y, r, a0, a1, ccw = false) {
+      // 半径不能为负
       if (r < 0)
         throw invalidArgument('弧的半径不能为负', { r })
       const x0 = x + r * Math.cos(a0)
       const y0 = y + r * Math.sin(a0)
+      // 圆弧起点：没有当前点就起笔；离当前点较远就先连一条直线过去
       if (cx === null)
         move(x0, y0)
       else if (Math.abs(cx - x0) > EPSILON || Math.abs(cy - y0) > EPSILON)
         line(x0, y0)
+      // 半径为 0：只到起点
       if (r === 0)
         return
       // 扫过的角度折算到 [0, 2π) 之外的整圈按整圆画
       let sweep = ccw ? a0 - a1 : a1 - a0
+      // 逆时针画时扫过的角度反向；负的角度折算成非负
       if (sweep < 0)
         sweep = (sweep % TAU) + TAU
       const flag = ccw ? 0 : 1
@@ -116,9 +130,12 @@ export function createSvgPath(digits = 2): SvgPath {
         cy = y1
       }
     },
+    // 与 canvas 的 arcTo 同义：以 (x1, y1) 为拐点、半径 r 的圆角，朝 (x2, y2) 方向连过去
     arcTo(x1, y1, x2, y2, r) {
+      // 半径不能为负
       if (r < 0)
         throw invalidArgument('弧的半径不能为负', { r })
+      // 还没有当前点：只在拐点起笔
       if (cx === null) {
         move(x1, y1)
         return
@@ -145,6 +162,7 @@ export function createSvgPath(digits = 2): SvgPath {
       const ay = y1 + (y01 / l01) * tangent
       const bx = x1 + (x21 / l21) * tangent
       const by = y1 + (y21 / l21) * tangent
+      // 当前点不在第一个切点上：先直线连过去
       if (Math.abs(ax - cx) > EPSILON || Math.abs(ay - cy) > EPSILON)
         line(ax, ay)
       const sweepFlag = x01 * y21 - y01 * x21 > 0 ? 0 : 1
@@ -152,11 +170,14 @@ export function createSvgPath(digits = 2): SvgPath {
       cx = bx
       cy = by
     },
+    // 矩形：用相对线段画一圈并闭合
     rect(x, y, w, h) {
       move(x, y)
       d += `h${n(w)}v${n(h)}h${n(-w)}Z`
     },
+    // 闭合当前子路径，当前点回到子路径起点
     closePath() {
+      // 还没有子路径：不用闭合
       if (cx === null)
         return
       d += 'Z'
@@ -180,10 +201,12 @@ export interface PathSegment {
  */
 export function segmentsPath(segments: readonly PathSegment[]): string {
   let d = ''
+  // 逐段输出
   for (const segment of segments) {
     segment.points.forEach((point, index) => {
       d += `${index === 0 ? 'M' : 'L'}${point.x},${point.y}`
     })
+    // 闭合段以 Z 收尾
     if (segment.closed && segment.points.length > 0)
       d += 'Z'
   }

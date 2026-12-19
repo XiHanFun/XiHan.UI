@@ -39,12 +39,16 @@ const VIRTUAL_NODE_ACCESS = { value: (item: SelectNode) => item.value, disabled:
  * repick 是锚点条目离场后的重挑：没有选中项可停也要落到首个可停留条目，否则没有条目认领 tabindex=0
  */
 function virtualAnchorIndex(collection: readonly SelectNode[], intent: SelectFocusIntent, selection: readonly string[], loop: boolean, repick: boolean): number {
+  // 意图是「停在选中项上」：先找第一个没禁用的选中项
   if (intent === 'selected') {
     const index = collection.findIndex(item => selection.includes(item.value) && !item.disabled)
+    // 找到就用它；一项都没选、又不是重挑时返回 -1，打开那一刻不点亮任何条目
     if (index >= 0 || (selection.length === 0 && !repick))
       return index
+    // 选中项都停不了（被禁用或不在数据里）：退到第一个可停留条目
     return virtualCollectionTarget(collection, null, 'first', VIRTUAL_NODE_ACCESS)?.index ?? -1
   }
+  // 其余意图：first / last 从列表边界起找，next / prev 从当前选中项走一步
   const selected = collection.find(item => selection.includes(item.value))?.value ?? null
   const from = intent === 'first' || intent === 'last' ? null : selected
   return virtualCollectionTarget(collection, from, intent, { ...VIRTUAL_NODE_ACCESS, loop })?.index ?? -1
@@ -113,16 +117,19 @@ export const selectMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
     'TAG_LIST.TRACKED': { actions: ['markTagListTracked'] },
     'FORM.RESET': { actions: ['resetToDefault'] },
+    // 只读时第一条命中且不带动作，等于吞掉事件；否则整组替换值并重算显示文字
     'VALUE.SET': [
       { guard: 'isReadOnly' },
       { actions: ['setValue', 'syncValueText'] },
     ],
+    // 同 VALUE.SET：只读时吞掉，否则清空值并重算显示文字
     'VALUE.CLEAR': [
       { guard: 'isReadOnly' },
       { actions: ['clearValue', 'syncValueText'] },
     ],
   },
   states: {
+    // 收起态：受控的开合只发出打开意图，由宿主写回 open 后再转移；非受控直接转到 open
     closed: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
@@ -133,6 +140,7 @@ export const selectMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
         ],
+        // 收起态点触发器等同打开：受控只发意图，非受控转到 open
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
@@ -149,10 +157,12 @@ export const selectMachine = createMachine({
       // 定位与触底取数只服务逻辑展开；Layer、消解与焦点资源由顶层 effect 延后到真实退场释放。
       effects: ['trackPosition', 'trackLoadMore'],
       on: {
+        // 展开态关闭：受控只发出关闭意图，非受控转回 closed
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
         ],
+        // 展开态点触发器等同关闭：判法同 CLOSE
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
@@ -181,8 +191,10 @@ export const selectMachine = createMachine({
       // 禁用与只读都改不了值，一票否决；条目自身的禁用随事件带入；清空按钮没有值可清时不进
       canPress: ({ prop, context, event }) => {
         const e = event.current()
+        // 事件不对、整个控件改不了值、或这一条目自己禁用：都不进按压态
         if (e.type !== 'PRESS.START' || prop('disabled') || prop('readOnly') || e.disabled)
           return false
+        // 条目随时可按；清空按钮要有值可清才可按
         return e.part === 'item' || context.get('value').length > 0
       },
     },
@@ -191,6 +203,7 @@ export const selectMachine = createMachine({
       markTagListTracked: ({ context }) => context.set('tagListTracked', true),
       clearOpenedAtMount,
       markOpened,
+      // 记下按住的是哪个部件；条目还要记住是哪一条，清空按钮没有 value
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -201,52 +214,64 @@ export const selectMachine = createMachine({
       // 只收自己那一下：另一个的 keyup 不该把正按着的这个松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的不是正按着的那一个：忽略
         if (e.type !== 'PRESS.END' || context.get('pressedPart') !== e.part || context.get('pressedValue') !== (e.value ?? null))
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 无条件松开：浮层收起时用，不核对按住的是谁
       releasePress: ({ context }) => {
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 按着的途中控件变得不可操作（禁用、只读、值被清空）：替它松开
       releaseWhenInert: ({ context, prop }) => {
         const part = context.get('pressedPart')
         const inert = prop('disabled') || prop('readOnly') || (part === 'clear-trigger' && context.get('value').length === 0)
+        // 没按着任何部件，或部件仍可操作：不用管
         if (!part || !inert)
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 表单重置：值还原到 defaultValue
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         // 与 VALUE.SET、ITEM.SELECT 一样显式跟一次：内部写值路径都自己同步文本，
-        // 第 69 行那条 watch 只兜宿主侧写入
+        // 盯着 value 的那条 watch 只兜宿主侧写入
         params.action(['syncValueText'])
       },
 
+      // 写值：VALUE.SET 整组替换，ITEM.SELECT 按单选 / 多选规则落一项
       setValue: ({ context, prop, event }) => {
         const e = event.current()
+        // 外部直接设值：归一后整组替换
         if (e.type === 'VALUE.SET') {
           context.set('value', normalizeSelectionValues(toValues(e.value) ?? [], !!prop('multiple')))
           return
         }
+        // 剩下的只处理选中条目
         if (e.type !== 'ITEM.SELECT')
           return
         const current = context.get('value')
         // 多选点已选中的项即取消选中，是列表多选的通行手势
         if (prop('multiple')) {
+          // 点的是已选中的条目：从集合里去掉
           if (current.includes(e.value)) {
             context.set('value', current.filter(v => v !== e.value))
             return
           }
           // 选满了：只拦加选这一路，取消选中在上面已经放行
           const max = resolveMaxSelected(prop('maxSelected'))
+          // 已选满：不再追加
           if (max != null && current.length >= max)
             return
+          // 没到上限：追加到末尾，保持点选的先后次序
           context.set('value', [...current, e.value])
           return
         }
+        // 单选：新值顶掉旧值
         context.set('value', [e.value])
       },
       clearValue: ({ context }) => context.set('value', []),
@@ -254,6 +279,7 @@ export const selectMachine = createMachine({
       normalizeValue: ({ context, prop }) => {
         const current = context.get('value')
         const next = normalizeSelectionValues(current, !!prop('multiple'))
+        // 归一后没变化就不写，免得多发一次 onValueChange
         if (!sameValues(current, next))
           context.set('value', next)
       },
@@ -261,21 +287,27 @@ export const selectMachine = createMachine({
       // 那条路上首帧条目可能还没挂上身份标记，查不到就推迟一拍重来
       syncValueText: ({ refs, prop, context, flush }) => {
         const collection = prop('collection')
+        // 有数据：值到文字的对照直接从 collection 建
         if (collection) {
           const value = context.get('value')
           const labelOf = new Map(collection.map(node => [node.value, node.label ?? node.value]))
           // 数据里没有的那一项退回值本身：文本数组必须与 value 逐项等长对齐
           const texts = value.map(v => labelOf.get(v) ?? v)
+          // 文字没变就不写，免得无谓触发更新
           if (!sameValues(texts, context.get('valueText')))
             context.set('valueText', texts)
           return
         }
+        // 没给数据：到列表 DOM 里逐项查文字。返回 true 表示不用再查，false 表示还得再来一次
         const resolve = (): boolean => {
           const content = refs.get('getContentEl')()
+          // 列表还没挂上
           if (!content)
             return false
           const value = context.get('value')
+          // 没有选中值：清空文字即可，算查完
           if (value.length === 0) {
+            // 本来就是空的，不用再写
             if (context.get('valueText').length > 0)
               context.set('valueText', [])
             return true
@@ -286,23 +318,28 @@ export const selectMachine = createMachine({
           // 否则读屏会把上一批的文字念在这一批的值上
           const texts = value.map((v) => {
             const el = items.find(item => itemValue(item) === v)
+            // 查到条目取它的文字；查不到记下不完整，先用值顶着
             if (el)
               return selectItemText(el)
             complete = false
             return v
           })
+          // 文字没变就不写
           if (!sameValues(texts, context.get('valueText')))
             context.set('valueText', texts)
           return complete
         }
+        // 当场查全了就结束；没查全等下一轮刷新再查一次
         if (resolve())
           return
         flush(() => {
           resolve()
         })
       },
+      // 记下打开时高亮该落在哪里（选中项、首项、末项…），进入 open 时读取
       setFocusIntent: ({ context, event }) => {
         const e = event.current()
+        // 只有打开与切换事件带落点意图
         if (e.type === 'OPEN' || e.type === 'TOGGLE')
           context.set('focusIntent', e.focus ?? 'selected')
       },
@@ -312,11 +349,13 @@ export const selectMachine = createMachine({
         const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside')
         context.set('returnFocus', !handedOff)
       },
+      // 高亮移到指定条目
       setHighlightedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.HIGHLIGHT')
           context.set('highlightedValue', e.value)
       },
+      // 进入展开态时选出高亮锚点；锚点条目离场（ITEM.LOST）时也由它重选
       setInitialHighlightedValue: ({ refs, prop, context, state, event, flush }) => {
         // 锚点条目离场后的重挑：只在此前真有过锚点时补，判据取自机器自己的状态而不是事件类型——
         // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的条目并把 Tab 位从容器上摘走
@@ -326,17 +365,23 @@ export const selectMachine = createMachine({
         // 虚拟窗口淘汰持焦点节点不等于语义条目丢失；值仍在完整集合里时由桥继续交接焦点。
         if (lost && virtualizer && collection?.some(item => item.value === context.get('highlightedValue')))
           return
+        // 重挑之前先撤掉旧锚点；本来就没有锚点则不补
         const repick = lost
+        // 重挑场景：此前没有锚点就不补，有则先撤掉旧锚点再选
         if (repick) {
+          // 没有旧锚点：不凭空补一个
           if (context.get('highlightedValue') == null)
             return
           context.set('highlightedValue', null)
         }
+        // 选锚点：接了虚拟化桥按数据算，否则到列表 DOM 里找
         const pick = (): void => {
+          // 虚拟化：目标条目可能还没渲染，按下标选好，再让桥滚过去并交出焦点
           if (collection && virtualizer) {
             const index = virtualAnchorIndex(collection, context.get('focusIntent'), context.get('value'), prop('loop') ?? true, repick)
             const item = index >= 0 ? collection[index] : undefined
             context.set('highlightedValue', item?.value ?? null)
+            // 挑到了条目：交给桥滚进窗口并交出焦点
             if (item)
               virtualizer.focusIndex(index, { align: 'auto', selector: itemQuerySelector(selectItemQuery) })
             return
@@ -371,6 +416,7 @@ export const selectMachine = createMachine({
         pick()
         // 初始即展开时条目身份标记可能尚未写入，推迟一拍补挑；已挑到或已收起则不补
         flush(() => {
+          // 仍展开且还没选出锚点时才补一次
           if (state.get() === 'open' && context.get('highlightedValue') == null)
             pick()
         })
@@ -384,19 +430,24 @@ export const selectMachine = createMachine({
           const collection = prop('collection')
           const virtualizer = prop('virtualizer')
           const content = refs.get('getContentEl')()
+          // 途中收起了，或数据、桥、列表有一样没就位：不补
           if (state.get() !== 'open' || !collection || !virtualizer || !content)
             return
           const active = scope.getActiveElement()
           const inside = !!active && content.contains(active)
+          // 焦点已经在条目上：不抢
           if (inside && context.get('highlightedValue') != null)
             return
           const index = virtualAnchorIndex(collection, context.get('focusIntent'), context.get('value'), prop('loop') ?? true, false)
+          // 挑到了条目：高亮它，由桥滚进窗口后交出焦点
           const item = index >= 0 ? collection[index] : undefined
+          // 挑到了条目：高亮它，由桥滚进窗口并交出焦点
           if (item) {
             context.set('highlightedValue', item.value)
             virtualizer.focusIndex(index, { align: 'auto', selector: itemQuerySelector(selectItemQuery) })
             return
           }
+          // 没有该停的条目，焦点也不在列表里：交给列表里第一个能聚焦的元素
           if (!inside)
             focusFirst(removeLinks(getTabbables(content)))
         })
@@ -405,6 +456,7 @@ export const selectMachine = createMachine({
       clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),
     },
     effects: {
+      // 展开期间的定位：引擎量出的结果写进 context，收起或停机时随订阅一并撤销
       // 定位全程在 effect 里：引擎订阅的返回值即 cleanup，位置结果写进 context 供 connect 读。
       trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({
         // 无引擎（纯逻辑测试 / 无布局环境 / SSR）：不定位，其余照常
@@ -423,6 +475,7 @@ export const selectMachine = createMachine({
         }),
         onResult: result => context.set('position', result),
       }),
+      // 展开期间的触底取数：滚到末端那一下才派发，收起时撤销监听
       // 列表滚到末端时请求下一页；回调与在途、失败、禁用都在跨进末端那一下现读
       trackLoadMore: ({ refs, prop, flush }) => trackOverlayLoadMore({
         flush,
@@ -430,8 +483,6 @@ export const selectMachine = createMachine({
         enabled: () => !!prop('onLoadMore') && !prop('loading') && !prop('error') && !prop('disabled'),
         onLoadMore: () => prop('onLoadMore')?.(),
       }),
-      // Layer、DismissableLayer、FocusScope 与视觉 Presence 共享同一租约：逻辑关闭后内容
-      // 已 inert，但资源仍留在顶层，直到真实 CSS 退场结束才逆序释放。
       /**
        * 多选标签行的到达、离场与换位。标签行在触发器里；触发按钮经适配器的 ref 取。
        */
@@ -440,6 +491,7 @@ export const selectMachine = createMachine({
         list: () => refs.get('getTriggerEl')()?.querySelector<HTMLElement>(SELECT_TAG_LIST_SELECTOR),
         onTracked: () => send({ type: 'TAG_LIST.TRACKED' }),
       }),
+      // 层、消解与焦点域三份资源：展开时一并取得，等真实退场播完才逆序释放
       trackLayer: ({ refs, context, send, flush, scope, state, track }) => {
         return trackPresenceResources({
           presence: refs.get('presence'),
@@ -461,9 +513,11 @@ export const selectMachine = createMachine({
               // 也会把焦点送给作者放进浮层的输入框。
               initialFocus: () => {
                 const content = refs.get('getContentEl')()
+                // 列表还没挂上：不落焦点
                 if (!content)
                   return null
                 const anchor = context.get('highlightedValue')
+                // 有锚点：焦点落在它身上；找不到就返回 null，让焦点域稍后重试
                 if (anchor != null)
                   return queryItems(content, selectItemQuery).find(el => itemValue(el) === anchor) ?? null
                 // 本轮该有锚点却还没挑出来（条目身份标记晚一拍写上）：返回 null 让焦点域重试，

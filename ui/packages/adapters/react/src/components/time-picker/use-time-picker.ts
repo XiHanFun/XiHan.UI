@@ -35,6 +35,7 @@ export interface TimePickerContext extends OverlayWiring {
   contentRef: RefObject<HTMLElement | null>
 }
 
+/** 建出时间选择器的机器与 connect：登记输入行、触发钮、定位层与内容节点，接上浮层、字段集禁用与表单重置，返回给各部件共用的上下文。 */
 export function useTimePicker(props: TimePickerSchema['props']): TimePickerContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -61,6 +62,7 @@ export function useTimePicker(props: TimePickerSchema['props']): TimePickerConte
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 机器经这些取值函数拿节点与定位引擎：锚点是整个输入行，归还焦点的落点是触发钮
     refs: (service: Service<MachineSchema>) => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取整个输入行
       service.refs.set('position', createDeferredPositionEngine())

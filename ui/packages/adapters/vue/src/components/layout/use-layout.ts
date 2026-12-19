@@ -16,6 +16,7 @@ export interface LayoutContext {
   api: ComputedRef<LayoutApi>
 }
 
+/** 建布局状态机并连接：把折叠与断点的回调并进 props，返回响应式 api。 */
 export function useLayout(
   props: LayoutSchema['props'],
   onSiderCollapsedChange?: LayoutSchema['props']['onSiderCollapsedChange'],

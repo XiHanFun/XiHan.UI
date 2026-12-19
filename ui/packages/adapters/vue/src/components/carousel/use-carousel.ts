@@ -16,6 +16,7 @@ export interface CarouselContext {
   api: ComputedRef<CarouselApi>
 }
 
+/** 建立轮播机器：onPageChange 单独传入，好让组件把它发成两个事件；api 用 computed 包着，状态变了就重新生成。 */
 export function useCarousel(
   props: CarouselSchema['props'],
   onPageChange?: CarouselSchema['props']['onPageChange'],

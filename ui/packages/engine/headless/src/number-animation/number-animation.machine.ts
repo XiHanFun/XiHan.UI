@@ -11,6 +11,7 @@ import { frameLoop, frameNow, isTweenDone, motionDurations, motionEasings, readM
 
 const { createMachine } = setup<NumberAnimationSchema>()
 
+/** 取根节点，用于视口判定 */
 function rootOf(scope: Scope): HTMLElement | null {
   return scope.getById(scope.partId('number-animation', 'root'))
 }
@@ -74,6 +75,7 @@ export const numberAnimationMachine = createMachine({
   }),
   refs: () => ({ origin: 0, startedAt: 0, duration: 0, ease: resolveEasing(undefined), entered: false }),
   initialState: ({ prop }) => ((prop('active') ?? true) ? 'running' : 'idle'),
+  // 监听 active、from 与 to / duration / easing 的变化，各自驱动机器
   watch: ({ track, prop, action }) => {
     track([() => prop('active')], () => action(['syncActive']))
     track([() => prop('from')], () => action(['resetToFrom']))
@@ -91,6 +93,7 @@ export const numberAnimationMachine = createMachine({
         'RUN.SYNC': { guard: 'isActive', target: 'running' },
       },
     },
+    // 在跑：trackFrames 挂着逐帧循环，每一帧推进显示值；补间走完转 idle 并通知完成
     running: {
       effects: ['trackFrames'],
       on: {
@@ -99,6 +102,7 @@ export const numberAnimationMachine = createMachine({
         'RUN.SYNC': { target: 'running', reenter: true },
         // 换目标时根节点不在视口里：没人看得见的滚动不播，直接落到终点
         'RUN.SKIP': { target: 'idle', actions: ['skipToEnd', 'invokeComplete'] },
+        // FRAME 有两条候选：补间已走完则推进到终点、回到 idle 并通知完成；否则只推进一帧
         // 内部转移，不重挂循环
         'FRAME': [
           { guard: 'isSettled', target: 'idle', actions: ['advance', 'invokeComplete'] },
@@ -170,15 +174,18 @@ export const numberAnimationMachine = createMachine({
 
         const root = rootOf(scope)
         const Observer = win.IntersectionObserver
+        // 没有根节点或没有视口观察能力：只跑逐帧循环，不做屏外判定
         if (!root || typeof Observer !== 'function')
           return () => stopLoop?.()
         const observer = new Observer((entries) => {
           const visible = entries.some(item => item.isIntersecting)
+          // 根节点进入视口：循环没在跑就起跑
           if (visible) {
             if (!stopLoop)
               start()
             return
           }
+          // 换目标时滚出视口：直接落到终点
           if (!entry) {
             send({ type: 'RUN.SKIP' })
             return

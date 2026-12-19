@@ -26,6 +26,7 @@ const STOP_FADE = 0.02
 
 /** 与指数段相邻的 0 值换成 EPSILON——指数 ramp 的两端都不许是 0。 */
 function effective(point: EnvelopePoint, next: EnvelopePoint | undefined): number {
+  // 值大于 0 直接用
   if (point.value > 0)
     return point.value
   return (point.curve === 'exp' || next?.curve === 'exp') ? EPSILON : point.value
@@ -34,16 +35,20 @@ function effective(point: EnvelopePoint, next: EnvelopePoint | undefined): numbe
 /** 把包络排到参数上：首点定初值并锚定时间轴，后续按曲线逐点 ramp。 */
 function scheduleEnvelope(param: AudioParam, points: EnvelopePoint[], base: number): void {
   const first = points[0]
+  // 没有包络点：不排
   if (!first)
     return
   const firstValue = effective(first, points[1])
   param.value = firstValue
   param.setValueAtTime(firstValue, base + first.time)
+  // 后续各点按曲线接在前一点之后
   for (let i = 1; i < points.length; i++) {
     const point = points[i]
+    // 取不到点：跳过
     if (!point)
       continue
     const value = effective(point, points[i + 1])
+    // 指数段：值不许是 0，钳到 EPSILON；其余按线性段
     if (point.curve === 'exp')
       param.exponentialRampToValueAtTime(Math.max(value, EPSILON), base + point.time)
     else
@@ -64,12 +69,14 @@ export function playSpec(sound: SoundContext, spec: SoundSpec, volume: number, a
   const nodes: AudioNode[] = []
   const sources: Array<{ source: OscillatorNode | AudioBufferSourceNode, end: number }> = []
 
+  // 整次发声共用的增益，所有层汇到这里再进主链
   const voiceGain = ctx.createGain()
   voiceGain.gain.value = (spec.gain ?? 1) * volume
   voiceGain.connect(master)
   nodes.push(voiceGain)
 
   const space = spec.space ?? 0
+  // 配方带混响量才接一条发送支路到混响
   if (space > 0) {
     const send = ctx.createGain()
     send.gain.value = space
@@ -78,10 +85,12 @@ export function playSpec(sound: SoundContext, spec: SoundSpec, volume: number, a
     nodes.push(send)
   }
 
+  // 每一层建一个源，接上滤波与层增益，汇进整次发声的增益
   for (const layer of spec.layers) {
     const base = start + (layer.delay ?? 0)
 
     let source: OscillatorNode | AudioBufferSourceNode
+    // 振荡器层：频率按包络变化；否则是噪声层，循环播放噪声缓冲
     if (layer.kind === 'oscillator') {
       const osc = ctx.createOscillator()
       osc.type = layer.wave
@@ -97,15 +106,19 @@ export function playSpec(sound: SoundContext, spec: SoundSpec, volume: number, a
     nodes.push(source)
 
     let head: AudioNode = source
+    // 这一层带滤波器就串进去
     if (layer.filter) {
       const filter = ctx.createBiquadFilter()
       filter.type = layer.filter.type
+      // 滤波频率可以是固定值，也可以是包络
       if (typeof layer.filter.frequency === 'number')
         filter.frequency.value = layer.filter.frequency
       else
         scheduleEnvelope(filter.frequency, layer.filter.frequency, base)
+      // 品质因数有值才设
       if (layer.filter.q !== undefined)
         filter.Q.value = layer.filter.q
+      // 滤波增益有值才设
       if (layer.filter.gain !== undefined)
         filter.gain.value = layer.filter.gain
       head.connect(filter)
@@ -133,16 +146,20 @@ export function playSpec(sound: SoundContext, spec: SoundSpec, volume: number, a
   // 最后结束的源负责拆链；零层配方没有源，当场拆
   let janitor: OscillatorNode | AudioBufferSourceNode | undefined
   let janitorEnd = -1
+  // 找出最晚结束的源
   for (const { source, end } of sources) {
+    // 比目前最晚的还晚
     if (end > janitorEnd) {
       janitor = source
       janitorEnd = end
     }
   }
+  // 断开本次发声建的所有节点，释放资源
   const teardown = (): void => {
     for (const node of nodes)
       node.disconnect()
   }
+  // 有源时等最晚结束的那个播完再拆链；没有源（零层配方）当场拆
   if (janitor)
     janitor.onended = teardown
   else
@@ -151,10 +168,13 @@ export function playSpec(sound: SoundContext, spec: SoundSpec, volume: number, a
   let stopped = false
   return {
     end: janitor ? janitorEnd : start,
+    // 提前打断这次发声；多次调用只生效第一次
     stop: () => {
+      // 已经打断过
       if (stopped)
         return
       stopped = true
+      // 零层配方没有源，直接拆
       if (!janitor) {
         teardown()
         return

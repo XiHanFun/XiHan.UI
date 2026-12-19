@@ -45,6 +45,7 @@ export function useNotificationItem(
   onAction?: NotificationItemSchema['props']['onAction'],
 ): NotificationItemContext {
   const queue = useOptionalNotificationContext()
+  // 转发给宿主；卡片退场播完（unmounted）后，通知队列删掉这条记录
   const notifyStatus: NotificationItemSchema['props']['onStatusChange'] = (details) => {
     onStatusChange?.(details)
     if (details.status === 'unmounted')

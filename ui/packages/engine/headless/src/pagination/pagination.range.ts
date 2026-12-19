@@ -34,8 +34,10 @@ export interface PaginationEntryRange {
 /** 首尾恒显的页数。 */
 const BOUNDARY_COUNT = 1
 
+/** 生成 start 到 end 的整数列表（含两端）。 */
 function range(start: number, end: number): number[] {
   const out: number[] = []
+  // start 大于 end 时是空列表
   for (let i = start; i <= end; i++) out.push(i)
   return out
 }
@@ -70,6 +72,7 @@ export function pageForResize(page: number, oldSize: number, newSize: number): n
 /** 总页数。无数据时是 0 页，而不是 1 页空页。 */
 export function totalPagesOf(count: number | undefined, pageSize: number | undefined): number {
   const total = normalizeCount(count)
+  // 没有数据：0 页
   if (total === 0)
     return 0
   return Math.ceil(total / normalizePageSize(pageSize))
@@ -82,6 +85,7 @@ export function pageRangeOf(
   count: number | undefined,
 ): PaginationEntryRange {
   const total = normalizeCount(count)
+  // 没有数据：区间是 0 到 0
   if (total === 0)
     return { start: 0, end: 0 }
   const size = normalizePageSize(pageSize)
@@ -91,14 +95,17 @@ export function pageRangeOf(
   return { start, end: Math.min(current * size, total) }
 }
 
+/** 把页码列表包成页码条目。 */
 function pageItems(values: number[]): PaginationPageItem[] {
   return values.map(value => ({ type: 'page', value }))
 }
 
 /** 首页与窗口之间的填充：只隔一两页时直接列出页码，否则折成一个省略位。 */
 function headOf(start: number): PaginationPageItem[] {
+  // 窗口已经贴着首页：前面没有要填的
   if (start <= BOUNDARY_COUNT)
     return []
+  // 首页与窗口之间只隔一两页：直接列出，省掉省略位
   if (start <= BOUNDARY_COUNT + 2)
     return pageItems(range(1, start - 1))
   // 折掉的是首页与窗口之间那段
@@ -110,8 +117,10 @@ function headOf(start: number): PaginationPageItem[] {
 
 /** 窗口与末页之间的填充，规则与 headOf 对称。 */
 function tailOf(end: number, totalPages: number): PaginationPageItem[] {
+  // 窗口已经贴着末页：后面没有要填的
   if (end >= totalPages - BOUNDARY_COUNT + 1)
     return []
+  // 窗口与末页之间只隔一两页：直接列出，省掉省略位
   if (end >= totalPages - BOUNDARY_COUNT - 1)
     return pageItems(range(end + 1, totalPages))
   return [
@@ -134,6 +143,7 @@ function tailOf(end: number, totalPages: number): PaginationPageItem[] {
  */
 export function buildPageItems(page: number, totalPages: number, siblingCount = 1): PaginationPageItem[] {
   const total = normalizeCount(totalPages)
+  // 没有页：空序列
   if (total === 0)
     return []
 

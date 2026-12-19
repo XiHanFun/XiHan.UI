@@ -98,6 +98,7 @@ export class XhScrollbarElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 收集机器属性；布尔项缺席按 false 处理，四个事件指向元素自己的派发。 */
   private machineProps(): Partial<ScrollbarSchema['props']> {
     return {
       controls: this.controls,
@@ -128,8 +129,10 @@ export class XhScrollbarElement extends XhElement {
    * 每次调用现查：作者的容器可能是后插进来的，缓存住会永远指向第一次那个（或 null）。
    */
   private resolveScrollable(): HTMLElement | null {
+    // 作者通过属性直接给了节点
     if (this.scrollable)
       return this.scrollable
+    // 没给 controls：找不到
     if (!this.controls)
       return null
     const found = this.ownerDocument?.getElementById(this.controls)
@@ -144,6 +147,7 @@ export class XhScrollbarElement extends XhElement {
     svc.refs.set('getRootEl', () => this.getPart('root'))
   }
 
+  /** 每次渲染：连出 api，把属性写到根、轨道、滑块和交叉口上。 */
   protected wire(): void {
     const api = connectScrollbar(this.ctrl.service, wcNormalize)
 

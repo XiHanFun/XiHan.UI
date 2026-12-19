@@ -36,15 +36,19 @@ export interface LiquidReading {
  */
 export function readBackdrop(samples: readonly BackdropSample[], previous: LiquidTone | null): LiquidReading | null {
   const known = samples.map(sample => sample.luminance).filter((value): value is number => value !== null)
+  // 一个采样点都读不到：沿用上一次的色调，通透档不开；从没判过就没有结论
   if (known.length === 0)
     return previous ? { tone: previous, clear: false } : null
+  // mean 是各点亮度的平均，spread 是最亮与最暗的差
   const mean = known.reduce((sum, value) => sum + value, 0) / known.length
   const spread = Math.max(...known) - Math.min(...known)
+  // 色调带回差：平均亮度越过分界线一段距离才翻转，在分界线附近保持原来的色调，避免闪动
   let tone: LiquidTone = previous ?? (mean > CROSSOVER ? 'light' : 'dark')
   if (mean > CROSSOVER + HYSTERESIS)
     tone = 'light'
   else if (mean < CROSSOVER - HYSTERESIS)
     tone = 'dark'
+  // 通透档要求：每个点都读到了、没有一个杂乱、各点亮度相差不大
   const clear = known.length === samples.length && samples.every(sample => !sample.busy) && spread <= SPREAD_LIMIT
   return { tone, clear }
 }
@@ -58,7 +62,9 @@ export function relativeLuminance(r: number, g: number, b: number): number {
 /** 自己画内容的元素：底色透明，画的却是图片、视频、画布或矢量图，不能透过它往下看。 */
 const PAINTS_CONTENT = new Set(['img', 'video', 'canvas', 'svg', 'iframe', 'embed', 'object'])
 
+/** 元素自己的直接子节点里有没有非空白的文字。 */
 function hasOwnText(el: Element): boolean {
+  // 只看直接子文本节点，不看后代
   for (const node of Array.from(el.childNodes)) {
     if (node.nodeType === 3 && node.textContent?.trim())
       return true
@@ -84,23 +90,31 @@ export function sampleAt(
   obscured = false,
 ): BackdropSample {
   const view = doc.defaultView
+  // 文档没有所在的窗口：读不了样式，按杂乱处理
   if (!view)
     return { luminance: null, busy: true }
   let content = false
+  // 命中栈从最上层往下逐个看
   for (const hit of doc.elementsFromPoint(x, y)) {
+    // 液态部件自己不算下层
     if (exclude(hit))
       continue
     const declared = hit.getAttribute('data-xh-backdrop')
+    // 作者显式声明了这一层的明暗：直接采用，可再另声明它杂乱
     if (declared === 'light' || declared === 'dark')
       return { luminance: declared === 'light' ? 1 : 0, busy: hit.hasAttribute('data-xh-backdrop-busy') }
+    // 图片、视频、画布这类自己画内容的元素：亮度读不出，按杂乱
     if (PAINTS_CONTENT.has(hit.localName))
       return { luminance: null, busy: true }
     const style = view.getComputedStyle(hit)
+    // 有背景图或渐变：同样读不出亮度，按杂乱
     if (style.backgroundImage !== 'none')
       return { luminance: null, busy: true }
     const luminance = luminanceOf(style.backgroundColor)
+    // 有不透明的底色：这就是下层，亮度取这块底色；上面压着文字或自己在标了杂乱的祖先里，则记为杂乱
     if (luminance !== null)
       return { luminance, busy: content || hit.closest('[data-xh-backdrop-busy]') !== null }
+    // 底色透明但自己带文字：记下「上面有文字」，继续往下找底色
     if (hasOwnText(hit))
       content = true
   }
@@ -112,6 +126,7 @@ export function sampleAt(
 /** 部件上的 3 × 2 个采样点（视口坐标）。 */
 export function samplePoints(rect: { left: number, top: number, width: number, height: number }): Array<[number, number]> {
   const points: Array<[number, number]> = []
+  // 横向取左、中、右三列，纵向取上、下两行，共六个点
   for (const fx of [0.15, 0.5, 0.85]) {
     for (const fy of [0.3, 0.7])
       points.push([rect.left + rect.width * fx, rect.top + rect.height * fy])
@@ -124,6 +139,7 @@ export function lightDirection(rect: { left: number, top: number, width: number,
   const dx = x - (rect.left + rect.width / 2)
   const dy = y - (rect.top + rect.height / 2)
   const length = Math.hypot(dx, dy)
+  // 指针几乎落在中心：没有方向
   if (length < 1)
     return null
   return [Math.round((dx / length) * 100) / 100, Math.round((dy / length) * 100) / 100]

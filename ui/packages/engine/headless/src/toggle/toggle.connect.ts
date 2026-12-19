@@ -12,6 +12,7 @@ import { toggleAnatomy } from './toggle.anatomy'
 
 const parts = toggleAnatomy.build()
 
+/** 把切换按钮的状态翻成 api：按下状态、按压通道，以及 Action Control 家族所需的投影属性。 */
 export function connectToggle<T extends PropTypes>(
   service: Service<ToggleSchema>,
   normalize: NormalizeProps<T>,
@@ -30,6 +31,7 @@ export function connectToggle<T extends PropTypes>(
   // 键盘 / 触屏按住期间的按压面；指针按住由 :active 表出，皮肤两者同一档
   const press = pressHandlers(service)
 
+  // 命令式设值：已是目标值就不动，否则发一次 TOGGLE
   const setPressed = (next: boolean): void => {
     if (next !== pressed)
       send({ type: 'TOGGLE' })
@@ -57,6 +59,7 @@ export function connectToggle<T extends PropTypes>(
       'data-full-width': dataAttr(!!prop('fullWidth')),
       'data-disabled': dataAttr(disabled),
       'data-pressed': dataAttr(context.get('pressed')),
+      // 点击：禁用时不切换
       'onClick': () => {
         if (!disabled)
           send({ type: 'TOGGLE' })

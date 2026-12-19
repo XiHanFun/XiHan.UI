@@ -62,6 +62,7 @@ export interface XhFormatInputRootProps extends Omit<ComponentPropsWithRef<'div'
   children?: SlotChildren<FormatInputRootSlotProps>
 }
 
+/** 格式输入的根：建机器并经上下文分发给各部件，合并表单与字段下传的状态；有 children 时交给它们，没有则渲染标准结构。 */
 export function XhFormatInputRoot({
   ariaLabel,
   value,
@@ -137,6 +138,7 @@ export function XhFormatInputRoot({
 XhFormatInputRoot.xhEvents = ['value-change'] as const
 
 export interface XhFormatInputLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 标题：渲出来就登记，根节点的 aria-labelledby 只在它真在场时才指过来。 */
 export function XhFormatInputLabel({ children, ...rest }: XhFormatInputLabelProps): ReactNode {
   const ctx = useFormatInputContext()
   // 渲出来了才登记：根的 aria-labelledby 只在这个节点真在场时才指过来
@@ -152,6 +154,7 @@ export function XhFormatInputKind({ children, ...rest }: XhFormatInputKindProps)
 }
 
 export interface XhFormatInputFieldGroupProps extends ComponentPropsWithRef<'div'> {}
+/** 参数行的容器：当前种类没有参数行时自动隐藏。 */
 export function XhFormatInputFieldGroup({ children, ...rest }: XhFormatInputFieldGroupProps): ReactNode {
   const ctx = useFormatInputContext()
   return <div {...mergeReactProps(ctx.api.getFieldGroupProps(), rest)}>{children}</div>
@@ -178,18 +181,21 @@ export function XhFormatInputItemLabel({ value, children, ...rest }: XhFormatInp
 }
 
 export interface XhFormatInputPatternDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 日期模式下的占位符说明。 */
 export function XhFormatInputPatternDescription({ children, ...rest }: XhFormatInputPatternDescriptionProps): ReactNode {
   const ctx = useFormatInputContext()
   return <p {...mergeReactProps(ctx.api.getPatternDescriptionProps(), rest)}>{children}</p>
 }
 
 export interface XhFormatInputPreviewProps extends ComponentPropsWithRef<'div'> {}
+/** 样例预览：children 缺省时显示机器算好的样例文字。 */
 export function XhFormatInputPreview({ children, ...rest }: XhFormatInputPreviewProps): ReactNode {
   const ctx = useFormatInputContext()
   return <div {...mergeReactProps(ctx.api.getPreviewProps(), rest)}>{children ?? ctx.api.previewText}</div>
 }
 
 export interface XhFormatInputErrorTextProps extends ComponentPropsWithRef<'p'> {}
+/** 草稿有问题时的错误文字：children 缺省时显示机器给出的问题说明。 */
 export function XhFormatInputErrorText({ children, ...rest }: XhFormatInputErrorTextProps): ReactNode {
   const ctx = useFormatInputContext()
   return <p {...mergeReactProps(ctx.api.getErrorTextProps(), rest)}>{children ?? ctx.api.issueText}</p>

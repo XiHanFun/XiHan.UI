@@ -51,13 +51,16 @@ export function connectTimestamp<T extends PropTypes>(
   const provided = isProvided(prop('value'))
   const date = provided && zoneKnown ? toTimeDate(prop('value'), timeZone) : undefined
   let state: TimestampState = 'empty'
+  // 给了值却解析不出时刻或时区：invalid；没给值：empty
   if (provided)
     state = date ? 'ready' : 'invalid'
 
   let text = ''
   let relative = false
+  // 能解析出时刻才铺文本
   if (date) {
     const format = prop('format')
+    // 相对型：参照时刻优先取作者给的 now，否则取机器里定时刷新的那一个
     if (display === 'relative') {
       const now = toTimeDate(prop('now'), timeZone) ?? new Date(context.get('now'))
       const phrase = formatRelativeTime(date, now, locale, prop('translations')?.justNow)

@@ -24,15 +24,18 @@ export interface PositionFrame {
   scrollY: number
 }
 
+/** 取节点所在的窗口（iframe 里是它自己的窗口），取不到时退回全局 `window`。 */
 export function getWindow(node: Node | null | undefined): Window & typeof globalThis {
   const doc = node?.ownerDocument ?? (node as Document | null)
   return (doc?.defaultView ?? window) as Window & typeof globalThis
 }
 
+/** 是否为 HTML 元素（按节点类型判断，跨窗口也成立）。 */
 export function isHtmlElement(value: unknown): value is HTMLElement {
   return value != null && typeof value === 'object' && (value as Node).nodeType === 1
 }
 
+/** 读元素的计算样式，用元素所在窗口的实现。 */
 function styleOf(el: Element): CSSStyleDeclaration {
   return getWindow(el).getComputedStyle(el)
 }
@@ -72,14 +75,19 @@ function isNone(value: string): boolean {
  * 只有 position 本身不算——fixed 不认祖先的 relative。
  */
 function capturesFixed(style: CSSStyleDeclaration): boolean {
+  // 变换类属性（transform / translate / rotate / scale）
   if (!isNone(style.transform) || !isNone(style.translate) || !isNone(style.rotate) || !isNone(style.scale))
     return true
+  // 透视与滤镜类属性
   if (!isNone(style.perspective) || !isNone(style.filter) || !isNone(style.backdropFilter))
     return true
+  // 容器查询类型
   if (style.containerType && style.containerType !== 'normal')
     return true
+  // contain 声明了 paint / layout / strict / content
   if (/paint|layout|strict|content/.test(style.contain))
     return true
+  // will-change 里写了上面这些会劫持包含块的属性
   return /transform|translate|rotate|scale|perspective|backdrop-filter|filter|contain/.test(style.willChange)
 }
 
@@ -100,6 +108,7 @@ export function getContainingBlock(el: HTMLElement, strategy: PositionStrategy =
   const captures = strategy === 'fixed' ? capturesFixed : establishesContainingBlock
   const root = el.ownerDocument.documentElement
   let node = el.parentElement
+  // 从浮层的父级往上找，直到文档根为止，第一个会成为包含块的祖先就是它
   while (node && node !== root) {
     if (captures(styleOf(node)))
       return node
@@ -123,6 +132,7 @@ export const VIEWPORT_FRAME: PositionFrame = {
 
 /** 由包含块推出坐标系。包含块缺席时用文档滚动量。 */
 export function frameOf(block: HTMLElement | null, win: Window): PositionFrame {
+  // 没有包含块：以文档（或视口）为原点，缩放为 1，滚动量用窗口的
   if (!block) {
     return { originX: 0, originY: 0, scaleX: 1, scaleY: 1, scrollX: win.scrollX, scrollY: win.scrollY }
   }
@@ -149,6 +159,7 @@ export function frameOf(block: HTMLElement | null, win: Window): PositionFrame {
  * @param ratio 浮层的有效 zoom 除以包含块的有效 zoom。
  */
 export function zoomFrame(frame: PositionFrame, ratio: number): PositionFrame {
+  // 比例为 1：不用换算
   if (ratio === 1)
     return frame
   return {
@@ -180,10 +191,12 @@ export function edgesToFrame(edges: PositionEdges, frame: PositionFrame): Positi
   }
 }
 
+/** 这个元素的 overflow 会不会裁掉内容（含 hidden 与 clip）。 */
 function isClippingOverflow(style: CSSStyleDeclaration): boolean {
   return /auto|scroll|overlay|hidden|clip/.test(`${style.overflow}${style.overflowX}${style.overflowY}`)
 }
 
+/** 这个元素是不是滚动容器（overflow 为 auto / scroll / overlay）。 */
 export function isScrollable(el: HTMLElement): boolean {
   const style = styleOf(el)
   return /auto|scroll|overlay/.test(`${style.overflow}${style.overflowX}${style.overflowY}`)
@@ -197,13 +210,17 @@ export function isScrollable(el: HTMLElement): boolean {
  */
 export function clippingAncestors(el: Element | null, stopAt?: HTMLElement): HTMLElement[] {
   const found: HTMLElement[] = []
+  // 没有起点元素：没有祖先
   if (!el)
     return found
   const root = el.ownerDocument.documentElement
   let node = el.parentElement
+  // 从父级往上走到文档根
   while (node && node !== root) {
+    // 这一级会裁掉内容：记下
     if (isClippingOverflow(styleOf(node)))
       found.push(node)
+    // 走到指定的终点：含它自己，到此为止
     if (node === stopAt)
       break
     node = node.parentElement
@@ -214,11 +231,14 @@ export function clippingAncestors(el: Element | null, stopAt?: HTMLElement): HTM
 /** 会滚动的祖先，从近到远。跟随更新要挂在它们身上。 */
 export function scrollableAncestors(el: Element | null): HTMLElement[] {
   const found: HTMLElement[] = []
+  // 没有起点元素：没有祖先
   if (!el)
     return found
   const root = el.ownerDocument.documentElement
   let node = el.parentElement
+  // 从父级往上走到文档根
   while (node && node !== root) {
+    // 这一级是滚动容器：记下
     if (isScrollable(node))
       found.push(node)
     node = node.parentElement

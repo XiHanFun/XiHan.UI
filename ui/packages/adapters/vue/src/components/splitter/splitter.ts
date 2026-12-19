@@ -55,6 +55,7 @@ export const XhSplitterRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: SplitterRootSlotProps) => VNode[]
   }>,
+  // 依次做：把机器的两个通知转成组件事件、跟随 fieldset 禁用、建机器并提供给子部件、渲染根容器
   setup(props, { slots, emit }) {
     const notify: SplitterProps['onSizesChange'] = (details) => {
       emit('sizes-change', details)
@@ -89,6 +90,7 @@ export const XhSplitterPanel = defineComponent({
     /** 第几块面板；多块时必须逐个写明（`:index="i"`）。 */
     ...INDEX_PROP,
   },
+  // 取分栏上下文，按 index 渲染 connect 给的面板属性
   setup(props, { slots }) {
     const ctx = useSplitterContext()
     const index = computed(() => normalizeItemIndex(props.index))
@@ -102,6 +104,7 @@ export const XhSplitterResizeTrigger = defineComponent({
     /** 第几条分隔条；它位于第 index 与第 index+1 块面板之间，调整的是前一块。 */
     ...INDEX_PROP,
   },
+  // 取分栏上下文，按 index 渲染 connect 给的分隔条属性
   setup(props, { slots }) {
     const ctx = useSplitterContext()
     const index = computed(() => normalizeItemIndex(props.index))

@@ -61,6 +61,7 @@ export function resolveAspectRatio(input: number | null | undefined): number | n
   return positiveOr(input, null)
 }
 
+/** 非有限数（NaN、Infinity）落到 fallback，保证后面的算术不被污染。 */
 function toFinite(value: number, fallback = 0): number {
   return finiteOr(value, fallback)
 }
@@ -97,6 +98,7 @@ export function normalizeCropRect(rect: ImageCropperRect, c: CropConstraints): I
 
   let x = toFinite(rect.x)
   let y = toFinite(rect.y)
+  // 图片尺寸已知才把位置夹进图内
   if (boundW > 0 && boundH > 0) {
     x = Math.min(Math.max(x, 0), Math.max(0, boundW - width))
     y = Math.min(Math.max(y, 0), Math.max(0, boundH - height))
@@ -131,7 +133,9 @@ export function resizeCropRect(
   let width = rect.width + hx * toFinite(dx)
   let height = rect.height + hy * toFinite(dy)
 
+  // 锁了比例：宽高要联动
   if (ratio) {
+    // 边把手只动一条轴，另一条轴按比例算；角把手由位移更大的那条轴当驱动
     if (hx === 0)
       width = height * ratio
     else if (hy === 0)
@@ -159,6 +163,7 @@ export function resizeCropRect(
   // 最小尺寸压在最后：宁可越过边界让 normalizeCropRect 把整框推回来，也不能塌成一条线
   width = Math.max(width, Math.max(0, toFinite(c.minWidth)))
   height = Math.max(height, Math.max(0, toFinite(c.minHeight)))
+  // 补回最小尺寸后重新配平比例，取撑得开的那一份
   if (ratio) {
     width = Math.max(width, height * ratio)
     height = width / ratio
@@ -173,11 +178,13 @@ export function resizeCropRect(
 export function initialCropRect(c: CropConstraints): ImageCropperRect {
   const boundW = toFinite(c.bounds.width)
   const boundH = toFinite(c.bounds.height)
+  // 图片还没加载：给空框，等尺寸量出来再铺
   if (boundW <= 0 || boundH <= 0)
     return { x: 0, y: 0, width: 0, height: 0 }
   const ratio = resolveAspectRatio(c.aspectRatio)
   let width = boundW
   let height = boundH
+  // 锁了比例：取图内放得下的最大一块，图比目标更宽就以高为准，否则以宽为准
   if (ratio) {
     if (boundW / boundH > ratio)
       width = boundH * ratio
@@ -194,6 +201,7 @@ export function initialCropRect(c: CropConstraints): ImageCropperRect {
  */
 export function unprojectDelta(dx: number, dy: number, p: CropProjection): { dx: number, dy: number } {
   const k = toFinite(p.scale) * toFinite(p.zoom, 1)
+  // 尺子还没就位：原地不动
   if (!(k > 0))
     return { dx: 0, dy: 0 }
   const radians = (toFinite(p.rotation) * Math.PI) / 180
@@ -226,6 +234,7 @@ export function serializeCropRect(rect: ImageCropperRect): string {
 /** 读回 serializeCropRect 写出的那串；读不出四个有限数就返回 null。 */
 export function parseCropRect(text: string): ImageCropperRect | null {
   const parts = text.split(',').map(Number)
+  // 不是四个有限数：读不出
   if (parts.length !== 4 || parts.some(n => !Number.isFinite(n)))
     return null
   return { x: parts[0]!, y: parts[1]!, width: parts[2]!, height: parts[3]! }

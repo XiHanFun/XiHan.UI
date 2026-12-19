@@ -124,6 +124,7 @@ export interface XhHeatmapRootProps extends Omit<ComponentPropsWithRef<'div'>, '
   children?: SlotChildren<HeatmapRootSlotProps>
 }
 
+/** 根：先合并全局缺省配置再登记机器，接上根节点 ref、合并属性，并向下提供上下文。 */
 export function XhHeatmapRoot({
   variant,
   value,
@@ -184,6 +185,7 @@ export function XhHeatmapRoot({
     onActiveKeyChange,
   }) as HeatmapProps)
   const { api } = ctx
+  // 没写 children：铺开缺省结构；写了就把网格数据交给 children，由作者自己摆放部件
   const body = children === undefined
     ? <DefaultTree api={api} renderCell={renderCell} renderTooltip={renderTooltip} renderEmpty={renderEmpty} />
     : renderSlot(children, {
@@ -271,11 +273,13 @@ export interface XhHeatmapRowProps extends Omit<ComponentPropsWithRef<'div'>, 'v
   month?: string
 }
 
+/** 一行：按形态算出行的坐标，并把行身份提供给行内的格子（矩阵形态靠它定位行）。 */
 export function XhHeatmapRow({ value, month, children, ...rest }: XhHeatmapRowProps): ReactNode {
   const ctx = useHeatmapContext()
   const blockMonth = useHeatmapMonth()
   const { variant } = ctx.api
   let row: HeatmapRowProps
+  // value 的含义随形态：矩阵是行身份，月历是月内第几周（月份取自属性或所在月块），日历是行序 0-6
   if (variant === 'matrix')
     row = { row: normalizeHeatmapString(value) }
   else if (variant === 'month')
@@ -510,10 +514,14 @@ interface DefaultTreeProps {
  */
 function DefaultTree({ api, renderCell, renderTooltip, renderEmpty }: DefaultTreeProps): ReactNode {
   return renderStructure(heatmapStructure(api, { tooltip: !!renderTooltip }), HEATMAP_PARTS, (node) => {
+    // 按部件决定内容：格子、详情条、空态交给对应的渲染函数，其余部件返回 undefined 走结构的缺省渲染
+    // 格子在矩阵里没有对应数据时（data 为 null）不渲染内容
     if (node.part === 'cell')
       return node.data == null ? null : renderCell?.(node.data as HeatmapCellSlotProps) ?? null
+    // 详情条内容取自当前激活的那一格
     if (node.part === 'tooltip')
       return renderTooltip?.(api.tooltipCell)
+    // 空态：作者的渲染函数优先，否则用空态文案（取数中是加载文案）
     if (node.part === 'empty')
       return renderEmpty ? renderEmpty() : api.emptyText
     return undefined

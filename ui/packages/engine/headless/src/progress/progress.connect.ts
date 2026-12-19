@@ -37,8 +37,10 @@ const STEP_EPSILON = 1e-9
 
 /** 分段数：不小于 2 的整数才成立，其余报错并按没分段处理。 */
 function resolveSteps(steps: number | undefined, issues: ProgressMeterIssue[]): number {
+  // 没给分段数：不分段
   if (steps == null)
     return 0
+  // 不小于 2 的整数：合法，直接用
   if (Number.isInteger(steps) && steps >= 2)
     return steps
   issues.push({
@@ -85,6 +87,7 @@ export function connectProgress<T extends PropTypes>(
   // —— 量的刻画：分段、目标、刻度与指针 ——
   const issues: ProgressMeterIssue[] = []
   const misplaced = METER_ONLY.filter(key => props[key] != null)
+  // 进度语义下写了量专属的选项：报错并当作没给
   if (!meter && misplaced.length > 0) {
     issues.push({
       code: DIAGNOSTIC_CODES.chartMeterOnly,
@@ -97,6 +100,7 @@ export function connectProgress<T extends PropTypes>(
   const active = activeBand(bands, ratio)
   const target = meter ? progressTarget(props.target, max, issues) : null
   const ticks = meter ? progressTicks(props.scale, max, resolveLocale(props.locale)) : []
+  // 指针只支持仪表盘：别的形态告警，下面按填充处理
   if (meter && props.indicator === 'needle' && variant !== 'dashboard') {
     issues.push({
       code: DIAGNOSTIC_CODES.warn,
@@ -109,6 +113,7 @@ export function connectProgress<T extends PropTypes>(
 
   // —— 线形的三样外观：分段、条纹与缓冲 ——
   const lineOnly = LINE_ONLY.filter(key => props[key] != null && props[key] !== false)
+  // 环形写了线形专属的选项：报错并当作没给
   if (isRing && lineOnly.length > 0) {
     issues.push({
       code: DIAGNOSTIC_CODES.progressOptionIgnored,
@@ -118,6 +123,7 @@ export function connectProgress<T extends PropTypes>(
     })
   }
   const steps = isRing ? 0 : resolveSteps(props.steps, issues)
+  // 量语义下写了 buffer：报错并当作没给
   if (!isRing && meter && props.buffer != null) {
     issues.push({
       code: DIAGNOSTIC_CODES.progressOptionIgnored,
@@ -134,6 +140,7 @@ export function connectProgress<T extends PropTypes>(
   // 分段时填充按整格走：不足一格的部分不画，免得一格只亮一半、读成两个格
   const shown = steps > 0 ? Math.floor(ratio * steps + STEP_EPSILON) / steps : ratio
 
+  // 把前面收集到的问题一并上报诊断
   for (const issue of issues)
     reportDiagnostic({ code: issue.code, level: issue.level, scope: progressAnatomy.name, message: issue.message, detail: issue.detail })
 
@@ -305,6 +312,7 @@ export function connectProgress<T extends PropTypes>(
 
     // 刻度值不随 RTL 镜像环形；线形的两端刻度值贴着轨道两端对齐，不探出轨道
     getScaleLabelProps: (tick: ProgressTick) => {
+      // 环形：标签按环上的点定位；线形：沿轨道按比例对齐
       if (ring) {
         const point = ringLabelPoint(ring, strokeWidth, gap, tick.at)
         return normalize.element({

@@ -18,12 +18,16 @@ import { XhVirtualizerContent, XhVirtualizerItem, XhVirtualizerViewport } from '
 export const StructureVirtualViewport = defineComponent({
   name: 'StructureVirtualViewport',
   inheritAttrs: false,
+  // 依次做：取宿主给的槽、用它建虚拟化机器并提供给子部件、把视图交回宿主、卸载时撤销，最后渲染视口
   setup(_, { slots, attrs }) {
     const slot = useStructureVirtual()
+    // 没有槽：不是在开了 virtual 的标准结构里使用，属于用法错误
     if (!slot)
       throw new Error('[xh] StructureVirtualViewport 只在开了 virtual 的标准结构里使用')
     const view = useVirtualizer({
+      // 用 getter 取数量，宿主改了条目数这里随之更新
       get count() { return slot.count() },
+      // 用 getter 取估算尺寸，宿主换了估算函数这里随之更新
       get estimateSize() { return slot.estimateSize() },
       scrollContainer: slot.scrollContainer,
       estimateFromMeasured: slot.estimateFromMeasured,
@@ -33,6 +37,7 @@ export const StructureVirtualViewport = defineComponent({
     provideVirtualizer(view)
     slot.view.value = view
     onBeforeUnmount(() => {
+      // 槽里登记的已不是本视口（被别的接手了）：不清
       if (slot.view.value === view)
         slot.view.value = null
     })

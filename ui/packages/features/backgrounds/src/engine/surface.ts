@@ -54,13 +54,16 @@ const PROFILES: Record<Exclude<BackgroundQuality, 'auto'>, QualityProfile> = {
 function autoProfile(): QualityProfile {
   const cores = typeof navigator === 'undefined' ? 4 : (navigator.hardwareConcurrency ?? 4)
   const dpr = typeof window === 'undefined' ? 1 : (window.devicePixelRatio ?? 1)
+  // 核数少：用省电档
   if (cores <= 4)
     return PROFILES.eco
+  // 核数多且像素比不高：用高画质档；其余走折中档
   if (cores >= 8 && dpr <= 2)
     return PROFILES.high
   return PROFILES.balanced
 }
 
+/** 把质量设置解析成具体档位；auto 按设备粗判。 */
 function profileOf(quality: BackgroundQuality): QualityProfile {
   return quality === 'auto' ? autoProfile() : PROFILES[quality]
 }
@@ -85,15 +88,20 @@ function attachCanvas(host: HTMLElement, canvas: HTMLCanvasElement): () => void 
   canvas.style.cssText = CANVAS_CSS
   let attached = false
 
+  // 尝试把画布挂上去：挂上返回 true；宿主还不在文档里（量不出定位）返回 false，等宿主有了盒子再试
   function settle(): boolean {
+    // 已经挂过了
     if (attached)
       return true
     const inline = host.style.position
+    // 宿主没有内联定位：它可能靠类名定位，需要量一下才知道
     if (inline === '' || inline === 'static') {
+      // 宿主不在文档里，量不出结果：先不挂
       if (!host.isConnected)
         return false
       // 空串按 static 处理：算不出定位的环境（如不实现该属性的测试环境）同样需要兜底
       const computed = getComputedStyle(host).position
+      // 量出来仍是 static：补一句内联 relative，让画布相对宿主定位
       if (computed === '' || computed === 'static')
         host.style.position = 'relative'
     }
@@ -104,6 +112,7 @@ function attachCanvas(host: HTMLElement, canvas: HTMLCanvasElement): () => void 
     return true
   }
 
+  // 一上来就挂成功：不需要观察
   if (settle())
     return (): void => {}
 
@@ -121,6 +130,7 @@ function attachCanvas(host: HTMLElement, canvas: HTMLCanvasElement): () => void 
   }
 
   const observer = new view.ResizeObserver(() => {
+    // 宿主有了盒子并挂上画布：观察任务完成
     if (settle())
       observer.disconnect()
   })
@@ -140,6 +150,7 @@ export function createBackgroundSurface(
   target: HTMLElement,
   options: BackgroundSurfaceOptions,
 ): BackgroundSurface {
+  // 服务端渲染没有 DOM，创建不了画面
   if (isSSR())
     throw new Error('[backgrounds] createBackgroundSurface 需要 DOM，请在客户端调用')
 
@@ -169,6 +180,7 @@ export function createBackgroundSurface(
     powerPreference: 'high-performance',
   })
 
+  // 拿不到 WebGL2 上下文：降级成静态背景，接口保持一致但画不出动画
   if (gl === null) {
     reportDiagnostic({
       code: DIAGNOSTIC_CODES.warn,
@@ -220,6 +232,7 @@ export function createBackgroundSurface(
   const respectReducedMotion = options.respectReducedMotion !== false
   let reduced = respectReducedMotion && resolveMotionPreference(target) === 'reduce'
 
+  // 按当前效果与画质档重建着色器程序：背景程序与粒子程序各一个，先释放旧的；建完标记需要重绘
   function buildPrograms(): void {
     backgroundProgram?.dispose()
     particleProgram?.dispose()
@@ -229,20 +242,24 @@ export function createBackgroundSurface(
 
     const shared = effect.shared ?? ''
 
+    // 效果带全屏片元着色器：建背景程序
     if (effect.fragment !== undefined)
       backgroundProgram = createProgram(context, VERT_QUAD, buildFragment(shared, effect.fragment), `${effect.name}/bg`)
 
     const spec = effect.particles
+    // 效果带粒子：点云模式与程序化模式用不同的顶点着色器
     if (spec !== undefined) {
       const vertex = spec.mode === 'cloud'
         ? buildCloudVertex(shared, spec.body, spec.travel)
         : buildProceduralVertex(shared, spec.body)
       particleProgram = createProgram(context, vertex, pointFragment(spec.sprite), `${effect.name}/points`)
+      // 程序化粒子：数量由效果给出（可随参数而变），再按画质档的粒子比例缩放
       if (spec.mode === 'procedural') {
         const raw = typeof spec.count === 'function' ? spec.count(params) : spec.count
         proceduralCount = Math.max(0, Math.round(raw * profile.particles))
       }
       else if (lastCloud !== null) {
+        // 点云粒子：着色器重建后 VAO 里的属性位置失效，把上一份点云立刻（不做形变）原样重传
         cloudCount = 0
         uploadCloud(lastCloud, { duration: 0 })
       }
@@ -258,6 +275,7 @@ export function createBackgroundSurface(
 
   /** 点云缓冲重建。数量变了就整套重来，重建频率远低于每帧，不值得做增量。 */
   function uploadCloud(next: PointCloud, morphOptions?: MorphOptions): void {
+    // 流程：先定出“从哪份形状到哪份形状”，再重建 VAO 与各属性缓冲；morph 从 0 走到 1 完成形变
     lastCloud = next
     const travels = cloudTravels()
     const arriving = next.count > 0
@@ -276,6 +294,7 @@ export function createBackgroundSurface(
     const seed = Math.round(num(params, 'seed'))
     const nextPositions = new Float32Array(count * 3)
     const nextColors = new Float32Array(count * 3)
+    // 新点云有粒子才拷贝：只取前 count 个点
     if (arriving) {
       nextPositions.set(next.positions.subarray(0, count * 3))
       nextColors.set(next.colors.subarray(0, count * 3))
@@ -306,6 +325,7 @@ export function createBackgroundSurface(
       presence[1] = 1
     }
 
+    // 新点云带来的每点相对大小留存起来，退场时沿用
     if (arriving) {
       cloudSizes = new Float32Array(count)
       for (let i = 0; i < count; i++)
@@ -313,6 +333,7 @@ export function createBackgroundSurface(
     }
     const rng = createRng(seed + 13)
     const meta = new Float32Array(count * 2)
+    // 每点两个属性：相对大小与一个随机数（着色器用它错开各点的节奏）
     for (let i = 0; i < count; i++) {
       meta[i * 2] = cloudSizes[i] ?? 1
       meta[i * 2 + 1] = rng()
@@ -337,14 +358,17 @@ export function createBackgroundSurface(
     context.bindVertexArray(vao)
     const data = [fromPositions, toPositions, fromColors, toColors, meta]
     cloudBuffers = []
+    // 五类属性（起止位置、起止颜色、元数据）各建一个缓冲，并绑到程序里对应的属性位置
     for (let i = 0; i < CLOUD_ATTRIBUTES.length; i++) {
       const buffer = context.createBuffer()
+      // 创建缓冲失败：跳过这一项
       if (buffer === null)
         continue
       cloudBuffers.push(buffer)
       context.bindBuffer(context.ARRAY_BUFFER, buffer)
       context.bufferData(context.ARRAY_BUFFER, data[i]!, context.STATIC_DRAW)
       const location = particleProgram?.attrib(CLOUD_ATTRIBUTES[i]!) ?? -1
+      // 着色器里没有用到这个属性（被优化掉）：不启用
       if (location >= 0) {
         context.enableVertexAttribArray(location)
         context.vertexAttribPointer(location, CLOUD_STRIDES[i]!, context.FLOAT, false, 0, 0)
@@ -354,6 +378,7 @@ export function createBackgroundSurface(
     dirty = true
   }
 
+  // 释放点云的缓冲与 VAO
   function disposeCloudBuffers(): void {
     for (const buffer of cloudBuffers)
       context.deleteBuffer(buffer)
@@ -363,20 +388,24 @@ export function createBackgroundSurface(
     vao = null
   }
 
+  // 平滑插值：先慢后快再慢，输入夹进 0~1
   function smoothstep(x: number): number {
     const t = Math.min(1, Math.max(0, x))
     return t * t * (3 - 2 * t)
   }
 
+  // 按画布显示尺寸与像素比（受画质档上限和效果的分辨率缩放约束）调整绘制缓冲；画布没有尺寸（被隐藏）返回 false，本帧不画
   function resize(): boolean {
     const cssWidth = canvas.clientWidth
     const cssHeight = canvas.clientHeight
+    // 画布没有尺寸：算不出缓冲大小
     if (cssWidth <= 0 || cssHeight <= 0)
       return false
     const dpr = Math.min(typeof window === 'undefined' ? 1 : (window.devicePixelRatio ?? 1), profile.dpr)
     renderScale = dpr * (effect.scale ?? 1)
     const nextWidth = Math.max(1, Math.round(cssWidth * renderScale))
     const nextHeight = Math.max(1, Math.round(cssHeight * renderScale))
+    // 尺寸变了才写画布宽高与视口，并要求重绘
     if (nextWidth !== width || nextHeight !== height) {
       width = nextWidth
       height = nextHeight
@@ -388,6 +417,7 @@ export function createBackgroundSurface(
     return true
   }
 
+  // 先写通用 uniform（分辨率、时间、指针、像素比），再写效果自己给的
   function uploadUniforms(program: GlProgram, extra: UniformMap): void {
     program.uniform('u_resolution', [width, height])
     program.uniform('u_time', time)
@@ -398,6 +428,7 @@ export function createBackgroundSurface(
       program.uniform(key, extra[key]!)
   }
 
+  // 一帧的绘制：清屏 → 画背景片元 → 画粒子
   function draw(): void {
     const ctx: EffectContext = { params, width, height, time }
     const extra = effect.uniforms?.(ctx) ?? {}
@@ -405,6 +436,7 @@ export function createBackgroundSurface(
     context.clearColor(0, 0, 0, 0)
     context.clear(context.COLOR_BUFFER_BIT)
 
+    // 效果带背景层：关混合，画一个铺满画布的三角形
     if (backgroundProgram !== null) {
       context.disable(context.BLEND)
       context.useProgram(backgroundProgram.handle)
@@ -413,10 +445,12 @@ export function createBackgroundSurface(
     }
 
     const spec = effect.particles
+    // 没有粒子程序或效果不带粒子：到此为止
     if (particleProgram === null || spec === undefined)
       return
 
     const drawCount = spec.mode === 'cloud' ? cloudCount : proceduralCount
+    // 当前没有粒子要画
     if (drawCount <= 0)
       return
 
@@ -425,8 +459,10 @@ export function createBackgroundSurface(
     context.blendFunc(context.ONE, spec.blend === 'normal' ? context.ONE_MINUS_SRC_ALPHA : context.ONE)
     context.useProgram(particleProgram.handle)
     uploadUniforms(particleProgram, extra)
+    // 点云模式：传形变进度，绑 VAO 画点；程序化模式的位置由着色器算，不需要缓冲
     if (spec.mode === 'cloud') {
       particleProgram.uniform('u_morph', morph)
+      // 带行进钩子的效果还要知道上一份、下一份点云各自在不在场
       if (spec.travel !== undefined)
         particleProgram.uniform('u_presence', presence)
       context.bindVertexArray(vao)
@@ -444,6 +480,7 @@ export function createBackgroundSurface(
    * 不 preventDefault，浏览器根本不会尝试恢复；不重建程序，恢复回来的上下文里什么资源都没有。
    */
   function onContextLost(event: Event): void {
+    // 上下文被丢：阻止默认行为让浏览器尝试恢复，标记失效，暂停绘制并发一条警告
     event.preventDefault()
     contextLost = true
     reportDiagnostic({
@@ -453,6 +490,7 @@ export function createBackgroundSurface(
     })
   }
 
+  // 上下文恢复：旧资源都已作废，丢弃引用后重建程序（上一份点云会随之重传），下一帧重新量尺寸并重绘
   function onContextRestored(): void {
     contextLost = false
     backgroundProgram = null
@@ -465,25 +503,32 @@ export function createBackgroundSurface(
     dirty = true
   }
 
+  // 每帧由调度器调用：先推进指针影响的渐变，再决定要不要重画，推进时间与形变，最后绘制
   function tick(dt: number): void {
+    // 已销毁、上下文丢失、被暂停或滚出视口：不画
     if (disposed || contextLost || !playing || !visible)
       return
 
+    // 指针影响强度向目标值渐近（dt 越大靠得越快），足够接近就直接贴上，并要求重绘
     if (pointerAmount !== pointerTarget) {
       const k = dt > 0 ? Math.min(dt * 5, 1) : 1
       pointerAmount += (pointerTarget - pointerAmount) * k
+      // 差距小于阈值：直接落到目标，避免无限逼近
       if (Math.abs(pointerTarget - pointerAmount) < 0.002)
         pointerAmount = pointerTarget
       dirty = true
     }
 
     const step = reduced ? 0 : dt
+    // 时间没有推进（减弱动效或 dt 为 0）、没有待重绘、形变也已完成：画面静止，跳过
     if (step === 0 && !dirty && morph >= 1)
       return
+    // 画布没有尺寸（被隐藏）：本帧不画
     if (!resize())
       return
 
     time += step
+    // 点云形变进行中：按速率推进，最多到 1
     if (morph < 1 && morphRate > 0)
       morph = Math.min(1, morph + step * morphRate)
     // 行进效果的退场走完了：粒子都已淡出，不再画
@@ -494,8 +539,10 @@ export function createBackgroundSurface(
     dirty = false
   }
 
+  // 把指针位置换算成画布内 0~1 的坐标（y 轴朝上），并让影响强度渐近 1
   function onPointerMove(event: PointerEvent): void {
     const rect = canvas.getBoundingClientRect()
+    // 画布没有尺寸：算不出比例
     if (rect.width <= 0 || rect.height <= 0)
       return
     pointer[0] = (event.clientX - rect.left) / rect.width
@@ -504,6 +551,7 @@ export function createBackgroundSurface(
     dirty = true
   }
 
+  // 指针离开：影响强度渐近 0
   function onPointerLeave(): void {
     pointerTarget = 0
   }
@@ -513,6 +561,7 @@ export function createBackgroundSurface(
   canvas.addEventListener('webglcontextlost', onContextLost)
   canvas.addEventListener('webglcontextrestored', onContextRestored)
 
+  // 允许指针交互才监听；pointerdown 与 pointermove 同样处理，方便触屏
   if (options.pointer !== false) {
     host.addEventListener('pointermove', onPointerMove)
     host.addEventListener('pointerdown', onPointerMove)
@@ -522,6 +571,7 @@ export function createBackgroundSurface(
   let observer: IntersectionObserver | null = null
   // 构造器同样从画布所在文档取，理由与上面那处 ResizeObserver 一致
   const canvasView = canvas.ownerDocument?.defaultView
+  // 需要离屏暂停且环境支持：画布离开视口（含 160px 余量）就不再画，回来时重绘
   if (options.pauseOffscreen !== false && typeof canvasView?.IntersectionObserver === 'function') {
     observer = new canvasView.IntersectionObserver((entries) => {
       visible = entries[0]?.isIntersecting ?? true
@@ -546,14 +596,18 @@ export function createBackgroundSurface(
   const surface: BackgroundSurface = {
     canvas,
     backend: 'webgl2',
+    // 当前使用的效果
     get effect(): BackgroundEffect {
       return effect
     },
+    // 是否在播放
     get playing(): boolean {
       return playing
     },
+    // 换效果：用户设过的参数按新效果的规格重解析，释放点云缓冲并重建着色器程序，下一帧重新量尺寸
     setEffect(next: BackgroundEffect | string): void {
       const resolved = resolveEffect(next)
+      // 与当前相同：不重建
       if (resolved === effect)
         return
       effect = resolved
@@ -565,19 +619,23 @@ export function createBackgroundSurface(
       width = 0
       height = 0
     },
+    // 合并用户给的参数并重新解析；程序化粒子的数量依赖参数，需要重算
     setParams(patch: Readonly<Record<string, ParamValue>>): void {
       overrides = { ...overrides, ...patch }
       params = resolveParams(effect.params, overrides)
       const spec = effect.particles
+      // 程序化粒子：数量可能随参数而变
       if (spec !== undefined && spec.mode === 'procedural') {
         const raw = typeof spec.count === 'function' ? spec.count(params) : spec.count
         proceduralCount = Math.max(0, Math.round(raw * profile.particles))
       }
       dirty = true
     },
+    // 返回当前解析后的参数副本
     getParams(): ParamValues {
       return { ...params }
     },
+    // 换画质档：像素比与粒子数都随档位变，所以重建程序与缓冲，下一帧重新量尺寸
     setQuality(next: BackgroundQuality): void {
       quality = next
       profile = profileOf(quality)
@@ -587,13 +645,16 @@ export function createBackgroundSurface(
       width = 0
       height = 0
     },
+    // 手动设置指针位置（0~1，y 朝上）；active 为 false 表示影响强度淡出
     setPointer(x: number, y: number, active = true): void {
       pointer[0] = x
       pointer[1] = y
       pointerTarget = active ? 1 : 0
       dirty = true
     },
+    // 设置点云（可带形变时长）；效果不是点云模式时警告并忽略
     setCloud(cloud: PointCloud, morphOptions?: MorphOptions): void {
+      // 效果不用点云：没有地方放这份数据
       if (effect.particles?.mode !== 'cloud') {
         reportDiagnostic({
           code: DIAGNOSTIC_CODES.warn,
@@ -604,19 +665,24 @@ export function createBackgroundSurface(
       }
       uploadCloud(cloud, morphOptions)
     },
+    // 开始或恢复播放
     play(): void {
       playing = true
       dirty = true
     },
+    // 暂停：调度器仍在跑，但 tick 会直接跳过
     pause(): void {
       playing = false
     },
+    // 作废缓存的尺寸，下一帧重新量
     resize(): void {
       width = 0
       height = 0
       dirty = true
     },
+    // 销毁：可重复调用；退出调度、撤掉监听、释放 GL 资源并主动释放上下文，自己建的画布一并移除
     destroy(): void {
+      // 已销毁过
       if (disposed)
         return
       disposed = true
@@ -625,6 +691,7 @@ export function createBackgroundSurface(
       observer?.disconnect()
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('webglcontextrestored', onContextRestored)
+      // 与创建时对应：当时挂了监听才摘
       if (options.pointer !== false) {
         host.removeEventListener('pointermove', onPointerMove)
         host.removeEventListener('pointerdown', onPointerMove)
@@ -635,6 +702,7 @@ export function createBackgroundSurface(
       particleProgram?.dispose()
       context.getExtension('WEBGL_lose_context')?.loseContext()
       detachCanvas()
+      // 画布是自己建的才移除；调用方传入的画布交还给调用方
       if (ownsCanvas)
         canvas.remove()
     },
@@ -655,6 +723,7 @@ function createFallbackSurface(
   let overrides = initialOverrides
   let params = resolveParams(effect.params, overrides)
 
+  // 把效果的降级样式写到画布背景，没提供就透明
   function paint(): void {
     canvas.style.background = effect.fallback?.(params) ?? 'transparent'
   }
@@ -663,15 +732,18 @@ function createFallbackSurface(
   return {
     canvas,
     backend: 'css',
+    // 当前使用的效果
     get effect(): BackgroundEffect {
       return effect
     },
     playing: false,
+    // 换效果：用户设过的参数按新效果的规格重解析，再重写背景
     setEffect(next: BackgroundEffect | string): void {
       effect = resolveEffect(next)
       params = resolveParams(effect.params, overrides)
       paint()
     },
+    // 合并用户给的参数并重新解析，再重写背景
     setParams(patch: Readonly<Record<string, ParamValue>>): void {
       overrides = { ...overrides, ...patch }
       params = resolveParams(effect.params, overrides)
@@ -684,8 +756,10 @@ function createFallbackSurface(
     play: (): void => {},
     pause: (): void => {},
     resize: (): void => {},
+    // 摘掉画布；传入的画布保留，只清掉写过的背景
     destroy(): void {
       detachCanvas()
+      // 画布是自己建的才移除
       if (ownsCanvas)
         canvas.remove()
       else

@@ -36,8 +36,10 @@ export class XhColorSwatchElement extends XhElement {
   declare size?: Size
   declare label?: string
 
+  /** 把 connect 算出的属性打到 root 部件上。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写 root 部件：不处理
     if (!root)
       return
     // 读响应式 property，不回读 DOM 特性

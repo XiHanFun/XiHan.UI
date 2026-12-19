@@ -170,14 +170,18 @@ const translations = {
     zoomEndLabel: '範圍終點',
     aggregatedCaption: ({ caption, rows, ranges }) => `${caption}（${rows} 列，彙總為 ${ranges} 個區間）`,
     annotationSummary: items => items.map(item => `${item.label}${item.series ? `（${item.series}）` : ''}：${item.value}。`).join(''),
+    // 直角坐标图的读屏摘要：先报系列数与范围，再逐系列报最低与最高
     summary: (model) => {
+      // 一个数据点都没有：只报无数据
       if (!model.range || model.series.every(s => s.count === 0))
         return NO_DATA
       const { first, last, count } = model.range
       const head = `${model.seriesCount} 個數列，${count} 個資料點，從 ${first} 到 ${last}。`
       const lines = model.series.flatMap((s) => {
+        // 这个系列没有数值：跳过不报
         if (!s.min || !s.max)
           return []
+        // 最低与最高是同一点（只有一个点）：只报一次
         if (s.min.key === s.max.key && s.min.value === s.max.value)
           return `${s.name}：${s.max.key} 為 ${s.max.value}。`
         return `${s.name}：最低 ${s.min.value}（${s.min.key}），最高 ${s.max.value}（${s.max.key}）。`
@@ -380,14 +384,19 @@ const translations = {
     valueLabel: '數值',
     previousLabel: '佔上一階段',
     firstLabel: '佔第一階段',
+    // 漏斗图的读屏摘要：阶段数与首末值，再补整体转化率和流失最多的一步
     summary: (model) => {
+      // 没有阶段：只报无数据
       if (model.stageCount === 0 || !model.first || !model.last)
         return NO_DATA
+      // 只有一个阶段：没有转化可言，报它自己就够
       if (model.stageCount === 1)
         return `1 個階段：${model.first.name} ${model.first.value}。`
       const parts = [`${model.stageCount} 個階段，從 ${model.first.name}（${model.first.value}）到 ${model.last.name}（${model.last.value}）。`]
+      // 算得出整体转化率才报
       if (model.overall)
         parts.push(`整體轉換率 ${model.overall}。`)
+      // 有流失才指出流失最多的一步
       if (model.steepest)
         parts.push(`流失最多的一步：${model.steepest.from} 到 ${model.steepest.to}，保留 ${model.steepest.rate}。`)
       return parts.join('')
@@ -395,8 +404,10 @@ const translations = {
   },
   'graph-chart': {
     ...chart,
+    // 节点的读屏名称：所属系列、数值（有才报）、连线条数
     datumLabel: (details) => {
       const parts = [details.seriesName]
+      // 节点带数值才报数值
       if (details.formatted.value)
         parts.push(details.formatted.value)
       parts.push(`${details.formatted.links ?? '0'} 條連線`)
@@ -409,7 +420,9 @@ const translations = {
     linksLabel: '連線',
     incomingLabel: '入邊',
     outgoingLabel: '出邊',
+    // 关系图的读屏摘要：节点与连线总数，再报连线最多的节点
     summary: (model) => {
+      // 没有节点：只报无数据
       if (model.nodeCount === 0)
         return NO_DATA
       const head = `${model.nodeCount} 個節點，${model.linkCount} 條連線。`
@@ -441,7 +454,9 @@ const translations = {
     levelLabel: level => `第 ${level} 層`,
     parentShareLabel: '佔上層',
     rootShareLabel: '佔總計',
+    // 层级图的读屏摘要：当前层的项数与合计，再报最大的一项
     summary: (model) => {
+      // 当前层没有子项：只报无数据
       if (model.childCount === 0)
         return NO_DATA
       const head = `${model.root}：${model.childCount} 項，合計 ${model.total}。`
@@ -546,12 +561,15 @@ const translations = {
     nameLabel: '名稱',
     valueLabel: '數值',
     shareLabel: '佔比',
+    // 饼图的读屏摘要：扇区数与合计，再报最大和最小的扇区
     summary: (model) => {
       const first = model.slices[0]
       const last = model.slices.at(-1)
+      // 没有扇区：只报无数据
       if (model.sliceCount === 0 || !first || !last)
         return NO_DATA
       const head = `${model.sliceCount} 個扇區，合計 ${model.total}。`
+      // 只有一个扇区：不分最大最小
       if (model.sliceCount === 1)
         return `${head}${first.name}：${first.share}。`
       return `${head}最大：${first.name} ${first.share}。最小：${last.name} ${last.share}。`
@@ -570,9 +588,12 @@ const translations = {
     next: '下一題',
     progress: (current, total) => `第 ${current} 題，共 ${total} 題`,
     submitted: '答案已送出',
+    // 题目下方的选择数量提示，按上下限换说法
     selectionRange: (min, max) => {
+      // 没设上限：只说至少选几项
       if (max === undefined)
         return `至少選擇 ${min} 項`
+      // 上下限相同：要求恰好这么多项
       if (min === max)
         return `選擇 ${min} 項`
       return min > 1 ? `選擇 ${min} 到 ${max} 項` : `最多選擇 ${max} 項`
@@ -581,11 +602,14 @@ const translations = {
   'radar-chart': {
     ...chart,
     nameLabel: '名稱',
+    // 雷达图的读屏摘要：系列与指标数，再逐系列报最高和最低的指标
     summary: (model) => {
+      // 没有系列：只报无数据
       if (model.seriesCount === 0)
         return NO_DATA
       const head = `${model.seriesCount} 個數列，${model.indicatorCount} 個指標。`
       const parts = model.series.map((s) => {
+        // 这个系列一个数值都没有
         if (!s.highest)
           return `${s.name}：沒有數值。`
         return s.lowest
@@ -611,7 +635,9 @@ const translations = {
     valueLabel: '流量',
     inflowLabel: '來自',
     outflowLabel: '流向',
+    // 桑基图的读屏摘要：节点与流的条数、合计，再报最大的一条流
     summary: (model) => {
+      // 没有流：只报无数据
       if (model.linkCount === 0)
         return NO_DATA
       const head = `${model.nodeCount} 個節點，${model.linkCount} 條流，合計 ${model.total}。`
@@ -642,9 +668,12 @@ const translations = {
     droppedInList: (name, listName, listPosition, position) => `${name} 已放入 ${listName}（第 ${listPosition} 個清單）的第 ${position} 位。`,
   },
   'sparkline': {
+    // 迷你图的读屏摘要：胜负图报各有几次，其余报范围、参考值与末值走向
     summary: (model) => {
+      // 没有数据点：只报无数据
       if (model.count === 0)
         return NO_DATA
+      // 胜负图：报胜、负次数，有平局再加上平
       if (model.variant === 'win-loss') {
         const parts = [`${model.wins} 勝`, `${model.losses} 敗`]
         if (model.ties > 0)
@@ -652,12 +681,15 @@ const translations = {
         return `${model.count} 個結果：${parts.join('，')}。`
       }
       const reference = model.reference == null ? '' : `參考值 ${model.reference}。`
+      // 只有一个点：没有范围和走向可报
       if (model.count === 1)
         return `1 個資料點：${model.last}。${reference}`
       const range = model.min === model.max ? `全部為 ${model.max}` : `範圍 ${model.min} 至 ${model.max}`
       const head = `${model.count} 個資料點，${range}。${reference}`
+      // 首末相同：说明持平
       if (model.direction === 'flat')
         return `${head}最後一個值 ${model.last}，與第一個值持平。`
+      // 算不出变化量：只报末值
       if (model.change == null)
         return `${head}最後一個值 ${model.last}。`
       return `${head}最後一個值 ${model.last}，較第一個值${model.direction === 'up' ? '上升' : '下降'} ${model.change}。`

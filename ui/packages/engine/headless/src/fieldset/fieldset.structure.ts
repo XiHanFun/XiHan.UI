@@ -46,6 +46,7 @@ export function fieldsetStructure(options: FieldsetStructureOptions = {}): Field
       ? { ...legend, slot: { name: 'legend' } }
       : options.legend != null ? { ...legend, text: options.legend } : legend,
   ]
+  // 说明、字段区、错误文案、按钮行：作者给了对应插槽才铺，次序固定
   if (slotted('description'))
     nodes.push({ key: 'description', tag: 'p', part: 'description', slot: { name: 'description' } })
   if (slotted('field-group'))

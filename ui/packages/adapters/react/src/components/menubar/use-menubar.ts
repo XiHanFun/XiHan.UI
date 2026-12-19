@@ -37,6 +37,7 @@ export interface MenubarContext {
   portalContainer: () => Element | null
 }
 
+/** 建立菜单栏的运行环境：入口、定位层、内容三张节点登记表，逻辑树、浮层配置与 menubar 机器服务，返回各部件共用的上下文。 */
 export function useMenubar(props: MenubarSchema['props']): MenubarContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -51,6 +52,7 @@ export function useMenubar(props: MenubarSchema['props']): MenubarContext {
     const positioners = new Map<string, HTMLElement>()
     const contents = new Map<string, HTMLElement>()
     const put = (table: Map<string, HTMLElement>): MenubarPartRegistry => (value, el) => {
+      // 有节点就登记；null 表示注销
       if (el)
         table.set(value, el)
       else
@@ -80,8 +82,10 @@ export function useMenubar(props: MenubarSchema['props']): MenubarContext {
     isOpen: () => serviceRef.current?.state.get() === 'open',
     close: () => serviceRef.current?.send({ type: 'CLOSE' }),
     isRoot: () => true,
+    // 子菜单的选中冒泡到根时通知：附上当前展开的那张菜单
     onRootSelect: (details) => {
       const menu = serviceRef.current?.context.get('value') ?? null
+      // 当前没有展开的菜单：无从归属，不通知
       if (menu != null)
         latestProps.current.onItemSelect?.({ menu, value: details.value })
     },
@@ -97,6 +101,7 @@ export function useMenubar(props: MenubarSchema['props']): MenubarContext {
     service.refs.set('getFloatingEl', current(registry.positioners))
     service.refs.set('getContentEl', current(registry.contents))
     service.refs.set('getRootEl', () => rootRef.current)
+    // 服务端没有 DOM（没有层与定位配置）：不接层栈与定位引擎
     if (!config)
       return
     // 只提供注册函数，入栈出栈由机器的 trackLayer 效应按有无菜单展开驱动

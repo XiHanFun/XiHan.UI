@@ -34,10 +34,13 @@ export function createScrollTracker(o: ScrollTrackerOptions): ScrollTrackerHandl
   let metrics = EMPTY_SCROLL_METRICS
   let disposed = false
 
+  // 量一次滚动度量，与上一次不同才更新并通知
   function measure(): void {
+    // 已停止
     if (disposed)
       return
     const next = readScrollMetrics(container, o.scope)
+    // 没有变化：不通知
     if (sameScrollMetrics(next, metrics))
       return
     metrics = next
@@ -54,7 +57,9 @@ export function createScrollTracker(o: ScrollTrackerOptions): ScrollTrackerHandl
 
   return {
     metrics: () => metrics,
+    // 停止观察：摘掉监听，重复调用无副作用
     dispose() {
+      // 已停止
       if (disposed)
         return
       disposed = true

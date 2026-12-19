@@ -25,6 +25,7 @@ export interface XhToggleProps extends Omit<ComponentPropsWithRef<'button'>, 'ty
   children?: ReactNode
 }
 
+/** 切换按钮：用 props 建出机器，根节点是原生 button。 */
 export function XhToggle({
   pressed,
   defaultPressed,

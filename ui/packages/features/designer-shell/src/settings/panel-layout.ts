@@ -54,6 +54,7 @@ interface PanelRow {
   readonly minimized: SwitchElement
 }
 
+/** 一个开关：切换时把新值交给 onChange。 */
 function switchControl(doc: Document, part: string, onChange: (checked: boolean) => void): SwitchElement {
   const element: SwitchElement = createAuthoredElement(doc, 'xh-switch', { 'size': 'sm', 'data-scope': SCOPE, 'data-part': part }, [
     createAuthoredElement(doc, 'button', { 'data-xh-part': 'root', 'type': 'button' }, [createAuthoredElement(doc, 'span', { 'data-xh-part': 'thumb' })]),
@@ -67,6 +68,7 @@ function switchControl(doc: Document, part: string, onChange: (checked: boolean)
   return element
 }
 
+/** 上移、下移的图形钮，点击交给 onClick。 */
 function moveButton(doc: Document, direction: 'up' | 'down', onClick: () => void): ButtonElement {
   const element: ButtonElement = createAuthoredElement(doc, 'xh-button', { 'variant': 'ghost', 'size': 'sm', 'icon-only': true, 'data-scope': SCOPE, 'data-part': `panel-move-${direction}` }, [
     createAuthoredElement(doc, 'button', { 'data-xh-part': 'root', 'type': 'button' }, [
@@ -94,6 +96,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
   /** 改完外框立刻按它重铺；设计器随后赋回 settings 时再刷一遍也只是同样的结果。 */
   const act = (change: (target: DesignerSettingsFrame) => void): void => {
     const target = frame()
+    // 没有外框或整张表只读：不改
     if (!target || state?.readonly)
       return
     change(target)
@@ -101,6 +104,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
   }
   reset.addEventListener('click', () => act(target => target.resetLayout()))
 
+  // 建一个面板的行：图标与名字、显示开关、位置下拉、上移下移钮与最小化开关；改动都经 act 写到外框
   const createRow = (name: string): PanelRow => {
     const icon = createAuthoredElement(doc, 'xh-icon', { 'data-scope': SCOPE, 'data-part': 'panel-icon', 'aria-hidden': 'true' }) as PanelRow['icon']
     const label = createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'panel-label' })
@@ -108,6 +112,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
     const minimized = switchControl(doc, 'panel-minimized', checked => act(target => target.setPanelMinimized(name, checked)))
     const placeTexts = new Map<Place, HTMLElement>()
     const placeItems = new Map<Place, HTMLElement>()
+    // 位置下拉的每个候选各建一个选项节点
     for (const place of PLACES) {
       const text = createAuthoredElement(doc, 'span', { 'data-xh-part': 'item-text' })
       placeTexts.set(place, text)
@@ -129,13 +134,16 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
     place.addEventListener('value-change', (event) => {
       event.stopPropagation()
       const next = (event as CustomEvent<{ value: string[] }>).detail.value[0] as Place | undefined
+      // 没选出值：忽略
       if (next === undefined)
         return
       place.value = [next]
       act((target) => {
         const entry = target.panelEntries().find(item => item.name === name)
+        // 面板已不在表里：忽略
         if (!entry)
           return
+        // 选「浮动」：让面板浮出来；已浮动时点的是原停靠位置：放回去停靠；否则移到所选位置
         if (next === 'float')
           target.floatPanel(name)
         else if (entry.floating && entry.dock === next)
@@ -145,8 +153,10 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
       })
     })
     const overlay = createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'panel-overlay' })
+    // 在所在停靠位里上移（-1）或下移（+1）一格
     const step = (delta: number): void => act((target) => {
       const entry = target.panelEntries().find(item => item.name === name)
+      // 没有停靠位（浮动在画布上）：不能换序
       if (entry?.dock === undefined)
         return
       target.movePanel(name, entry.dock, target.resolvedLayout.docks[entry.dock].indexOf(name) + delta)
@@ -163,6 +173,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
     return { element: row, icon, label, visible, place, placeTexts, placeItems, overlay, up, down, minimized }
   }
 
+  // 刷新一行：图标、名字、显示开关、位置下拉与可选位置、上移下移与最小化开关的可用状态；只读或面板被锁定时都不可改
   const paintRow = (row: PanelRow, entry: DesignerPanelEntry, siblings: readonly string[], t: DesignerSettingsTranslations, readonly: boolean, rtl: boolean): void => {
     const locked = readonly || entry.locked
     const hidden = frame()?.resolvedLayout.hidden.includes(entry.name) ?? false
@@ -177,12 +188,14 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
     row.overlay.hidden = docked
     setText(row.overlay, t.layoutDocks.overlay)
     const names: Record<Place, string> = { start: rtl ? t.layoutDocks.right : t.layoutDocks.left, end: rtl ? t.layoutDocks.left : t.layoutDocks.right, bottom: t.layoutDocks.bottom, float: t.layoutDocks.floating }
+    // 位置下拉的选项文字（左右随文字方向），并隐藏这个面板去不了的位置
     for (const place of PLACES) {
       setText(row.placeTexts.get(place)!, names[place])
       row.placeItems.get(place)!.hidden = place === 'float' ? !entry.floatable && !entry.floating : !entry.movable && entry.dock !== place
     }
     row.place.setAttribute('aria-label', t.layoutDock(entry.label))
     const place: Place | undefined = entry.floating ? 'float' : entry.dock
+    // 位置下拉选中值与面板此刻的位置不同才写
     if (place !== undefined && JSON.stringify(row.place.value ?? []) !== JSON.stringify([place]))
       row.place.value = [place]
     row.place.disabled = locked || !(entry.movable || entry.floatable)
@@ -201,7 +214,9 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
     row.minimized.hidden = !docked
   }
 
+  // 重铺整张表：列头与重置钮的文案，摘掉已不在的行，缺的行新建并按布局先后排好；焦点所在的钮尽量留在原处
   function render(): void {
+    // 还没收到状态：不画
     if (!state)
       return
     const t = state.translations
@@ -215,6 +230,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
       ...entries.filter(entry => entry.dock === undefined),
     ]
     const columns: Record<string, string> = t.layoutColumns
+    // 列头文字
     for (const header of headers)
       setText(header, columns[header.getAttribute('data-column')!]!)
     table.setAttribute('aria-label', t.layoutPanels)
@@ -222,6 +238,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
     reset.disabled = state.readonly || target === undefined || entries.every(entry => entry.locked)
     const focused = doc.activeElement instanceof HTMLElement && table.contains(doc.activeElement) ? doc.activeElement : undefined
     const wanted = new Set(ordered.map(entry => entry.name))
+    // 面板已不在：连行一起摘掉
     for (const [name, row] of rows) {
       if (!wanted.has(name)) {
         row.element.remove()
@@ -229,14 +246,17 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
       }
     }
     let previous: Element = head
+    // 按布局先后逐个放：缺的行新建，次序不对的挪到上一行之后
     for (const entry of ordered) {
       let row = rows.get(entry.name)
+      // 新面板：建行
       if (!row) {
         row = createRow(entry.name)
         rows.set(entry.name, row)
       }
       const siblings = entry.dock === undefined ? [] : (layout?.docks[entry.dock] ?? []).filter(name => wanted.has(name))
       paintRow(row, entry, siblings, t, state.readonly, state.rtl)
+      // 只在次序不对时才挪
       if (previous.nextElementSibling !== row.element)
         previous.after(row.element)
       previous = row.element
@@ -252,6 +272,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
 
   return {
     element,
+    // 收到新状态（文案、只读、文字方向）：记下并重画
     update(next) {
       state = next
       render()

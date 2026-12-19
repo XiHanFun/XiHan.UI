@@ -226,20 +226,24 @@ export class XhTreeElement extends XhElement {
 
   /** 展开全部已有子项的分支；已展开的保持不动，还没取回子项的懒分支不去取。状态机尚未建立时不做任何事。 */
   expandAll(): void {
+    // 状态机尚未建立时不做任何事
     if (this.ctrl.service)
       connectTree(this.ctrl.service, wcNormalize).expandAll()
   }
 
   /** 收起全部分支；状态机尚未建立时不做任何事。 */
   collapseAll(): void {
+    // 状态机尚未建立时不做任何事
     if (this.ctrl.service)
       connectTree(this.ctrl.service, wcNormalize).collapseAll()
   }
 
+  /** 虚拟化时节点由 Virtualizer 渲染在宿主之外，把这些根登记给基类，一并接线与观察。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.virtualizer?.getRenderedItemRoots() ?? []
   }
 
+  /** 汇总元素上的各属性成机器 props；有没有写标题节点，决定可聚焦部件的 aria-labelledby 指不指过去。 */
   private machineProps(): Partial<TreeSchema['props']> {
     return {
       // 作者写没写 label 角色节点决定可聚焦部件的 aria-labelledby 指不指过去
@@ -296,8 +300,10 @@ export class XhTreeElement extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 没有焦点锚点：无需上报
     if (focusedValue == null)
       return
+    // 虚拟化时节点会被回收，离场不代表焦点离开：不上报
     if (this.virtualizer)
       return
     // data-value 只写在 item 与 branch 上，行内的文本与标记离场不会误判；
@@ -318,6 +324,7 @@ export class XhTreeElement extends XhElement {
     return { value: source.getAttribute('value') ?? '' }
   }
 
+  /** 每次更新把 connect 的属性铺到各角色节点：先管根、标题、树、占位与播报区，再按节点身份铺叶子与分支，补懒分支的取数反馈，最后收放子层。 */
   protected wire(): void {
     const api = connectTree(this.ctrl.service, wcNormalize)
 
@@ -330,6 +337,7 @@ export class XhTreeElement extends XhElement {
     // 播报区收作者写的那个节点：root 自己不带角色，作者把它放在 root 里、与 tree 部件平级即可，
     // 不必由元素代建。没写就是不要读屏播报，跳过。
     const live = this.getPart('live-region')
+    // 作者没写播报区：不要读屏播报，跳过
     if (live) {
       this.spreader.spread(live, api.getLiveRegionProps())
       // 播报文案由元素写，不经属性铺开：它是文本内容不是属性
@@ -340,6 +348,7 @@ export class XhTreeElement extends XhElement {
     // wire 跑在事件之前（element-base 的 updated），因此按键那一刻 data-scope/data-part/data-value
     // 已经在 DOM 上，连接层查得到本棵树的节点集合。
     const putAll = (name: string, selector: string, get: (node: TreeNodeProps) => unknown): void => {
+      // 每个节点用自己的 value 取属性，不依赖下标
       for (const el of this.getParts(name))
         this.spreader.spread(el, get(this.nodeOf(el, selector)) as Record<string, unknown>)
     }
@@ -364,6 +373,7 @@ export class XhTreeElement extends XhElement {
     // 懒分支的取数反馈补在分支末尾（控制行与子层之后）；不是懒分支的不补
     for (const branch of this.getParts('branch')) {
       const node = this.nodeOf(branch, BRANCH_SELECTOR)
+      // 不是懒分支：不补取数反馈
       if (api.branchLoadState(node.value) == null)
         continue
       const feedback = [
@@ -372,8 +382,10 @@ export class XhTreeElement extends XhElement {
         ['branch-retry-trigger', 'button', api.getBranchRetryTriggerProps(node), api.translations.retry],
         ['branch-empty', 'div', api.getBranchEmptyProps(node), api.translations.branchEmpty],
       ] as const
+      // 四个反馈节点：作者没写就补一个，再铺属性与文案
       for (const [name, tag, props, text] of feedback) {
         const el = this.feedback.ensure(branch, name, tag, BRANCH_SELECTOR)
+        // 补不出来（分支不在场）：跳过
         if (!el)
           continue
         this.spreader.spread(el, props)

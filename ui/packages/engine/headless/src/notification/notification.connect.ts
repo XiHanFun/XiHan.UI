@@ -30,6 +30,7 @@ import { notificationPresetOf } from './notification.presets'
 
 const parts = notificationAnatomy.build()
 
+/** 把通知队列机器连成 DOM 属性与命令：把默认值烘进每条记录，并给出按位置分组的读数。 */
 export function connectNotification<T extends PropTypes>(
   service: Service<NotificationSchema>,
   normalize: NormalizeProps<T>,
@@ -78,6 +79,7 @@ export function connectNotification<T extends PropTypes>(
     count: list.length,
     getItemsByPlacement: byPlacement,
 
+    // 入队一条通知，返回它的 id；并进已有条目时返回那一条的 id
     create: (options = {}) => {
       const id = options.id ?? `notification-${scope.id}-${context.get('seq')}`
       const item = { ...options, id }
@@ -97,6 +99,7 @@ export function connectNotification<T extends PropTypes>(
       [DATA_INERT_EXEMPT]: '',
     }),
 
+    // 一个位置上的一摞；位置缺省取队列的落位
     getGroupProps: (props = {}) => {
       const placement = props.placement ?? fallback
       const group = byPlacement(placement)
@@ -127,6 +130,7 @@ export function connectNotification<T extends PropTypes>(
 
 /** 内部子态收敛成对外的三段式：running / paused 都是「还在台上」。 */
 function toStatus(state: NotificationItemSchema['state']): NotificationStatus {
+  // 退场中与已卸载原样对外；running、paused 都算「还在台上」
   if (state === 'dismissing' || state === 'unmounted')
     return state
   return 'visible'
@@ -218,6 +222,7 @@ export function connectNotificationItem<T extends PropTypes>(
       'onPointerEnter': () => send({ type: 'ITEM.PAUSE', src: 'pointer' }),
       'onPointerLeave': () => send({ type: 'ITEM.RESUME', src: 'pointer' }),
       'onFocusIn': () => send({ type: 'ITEM.PAUSE', src: 'focus' }),
+      // 焦点移出本条：去向仍在本条内就不算离开，否则放开这一路暂停
       'onFocusOut': (event: FocusEvent) => {
         // 焦点在本条内部换节点也会派 focusout，判据取焦点是不是真的离开了本条
         const next = event.relatedTarget as Node | null
@@ -314,6 +319,7 @@ export function connectNotificationItem<T extends PropTypes>(
       'onPointerDown': closePress.onPointerDown,
       'onPointerUp': closePress.onPointerUp,
       'onPointerCancel': closePress.onPointerCancel,
+      // 点关闭钮：不可关闭时忽略，否则请机器进入退场
       'onClick': () => {
         // 作者把这份 props 摊到非按钮节点上时原生 disabled 不生效，守卫得自己带
         if (!closable)

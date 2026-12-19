@@ -56,6 +56,7 @@ export class XhToggleElement extends XhElement {
 
   private readonly ctrl = new MachineController<ToggleSchema>(this, toggleMachine, () => this.machineProps())
 
+  /** 把元素上的属性与回调折成机器的 props；开关缺省关，禁用缺省关。 */
   private machineProps(): Partial<ToggleSchema['props']> {
     return {
       pressed: this.pressed,
@@ -70,9 +71,11 @@ export class XhToggleElement extends XhElement {
     }
   }
 
+  /** 把 connect 产出的属性与事件打到作者写的 root 节点上。 */
   protected wire(): void {
     const api = connectToggle(this.ctrl.service, wcNormalize)
     const root = this.getPart('root')
+    // 作者没写 root 节点：无处可打
     if (root)
       this.spreader.spread(root, api.getRootProps())
   }

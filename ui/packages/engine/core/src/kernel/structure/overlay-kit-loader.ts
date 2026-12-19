@@ -35,11 +35,14 @@ function rethrowLater(error: unknown): void {
   })
 }
 
+/** 按需块到了：记下它，把排队等它的调用依次执行并清空队列。 */
 function settle(next: OverlayKit): OverlayKit {
   loaded = next
   const queued = [...waiting]
   waiting.clear()
+  // 逐个执行排队的调用
   for (const run of queued) {
+    // 一个调用抛错不影响后面的，错误稍后重新抛出
     try {
       run(next)
     }
@@ -55,6 +58,7 @@ function settle(next: OverlayKit): OverlayKit {
  * 失败不缓存，下一次调用重新取；浮层要用时会再调，所以一次网络抖动不会让整页的浮层从此失灵。
  */
 export function loadOverlayKit(): Promise<OverlayKit> {
+  // 已经到了：直接给
   if (loaded)
     return Promise.resolve(loaded)
   loading ??= import('../../overlay-kit').then(
@@ -77,6 +81,7 @@ export function overlayKit(): OverlayKit | null {
  * 闸门放行之后），不是取用的常规写法。
  */
 export function requireOverlayKit(): OverlayKit {
+  // 还没到
   if (!loaded)
     throw new Error('[xh] 浮层按需块还没加载：先经 whenOverlayKit 排队，或先 await loadOverlayKit()')
   return loaded
@@ -87,6 +92,7 @@ export function requireOverlayKit(): OverlayKit {
  * 已经调过就是空操作。加载失败报一次错，排着的调用方继续等下一次加载。
  */
 export function whenOverlayKit(run: (kit: OverlayKit) => void): Cleanup {
+  // 已经到了：当场执行，没有什么要撤销的
   if (loaded) {
     run(loaded)
     return () => {}
@@ -94,6 +100,7 @@ export function whenOverlayKit(run: (kit: OverlayKit) => void): Cleanup {
   const entry = (next: OverlayKit): void => run(next)
   waiting.add(entry)
   const attempt = loadOverlayKit()
+  // 这一次加载失败只报告一次，免得每个排队者各报一遍
   if (!reported.has(attempt)) {
     reported.add(attempt)
     attempt.catch(rethrowLater)
@@ -113,6 +120,7 @@ function prefetch(): void {
  * 同一文档只登记一次，取过之后为空操作。
  */
 export function prefetchOverlayKit(doc: Document): void {
+  // 还没取到才登记预取
   if (!loaded)
     onFirstInteraction(doc, prefetch)
 }

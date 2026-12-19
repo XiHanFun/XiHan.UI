@@ -57,6 +57,7 @@ function syncSource({ prop, refs, scope, send }: Pick<EffectParams<CartesianChar
   refs.get('sourceStop')?.()
   refs.set('sourceStop', null)
   const data = prop('data')
+  // 数据不是列式数据仓（对象数组没有推送）：不用订阅
   if (!isColumnSource(data))
     return
   const win = scope.getWin()
@@ -66,14 +67,18 @@ function syncSource({ prop, refs, scope, send }: Pick<EffectParams<CartesianChar
     send({ type: 'DATA.TICK' })
   }
   const unsubscribe = data.subscribe(() => {
+    // 这一帧已经排过一次：多次推送合成一次
     if (frame !== 0)
       return
+    // 排到下一帧再发 DATA.TICK；没有 requestAnimationFrame 的环境里 frame 为 0
     frame = typeof win.requestAnimationFrame === 'function' ? win.requestAnimationFrame(tick) : 0
+    // 没排上：当场发
     if (frame === 0)
       tick()
   })
   refs.set('sourceStop', () => {
     unsubscribe()
+    // 拆订阅时一并取消还没跑的那一帧
     if (frame !== 0)
       win.cancelAnimationFrame?.(frame)
     frame = 0
@@ -119,6 +124,7 @@ export const cartesianChartMachine = createMachine({
   // 建机器就核一遍规格：watch 只在依赖变化时跑，挂载那一刻的不合法组合得在这里报
   entry: ['reportIssues'],
   effects: ['trackViewport', 'trackCanvas', 'trackSource'],
+  // 状态之外的依赖一变就触发对应动作：报激活的数据、核规格、换订阅与跟随、安排过渡与重绘
   watch: ({ track, context, action, prop, computed }) => {
     // 激活的数据由这几处合成，任一变都要重算；数据换了而激活的键没换，报出去的数也得跟着变。
     // 合成结果没变时 notifyActive 自己会闭嘴，回调不会重复派
@@ -198,6 +204,7 @@ export const cartesianChartMachine = createMachine({
           geometry: params => cartesianRenderer(params.prop('renderer'), cartesianModelOf(params)) === 'svg',
         },
       }),
+      // 报告激活数据的变化：悬停、键盘聚焦、联动合成当前激活；联动来的不报
       notifyActive: (params) => {
         const model = cartesianModelOf(params)
         const active = cartesianActive(model, {
@@ -227,8 +234,10 @@ export const cartesianChartMachine = createMachine({
         }
         context.set('windowStep', e.step === true)
         context.set('window', next)
+        // 自变量方向可缩放：窗口右端贴着数据末端就开跟随，离开就关
         if (zoomsX(zoom)) {
           const atEnd = cartesianWindowAtEnd(cartesianModelOf(params), next)
+          // 跟随状态变了才写
           if (atEnd !== context.get('follow'))
             context.set('follow', atEnd)
         }
@@ -240,19 +249,24 @@ export const cartesianChartMachine = createMachine({
         const { context, prop, refs } = params
         const reached = refs.get('lastKey')
         rememberLastKey(params)
+        // 没开自变量缩放，或跟随是关着的：不跟
         if (!zoomsX(prop('zoom')) || !context.get('follow'))
           return
         const next = cartesianFollowWindow(cartesianModelOf(params), context.get('window'), reached)
+        // 窗口已在末端（或上一次没贴着末端）：不动
         if (!next)
           return
         context.set('windowStep', false)
         context.set('window', next)
       },
+      // 作者把 follow 写成 true 时：窗口一步移到数据末端、宽度不变
       syncFollow: (params) => {
         const { context, prop } = params
+        // 没开自变量缩放，或跟随是关着的：不跟
         if (!zoomsX(prop('zoom')) || !context.get('follow'))
           return
         const next = cartesianFollowWindow(cartesianModelOf(params), context.get('window'))
+        // 窗口已在末端：不动
         if (!next)
           return
         context.set('windowStep', true)
@@ -262,29 +276,35 @@ export const cartesianChartMachine = createMachine({
       repick: (params) => {
         const { context, prop, send } = params
         const hover = context.get('hover')
+        // 没有悬停的指针：不用重新拾取
         if (!hover)
           return
         const model = cartesianModelOf(params)
         const hit = cartesianHitTest(model, hover.x, hover.y, cartesianTrigger(prop('trigger'), model), 'mouse')
+        // 指针下面已没有数据就收起悬停；换成了别的数据就报新的
         if (!hit)
           send({ type: 'HOVER.CLEAR' })
         else if (hit.ref.seriesId !== hover.ref.seriesId || hit.ref.index !== hover.ref.index)
           send({ type: 'HOVER', hover: { ...hover, ref: hit.ref }, key: hit.key })
       },
+      // 记下拖动（缩放条或绘图区）
       startDrag: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'DRAG.START')
           context.set('drag', e.drag)
       },
       endDrag: ({ context }) => context.set('drag', null),
+      // 记下刷选的起点
       startBrush: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'BRUSH.START')
           context.set('brushing', e.brushing)
       },
+      // 刷选框随指针移动：只更新另一角
       moveBrush: ({ context, event }) => {
         const e = event.current()
         const brushing = context.get('brushing')
+        // 只处理刷选移动事件，且正在刷选
         if (e.type === 'BRUSH.MOVE' && brushing)
           context.set('brushing', { ...brushing, to: e.to })
       },
@@ -297,14 +317,17 @@ export const cartesianChartMachine = createMachine({
         context.set('brushSelection', e.selection)
         prop('onBrushSelectionChange')?.({ selection: e.selection, data: e.data })
       },
+      // 记下键盘刷选的锚点下标
       setBrushAnchor: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'BRUSH.ANCHOR')
           context.set('brushAnchor', e.index)
       },
       requestPaint: ({ refs, flush }) => flush(() => refs.get('canvas')?.request()),
+      // 核规格并报告：规格不合法的报错误级，注释指错目标的报提醒级
       reportIssues: (params) => {
         const model = cartesianModelOf(params)
+        // 规格不合法的问题（整张图不画）
         for (const issue of model.issues)
           reportDiagnostic({ code: issue.code, level: 'error', scope: 'cartesian-chart', message: issue.message, detail: issue.detail })
         // 注释指错了目标只少画那一条，图照常画：按提醒报
@@ -314,6 +337,7 @@ export const cartesianChartMachine = createMachine({
     },
     effects: {
       trackViewport: trackChartViewport<CartesianChartSchema>(),
+      // 订阅列式数据仓并记下当前末键（供跟随判断）；清理时取消订阅
       trackSource: (params) => {
         syncSource(params)
         rememberLastKey(params)

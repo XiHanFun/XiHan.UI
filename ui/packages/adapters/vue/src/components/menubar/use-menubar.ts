@@ -31,6 +31,7 @@ export interface MenubarContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 建立菜单栏的运行环境：入口、定位层、内容三张节点登记表，逻辑树、menubar 机器服务与浮层层栈登记，返回各部件共用的上下文。 */
 export function useMenubar(
   props: MenubarSchema['props'],
   onValueChange?: MenubarSchema['props']['onValueChange'],
@@ -56,8 +57,10 @@ export function useMenubar(
     isOpen: () => service?.state.get() === 'open',
     close: () => service?.send({ type: 'CLOSE' }),
     isRoot: () => true,
+    // 子菜单的选中冒泡到根时通知：附上当前展开的那张菜单
     onRootSelect: (details) => {
       const menu = service?.context.get('value') ?? null
+      // 当前没有展开的菜单：无从归属，不通知
       if (menu != null)
         onItemSelect?.({ menu, value: details.value })
     },
@@ -65,6 +68,7 @@ export function useMenubar(
   service = useMachine(menubarMachine, () => ({ ...props, onValueChange, onItemSelect, onCheckboxValueChange, onRadioValueChange }), scope)
 
   const put = (table: Map<string, HTMLElement>): MenubarPartRegistry => (value, el) => {
+    // 有节点就登记；null 表示注销
     if (el)
       table.set(value, el)
     else

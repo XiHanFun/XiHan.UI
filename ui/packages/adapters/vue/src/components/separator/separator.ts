@@ -28,6 +28,7 @@ const separatorProps = {
 export const XhSeparatorRoot = defineComponent({
   name: 'XhSeparatorRoot',
   props: separatorProps,
+  // 按 props 算出分隔属性，提供给子部件，渲染根节点
   setup(props, { slots }) {
     const api = computed(() => connectSeparator(props as SeparatorProps, vueNormalize))
     provideSeparator({ api })
@@ -38,6 +39,7 @@ export const XhSeparatorRoot = defineComponent({
 /** 分节文字两侧的线，纯装饰。 */
 export const XhSeparatorLine = defineComponent({
   name: 'XhSeparatorLine',
+  // 渲染一条线，属性取自根提供的 api
   setup() {
     const ctx = useSeparatorContext()
     return () => h('div', ctx.api.value.getLineProps())
@@ -47,6 +49,7 @@ export const XhSeparatorLine = defineComponent({
 /** 夹在两条线中间的分节文字。 */
 export const XhSeparatorContent = defineComponent({
   name: 'XhSeparatorContent',
+  // 渲染夹在线中间的分节文字
   setup(_, { slots }) {
     const ctx = useSeparatorContext()
     return () => h('span', ctx.api.value.getContentProps(), slots.default?.())
@@ -69,6 +72,7 @@ const SEPARATOR_PARTS = {
 export const XhSeparator = defineComponent({
   name: 'XhSeparator',
   props: separatorProps,
+  // 有插槽内容才按线、文字、线三段铺结构；没有就只渲染根，根自己就是那条线
   setup(props, { slots }) {
     return () => {
       const content = slots.default?.()

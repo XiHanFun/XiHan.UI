@@ -33,6 +33,7 @@ export const XhCollapsibleRoot = defineComponent({
     'open-change': (_details: PayloadOf<CollapsibleProps, 'onOpenChange'>) => true,
     'update:open': (_open: PayloadOf<CollapsibleProps, 'onOpenChange'>['open']) => true,
   },
+  // setup：把 open-change 与 update:open 两路事件并成一个 onOpenChange，建机器并向后代提供上下文，返回渲染根容器的函数
   setup(props, { slots, emit }) {
     const notify: CollapsibleProps['onOpenChange'] = (details) => {
       emit('open-change', details)
@@ -47,6 +48,7 @@ export const XhCollapsibleRoot = defineComponent({
 /** 触发器与其同排内容所在的行；只写触发器时可以省略它 */
 export const XhCollapsibleHeader = defineComponent({
   name: 'XhCollapsibleHeader',
+  // 触发器与内容所在的行
   setup(_, { slots }) {
     const ctx = useCollapsibleContext()
     return () => h('div', ctx.api.value.getHeaderProps(), slots.default?.())
@@ -61,6 +63,7 @@ export const XhCollapsibleTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 触发器：合并部件属性与作者的直通属性，asChild 时借用作者的子节点，否则渲原生 button
   setup(props, { slots, attrs }) {
     const ctx = useCollapsibleContext()
     return () => {
@@ -69,6 +72,7 @@ export const XhCollapsibleTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'collapsible')
+        // 合并不成（子节点不是恰好一个可用节点）：退回自己渲按钮
         if (merged)
           return merged
       }
@@ -79,6 +83,7 @@ export const XhCollapsibleTrigger = defineComponent({
 
 export const XhCollapsibleIndicator = defineComponent({
   name: 'XhCollapsibleIndicator',
+  // 开合指示图标
   setup(_, { slots }) {
     const ctx = useCollapsibleContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -87,6 +92,7 @@ export const XhCollapsibleIndicator = defineComponent({
 
 export const XhCollapsibleContent = defineComponent({
   name: 'XhCollapsibleContent',
+  // 内容区：收起要等退场闸门放行才真正藏起；懒挂载与退场后卸载由 isContentMounted 决定
   setup(_, { slots }) {
     const ctx = useCollapsibleContext()
     return () => h('div', {

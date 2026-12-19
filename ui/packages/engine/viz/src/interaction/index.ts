@@ -27,14 +27,18 @@ export const FULL_WINDOW: AxisWindow = /* @__PURE__ */ Object.freeze({ start: 0,
 
 const DEFAULT_MIN_SPAN = 0.01
 
+/** 窗口两端必须是有限数，且 start 不大于 end。 */
 function checkWindow(w: AxisWindow): void {
+  // 不合法的窗口
   if (!Number.isFinite(w.start) || !Number.isFinite(w.end) || w.start > w.end)
     throw invalidArgument('窗口的两端必须是有限数且 start ≤ end', { window: w })
 }
 
+/** 取并校验跨度的下限与上限，缺省是 0.01 与 1。 */
 function spans(limits: WindowLimits | undefined): [number, number] {
   const min = limits?.minSpan ?? DEFAULT_MIN_SPAN
   const max = limits?.maxSpan ?? 1
+  // 要满足 0 < min ≤ max ≤ 1
   if (!(min > 0) || !(max > 0) || min > max || max > 1)
     throw invalidArgument('窗口的跨度界限必须满足 0 < minSpan ≤ maxSpan ≤ 1', { minSpan: min, maxSpan: max })
   return [min, max]
@@ -44,10 +48,13 @@ function spans(limits: WindowLimits | undefined): [number, number] {
 export function clampWindow(w: AxisWindow): AxisWindow {
   checkWindow(w)
   const span = w.end - w.start
+  // 跨度已占满整条轴
   if (span >= 1)
     return FULL_WINDOW
+  // 越出起点：整体挪回起点
   if (w.start < 0)
     return { start: 0, end: span }
+  // 越出末端：整体挪回末端
   if (w.end > 1)
     return { start: 1 - span, end: 1 }
   return w
@@ -59,6 +66,7 @@ export function clampWindow(w: AxisWindow): AxisWindow {
  */
 export function zoomAt(w: AxisWindow, anchor: number, factor: number, limits?: WindowLimits): AxisWindow {
   checkWindow(w)
+  // 缩放倍数必须是正的有限数
   if (!(factor > 0) || !Number.isFinite(factor))
     throw invalidArgument('缩放倍数必须是正的有限数', { factor })
   const [minSpan, maxSpan] = spans(limits)
@@ -72,6 +80,7 @@ export function zoomAt(w: AxisWindow, anchor: number, factor: number, limits?: W
 /** 平移：delta 是窗口跨度的倍数（正值往定义域的末端挪），到头就停。 */
 export function pan(w: AxisWindow, delta: number): AxisWindow {
   checkWindow(w)
+  // 平移量必须是有限数
   if (!Number.isFinite(delta))
     throw invalidArgument('平移量必须是有限数', { delta })
   const span = w.end - w.start
@@ -86,17 +95,23 @@ export function isFullWindow(w: AxisWindow): boolean {
 /** 连续轴的换算方式：linear / time 按原值，log 按对数，symlog 按 sign · log1p(|x|)。 */
 export type WindowScaleKind = 'linear' | 'time' | 'log' | 'symlog'
 
+/** 把定义域值换到比例尺的线性空间：log 取对数，symlog 取对称的 log1p，其余原样。 */
 function forward(kind: WindowScaleKind, value: number): number {
+  // 对数轴
   if (kind === 'log')
     return Math.log(value)
+  // 对称对数轴：符号保留，大小取 log1p
   if (kind === 'symlog')
     return Math.sign(value) * Math.log1p(Math.abs(value))
   return value
 }
 
+/** forward 的反函数。 */
 function backward(kind: WindowScaleKind, value: number): number {
+  // 对数轴
   if (kind === 'log')
     return Math.exp(value)
+  // 对称对数轴
   if (kind === 'symlog')
     return Math.sign(value) * Math.expm1(Math.abs(value))
   return value
@@ -106,6 +121,7 @@ function backward(kind: WindowScaleKind, value: number): number {
 export function windowToDomain(w: AxisWindow, full: readonly [number, number], kind: WindowScaleKind = 'linear'): [number, number] {
   checkWindow(w)
   const [a, b] = [forward(kind, full[0]), forward(kind, full[1])]
+  // 完整定义域在这种比例尺下取不出有限数（如对数轴含 0 或负数）
   if (!Number.isFinite(a) || !Number.isFinite(b))
     throw invalidArgument('完整定义域在这种比例尺下没有意义', { full, kind })
   return [backward(kind, a + (b - a) * w.start), backward(kind, a + (b - a) * w.end)]
@@ -115,6 +131,7 @@ export function windowToDomain(w: AxisWindow, full: readonly [number, number], k
 export function domainToWindow(domain: readonly [number, number], full: readonly [number, number], kind: WindowScaleKind = 'linear'): AxisWindow {
   const [a, b] = [forward(kind, full[0]), forward(kind, full[1])]
   const [x, y] = [forward(kind, domain[0]), forward(kind, domain[1])]
+  // 有端点取不出有限数，或完整定义域没有宽度
   if (![a, b, x, y].every(Number.isFinite) || a === b)
     throw invalidArgument('定义域换不成窗口', { domain, full, kind })
   const start = (Math.min(x, y) - a) / (b - a)
@@ -129,6 +146,7 @@ export function domainToWindow(domain: readonly [number, number], full: readonly
  */
 export function windowToIndexRange(w: AxisWindow, count: number): [number, number] {
   checkWindow(w)
+  // 没有类目：空范围
   if (count <= 0)
     return [0, -1]
   const first = Math.min(count - 1, Math.max(0, Math.floor(w.start * count + 1e-9)))
@@ -138,6 +156,7 @@ export function windowToIndexRange(w: AxisWindow, count: number): [number, numbe
 
 /** 类目下标范围换成窗口：窗口两端正好落在类目边界上。 */
 export function indexRangeToWindow(first: number, last: number, count: number): AxisWindow {
+  // 没有类目：整条轴
   if (count <= 0)
     return FULL_WINDOW
   const lo = Math.min(Math.max(0, Math.min(first, last)), count - 1)
@@ -148,6 +167,7 @@ export function indexRangeToWindow(first: number, last: number, count: number): 
 /** 一段像素在轴上对应的窗口比例：像素区间按轴的像素两端归一；轴反向（纵轴自下而上）时照样得到 start ≤ end。 */
 export function pixelsToWindow(pixels: readonly [number, number], range: readonly [number, number]): AxisWindow {
   const [r0, r1] = range
+  // 轴的像素两端重合，没法归一
   if (r0 === r1)
     throw invalidArgument('轴的像素两端重合，换不出比例', { range })
   const t0 = (pixels[0] - r0) / (r1 - r0)

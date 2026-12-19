@@ -13,6 +13,7 @@ import { checkboxAnatomy } from './checkbox.anatomy'
 
 const parts = checkboxAnatomy.build()
 
+/** 把机器当下的状态投影成各部件的属性与操作方法；每次渲染重算一遍，只做纯计算。 */
 export function connectCheckbox<T extends PropTypes>(
   service: Service<CheckboxSchema>,
   normalize: NormalizeProps<T>,
@@ -30,6 +31,7 @@ export function connectCheckbox<T extends PropTypes>(
 
   // 半选态下 TOGGLE 只表达得了「走向全选」，所以命令式设值走 CHECK / UNCHECK
   const setChecked = (next: boolean): void => {
+    // 与当前勾选态一致就不发事件
     if (next !== checked)
       send({ type: next ? 'CHECK' : 'UNCHECK' })
   }
@@ -69,7 +71,9 @@ export function connectCheckbox<T extends PropTypes>(
       'data-invalid': dataAttr(invalid),
       'data-required': dataAttr(required),
       'data-pressed': dataAttr(context.get('pressed')),
+      // 点击切换；禁用与只读时不响应
       'onClick': () => {
+        // 禁用或只读：不切换
         if (!disabled && !readOnly)
           send({ type: 'TOGGLE' })
       },

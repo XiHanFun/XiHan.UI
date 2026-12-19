@@ -31,6 +31,7 @@ export interface Scope {
 /** 跨 shadow root 深挖真正聚焦的元素。 */
 export function getActiveElementDeep(root: Document | ShadowRoot): FocusableElement | null {
   let active = root.activeElement as FocusableElement | null
+  // 焦点元素是带 shadow root 的宿主，且里面还有聚焦元素：继续往里钻
   while (active?.shadowRoot?.activeElement)
     active = active.shadowRoot.activeElement as FocusableElement
   return active
@@ -42,6 +43,7 @@ export function getActiveElementDeep(root: Document | ShadowRoot): FocusableElem
  */
 export function createScope(node: Element | null | undefined, idGenerator: IdGenerator): Scope
 export function createScope(getNode: () => Element | null | undefined, idGenerator: IdGenerator): Scope
+/** 创建作用域：source 是固定的锚点元素，或每次现取锚点的函数（锚点晚于作用域才就绪时用）。 */
 export function createScope(
   source: Element | null | undefined | (() => Element | null | undefined),
   idGenerator: IdGenerator,
@@ -51,24 +53,31 @@ export function createScope(
 
   /** 每次操作只读一次 getter，避免同一次 realm 推导混入两个节点快照。 */
   const readNode = (): Element | null | undefined => {
+    // 静态锚点直接用
     if (!dynamic)
       return source as Element | null | undefined
     const node = (source as () => Element | null | undefined)()
+    // 动态锚点还没就绪
     if (node == null)
       throw new Error('[xh] Scope 的动态锚点尚未就绪')
+    // 锚点必须是元素
     if (!isElement(node))
       throw new TypeError('[xh] Scope 的动态锚点必须返回 Element')
     return node
   }
 
+  // 没有锚点时退到全局 document
   const getAmbientDocument = (): Document => {
+    // 全局也没有可用的 document
     if (typeof document === 'undefined' || !isDocument(document))
       throw new Error('[xh] Scope 没有锚点，且宿主未提供有效的全局 Document')
     return document
   }
 
+  // 锚点所在的根：Document 或 ShadowRoot；取不到就用它的 ownerDocument，再不行用全局
   const rootNodeOf = (node: Element | null | undefined): Document | ShadowRoot => {
     const root = node?.getRootNode?.()
+    // 根是 Document 或 ShadowRoot 才算数（游离节点的根是它自己）
     if (root && (isDocument(root) || isShadowRoot(root)))
       return root as Document | ShadowRoot
     return node?.ownerDocument ?? getAmbientDocument()
@@ -76,18 +85,23 @@ export function createScope(
 
   const getRootNode = (): Document | ShadowRoot => rootNodeOf(readNode())
 
+  // 取锚点所属的 Document
   const getDoc = (): Document => {
     const node = readNode()
     const root = rootNodeOf(node)
     const ownerDocument = node?.ownerDocument
+    // 锚点在普通文档树里：它的 ownerDocument 就是答案
     if (ownerDocument && root === ownerDocument)
       return ownerDocument
+    // 锚点在 shadow root 里：取 shadow root 所属的文档
     return isDocument(root) ? root : root.ownerDocument
   }
 
+  // 取文档的 Window，文档必须有活动的窗口
   const getWin = (): Window & typeof globalThis => {
     const doc = getDoc()
     const win = doc.defaultView
+    // 文档没有活动窗口，或窗口与文档对不上
     if (!isWindow(win) || win.document !== doc)
       throw new Error('[xh] Scope 的 Document 没有活动 Window')
     return win as Window & typeof globalThis
@@ -103,8 +117,10 @@ export function createScope(
     getById: <T extends Element = HTMLElement>(elId: string): T | null =>
       getRootNode().getElementById(elId) as T | null,
     partId: (component, part) => idGenerator.partId(component, id, part),
+    // 一次生成多个部件的 id
     ids: <K extends string>(component: string, ...parts: K[]) => {
       const out = {} as Record<K, string>
+      // 逐个部件派生 id
       for (const part of parts) out[part] = idGenerator.partId(component, id, part)
       return out
     },

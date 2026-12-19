@@ -194,18 +194,21 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     this.headless = false
   }
 
+  /** 接入文档：建好内部结构，并把作者给的 header、footer 内容搬进对应槽位（只接一次） */
   override connectedCallback(): void {
     super.connectedCallback()
     const parts = this.#ensureParts()
     this.#releaseSlots ??= adoptSlots(this, { header: parts.headerSlot, footer: parts.footerSlot })
   }
 
+  /** 断开：停止观察槽位 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.#releaseSlots?.()
     this.#releaseSlots = undefined
   }
 
+  /** 渲染：先更新标题与头部，分组方式变了就整体重建，再按选中对象算出共同属性并铺成行 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const parts = this.#ensureParts()
@@ -216,6 +219,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     parts.title.hidden = this.headless === true
     parts.heading.hidden = this.headless === true || !this.heading
     parts.header.hidden = this.headless === true && parts.headerSlot.childElementCount === 0
+    // 分组方式（可折叠）变了：丢掉现有分组与字段，下面整体重建
     if (changed.has('collapsible'))
       this.#clear()
     const targets = this.targets ?? []
@@ -228,10 +232,12 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
   /** 把焦点交给该属性的字段；找不到时返回 false。 */
   focusField(path: JsonPath): boolean {
     const key = formatJsonPath(path)
+    // 按属性路径找到那一行
     for (const row of this.#rows.values()) {
       if (formatJsonPath(row.descriptor.path) !== key)
         continue
       const focusable = row.element.querySelector<HTMLElement>(FOCUSABLE)
+      // 这一行里没有可聚焦的控件
       if (!focusable)
         return false
       focusable.focus()
@@ -240,6 +246,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     return false
   }
 
+  /** 内部结构已建好且还挂在本元素下就复用；否则（首次，或被外部清掉）重建，并丢掉旧的行与分组缓存 */
   #ensureParts(): Parts {
     if (this.#parts?.header.parentElement === this)
       return this.#parts
@@ -263,6 +270,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
   /** 共同属性里在每个对象上都显示的那些。 */
   #visible(targets: readonly DesignerPropertyTarget[]): DesignerPropertyDescriptor[] {
     const [first, ...rest] = targets
+    // 没有选中对象：没有共同属性
     if (!first)
       return []
     return first.descriptors.filter((descriptor) => {
@@ -273,6 +281,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     })
   }
 
+  /** 按共同属性刷新：分组，行，回收不用的行与分组，最后可折叠时放进手风琴 */
   #render(targets: readonly DesignerPropertyTarget[], descriptors: readonly DesignerPropertyDescriptor[]): void {
     const parts = this.#parts!
     this.#rowPaths = descriptors.map(descriptor => descriptor.path)
@@ -284,13 +293,16 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     const usedRows = new Set<string>()
     const groupElements: HTMLElement[] = []
     this.#shownGroups = []
+    // 逐个分组：取（或建）容器，把组里的属性对应的行放进去
     for (const group of grouped) {
       const groupKey = group.group ?? ''
       const container = this.#group(groupKey, group.group)
       groupElements.push(container.element)
+      // 有分组 id 的才记入折叠状态要用的分组列表
       if (group.group !== undefined)
         this.#shownGroups.push(group.group)
       const rowElements: HTMLElement[] = []
+      // 取（或建）这一属性的行，登记为本轮在用
       for (const item of group.properties) {
         const descriptor = original.get(item)!
         const row = this.#row(kind, descriptor, targets)
@@ -299,6 +311,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
       }
       placeChildren(container.rows, rowElements)
     }
+    // 本轮没用到的行：销毁并丢掉缓存
     for (const [key, row] of this.#rows) {
       if (!usedRows.has(key)) {
         row.control.destroy?.()
@@ -306,6 +319,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
       }
     }
     const shownGroups = new Set(grouped.map(group => group.group ?? ''))
+    // 本轮没出现的分组：丢掉缓存
     for (const key of this.#groups.keys()) {
       if (!shownGroups.has(key))
         this.#groups.delete(key)
@@ -316,6 +330,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
       const accordion = this.#ensureAccordion()
       placeChildren(accordion.firstElementChild!, items)
       const open = this.#shownGroups.filter(group => !this.#collapsed.has(group))
+      // 展开集合与折叠记忆算出的不同才写
       if (JSON.stringify(accordion.value ?? []) !== JSON.stringify(open))
         accordion.value = open
       placeChildren(parts.groups, [accordion, ...groupElements.filter(element => !element.hasAttribute('data-xh-part'))])
@@ -325,7 +340,9 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     }
   }
 
+  /** 手风琴只建一次；展开变化时反推各组的折叠记忆 */
   #ensureAccordion(): HTMLElement & { value?: string[] } {
+    // 已建过：复用
     if (this.#accordion)
       return this.#accordion
     const doc = this.ownerDocument
@@ -334,6 +351,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
       event.stopPropagation()
       const open = (event as CustomEvent<{ value: string[] }>).detail.value
       accordion.value = open
+      // 在展开集合里的组移出折叠记忆，否则记入
       for (const group of this.#shownGroups) {
         if (open.includes(group))
           this.#collapsed.delete(group)
@@ -349,6 +367,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
   #group(key: string, group: string | undefined): Group {
     const existing = this.#groups.get(key)
     const title = group === undefined ? undefined : (this.groupLabel?.(group) ?? group)
+    // 容器已建过：只更新标题文字
     if (existing) {
       if (existing.label && title !== undefined)
         setText(existing.label, title)
@@ -357,6 +376,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     const doc = this.ownerDocument
     const rows = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'group-rows' })
     let created: Group
+    // 可折叠且有分组 id：手风琴的一项
     if (this.collapsible && group !== undefined) {
       const label = createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'group-label' }, [title!])
       const element = createAuthoredElement(doc, 'div', { 'data-xh-part': 'item', 'value': group }, [
@@ -382,11 +402,14 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     return created
   }
 
+  /** 算行的缓存键：自定义编辑器按登记的次序号，内建的按控件定义加随面板变的部分 */
   #editorKey(kind: string, descriptor: DesignerPropertyDescriptor): { key: string, editor: DesignerPropertyEditor | undefined } {
     const editor = this.editors ? resolvePropertyEditor(this.editors, kind, descriptor) : undefined
+    // 没有自定义编辑器：用内建的
     if (!editor)
       return { key: `builtin:${JSON.stringify(descriptor.control)}:${this.#builtinVariant(descriptor.control)}`, editor }
     let id = this.#editorIds.get(editor)
+    // 第一次见这个编辑器：分配一个新号
     if (id === undefined) {
       id = ++this.#editorCount
       this.#editorIds.set(editor, id)
@@ -396,17 +419,21 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
 
   /** 内建编辑器的元素随面板设置而变的那部分：select 看 toggle-limit，dataField 看描述或面板有没有字段树。 */
   #builtinVariant(control: DesignerPropertyDescriptor['control']): string {
+    // select 的元素形态随 toggle-limit 变
     if (control.kind === 'select')
       return String(this.toggleLimit ?? 0)
+    // dataField：有字段树是树选择，否则是文本框
     if (control.kind === 'dataField')
       return dataFieldsOf(control, this.dataFields) === undefined ? 'path' : 'tree'
     return ''
   }
 
+  /** 取或建一行：缓存键由路径、编辑器与必填组成，键变了就是新行；再刷新内容 */
   #row(kind: string, descriptor: DesignerPropertyDescriptor, targets: readonly DesignerPropertyTarget[]): Row {
     const { key: editorKey, editor } = this.#editorKey(kind, descriptor)
     const key = `${formatJsonPath(descriptor.path)}\u0000${editorKey}\u0000${descriptor.required === true}`
     let row = this.#rows.get(key)
+    // 没缓存：新建
     if (!row) {
       row = this.#createRow(key, descriptor, editor, targets)
       this.#rows.set(key, row)
@@ -416,10 +443,12 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     return row
   }
 
+  /** 建一行：内建编辑器、自定义编辑器，或不支持时只显示标题与种类名 */
   #createRow(key: string, descriptor: DesignerPropertyDescriptor, editor: DesignerPropertyEditor | undefined, targets: readonly DesignerPropertyTarget[]): Row {
     const doc = this.ownerDocument
     const row: Row = { ...createFieldRow(doc, this.#ids, { 'data-path': formatJsonPath(descriptor.path) }), key, control: {}, descriptor, localError: undefined, nestedIssues: false }
     const builtin = editor ? undefined : builtinEditor(descriptor.control.kind)
+    // 内建编辑器：一组控件排成分组，单个控件放进字段
     if (builtin) {
       const created: FieldInstance = builtin(this.#context(row, targets))
       Object.assign(row, { control: created })
@@ -430,18 +459,21 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
         placeInField(doc, row, created.element)
       return row
     }
+    // 自定义编辑器：作者的元素标了 control 部件就放进字段，否则按组排
     if (editor) {
       const created = editor(plainContext(this.#context(row, targets)))
       row.nestedIssues = created.nestedIssues === true
       // 行按路径与编辑器复用：每次刷新的 target 取这一轮的选中对象
       Object.assign(row, { control: { update: (next: FieldContext) => created.update?.(plainContext(next)), destroy: created.destroy } })
       const custom = createAuthoredElement(doc, 'div', { 'data-control': 'custom' }, [created.element])
+      // 作者的元素是 control 部件：放进字段
       if (created.element.getAttribute('data-xh-part') === 'control')
         placeInField(doc, row, custom)
       else
         placeAsGroup(row, custom)
       return row
     }
+    // 没有对应的编辑方式：只显示标题与「不支持」的控件种类
     row.element.append(createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'property-line' }, [
       row.label,
       createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-control': 'unsupported' }, [descriptor.control.kind]),
@@ -457,15 +489,18 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
 
   /** 行下的文字：控件自己发现的错误优先，其次恰好落在这一行的问题；只有里层问题时显示第一条，编辑器自己标子项的不显示。 */
   #message(row: Row, targets: readonly DesignerPropertyTarget[]): string | undefined {
+    // 控件自己发现的错误优先
     if (row.localError !== undefined)
       return row.localError
     const issues = this.#issuesOf(row, targets)
     const own = issues.find(issue => issue.path.length === 0)
+    // 其次是恰好落在这一行的问题
     if (own !== undefined)
       return own.message
     return row.nestedIssues ? undefined : issues[0]?.message
   }
 
+  /** 组装交给编辑器的上下文：各对象的值（不同则 mixed）、问题、只读、文案，以及三个回调 */
   #context(row: Row, targets: readonly DesignerPropertyTarget[]): FieldContext {
     const descriptor = row.descriptor
     const values = targets.map(target => getJsonAt(target.value, descriptor.path))
@@ -486,14 +521,17 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
       unitLabel: unit => this.unitLabel?.(unit) ?? unit,
       toggleLimit: this.toggleLimit ?? 0,
       dataFields: this.dataFields,
+      // 只读时不派发；property-change 的 merge 标识同一批对象同一属性的连续改动
       setValue: (value) => {
         if (!readonly)
           emitEvent(this, 'property-change', { path: descriptor.path, value, targets: refs, merge })
       },
+      // 只读时不派发 property-commit
       commit: () => {
         if (!readonly)
           emitEvent(this, 'property-commit', { path: descriptor.path })
       },
+      // 就地错误变了才记下并刷新这一行
       setLocalError: (message) => {
         if (row.localError === message)
           return
@@ -503,6 +541,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     }
   }
 
+  /** 刷新这一行：标题、说明、错误与只读，再让编辑器按最新上下文更新 */
   #refresh(row: Row, targets: readonly DesignerPropertyTarget[]): void {
     const descriptor = row.descriptor
     refreshFieldRow(row, {
@@ -520,7 +559,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
     return this.readonly === true || !targets.every(target => isPropertyEnabled(descriptor, target.value))
   }
 
-  /** 换了分组方式：丢掉现有的分组与字段，下一次全部重建。 */
+  /** 换了分组方式时销毁各行的编辑器，清空分组与手风琴，下一次全部重建。 */
   #clear(): void {
     for (const row of this.#rows.values())
       row.control.destroy?.()

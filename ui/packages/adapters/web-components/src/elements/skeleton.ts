@@ -52,10 +52,12 @@ export class XhSkeletonElement extends XhElement {
     () => ({ loading: this.loading, shape: this.shape, animation: this.animation }),
   )
 
+  /** 给容器与各条骨架节点铺上属性；条目的形状取节点自己声明的 shape。 */
   protected wire(): void {
     const api = connectSkeleton(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者写了容器节点才铺
     if (root)
       this.spreader.spread(root, api.getRootProps())
 

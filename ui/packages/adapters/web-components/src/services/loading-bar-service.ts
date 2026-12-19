@@ -13,6 +13,7 @@ import { createLoadingBarServiceController } from '@xihan-ui/headless'
 import { createServiceHolder, partNode, reportServiceFailure } from './host'
 import { defineFeedbackElements } from './register'
 
+/** 创建命令式加载条服务：用 xh-loading-bar 元素搭出加载条，start / finish / error 等命令经控制器驱动进度。 */
 export function createLoadingBarService(options: LoadingBarServiceOptions = {}): LoadingBarService {
   if (typeof document === 'undefined')
     throw new Error('[xh] createLoadingBarService 需要 document；SSR 里请等到客户端再创建')
@@ -38,6 +39,7 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
   bar.translations = translations
 
   let mounted = true
+  // 把加载条元素挂进容器；失败发诊断并标记为未挂上，同时释放自建容器
   try {
     holder.appendChild(bar)
   }
@@ -46,12 +48,14 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
     release()
   }
 
+  // 把控制器状态写到元素上：语气、进度值与是否加载中
   const apply = (state: LoadingBarServiceControllerState): void => {
     bar.tone = state.tone
     bar.value = state.value
     bar.loading = state.pending > 0
   }
   const controller = createLoadingBarServiceController({ tone, errorTone, onStateChange: apply })
+  // 没挂上：控制器惰化，之后的命令不再生效
   if (!mounted)
     controller.dispose()
 
@@ -61,6 +65,7 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
     error: controller.error,
     finishAll: controller.finishAll,
     set: controller.set,
+    // 销毁：停掉控制器，移除元素，释放自建容器
     dispose: () => {
       controller.dispose()
       bar.remove()

@@ -133,6 +133,7 @@ export class XhSankeyChartElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 收集机器属性；四个通知回调指向元素自己的事件派发。 */
   private machineProps(): Partial<SankeyChartSchema['props']> {
     return {
       nodes: this.nodes,
@@ -218,6 +219,7 @@ export class XhSankeyChartElement extends XhElement {
   #tooltipKey = ''
   readonly #a11y = new ChartA11yPainter()
 
+  /** 每次渲染：连出 api，把各部件属性写到作者节点上，再由库补画图例、绘图区、提示框和空态文字，最后补读屏摘要与数据表。 */
   protected wire(): void {
     const api = connectSankeyChart(this.ctrl.service, wcNormalize)
     const root = this.put('root', api.getRootProps())
@@ -225,25 +227,31 @@ export class XhSankeyChartElement extends XhElement {
     this.put('viewport', api.getViewportProps())
 
     const legend = this.put('legend', api.getLegendProps())
+    // 作者声明了图例才画
     if (legend)
       this.#paintLegend(legend, api)
 
     const plot = this.put('plot', api.getPlotProps())
+    // 作者声明了绘图区才画：渐变定义、流带、节点、节点名与焦点环按图层顺序叠放
     if (plot)
       this.#paintPlot(plot, [...api.scene.layers.data, ...api.scene.layers.front, ...api.overlay.over], api)
 
     const tooltip = this.put('tooltip', api.getTooltipProps())
+    // 作者声明了提示框才画
     if (tooltip)
       this.#paintTooltip(tooltip, api)
 
     const empty = this.put('empty', api.getEmptyProps())
+    // 作者没往空态里放内容时，由库写一个文字 span；已有生成的 span 就复用
     if (empty && !hasAuthorContent(empty)) {
       const [own] = generatedChildren(empty)
       const span = own ?? empty.appendChild(createGeneratedElement(empty.ownerDocument, 'span'))
+      // 文字没变就不写
       if (span.textContent !== api.emptyText)
         span.textContent = api.emptyText
     }
 
+    // 根在才补读屏摘要与数据表
     if (root)
       this.#a11y.paint(root, api, this.spreader)
   }
@@ -259,6 +267,7 @@ export class XhSankeyChartElement extends XhElement {
     reconcile(parent, marks, this.#keys, mark => mark.key, (mark, reuse) => this.#paintMark(parent.ownerDocument, mark, reuse, api))
   }
 
+  /** 画一个标记：同标签的旧节点复用，否则新建 SVG 元素；分组递归画子标记，文字标记写文字。 */
   #paintMark(doc: Document, mark: ChartMark, reuse: Element | undefined, api: SankeyChartApi): Element {
     const tag = api.markTag(mark)
     const node = reuse?.localName === tag ? reuse : doc.createElementNS(SVG_NS, tag)
@@ -281,6 +290,7 @@ export class XhSankeyChartElement extends XhElement {
       node.setAttribute(GEN_ATTR, '')
       this.spreader.spread(node as HTMLElement, api.getGradientProps(gradient))
       let [from, to] = generatedChildren(node)
+      // 起止两个色标不齐（首次或被破坏）：清掉残留生成节点，重建一对
       if (!from || !to) {
         for (const stale of generatedChildren(node)) stale.remove()
         from = doc.createElementNS(SVG_NS, 'stop')
@@ -301,12 +311,14 @@ export class XhSankeyChartElement extends XhElement {
     const doc = legend.ownerDocument
     reconcile(legend, api.legendItems, this.#keys, item => item.id, (item, reuse) => {
       const button = reuse instanceof HTMLButtonElement ? reuse : createGeneratedElement(doc, 'button')
+      // 新建的按钮补上色标与名字两个 span
       if (!reuse)
         button.append(doc.createElement('span'), doc.createElement('span'))
       const [swatch, label] = Array.from(button.children) as HTMLElement[]
       this.spreader.spread(button, api.getLegendItemProps(item))
       this.spreader.spread(swatch!, api.getLegendSwatchProps(item))
       this.spreader.spread(label!, api.getLegendLabelProps(item))
+      // 名字没变就不写
       if (label!.textContent !== item.name)
         label!.textContent = item.name
       return button
@@ -315,14 +327,18 @@ export class XhSankeyChartElement extends XhElement {
 
   /** 提示框留空时写缺省内容：节点写合计与流入流出的明细，流带写流量与占比；激活的对象换了就重写。 */
   #paintTooltip(tooltip: HTMLElement, api: SankeyChartApi): void {
+    // 作者在提示框里放了自己的内容：库不插手
     if (hasAuthorContent(tooltip))
       return
     const model = api.tooltip
     const key = model ? JSON.stringify([model.header, api.active?.key ?? null, model.rows.map(row => [row.key, row.value, row.name, row.slot])]) : ''
+    // 内容与激活对象都没变，且生成节点的有无也对得上：不用重写
     if (key === this.#tooltipKey && (generatedChildren(tooltip).length > 0) === (model != null))
       return
     this.#tooltipKey = key
+    // 先清掉上一次生成的内容
     for (const node of generatedChildren(tooltip)) node.remove()
+    // 没有激活的对象：提示框留空
     if (!model)
       return
     const doc = tooltip.ownerDocument

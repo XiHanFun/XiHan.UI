@@ -34,6 +34,7 @@ export function provideTableHeaderLevel(level: ComputedRef<number | undefined>):
   provide(HEADER_LEVEL_KEY, level)
 }
 
+/** 读所在表头行的层号（响应式）；不在表头行里时为 null。 */
 export function useOptionalTableHeaderLevel(): ComputedRef<number | undefined> | null {
   return inject(HEADER_LEVEL_KEY, null)
 }
@@ -43,6 +44,7 @@ export function provideTableFooterLevel(level: ComputedRef<number | undefined>):
   provide(FOOTER_LEVEL_KEY, level)
 }
 
+/** 读所在表尾行的层号（响应式）；不在表尾行里时为 null。 */
 export function useOptionalTableFooterLevel(): ComputedRef<number | undefined> | null {
   return inject(FOOTER_LEVEL_KEY, null)
 }
@@ -51,6 +53,7 @@ export const provideTable = ctx.provide
 
 export const useTableContext = ctx.use
 
+/** 向后代提供当前所在的区段（表头 / 表体 / 表尾）。 */
 export function provideTableSection(section: TableSection): void {
   provide(SECTION_KEY, section)
 }

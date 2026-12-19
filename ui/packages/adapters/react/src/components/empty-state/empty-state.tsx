@@ -90,6 +90,7 @@ export function XhEmptyStateTitle({ children, ...rest }: XhEmptyStateTitleProps)
 
 export interface XhEmptyStateDescriptionProps extends ComponentPropsWithRef<'p'> {}
 
+/** 说明：渲染为 p。 */
 export function XhEmptyStateDescription({ children, ...rest }: XhEmptyStateDescriptionProps): ReactNode {
   const ctx = useEmptyStateContext()
   return (

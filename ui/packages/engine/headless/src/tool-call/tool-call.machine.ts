@@ -40,6 +40,7 @@ export const toolCallMachine = createMachine({
   // 走表只在运行时：启动时已经在跑就起表，机器停下时拆掉
   entry: ['syncClock'],
   exit: ['stopClock'],
+  // 初态：作者显式给了开合就照办；否则看是否在跑，在跑就展开
   initialState: ({ prop }) => {
     const explicit = prop('open') ?? prop('defaultOpen')
     if (explicit !== undefined)
@@ -47,6 +48,7 @@ export const toolCallMachine = createMachine({
     // 电平而不是边沿：工具块被建出来时往往已经在跑了，等「翻真」等不到
     return prop('running') ? 'auto.expanded' : 'auto.collapsed'
   },
+  // 属性联动：受控开合回写、在跑 / 落定的电平同步、走表开关、禁用时松开按压面
   watch: ({ track, prop, action }) => {
     track([() => prop('open')], () => action(['syncOpen']))
     track([() => prop('running')], () => action(['syncRunning', 'syncClock']))
@@ -61,10 +63,12 @@ export const toolCallMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // auto：自动开合分支，跟着阶段走——开始在跑就展开，落定就收起；用户一动手就转入 held，从此不再自动
     auto: {
       initial: 'collapsed',
       on: {
         // 只在 auto 分支上声明：进了 held 就够不着
+        // 阶段电平变化：未受控且允许自动开合时才响应，通知来源记为 auto
         'PHASE.ACTIVE': [{ guard: 'isAutoEnabled', target: 'auto.expanded', actions: ['invokeOnAutoOpen'] }],
         'PHASE.SETTLE': [{ guard: 'isAutoEnabled', target: 'auto.collapsed', actions: ['invokeOnAutoClose'] }],
         // 程序化入口只在本分支内翻面，不锁存
@@ -72,15 +76,18 @@ export const toolCallMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['invokeOnApiOpen'] },
           { target: '.expanded', actions: ['invokeOnApiOpen'] },
         ],
+        // 程序化收起：受控只发意图通知，非受控落到 collapsed
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnApiClose'] },
           { target: '.collapsed', actions: ['invokeOnApiClose'] },
         ],
+        // 受控值写回：无条件落到对应叶态
         'CONTROLLED.OPEN': { target: '.expanded' },
         'CONTROLLED.CLOSE': { target: '.collapsed' },
       },
       // 四个叶态的 entry 记开合变动：同态转移不重入，进入叶态就是开合真的变了（启动那一次除外）
       states: {
+        // auto 下的收起叶态；用户点开关展开时转入 held.expanded（锁存），受控则只发意图
         collapsed: {
           entry: ['markMoved'],
           on: {
@@ -91,9 +98,11 @@ export const toolCallMachine = createMachine({
             ],
           },
         },
+        // auto 下的展开叶态；用户点开关收起时转入 held.collapsed（锁存）
         expanded: {
           entry: ['markMoved'],
           on: {
+            // 用户点开关：受控只发意图，非受控收起并锁存
             TOGGLE: [
               { guard: 'isOpenControlled', actions: ['invokeOnUserClose'] },
               { target: 'held.collapsed', actions: ['invokeOnUserClose'] },
@@ -102,13 +111,16 @@ export const toolCallMachine = createMachine({
         },
       },
     },
+    // held：用户动过开关后的锁存分支，阶段变化够不着这里，只剩程序化与用户的开合
     held: {
       initial: 'collapsed',
       on: {
+        // 程序化展开，只在 held 内翻面
         'OPEN': [
           { guard: 'isOpenControlled', actions: ['invokeOnApiOpen'] },
           { target: '.expanded', actions: ['invokeOnApiOpen'] },
         ],
+        // 程序化收起，只在 held 内翻面
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnApiClose'] },
           { target: '.collapsed', actions: ['invokeOnApiClose'] },
@@ -117,18 +129,22 @@ export const toolCallMachine = createMachine({
         'CONTROLLED.CLOSE': { target: '.collapsed' },
       },
       states: {
+        // held 下的收起叶态
         collapsed: {
           entry: ['markMoved'],
           on: {
+            // 用户点开关：受控只发意图，非受控展开（仍在 held）
             TOGGLE: [
               { guard: 'isOpenControlled', actions: ['invokeOnUserOpen'] },
               { target: 'held.expanded', actions: ['invokeOnUserOpen'] },
             ],
           },
         },
+        // held 下的展开叶态
         expanded: {
           entry: ['markMoved'],
           on: {
+            // 用户点开关：受控只发意图，非受控收起（仍在 held）
             TOGGLE: [
               { guard: 'isOpenControlled', actions: ['invokeOnUserClose'] },
               { target: 'held.collapsed', actions: ['invokeOnUserClose'] },
@@ -145,6 +161,7 @@ export const toolCallMachine = createMachine({
        * 下面的结果区随之挪过去，不整块跳上来。没有 DOM 的宿主不接
        */
       trackApprovalDisclosure: ({ scope, flush }) => {
+        // 服务端渲染没有 DOM，不接
         if (isSSR())
           return undefined
         return attachDisclosureMotion(scope, flush, scope.partId('tool-call', 'root'), () => ({
@@ -153,11 +170,13 @@ export const toolCallMachine = createMachine({
       },
       /** 展开到一半点收起（或反过来）时，新一段关键帧从此刻的开合程度接着走。没有 DOM 的宿主不接。 */
       trackDisclosureHandoff: ({ scope, flush }) => {
+        // 服务端渲染没有 DOM，不接
         if (isSSR())
           return undefined
         let release: (() => void) | undefined
         let disposed = false
         flush(() => {
+          // 等 DOM 落定后再取；若期间已被清理就别再占用
           if (!disposed)
             release = retainDisclosureHandoff(scope.getDoc())
         })
@@ -179,10 +198,12 @@ export const toolCallMachine = createMachine({
       ...pressChannelActions,
       // 启动时进入初态那一次不算；之后每进一次叶态，内容与箭头就按动效走
       markMoved: ({ context, refs }) => {
+        // 启动时进入初态那一次只登记；之后每进一次叶态才算开合过
         if (refs.get('entered'))
           context.set('moved', true)
         else refs.set('entered', true)
       },
+      // 按住途中被禁用：把按压面松开
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled'))
           context.set('pressed', false)
@@ -203,11 +224,13 @@ export const toolCallMachine = createMachine({
       syncClock: ({ context, prop, refs }) => {
         const want = prop('clock') === true && prop('running') === true
         const stop = refs.get('stopClock')
+        // 该走表而还没走：记下此刻并起每秒一次的计时
         if (want && stop === null) {
           context.set('now', Date.now())
           refs.set('stopClock', setIntervalEffect(() => context.set('now', Date.now()), CLOCK_TICK))
         }
         else if (!want && stop !== null) {
+          // 不该走了而还在走：拆掉计时
           stop()
           refs.set('stopClock', null)
         }

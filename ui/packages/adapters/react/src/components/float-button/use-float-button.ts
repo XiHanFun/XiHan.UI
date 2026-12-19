@@ -35,6 +35,7 @@ export function useFloatButton(
     [scope],
   )
   const registerLayer = useCallback((layer: Omit<Layer, 'id'>) => {
+    // 没有 DOM（服务端渲染）：没有逻辑层可登记，直接报错
     if (!config)
       throw new Error('[xh] FloatButton 在无 DOM 环境不能登记逻辑层')
     return config.layerRegistry.register(layer)
@@ -56,6 +57,7 @@ export function useFloatButton(
     fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
+    // 机器建好时，把适配器持有的配置、层登记函数与根节点读取函数交给机器
     onCreate: (svc) => {
       svc.refs.set('config', config)
       svc.refs.set('registerLayer', config ? registerLayer : null)

@@ -39,6 +39,7 @@ import { assertCascaderPath, encodeCascaderPath } from './cascader.value'
 
 const parts = cascaderAnatomy.build()
 
+/** 把机器当下的状态投影成各部件的属性与操作方法；每次渲染重算一遍，只做纯计算，不读 DOM。 */
 export function connectCascader<T extends PropTypes>(
   service: Service<CascaderSchema>,
   normalize: NormalizeProps<T>,
@@ -140,7 +141,9 @@ export function connectCascader<T extends PropTypes>(
    */
   const nodeTone = (v: string | undefined): string | undefined =>
     (v == null ? undefined : metaOf(v)?.tone) ?? undefined
+  // 条目是否选中：级联开着看聚合结果，否则看这条路径是否在选中集合里
   const isSelected = (v: string): boolean => {
+    // 级联开着：以聚合出的全选集合为准，父随子勾
     if (cascaded)
       return cascaded.checked.has(v)
     const meta = metaOf(v)
@@ -169,6 +172,7 @@ export function connectCascader<T extends PropTypes>(
   /** 懒分支的取数状态；不是懒分支时为 null。 */
   const branchLoadState = (v: string): CascaderBranchLoadSnapshot | null => {
     const node = findCascaderNode(sourceCollection, v, loadedChildren)
+    // 找不到节点或不是懒分支：没有取数状态
     if (!node || !(isCascaderLazyBranch(node)))
       return null
     return context.get('branchLoads')[v] ?? { status: 'idle' as const }
@@ -176,6 +180,7 @@ export function connectCascader<T extends PropTypes>(
 
   /** 第 level 列是哪个懒分支的子列、它此刻的取数状态；根列、收起的列与非懒分支的子列都是 null。 */
   const columnLoad = (column: CascaderColumnProps): { parent: string, state: CascaderBranchLoadSnapshot } | null => {
+    // 根列，或这一列已被收起：不对应任何懒分支
     if (column.level <= 0 || column.level >= columns.length)
       return null
     const parent = activePath[column.level - 1]
@@ -188,6 +193,7 @@ export function connectCascader<T extends PropTypes>(
    * 展开路径随焦点一并落到这条路径上。
    */
   const focusMeta = (meta: CascaderNodeMeta | null | undefined): void => {
+    // 没有落点：什么也不做
     if (!meta)
       return
     focusItem(findCascaderItemEl(refs.get('getContentEl')(), meta.value))
@@ -197,6 +203,7 @@ export function connectCascader<T extends PropTypes>(
   /** 列内方向键落点：起点用锚点，禁用条目自动跳过。无锚点时从最后一列的边界进。 */
   const focusBy = (intent: NavIntent): void => {
     const column = columns[focusedMeta?.level ?? columns.length - 1]
+    // 当前没有任何一列可走
     if (!column)
       return
     focusMeta(cascaderStepColumn(column.items, focusedMeta?.value ?? null, intent, { loop }))
@@ -208,6 +215,7 @@ export function connectCascader<T extends PropTypes>(
    * 分支是否落值由机器按 changeOnSelect 判定。
    */
   const activate = (meta: CascaderNodeMeta): void => {
+    // 禁用条目：点击与确认键都不处理
     if (isDisabled(meta))
       return
     // 取数失败的懒分支：确认键就是重试，展开路径停在它上面，不落值；只读照样能浏览，也能重试
@@ -275,22 +283,28 @@ export function connectCascader<T extends PropTypes>(
   // 松开按 context 里记着的那一条，高亮在按住期间挪走也松得掉
   const pressSearchHighlighted = (): void => {
     const result = searchResults[searchHighlightIndex]
+    // 没有可选候选，或检索框已经替它按住了：不重复进按压通道
     if (!result || context.get('pressedPart') === 'search-item')
       return
     send({ type: 'PRESS.START', part: 'search-item', value: result.key, disabled: result.disabled })
   }
+  // 松开检索框替高亮候选按住的那一下
   const releaseSearchHighlighted = (): void => {
     const value = context.get('pressedValue')
+    // 只有当下按住的是候选才松，免得误松别的部件
     if (context.get('pressedPart') === 'search-item' && value != null)
       send({ type: 'PRESS.END', part: 'search-item', value })
   }
 
   /** 搜索结果与列项复用同一份级联聚合；checkedStrategy 只改变值的收敛形态，不改变视觉状态。 */
   const searchItemState = (path: readonly string[]): 'checked' | 'indeterminate' | 'unchecked' => {
+    // 级联开着：半选、全选取聚合结果，与列里条目同一份
     if (cascadeOn) {
       const value = path.at(-1)
+      // 末段在半选集合里：半选
       if (value != null && cascaded?.indeterminate.has(value))
         return 'indeterminate'
+      // 末段在全选集合里：选中
       if (value != null && cascaded?.checked.has(value))
         return 'checked'
       return 'unchecked'
@@ -300,6 +314,7 @@ export function connectCascader<T extends PropTypes>(
 
   /** 选中一条候选：与点列内条目同一语义；只读与禁用改不了选中值，禁用整条也不认。 */
   const selectSearchResult = (result: CascaderSearchResult | undefined): void => {
+    // 只读 / 禁用、没有候选或候选整条禁用：不选
     if (!interactive || !result || result.disabled)
       return
     send({ type: 'ITEM.SELECT', path: result.path })
@@ -307,6 +322,7 @@ export function connectCascader<T extends PropTypes>(
 
   /** 候选高亮走一步，落点与当下不同才发事件。 */
   const highlightSearch = (next: number): void => {
+    // 目标合法且与当前高亮不同才发事件
     if (next >= 0 && next !== searchHighlightIndex)
       send({ type: 'SEARCH.HIGHLIGHT', index: next })
   }
@@ -370,7 +386,9 @@ export function connectCascader<T extends PropTypes>(
     branchLoadState,
     columnLoadState: level => columnLoad({ level })?.state ?? null,
     setInputValue: next => send({ type: 'INPUT.CHANGE', value: next }),
+    // 展开 / 收起：与当下状态一致就不发事件；展开时落点停在选中项上
     setOpen: (next) => {
+      // 目标状态与当前不同才发事件
       if (next !== open)
         send(next ? { type: 'OPEN', focus: 'selected' } : { type: 'CLOSE' })
     },
@@ -473,14 +491,18 @@ export function connectCascader<T extends PropTypes>(
       'data-placeholder': dataAttr(value.length === 0),
       // 只读仍开得了浮层，改不动的只是选中值；禁用守卫防的是程序化派发
       'onClick': () => {
+        // 禁用时点击无效
         if (!disabled)
           send({ type: 'TOGGLE', focus: 'selected' })
       },
+      // 触发按钮的键盘：上下键展开并按方向落焦点；Delete / Backspace 清值；Enter / 空格展开
       'onKeydown': (event: KeyboardEvent) => {
+        // 禁用：一概不响应
         if (disabled)
           return
         // 纵向轴且不收 Home/End：上下键展开并把焦点落到选中条目的相邻条目
         const intent = navIntentFromKey(event, { axis: 'vertical', home: false })
+        // 上下键：展开并把焦点落到对应方向的条目
         if (intent) {
           event.preventDefault()
           send({ type: 'OPEN', focus: intent })
@@ -489,6 +511,7 @@ export function connectCascader<T extends PropTypes>(
         // 清空钮不占 Tab 位，键盘清空走这里：Delete 清空全部，Backspace 单选清空、多选去掉最后一个
         if (canClear && (event.key === 'Delete' || event.key === 'Backspace')) {
           event.preventDefault()
+          // Delete 与单选下的 Backspace 清空全部；多选下的 Backspace 只去掉最后一项
           if (event.key === 'Delete' || !multiple)
             send({ type: 'VALUE.CLEAR' })
           else
@@ -563,6 +586,7 @@ export function connectCascader<T extends PropTypes>(
           pressed: pressedPart === 'clear-trigger',
           press: handlers,
           label: translations.clearTrigger,
+          // 点清空钮：清值、单独通知 onClear，再把焦点还给触发器
           onClear: () => {
             send({ type: 'VALUE.CLEAR' })
             // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -584,7 +608,6 @@ export function connectCascader<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -618,6 +641,7 @@ export function connectCascader<T extends PropTypes>(
       'aria-hidden': !open || undefined,
       // 收起时留在 DOM 只隐藏，不卸载作者节点
       'hidden': !open || undefined,
+      // 浮层内的键盘：Tab 收起；上下与 Home / End 在当前列移动；前进键进子列、后退键回上一列；Enter / 空格确认
       'onKeyDown': (event: KeyboardEvent) => {
         // 收起态按键不改任何东西，守卫防的是程序化派发
         if (!open || disabled)
@@ -638,6 +662,7 @@ export function connectCascader<T extends PropTypes>(
 
         // 上下键与 Home/End 只在当前列里走；轴固定 vertical，左右键另有进子列/回上一列的语义
         const intent = navIntentFromKey(event, { axis: 'vertical' })
+        // 上下与 Home / End 命中：只在当前列里移动焦点
         if (intent) {
           event.preventDefault()
           focusBy(intent)
@@ -673,6 +698,7 @@ export function connectCascader<T extends PropTypes>(
           if (!focusedMeta || focusedMeta.level === 0)
             return
           const parent = shown.get(focusedMeta.path[focusedMeta.level - 1]!)
+          // 父条目不在当下露面的列里：没处可退
           if (!parent)
             return
           event.preventDefault()
@@ -681,7 +707,9 @@ export function connectCascader<T extends PropTypes>(
           return
         }
 
+        // Enter / 空格：确认焦点条目（分支展开、叶子落值）
         if (key === 'Enter' || key === ' ') {
+          // 没有焦点条目：不处理，也不吞键
           if (!focusedMeta)
             return
           event.preventDefault()
@@ -715,10 +743,13 @@ export function connectCascader<T extends PropTypes>(
       },
       // 焦点走了就没有「按住」可言：不会再来 keyup
       'onBlur': releaseSearchHighlighted,
+      // 松开检索框里的 Enter：结束替高亮候选按住的那一下
       'onKeyUp': (event: KeyboardEvent) => {
+        // 只认 Enter 的松开
         if (event.key === 'Enter')
           releaseSearchHighlighted()
       },
+      // 检索框的键盘：输入法组合与带修饰键放行；Tab 收起；左右键留给光标；Escape 先清词；列视图下上下键把焦点交给列；候选视图下上下与 Home / End 移动高亮，Enter 选中
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的按键属于输入法候选框，组件一律不接
         if (isComposingEvent(event))
@@ -748,6 +779,7 @@ export function connectCascader<T extends PropTypes>(
         }
         // 列视图当下顶着（检索词为空）：上下键把焦点交给列，Home/End 仍归光标
         if (!searching) {
+          // 上下键：焦点交回列里
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault()
             event.stopPropagation()
@@ -758,6 +790,7 @@ export function connectCascader<T extends PropTypes>(
               focusBy(event.key === 'ArrowDown' ? 'first' : 'last')
             return
           }
+          // Home / End 归光标，不让 content 的列导航接走
           if (event.key === 'Home' || event.key === 'End')
             event.stopPropagation()
           return
@@ -804,6 +837,7 @@ export function connectCascader<T extends PropTypes>(
       'data-empty': dataAttr(searchResults.length === 0),
     }),
 
+    // 一条候选的属性：身份是整条路径的比较键，高亮、禁用与选中态都按它在 searchResults 里的位置与状态查
     getSearchItemProps: ({ path }) => {
       const key = cascaderPathKey(path)
       const index = searchResults.findIndex(result => result.key === key)
@@ -838,7 +872,9 @@ export function connectCascader<T extends PropTypes>(
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
         'onClick': () => selectSearchResult(result),
+        // 指针划过候选：高亮跟着移过去
         'onPointerMove': () => {
+          // 候选在当前结果里、还没高亮、且可选才跟
           if (index >= 0 && index !== searchHighlightIndex && !searchDisabled)
             send({ type: 'SEARCH.HIGHLIGHT', index })
         },
@@ -891,6 +927,7 @@ export function connectCascader<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
     }),
 
+    // 一列的属性：名字、列表框角色与是否收起都随展开路径与懒分支的取数状态变
     getColumnProps: (column) => {
       // 子列的名字取展开它的那个条目；父条目不在任何可见列里时退回组件标题，避免悬空 IDREF
       const above = column.level > 0 ? activePath[column.level - 1] : undefined
@@ -966,16 +1003,20 @@ export function connectCascader<T extends PropTypes>(
         'hidden': load?.state.status !== 'error' || undefined,
         // 按下不抢焦点：焦点留在条目上，roving 锚点不丢
         'onPointerDown': (event: PointerEvent) => {
+          // 只拦主键按下：不抢焦点，焦点留在条目上
           if (event.button === 0)
             event.preventDefault()
         },
+        // 点重试：重新取这一列父分支的子项
         'onClick': () => {
+          // 禁用或这一列不是懒分支：不处理
           if (!disabled && load)
             send({ type: 'BRANCH.RETRY', value: load.parent })
         },
       })
     },
 
+    // 一个条目的属性：选中、高亮、展开路径、禁用与取数状态都按 value 在本轮元信息里查
     getItemProps: (item) => {
       const meta = metaOf(item.value)
       const visible = isVisible(item.value)
@@ -1028,19 +1069,23 @@ export function connectCascader<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 点击条目：确认键同一套落点（展开子列、落值）
         'onClick': () => {
           // 隐藏条目仍在文档中，程序化点击送得到，守卫写在这里值才改不动
+          // 条目不在 collection 里，或当下已收起：不处理
           if (!meta || !visible)
             return
           activate(meta)
         },
         // 禁用条目被点到也记锚点，方向键才知道从哪儿起步；展开路径随之落到这条路径上
         'onFocus': () => {
+          // 条目获焦：记为焦点锚点
           if (visible && meta)
             send({ type: 'ITEM.FOCUS', level: meta.level, value: meta.value })
         },
         // 悬停展开只改展开路径，不碰焦点；没开 expandOnHover 时整条让开
         'onPointerEnter': () => {
+          // 悬停展开只在允许操作、开了 expandOnHover、条目可见且没禁用时才生效
           if (!interactive || !expandOnHover || !meta || !visible || isDisabled(meta))
             return
           send({ type: 'ITEM.EXPAND', level: meta.level, value: meta.value })

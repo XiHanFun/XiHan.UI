@@ -56,6 +56,7 @@ export function useOverlayLayer(options: UseOverlayLayerOptions): OverlayLayerWi
   const xhConfig = useXhConfig()
   let config: RuntimeConfig | null = null
 
+  // 只在有 document（客户端）时建运行时配置，并把配置与层登记函数交给机器
   if (typeof document !== 'undefined') {
     const created = createRuntimeConfig({
       scope,

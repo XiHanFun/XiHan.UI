@@ -31,6 +31,7 @@ export function cartesianLabels(
   const half = metrics.pointSize / 2
   const candidates: LabelCandidate[] = []
   const widthOf = (text: string): number => measurer.measure(text, font).width
+  // 登记一个候选标签：缩放后落在窗外的丢弃，其余换成文字、算出占位框，之后统一做避让
   const add = (
     key: string,
     part: string,
@@ -61,29 +62,36 @@ export function cartesianLabels(
       ? width + 2 <= box.width && lineHeight + gap * 2 <= box.height
       : lineHeight + 2 <= box.height && width + gap * 2 <= box.width
   }
+  // 柱外侧的标签落点：正值写在柱的远端外侧，负值写在另一端外侧；竖向写在柱的上下，横向写在柱的左右
   const outside = (box: BarBox): LabelAt => {
     const cx = box.x + box.width / 2
     const cy = box.y + box.height / 2
+    // 竖向柱：标签在柱顶（负值在柱底）的上下方
     if (vertical)
       return box.positive ? [cx, box.y - gap, 'middle', 'bottom'] : [cx, box.y + box.height + gap, 'middle', 'top']
     return box.positive ? [box.x + box.width + gap, cy, 'start', 'middle'] : [box.x - gap, cy, 'end', 'middle']
   }
 
+  // 逐个系列：先写柱的数据标签，再写折线的末点标签
   for (const s of visible) {
     const id = s.spec.id
     const paint = { ...(s.spec.slot != null ? { slot: s.spec.slot } : {}), ...(s.spec.tone != null ? { tone: s.spec.tone } : {}) }
+    // 柱：labels 不是 none 才逐根出标签
     if (s.spec.mark === 'bar' && s.spec.labels !== 'none') {
       spec.keys.forEach((k, j) => {
         const key = `${id}:${cartesianDatumId(k)}`
         const box = bars.get(key)
         const v = s.values[j]
+        // 这根柱没画出来或没有值：不写
         if (!box || v == null)
           return
         const text = formats.value(v)
         const datum = { seriesId: id, index: box.row }
         const cx = box.x + box.width / 2
         const cy = box.y + box.height / 2
+        // 要求写在柱内，或这是堆叠中的段（段外是下一段）：写在柱内
         if (s.spec.labels === 'inside' || box.stacked) {
+          // 柱内放不下就不写
           if (!fits(text, box))
             return
           // 堆叠中的段写 end：段外是下一段，写在段内的远端
@@ -99,9 +107,11 @@ export function cartesianLabels(
         }
       })
     }
+    // 折线：labels 为 end 时在每个点旁边出标签
     if (s.spec.mark === 'line' && s.spec.labels === 'end') {
       anchors.get(id)?.forEach((p, j) => {
         const v = s.values[j]
+        // 点没有锚点或没有值：不写
         if (!p || v == null)
           return
         const at: LabelAt = vertical
@@ -112,11 +122,15 @@ export function cartesianLabels(
     }
   }
 
+  // 堆叠合计：每个键、正负两侧各一个，写在这一侧最外层那段的远端外侧
   if (layout.totals) {
+    // 逐个堆叠组
     for (const [stack, group] of stackTotals(domains.derived)) {
       spec.keys.forEach((k, j) => {
+        // 正负两侧分别汇总
         for (const sign of ['positive', 'negative'] as const) {
           const sum = group[sign][j]
+          // 这一侧没有数
           if (sum == null)
             continue
           const boxes = group.members
@@ -124,6 +138,7 @@ export function cartesianLabels(
             .map(m => bars.get(`${m.spec.id}:${cartesianDatumId(k)}`))
             .filter((b): b is BarBox => b != null)
           const first = boxes[0]
+          // 这一侧一根柱也没画出来
           if (!first)
             continue
           // 这一侧最外层那段的远端：把它收成一条零宽（零高）的边，外侧落位与单根柱相同
@@ -143,11 +158,14 @@ export function cartesianLabels(
   // 线尾标签写在最后一个点的右边；竖向时几条线挤在一起，上下推开，挤不下去掉末值最小的。
   // 有标签被推离了线尾的高度，整列往右挪出一段，被推开的用引导线连回线尾
   const ends: { s: CartesianSeriesValues, label: CartesianLabelValue, x: number, y: number, px: number, py: number, value: number }[] = []
+  // 逐个系列的线尾标签：先算出各自的理想位置
   for (const s of visible) {
+    // 没开线尾标签的跳过
     if (!s.spec.endLabel)
       continue
     const label = endLabelText(s, formats)
     const p = label ? anchors.get(s.spec.id)?.[label.index] : null
+    // 没有末值或没有锚点：不写
     if (!label || !p)
       continue
     const last = s.values[label.index]!
@@ -166,12 +184,14 @@ export function cartesianLabels(
   const moved = (end: { y: number, py: number }): boolean => Math.abs(end.y - end.py) > lineHeight / 4
   const run = settled.some(moved) ? gap * 4 : 0
   const leaders = new Map<string, LineMark>()
+  // 逐个线尾标签：定到列上，被推开的补一条引导线
   for (const end of settled) {
     const id = end.s.spec.id
     const paint = { ...(end.s.spec.slot != null ? { slot: end.s.spec.slot } : {}), ...(end.s.spec.tone != null ? { tone: end.s.spec.tone } : {}) }
     const datum = { seriesId: id, index: 0 }
     const x = end.x + run
     add(`end:${id}`, 'end-label', end.label, [x, end.y, 'start', 'middle'], 'end', 2, { datum, paint })
+    // 标签被推离了线尾的高度：画引导线连回线尾
     if (moved(end)) {
       leaders.set(`end:${id}`, {
         kind: 'line',

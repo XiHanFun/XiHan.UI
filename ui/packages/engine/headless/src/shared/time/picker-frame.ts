@@ -210,10 +210,16 @@ export function timeDraftDirty(draft: TimeDraft): boolean {
 
 /** 按下不夺焦：主键按下时拦掉浏览器默认的聚焦，焦点留在原处（标签的删除钮、清空钮），点完不跳走。 */
 export function keepFocus(event: PointerEvent): void {
+  // 只拦主键（左键）按下
   if (event.button === 0)
     event.preventDefault()
 }
 
+/**
+ * 时间选择器（TimePicker、TimeRangePicker）共用的连接层骨架：每次渲染调用一次。
+ * 算出开合、粒度、小时制、禁用 / 只读等展示事实，
+ * 并提供分段输入、触发钮、时间列与快捷项的键盘 / 点击处理，返回 TimePickerFrame。
+ */
 export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: Service<S>, options: TimePickerFrameOptions): TimePickerFrame {
   const { state, context, prop, send } = service
   const { parts, segmentQuery, presetQuery, triggerEntry } = options
@@ -250,6 +256,7 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
    */
   const focusEntry = (from: HTMLElement): void => {
     const root = from.closest<HTMLElement>(parts.root.selector)
+    // 入口是触发钮时落到触发钮，否则落到首个没被收起的段
     if (triggerEntry) {
       focusSafely(root?.querySelector<HTMLElement>(parts.trigger.selector))
       return
@@ -279,8 +286,10 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
 
     segmentAnchorOf: focused => (focused != null && segments.includes(focused) ? focused : segments[0]!),
 
+    // 把输入归一成按当前粒度格式化的时间串；解析不了或格式化后为空则返回 null
     normalizeTime: (raw) => {
       const time = parseTimeValue(raw)
+      // 解析不了：没有时间
       if (!time)
         return null
       const text = formatTimeValue(draftFromTime(time), granularity)
@@ -297,7 +306,9 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
       return current == null ? null : timeItemValue(current)
     },
 
+    // 这一列的 Tab 落点：焦点就在这一列里取焦点项，否则取选中项，都不在这一列的选项里则为 null
     columnAnchor: (columnOptions, focusedHere, selected) => {
+      // 焦点就在这一列里的某一项：取它
       if (focusedHere && focusedItem != null && columnOptions.includes(focusedItem))
         return focusedItem
       return selected != null && columnOptions.includes(selected) ? selected : null
@@ -314,17 +325,23 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
         ? dayPeriodLabel(Number(value) >= 1 ? 'pm' : 'am', locale)
         : value,
 
+    // 命令式开合：与当前状态相同就不重复发事件
     setOpen: (next) => {
+      // 与当前状态相同：不重复发事件
       if (next !== open)
         send((next ? { type: 'OPEN' } : { type: 'CLOSE' }) as S['event'])
     },
     setValue: next => send({ type: 'VALUE.SET', value: next } as S['event']),
+    // 命令式清空：clearable 为 false 时拦下
     clear: () => {
+      // clearable 为 false：不清
       if (clearable)
         send({ type: 'VALUE.CLEAR' } as S['event'])
     },
 
+    // 点标签：把焦点送到键盘入口
     labelClick: (event) => {
+      // 禁用：不响应
       if (disabled)
         return
       focusEntry(event.currentTarget as HTMLElement)
@@ -333,6 +350,7 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
     // 时间这种东西多数人是来挑的，不该逼着先去点那个小箭头。
     // 触发钮仍是可选部件，留着给键盘与读屏用户一个明写的入口（它才带 aria-haspopup / aria-expanded）
     controlClick: (event, { src, skip }) => {
+      // 禁用：不响应
       if (disabled)
         return
       // 触发钮与清空钮各有自己的处理器，落在它们身上的这一下不归这里
@@ -348,7 +366,10 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
       send({ type: 'OPEN', src } as S['event'])
     },
 
+    // 段位键盘：Alt + ↓ 展开，Enter 收起，水平键与 Home / End 换段，上下键加减，Backspace / Delete 清段，
+    // a / p 直选上下午，数字直填（填满跳下一段）
     segmentKeyDown: (event, segment, actions) => {
+      // 禁用：不响应
       if (disabled)
         return
       // 触发钮是可选部件，键盘那条入口不能只挂在它身上：Alt+ArrowDown 是下拉类控件
@@ -388,7 +409,9 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
         return
       }
 
+      // 清段键：可编辑才清
       if (key === 'Backspace' || key === 'Delete') {
+        // 不可编辑：不动
         if (!editable)
           return
         event.preventDefault()
@@ -399,6 +422,7 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
       if (segment === 'dayPeriod') {
         // 上下午段收 a/p 直接指定，与上下键的翻面并行
         const period = key === 'a' || key === 'A' ? 'am' : key === 'p' || key === 'P' ? 'pm' : null
+        // 不是 a / p，或不可编辑：忽略
         if (!period || !editable)
           return
         event.preventDefault()
@@ -406,7 +430,9 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
         return
       }
 
+      // 数字键：可编辑才写入
       if (key.length === 1 && key >= '0' && key <= '9') {
+        // 不可编辑：不动
         if (!editable)
           return
         event.preventDefault()
@@ -423,6 +449,7 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
       }
     },
 
+    // 触发钮点击：切换开合；键盘激活的那一路展开后落到首格
     triggerClick: (event) => {
       // 原生 disabled 的按钮不派 click，但程序化派发的 click 照样送得到，故这里再守一次
       if (disabled)
@@ -437,11 +464,14 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
       keyActivated.delete(event.currentTarget as Element)
     },
 
+    // 触发钮键盘：上下键直接展开并按方向落点；Enter / 空格只记下入口是键盘
     triggerKeyDown: (event) => {
+      // 已展开或禁用：不处理
       if (open || disabled)
         return
       // 上下键直接展开，落点跟着方向走：下键落首格、上键落末格
       const intent = navIntentFromKey(event, { axis: 'vertical', home: false })
+      // 命中上 / 下键：展开
       if (intent) {
         event.preventDefault()
         send({ type: 'OPEN', focus: intent === 'prev' ? 'last' : 'first', src: 'trigger' } as S['event'])
@@ -455,10 +485,12 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
 
     focusEntry,
 
+    // 时间列区域的键盘：上下键与 Home / End 在列内走，左右键换列，Enter / 空格提交当前格
     columnsKeyDown: (event, { moveWithin, moveAcross, commit }) => {
       const content = event.currentTarget as HTMLElement
       // 上下键与 Home/End 在列内走
       const within = navIntentFromKey(event, { axis: 'vertical' })
+      // 命中纵向导航键：在列内移动
       if (within) {
         event.preventDefault()
         moveWithin(content, within)
@@ -466,18 +498,22 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
       }
       // 左右键换列
       const across = navIntentFromKey(event, { axis: 'horizontal', home: false, dir: readDirection(event.currentTarget as Element) })
+      // 命中左右键：换列
       if (across) {
         event.preventDefault()
         moveAcross(content, across)
         return
       }
+      // 确认键：提交当前焦点所在的格
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
         commit(content)
       }
     },
 
+    // 快捷选项列的键盘：上下键与 Home / End 在列内走（回绕，禁用的也停得上去），Enter / 空格选中当前这一条
     presetGroupKeyDown: (event, { onPick }) => {
+      // 禁用，或带了修饰键：不处理
       if (disabled || hasCommandModifier(event))
         return
       const items = presetItemsIn(event.currentTarget as HTMLElement)
@@ -485,6 +521,7 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
 
       // 上下键与 Home/End 在列内走，到头回绕——一列就是一圈选项；禁用的也停得上去，只是按下不写
       const within = navIntentFromKey(event, { axis: 'vertical' })
+      // 命中纵向导航键：移动焦点
       if (within) {
         event.preventDefault()
         focusSafely(navigateItems(items, current ? itemValue(current) : null, within, { loop: true, focusDisabled: true }))

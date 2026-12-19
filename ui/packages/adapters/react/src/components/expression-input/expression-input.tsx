@@ -78,6 +78,7 @@ export interface XhExpressionInputRootProps extends RootElementProps {
   children?: SlotChildren<ExpressionInputRootSlotProps>
 }
 
+/** 根部件：合入表单控件状态与全局配置后建机器，渲染作者的 children 或缺省结构，并把上下文交给子部件。 */
 export function XhExpressionInputRoot({
   ariaLabel,
   value,
@@ -110,6 +111,7 @@ export function XhExpressionInputRoot({
   children,
   ...rest
 }: XhExpressionInputRootProps): ReactNode {
+  // 把根上声明的属性与回调收成机器的 props
   const machineProps = {
     ariaLabel,
     value,
@@ -143,6 +145,7 @@ export function XhExpressionInputRoot({
   const ctx = useExpressionInput(withXhConfig('expression-input', useFormControlProps(machineProps)) as ExpressionInputProps)
   const api = ctx.api
 
+  // 写了 children 就把状态以插槽载荷交给作者；没写则铺缺省结构
   const body = children != null
     ? renderSlot(children, {
         value: api.value,
@@ -165,6 +168,7 @@ export function XhExpressionInputRoot({
         {...mergeReactProps(
           api.getRootProps(),
           rest,
+          // 记下根节点：机器以它为宿主，表单重置也从它接线
           { ref: (el: HTMLDivElement | null) => { ctx.rootRef.current = el } },
         )}
       >
@@ -239,6 +243,7 @@ export interface XhExpressionInputHighlightSegmentProps extends ComponentPropsWi
 export function XhExpressionInputHighlightSegment({ index, children, ...rest }: XhExpressionInputHighlightSegmentProps): ReactNode {
   const ctx = useExpressionInputContext()
   const segment = ctx.api.segments[Number(index)]
+  // 序号对不上当前分段（分段刚变少）：不渲染
   if (!segment)
     return null
   return <span {...mergeReactProps(ctx.api.getHighlightSegmentProps({ segment }), rest)}>{children}</span>
@@ -269,6 +274,7 @@ export function XhExpressionInputPositioner({ children, container, ...rest }: Xh
 }
 
 export interface XhExpressionInputContentProps extends ComponentPropsWithRef<'div'> {}
+/** 补全列表内容：浮层不在场时用 hidden 与 display:none 收起，并登记节点供层与滚动条取用。 */
 export function XhExpressionInputContent({ children, ...rest }: XhExpressionInputContentProps): ReactNode {
   const ctx = useExpressionInputContext()
   return (
@@ -296,6 +302,7 @@ export interface XhExpressionInputItemProps extends Omit<ComponentPropsWithRef<'
 export function XhExpressionInputItem({ value, children, ...rest }: XhExpressionInputItemProps): ReactNode {
   const ctx = useExpressionInputContext()
   const item = ctx.api.items.find(candidate => candidate.key === value)
+  // 补全列表里已没有这一条（被筛掉）：不渲染
   if (!item)
     return null
   return (
@@ -307,6 +314,7 @@ export function XhExpressionInputItem({ value, children, ...rest }: XhExpression
 
 type ItemPartProps = Omit<ComponentPropsWithRef<'span'>, 'value'> & { value?: string }
 
+/** 条目内部部件共用：取当前条目的属性并与作者属性合并。 */
 function useItemPart(rest: Record<string, unknown>, props: (api: ExpressionInputApi, item: ExpressionInputItem) => unknown): Record<string, unknown> {
   const ctx = useExpressionInputContext()
   const item = useExpressionInputItemContext()
@@ -320,6 +328,7 @@ export function XhExpressionInputItemPrefix({ children, value: _value, ...rest }
 }
 
 export interface XhExpressionInputItemTextProps extends ItemPartProps {}
+/** 条目的名字部件；value 只是对齐其他部件的声明，不参与渲染。 */
 export function XhExpressionInputItemText({ children, value: _value, ...rest }: XhExpressionInputItemTextProps): ReactNode {
   return <span {...useItemPart(rest, (api, item) => api.getItemTextProps({ item }))}>{children}</span>
 }
@@ -359,6 +368,7 @@ export interface XhExpressionInputIssueProps extends ComponentPropsWithRef<'p'> 
 export function XhExpressionInputIssue({ index, children, ...rest }: XhExpressionInputIssueProps): ReactNode {
   const ctx = useExpressionInputContext()
   const issue = ctx.api.issues[Number(index)]
+  // 问题序号对不上当前清单（问题刚变少）：不渲染
   if (!issue)
     return null
   return <p {...mergeReactProps(ctx.api.getIssueProps({ issue }), rest)}>{children}</p>

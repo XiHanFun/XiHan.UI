@@ -57,6 +57,7 @@ export function readScrollMetrics(container: HTMLElement | null, scope: Scope): 
  * 后者把滚动条那条也算进来，而 fixed 定位的参照系不含它。
  */
 export function readViewportRect(container: HTMLElement | null, scope: Scope): ScrollViewportRect {
+  // 有容器：用容器自己的矩形；没有（整页）取 scrollingElement 的 client 尺寸
   if (container) {
     const rect = container.getBoundingClientRect()
     return { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
@@ -80,6 +81,7 @@ export function scrollEventTarget(container: HTMLElement | null, scope: Scope): 
  * 最后是系统设置。没给目标按 scope 所在窗口判断。三者都问不出结果时不降级。
  */
 export function resolveScrollBehavior(behavior: ScrollBehavior, scope: Scope, target?: Element | null): ScrollBehavior {
+  // 不是 smooth：原样返回
   if (behavior !== 'smooth')
     return behavior
   return resolveMotionPreference(target ?? scope.getWin()) === 'reduce' ? 'auto' : behavior
@@ -102,6 +104,7 @@ export function scrollBlockTo(
     return
   }
   const win = scope.getWin()
+  // 整页：窗口有 scrollTo 才滚
   if (typeof win.scrollTo === 'function')
     win.scrollTo({ top, behavior: resolved })
 }

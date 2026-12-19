@@ -95,12 +95,14 @@ export function pickerOverlayActions<S extends PickerOverlaySchema>(options: {
   columnScrollTarget: (params: Params<S>) => ColumnScrollTarget
 }): Record<'followColumnSelection' | 'clearOpenedAtMount' | 'markOpened' | 'startPress' | 'endPress' | 'releasePress' | 'setMoveFocusIn' | 'setReturnFocus', ActionFn<S>> {
   return {
+    // 展开着时，选中换格后把各时间列滚到选中的那一格
     followColumnSelection: (params) => {
       if (params.state.matches('open'))
         followColumnSelection(options.columnScrollTarget(params))
     },
     clearOpenedAtMount,
     markOpened,
+    // 记下按住的是哪个部件（PRESS.START）
     startPress: ({ context, event }) => {
       const e = event.current() as PickerOverlayEvent
       if (e.type === 'PRESS.START')
@@ -135,8 +137,10 @@ export function pickerOverlayActions<S extends PickerOverlaySchema>(options: {
 export function pickerCanPress<S extends PickerOverlaySchema>(readOnlyKeys: readonly string[]): GuardFn<S> {
   return ({ prop, event }) => {
     const e = event.current() as PickerOverlayEvent
+    // 不是按下事件，或这个部件自己禁用，或整体禁用：不进按压态
     if (e.type !== 'PRESS.START' || e.disabled || prop('disabled'))
       return false
+    // 只读时只放行只管开合的那几颗钮，其余与写值同一道门
     return !prop('readOnly') || readOnlyKeys.includes(e.key)
   }
 }
@@ -162,6 +166,7 @@ export function pickerTagListMotion<S extends PickerOverlaySchema>(selector: str
  * 于是既不搬走焦点，也不会退回去聚焦浮层里的头一个可聚焦元素。不是这一路时返回 null。
  */
 export function pickerHandOffFocus<S extends PickerOverlaySchema>({ refs, context }: EffectParams<S>): HTMLElement | null {
+  // 要把焦点搬进浮层（不是点输入行展开的那一路）：不用交还
   if (context.get('moveFocusIn'))
     return null
   const anchor = refs.get('getAnchorEl')()

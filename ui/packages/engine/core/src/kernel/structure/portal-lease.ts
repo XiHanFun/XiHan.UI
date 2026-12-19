@@ -47,45 +47,61 @@ export interface PortalLease {
   release: () => void
 }
 
+/** 把收集到的异常抛出：一个原样抛，多个合并成 AggregateError。 */
 function throwCollectedErrors(errors: unknown[], message: string): void {
+  // 恰好一个异常：原样抛出
   if (errors.length === 1)
     throw errors[0]
+  // 多个异常：合并抛出
   if (errors.length > 1)
     throw new AggregateError(errors, message, { cause: errors[0] })
 }
 
+/** 主异常加上回滚过程中的异常一并抛出；回滚顺利就只抛主异常。 */
 function throwWithRollback(primary: unknown, rollbackErrors: unknown[], message: string): never {
+  // 回滚没出错
   if (!rollbackErrors.length)
     throw primary
   throw new AggregateError([primary, ...rollbackErrors], message, { cause: primary })
 }
 
+/** 校验租约参数：来源与目标同属一个文档、目标在文档里、至少一个可搬迁根，且根之间互不重叠。 */
 function validate(options: PortalLeaseOptions): void {
   const { source, target, roots } = options
   const doc = source.ownerDocument
+  // 来源与目标不在同一个文档
   if (target.ownerDocument !== doc)
     throw new Error('[xh] Portal 租约的来源与目标必须属于同一 Document')
+  // 目标没有连接到文档里
   if (!target.isConnected)
     throw new Error('[xh] Portal 租约的目标必须连接在来源 Document')
+  // 没有可搬迁的根
   if (!roots.length)
     throw new Error('[xh] Portal 租约至少需要一个可搬迁根')
 
   const seen = new Set<HTMLElement>()
+  // 逐个检查可搬迁根
   for (const root of roots) {
+    // 根不属于来源所在的文档
     if (root.ownerDocument !== doc)
       throw new Error('[xh] Portal 租约的全部 roots 必须属于来源 Document')
+    // 根还没挂到作者结构里，没有位置可以放占位节点
     if (!root.parentNode)
       throw new Error('[xh] Portal 租约的 root 必须先挂入作者结构')
+    // 同一个根传了两次
     if (seen.has(root))
       throw new Error('[xh] Portal 租约的 roots 不能重复')
+    // 目标落在被搬迁的根里面：搬完目标自己也跟着走了
     if (root === target || root.contains(target))
       throw new Error('[xh] Portal 租约的目标不能位于被搬迁 root 中')
     seen.add(root)
   }
+  // 根与根之间也不能有祖先关系，否则搬迁会互相打架
   for (let index = 0; index < roots.length; index++) {
     const root = roots[index]!
     for (let other = index + 1; other < roots.length; other++) {
       const next = roots[other]!
+      // 一个包含另一个
       if (root.contains(next) || next.contains(root))
         throw new Error('[xh] Portal 租约的 roots 不能互为祖先')
     }
@@ -104,8 +120,10 @@ function validate(options: PortalLeaseOptions): void {
  */
 function focusWithin(doc: Document, roots: readonly HTMLElement[]): HTMLElement | null {
   const active = doc.activeElement
+  // 焦点不在被搬迁的根里
   if (!isHTMLElement(active) || !roots.some(root => root.contains(active)))
     return null
+  // 焦点元素已经藏起来了：松开它，搬迁后也回不去
   if (!isRendered(active)) {
     active.blur()
     return null
@@ -119,16 +137,20 @@ function focusWithin(doc: Document, roots: readonly HTMLElement[]): HTMLElement 
  * 这里挡的是落点那一侧藏着的（归位到已收起的作者结构里）。
  */
 function refocus(doc: Document, focused: HTMLElement | null): void {
+  // 没有要还的焦点，或元素已不在文档里、焦点已在它身上、或它现在是藏起来的：不用处理
   if (!focused || !focused.isConnected || doc.activeElement === focused || !isRendered(focused))
     return
   focused.focus({ preventScroll: true })
 }
 
+/** 把根逐个放回占位节点的位置，返回过程中出现的异常（不抛）。 */
 function restoreSlots(doc: Document, slots: readonly PortalSlot[]): unknown[] {
   const errors: unknown[] = []
   const focused = focusWithin(doc, slots.map(slot => slot.root))
+  // 逐个根归位，一个出错不影响其他的
   for (const slot of slots) {
     try {
+      // 占位节点已被别人移除，没法归位
       if (!slot.placeholder.parentNode)
         throw new Error('[xh] Portal 租约的占位节点已被移除，无法恢复作者结构')
       slot.placeholder.replaceWith(slot.root)
@@ -147,6 +169,7 @@ function restoreSlots(doc: Document, slots: readonly PortalSlot[]): unknown[] {
  * Core 负责 placeholder、独占 shell、视觉桥、事务回滚和精确归位；适配器仅通过
  * onShellReady 把框架/组件特有的逻辑所有权接到 shell，不在各端复刻物理搬迁生命周期。
  */
+// 先校验参数；然后建一个 display: contents 的壳，壳不参与布局
 export function createPortalLease(options: PortalLeaseOptions): PortalLease {
   validate(options)
   const { source, target, roots } = options
@@ -160,17 +183,21 @@ export function createPortalLease(options: PortalLeaseOptions): PortalLease {
   let shellCleanup: Cleanup | null = null
   let released = false
 
+  // 搬迁是一次事务：任何一步失败都按相反顺序回滚到搬迁前
   try {
+    // 每个根的原位置放一个占位注释，之后靠它原样归位
     for (const root of roots) {
       const parent = root.parentNode!
       const placeholder = doc.createComment('xh-portal-root')
       parent.insertBefore(placeholder, root)
       slots.push({ root, placeholder })
     }
+    // 壳挂进目标；先接视觉桥与适配器的逻辑所有权，再物理搬迁
     target.appendChild(shell)
     disconnectBridge = connectPortalVisualBridge({ source, shell })
     shellCleanup = options.onShellReady?.(shell) ?? null
     const focused = focusWithin(doc, roots)
+    // 把根搬进壳里；搬迁前后保住焦点
     for (const slot of slots)
       shell.appendChild(slot.root)
     refocus(doc, focused)
@@ -178,6 +205,7 @@ export function createPortalLease(options: PortalLeaseOptions): PortalLease {
   catch (primary) {
     released = true
     const rollbackErrors: unknown[] = []
+    // 回滚：撤视觉桥、把根放回占位、撤适配器的清理、移除壳；回滚本身的错误一并带出
     try {
       disconnectBridge?.()
     }
@@ -206,12 +234,15 @@ export function createPortalLease(options: PortalLeaseOptions): PortalLease {
     roots: Object.freeze([...roots]),
     placeholders: Object.freeze(slots.map(slot => slot.placeholder)),
     shell,
+    // 释放租约：撤桥、根归位、撤清理、移除壳；每一步的错误都收集到最后一起抛
     release() {
+      // 重复释放无效
       if (released)
         return
       // 先发布终态：即使某个作者 DOM 或适配器 cleanup 抛错，也不得半释放后被重复执行。
       released = true
       const errors: unknown[] = []
+      // 撤视觉桥
       try {
         disconnectBridge?.()
       }
@@ -219,12 +250,14 @@ export function createPortalLease(options: PortalLeaseOptions): PortalLease {
         errors.push(error)
       }
       errors.push(...restoreSlots(doc, slots))
+      // 撤适配器清理
       try {
         shellCleanup?.()
       }
       catch (error) {
         errors.push(error)
       }
+      // 移除壳
       try {
         shell.remove()
       }

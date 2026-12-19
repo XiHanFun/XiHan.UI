@@ -69,6 +69,7 @@ export class XhMarqueeElement extends XhElement {
 
   private readonly ctrl = new MachineController<MarqueeSchema>(this, marqueeMachine, () => this.machineProps())
 
+  /** 把元素上的 property 整理成状态机属性，未设的布尔值落回 false。 */
   private machineProps(): Partial<MarqueeSchema['props']> {
     return {
       direction: this.direction,
@@ -88,6 +89,7 @@ export class XhMarqueeElement extends XhElement {
     connectMarquee(this.ctrl.service, wcNormalize).setPaused(paused)
   }
 
+  /** 每次刷新：连接 api，把根、轨道与暂停开关的属性写到作者节点上。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectMarquee(this.ctrl.service, wcNormalize)

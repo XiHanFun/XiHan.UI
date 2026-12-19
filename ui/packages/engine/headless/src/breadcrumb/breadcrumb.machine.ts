@@ -28,6 +28,7 @@ export const breadcrumbMachine = createMachine({
   initialState: () => 'idle',
   effects: ['trackListMotion'],
   states: {
+    // 唯一状态：面包屑没有流转，只在这里登记按压、展开与列表动效接上三类事件
     idle: {
       on: {
         'PRESS.START': { guard: 'canPress', actions: ['startPress'] },
@@ -56,6 +57,7 @@ export const breadcrumbMachine = createMachine({
         flush(() => {
           scope.getWin().queueMicrotask(() => {
             const list = scope.getById(scope.partId('breadcrumb', 'list'))
+            // 已清理，或列表没渲出来：不接动效
             if (disposed || !list)
               return
             stop = trackListMotion(list, { item: BREADCRUMB_LIST_ITEMS })
@@ -70,6 +72,7 @@ export const breadcrumbMachine = createMachine({
     },
     actions: {
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 记下正按住的是哪一条链接（按 value）
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -78,6 +81,7 @@ export const breadcrumbMachine = createMachine({
       // 只收自己那一下：另一条链接的 keyup 不该把正按着的这条松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 只松开自己那一条：别的链接的松开事件不动它
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
@@ -92,6 +96,7 @@ export const breadcrumbMachine = createMachine({
         context.set('expanded', true)
         const list = e.list
         const index = e.focusIndex
+        // 没带列表或落点（只是程序展开）：只展开，不挪焦点
         if (!list || index == null)
           return
         flush(() => {

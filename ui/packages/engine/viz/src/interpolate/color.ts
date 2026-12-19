@@ -9,6 +9,7 @@ import type { Rgba } from '../color/space'
 import type { Interpolator } from './value'
 import { fromOklab, fromOklch, toOklab, toOklch } from '../color/space'
 
+/** 把 t 钳到 [0, 1]。 */
 function clamp01(t: number): number {
   return Math.min(1, Math.max(0, t))
 }
@@ -38,6 +39,7 @@ export function interpolateOklch(a: Rgba, b: Rgba): Interpolator<Rgba> {
   const h0 = x.c < ACHROMATIC ? y.h : x.h
   const h1 = y.c < ACHROMATIC ? x.h : y.h
   let dh = h1 - h0
+  // 色相差超过半圈：走较短的那段弧
   if (dh > 180)
     dh -= 360
   else if (dh < -180)

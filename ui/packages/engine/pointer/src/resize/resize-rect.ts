@@ -44,6 +44,7 @@ export function resizeRect(input: ResizeRectInput): DndRect {
     height: size.height,
   }
 
+  // 有容器约束才收进容器
   if (constraints?.bounds)
     next = fitInBounds(next, constraints.bounds, { east, west, north, south }, constraints)
 
@@ -75,14 +76,18 @@ function fitInBounds(
   const right = left + finite(bounds.width)
   const bottom = top + finite(bounds.height)
 
+  // 动东边且右缘越出容器：把宽度收回到容器右缘
   if (side.east && x + width > right)
     width = right - x
+  // 动西边且左缘越出容器：起点顶回容器左缘，宽度同步减掉越出的部分
   if (side.west && x < left) {
     width -= left - x
     x = left
   }
+  // 动南边且下缘越出容器：把高度收回到容器下缘
   if (side.south && y + height > bottom)
     height = bottom - y
+  // 动北边且上缘越出容器：起点顶回容器上缘，高度同步减掉越出的部分
   if (side.north && y < top) {
     height -= top - y
     y = top

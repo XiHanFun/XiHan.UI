@@ -43,6 +43,7 @@ export interface PinInputStructureOptions {
  */
 export function pinInputStructure(model: Pick<PinInputApi, 'length'>, options: PinInputStructureOptions = {}): PinInputNode[] {
   const nodes: PinInputNode[] = []
+  // 标题：作者用 label 插槽就留出插槽位，否则只在给了 label 文字时才铺 label
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -53,6 +54,7 @@ export function pinInputStructure(model: Pick<PinInputApi, 'length'>, options: P
     part: 'group',
     children: Array.from({ length: model.length }, (_, index): PinInputNode => ({ key: `input:${index}`, tag: 'input', part: 'input', attrs: { index: String(index) } })),
   })
+  // 要表单影子输入时才铺 hidden-input
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

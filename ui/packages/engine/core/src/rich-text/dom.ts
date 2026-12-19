@@ -15,21 +15,26 @@ export interface RenderRichTextOptions {
   readonly field?: (run: RichFieldRun) => string
 }
 
+/** 把一段文字或字段按样式计划包成节点：文字在最里，依次包上样式 span、语义标签，最外层是链接。 */
 function inline(doc: Document, run: Exclude<RichInline, { type: 'break' }>, text: string): Node {
   const plan = planMarks(run.marks)
   let node: Node = doc.createTextNode(text)
+  // 有颜色、字号这类要用 style 表达的样式时，先包一层 span 承载
   if (plan.styles.length > 0) {
     const span = doc.createElement('span')
+    // 把样式逐条写进 span 的 style
     for (const [property, value] of plan.styles)
       span.style.setProperty(property, value)
     span.append(node)
     node = span
   }
+  // 语义标签从最后一个往外包，所以最终的嵌套顺序与计划里的顺序一致（上下标最外）
   for (const tag of [...plan.tags].reverse()) {
     const element = doc.createElement(tag)
     element.append(node)
     node = element
   }
+  // 有安全化后的链接地址时，最外层再包一个 a
   if (plan.href !== undefined) {
     const link = doc.createElement('a')
     link.setAttribute('href', plan.href)
@@ -39,7 +44,9 @@ function inline(doc: Document, run: Exclude<RichInline, { type: 'break' }>, text
   return node
 }
 
+/** 把一串行内内容追加到父元素：文字与字段按样式包好，换行变 br；字段的显示文本由 field 回调给出。 */
 function appendRuns(doc: Document, parent: HTMLElement, runs: readonly RichInline[], field: (run: RichFieldRun) => string): void {
+  // 逐个行内元素按类型落到 DOM 上
   for (const run of runs) {
     switch (run.type) {
       case 'text':
@@ -53,32 +60,40 @@ function appendRuns(doc: Document, parent: HTMLElement, runs: readonly RichInlin
         break
     }
   }
+  // 一个行内元素都没有：补一个 br，让空段落或空标题仍有一行高
   if (parent.childNodes.length === 0)
     parent.append(doc.createElement('br'))
 }
 
+/** 建一个文字块（段落或某一级标题）：有合法对齐就写 text-align，再填入行内内容。 */
 function textBlock(doc: Document, tag: 'p' | 'h1' | 'h2' | 'h3', runs: readonly RichInline[], align: unknown, field: (run: RichFieldRun) => string): HTMLElement {
   const element = doc.createElement(tag)
+  // 对齐值不合法时不写，让它保持缺省
   if (isRichAlign(align))
     element.style.setProperty('text-align', align)
   appendRuns(doc, element, runs, field)
   return element
 }
 
+/** 把一组块追加到父节点：段落、标题、列表、分隔线各对应一种元素，列表项里的块递归处理。 */
 function appendBlocks(doc: Document, parent: Node, blocks: readonly RichBlock[], field: (run: RichFieldRun) => string): void {
+  // 逐个块按类型落到 DOM 上
   for (const block of blocks) {
     switch (block.type) {
       case 'paragraph':
         parent.appendChild(textBlock(doc, 'p', block.runs, block.align, field))
         break
       case 'heading':
+        // 标题级别不是 1、2、3 的块视为非法，直接跳过不输出
         if (block.level === 1 || block.level === 2 || block.level === 3)
           parent.appendChild(textBlock(doc, `h${block.level}`, block.runs, block.align, field))
         break
       case 'list': {
         const list = doc.createElement(block.ordered ? 'ol' : 'ul')
+        // 有序列表只有起始序号是整数且不是 1 时才写 start 属性（1 是缺省值）
         if (block.ordered && Number.isInteger(block.start) && block.start !== 1)
           list.setAttribute('start', String(block.start))
+        // 每个列表项对应一个 li，里面的块递归追加
         for (const item of block.items) {
           const li = doc.createElement('li')
           appendBlocks(doc, li, item.blocks, field)

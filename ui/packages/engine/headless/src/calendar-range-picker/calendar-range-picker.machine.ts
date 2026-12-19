@@ -85,15 +85,18 @@ export const calendarRangePickerMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 没有挑到一半的起点：点格子落起点并进入 anchored（只改终点的那一档例外，直接落终点）
     idle: {
       on: {
         // 只改终点那一档：起点当锚，点在起点当天或之后即收成区间，不进 anchored；
         // 其余第一下只落起点、进入 anchored
+        // 按序判：只改终点 → 直接落终点；还没有起点 → 落起点并进入 anchored；其余 → 照常按 selectCell 处理
         'CELL.SELECT': [
           { guard: 'endsFromStart', actions: ['selectEnd'] },
           { guard: 'startsRange', target: 'anchored', actions: ['selectCell'] },
           { actions: ['selectCell'] },
         ],
+        // 设了非空起点进入 anchored；清掉起点（null）留在 idle
         'RANGE.ANCHOR': [
           { guard: 'anchorsRange', target: 'anchored', actions: ['setRangeAnchor'] },
           { actions: ['setRangeAnchor'] },
@@ -106,6 +109,7 @@ export const calendarRangePickerMachine = createMachine({
       exit: ['setDragging'],
       on: {
         'CELL.SELECT': { target: 'idle', actions: ['selectCell'] },
+        // 换成另一个非空起点（如拖端点改区间）仍留在 anchored；清掉起点回 idle
         'RANGE.ANCHOR': [
           { guard: 'anchorsRange', actions: ['setRangeAnchor'] },
           { target: 'idle', actions: ['setRangeAnchor'] },
@@ -134,6 +138,7 @@ export const calendarRangePickerMachine = createMachine({
       // 整张禁用一票否决；只读只挡日期格（翻页与钻层照常）；到界 / 到顶 / 不可选的事实随事件带入
       canPress: ({ prop, event }) => {
         const e = event.current()
+        // 不是按下事件，整张禁用，或这个部件自己不可用（随事件带入）：不进按压态
         if (e.type !== 'PRESS.START' || prop('disabled') || e.disabled)
           return false
         return !(prop('readOnly') && isCellKey(e.key))
@@ -151,21 +156,26 @@ export const calendarRangePickerMachine = createMachine({
       trackRangeRelease: ({ refs, context, send }) => {
         const grid = refs.get('getGridEl')()
         const doc = resolveSessionDoc(grid)
+        // 拿不到文档（网格还没挂上）：不监听
         if (!doc)
           return
+        // 算出「边界之内」的节点：作者登记的优先，没有就取网格所在的根节点（再不行用网格本身）
         const boundaries = (): (HTMLElement | null)[] => {
           const declared = refs.get('getBoundaryEls')().filter(Boolean)
+          // 作者登记了边界节点：用它们
           if (declared.length > 0)
             return declared
           const live = refs.get('getGridEl')()
           return [live?.closest<HTMLElement>(ROOT_SELECTOR) ?? live]
         }
+        // 起点落下后的松手：松在格子或边界之内只结束拖动，松在边界之外就地收成区间
         const release = (event: PointerEvent): void => {
           const target = event.target
           // 松在格子上的那一下由格子自己处理——按下落起点的那一格可能在同一拍里已被重画摘掉，
           // 认的是它的部件身份而不是它还在不在树上
           const onCell = isElement(target) && target.closest(CELL_TRIGGER_SELECTOR) != null
           const inside = onCell || (isElement(target) && boundaries().some(el => contains(el, target)))
+          // 松在格子上或边界之内：只结束拖动，区间仍等着落终点
           if (inside) {
             send({ type: 'DRAG.SET', dragging: false })
             return
@@ -173,7 +183,9 @@ export const calendarRangePickerMachine = createMachine({
           send({ type: 'RANGE.COMMIT' })
         }
         const cancel = (): void => send({ type: 'DRAG.SET', dragging: false })
+        // 拖动期间拦住触屏滚动
         const blockScroll = (event: TouchEvent): void => {
+          // 没在拖动：不拦，页面照常滚
           if (context.get('dragging'))
             event.preventDefault()
         }
@@ -192,6 +204,7 @@ export const calendarRangePickerMachine = createMachine({
         cellTriggerQuery: calendarRangePickerCellTriggerQuery,
         // 键盘或点击把焦点搬走时，预览改跟聚焦日：留着旧的悬停会让轨道停在指针早已离开的那一格
         onFocusMoved: ({ context }, restoreFocus) => {
+          // 键盘或点击把焦点搬走：预览改跟聚焦日，清掉悬停
           if (restoreFocus)
             context.set('hoveredValue', null)
         },
@@ -214,6 +227,7 @@ export const calendarRangePickerMachine = createMachine({
         if (e.type !== 'CELL.SELECT')
           return
         const anchor = context.get('rangeAnchor')
+        // 还没有起点：这一天记成起点，选中值不动
         if (anchor == null) {
           context.set('rangeAnchor', e.value)
           return
@@ -227,17 +241,20 @@ export const calendarRangePickerMachine = createMachine({
       selectEnd: ({ context, event }) => {
         const e = event.current()
         const start = context.get('value')[0]
+        // 不是点选事件，或还没有起点：忽略
         if (e.type !== 'CELL.SELECT' || start == null)
           return
         context.set('value', normalizeRange([start, e.value]))
         context.set('hoveredValue', null)
       },
 
+      // 设置或清掉区间起点
       setRangeAnchor: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'RANGE.ANCHOR')
           return
         context.set('rangeAnchor', e.value)
+        // 清掉起点：悬停预览也撤下
         if (e.value == null)
           context.set('hoveredValue', null)
       },
@@ -245,6 +262,7 @@ export const calendarRangePickerMachine = createMachine({
       /** 就地收口：终点取悬停日，没有悬停就取聚焦日；聚焦日没定过就退回起点自己。 */
       commitRange: ({ context, prop }) => {
         const anchor = context.get('rangeAnchor')
+        // 没有挑到一半的起点：没有可收口的区间
         if (anchor == null)
           return
         const granularity = (prop('granularity') ?? 'day') as CalendarGranularity
@@ -270,11 +288,13 @@ export const calendarRangePickerMachine = createMachine({
 
       // 值由别处整份写过（受控回写、快捷选项、清空）：起点跟着作废
       dropRangeAnchor: ({ context, send }) => {
+        // 本来就没有起点：不用管
         if (context.get('rangeAnchor') == null)
           return
         send({ type: 'RANGE.ANCHOR', value: null })
       },
 
+      // 记下指针悬停的格子，供区间预览用
       setHoveredValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'HOVER.SET')
@@ -283,6 +303,7 @@ export const calendarRangePickerMachine = createMachine({
 
       clearHoveredValue: ({ context }) => context.set('hoveredValue', null),
 
+      // 记下正按住的是哪个部件（翻页钮、标题的年月钮或某个日期格）
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -296,20 +317,27 @@ export const calendarRangePickerMachine = createMachine({
         if (e.type !== 'PRESS.END')
           return
         const pressed = context.get('pressed')
+        // 松开的就是按着的那个，或两者都是日期格（触屏手指可能滑到另一格抬起）：松开
         if (pressed === e.key || (isCellKey(pressed) && isCellKey(e.key)))
           context.set('pressed', null)
       },
+      // 按住的部件已不可操作时替它松开
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
+        // 整张禁用，或只读时按住的是日期格：松开
         if (pressed != null && (prop('disabled') || (prop('readOnly') && isCellKey(pressed))))
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 视窗翻页后只松开按住的日期格，翻页钮留着
       releaseCellPress: ({ context }) => {
+        // 按住的是日期格才松开
         if (isCellKey(context.get('pressed')))
           context.set('pressed', null)
       },
+      // 拖动结束后松开按住的日期格（触屏拖选释放了指针捕获，格子收不到 pointerup）
       releaseCellPressAfterDrag: ({ context }) => {
+        // 拖动已结束且按住的是日期格：松开
         if (!context.get('dragging') && isCellKey(context.get('pressed')))
           context.set('pressed', null)
       },

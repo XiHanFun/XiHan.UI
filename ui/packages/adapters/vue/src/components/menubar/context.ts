@@ -37,6 +37,7 @@ export const provideMenubar = ctx.provide
 
 export const useMenubarContext = ctx.use
 
+/** 在某张菜单的 positioner 里提供这张菜单的身份、content 节点与可见性，供内部的 content、箭头与子菜单取用。 */
 export function provideMenubarMenu(ctx: MenubarMenuContext): void {
   provide(MENU_KEY, ctx)
 }

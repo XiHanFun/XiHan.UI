@@ -20,6 +20,7 @@ export interface AlertContext {
   presence: TitleDescriptionPresence
 }
 
+/** 起提示机器；标题与说明的在场情况随机器 props 传入，返回响应式 api。 */
 export function useAlert(
   props: AlertSchema['props'],
   onOpenChange?: AlertSchema['props']['onOpenChange'],

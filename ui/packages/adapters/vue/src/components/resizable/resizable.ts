@@ -53,6 +53,7 @@ export const XhResizableRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ResizableRootSlotProps) => VNode[]
   }>,
+  // 按序：把机器的变化通知同时发成 dimensions-change 与 update:dimensions → 同步 fieldset 禁用 → 建上下文并下发 → 渲染根容器
   setup(props, { slots, emit }) {
     const notify: ResizableProps['onDimensionsChange'] = (details) => {
       emit('dimensions-change', details)
@@ -88,6 +89,7 @@ export const XhResizableHandle = defineComponent({
   slots: Object as SlotsType<{
     default?: () => VNode[]
   }>,
+  // 一条边的把手，把手属性按所在边由 connect 给出
   setup(props, { slots }) {
     const ctx = useResizableContext()
     return () => h(

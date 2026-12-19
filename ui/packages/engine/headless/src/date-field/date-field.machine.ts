@@ -132,6 +132,7 @@ const ORDER_PROBE = new Date(Date.UTC(2026, 6, 28))
 /** locale → 年月日排法。Intl 的构造不便宜，而 connect 每帧都要问一次，故缓存。 */
 const ORDER_CACHE = new Map<string, readonly DateSegmentType[]>()
 
+/** 只认年月日三种类型；Intl 返回的 literal、era 等不算 */
 function isDateSegmentType(type: string): type is DateSegmentType {
   return type === 'year' || type === 'month' || type === 'day'
 }
@@ -142,6 +143,7 @@ function isDateSegmentType(type: string): type is DateSegmentType {
  */
 export function localeDateOrder(locale: string = DATE_FIELD_LOCALE): readonly DateSegmentType[] {
   const cached = ORDER_CACHE.get(locale)
+  // 这个 locale 问过了：直接用缓存
   if (cached)
     return cached
   let order: readonly DateSegmentType[] = DATE_ORDER_FALLBACK
@@ -173,6 +175,7 @@ export function dateSegmentOrder(
   hourCycle?: DateHourCycle,
 ): DateSegmentType[] {
   const order: DateSegmentType[] = [...localeDateOrder(locale), ...(TIME_SEGMENTS[granularity] ?? [])]
+  // 12 小时制时，段序末尾再追加上下午段
   if (takesDayPeriod(granularity, hourCycle))
     order.push('dayPeriod')
   return order
@@ -218,6 +221,7 @@ export interface DateSegmentOptions {
  */
 function twelveHourBlocks(options: DateSegmentOptions): DateSegmentSet | null {
   const granularity = options.granularity ?? DATE_FIELD_GRANULARITY
+  // 已经给了段集，或不是 12 小时制：不需要换算
   if (hasSegmentSet(options.set) || !takesDayPeriod(granularity, options.hourCycle))
     return null
   return [...granularitySegments(granularity), 'dayPeriod']
@@ -227,6 +231,7 @@ function twelveHourBlocks(options: DateSegmentOptions): DateSegmentSet | null {
 export function isoToSegments(iso: string | null | undefined, options: DateSegmentOptions = {}): DateSegments {
   const { set, locale = DATE_FIELD_LOCALE, granularity } = options
   const twelve = twelveHourBlocks(options)
+  // 12 小时制，或段集在场：按块的口径换算；否则走 granularity 那条老路
   if (twelve)
     return isoToBlocks(iso, twelve, locale)
   return hasSegmentSet(set)
@@ -238,6 +243,7 @@ export function isoToSegments(iso: string | null | undefined, options: DateSegme
 export function segmentsToValue(segments: DateSegments, options: DateSegmentOptions = {}): string | null {
   const { set, locale = DATE_FIELD_LOCALE, granularity } = options
   const twelve = twelveHourBlocks(options)
+  // 同上：12 小时制或段集在场走块，否则走老路
   if (twelve)
     return blocksToIso(segments, twelve, locale)
   return hasSegmentSet(set)
@@ -252,6 +258,7 @@ export function segmentMaxDigits(type: DateSegmentType): number {
 
 /** 该月有多少天；年或月还没填时给 31。 */
 function daysInMonth(year: number | undefined, month: number | undefined): number {
+  // 年或月还没填：先按 31 天算
   if (year == null || month == null)
     return 31
   // 正在敲的月段可能暂时越界（0、13），按夹进 1–12 的那个月算
@@ -260,6 +267,7 @@ function daysInMonth(year: number | undefined, month: number | undefined): numbe
 
 /** 逐段比。段位每次写入都是新对象，不比内容的话值没变也会通知一遍。 */
 export function sameSegments(a: DateSegments, b: DateSegments | undefined): boolean {
+  // 没有可比较的对象：不等
   if (!b)
     return false
   return ALL_SEGMENTS.every(key => a[key] === b[key])
@@ -270,6 +278,7 @@ export function sameSegments(a: DateSegments, b: DateSegments | undefined): bool
  * 因此只精确到天的值与带时刻的边界比较时，落在当天的零点上。
  */
 export function compareDateSegments(a: DateSegments, b: DateSegments): number {
+  // 从年到秒逐段比，第一个有差别的段决定先后，全部相同就是 0
   for (const key of ISO_SEGMENTS) {
     const diff = (a[key] ?? 0) - (b[key] ?? 0)
     if (diff !== 0)
@@ -286,6 +295,7 @@ export function parseIsoSegments(
   iso: string | null | undefined,
   granularity: DateGranularity = DATE_FIELD_GRANULARITY,
 ): DateSegments {
+  // 空串或空值：一段都没填
   if (!iso)
     return {}
   try {
@@ -303,6 +313,7 @@ export function parseIsoSegments(
     // granularity 只会点到 ISO 串上真有的那几段；季度/周/上下午那三块由 isoToBlocks 派生
     for (const key of granularitySegments(granularity)) {
       const value = all[key]
+      // 只留值里真有的那几段
       if (value != null)
         out[key] = value
     }
@@ -322,13 +333,16 @@ export function segmentsToIso(
   granularity: DateGranularity = DATE_FIELD_GRANULARITY,
 ): string | null {
   const need = granularitySegments(granularity)
+  // 要求的段缺了：拼不成 ISO 串
   if (need.some(key => segments[key] == null))
     return null
   const date = PlainDate.from({ year: segments.year!, month: segments.month!, day: segments.day! })
   const day = date.toString()
+  // 精度到天：只给日期
   if (granularity === 'day')
     return day
   const time = PlainTime.from({ hour: segments.hour!, minute: segments.minute ?? 0, second: segments.second ?? 0 })
+  // 精度到小时：只带小时
   if (granularity === 'hour')
     return `${day}T${padInteger(time.hour, 2)}`
   const hm = `${day}T${padInteger(time.hour, 2)}:${padInteger(time.minute, 2)}`
@@ -343,9 +357,11 @@ export function segmentsToIso(
  */
 export function constrainSegments(segments: DateSegments): DateSegments {
   const { year, month, day } = segments
+  // 年月日没填全：无从收敛
   if (year == null || month == null || day == null)
     return segments
   const date = PlainDate.from({ year, month, day })
+  // 已经是日历上真实存在的一天：原样返回
   if (date.year === year && date.month === month && date.day === day)
     return segments
   return { ...segments, year: date.year, month: date.month, day: date.day }
@@ -353,6 +369,7 @@ export function constrainSegments(segments: DateSegments): DateSegments {
 
 /** 边界串 → 逐段的值；缺席或写坏了就是"没有这个边界"。 */
 export function parseBoundary(iso: string | undefined): DateSegments | null {
+  // 没写边界
   if (!iso)
     return null
   const segments = parseIsoSegments(iso, 'second')
@@ -378,9 +395,11 @@ export function dateSegmentRange(
     set: options.set ?? [],
     locale: options.locale ?? DATE_FIELD_LOCALE,
   })
+  // 季度、周与上下午的区间由块给出
   if (block)
     return block
   const natural = naturalRange(type, segments)
+  // 时分秒不受 min / max 收窄，用天然区间
   if (type === 'hour' || type === 'minute' || type === 'second')
     return natural
 
@@ -389,21 +408,28 @@ export function dateSegmentRange(
   let lo = natural.min
   let hi = natural.max
 
+  // 年直接按边界年收窄；月要年份贴着边界年才收；日要年与月都贴着边界才收
   if (type === 'year') {
+    // 年：下界取最小边界的年
     if (min?.year != null)
       lo = min.year
+    // 上界取最大边界的年
     if (max?.year != null)
       hi = max.year
   }
   else if (type === 'month') {
+    // 月：年份贴着最小边界年时，下界抬到边界的月
     if (atMinYear && min?.month != null)
       lo = min.month
+    // 年份贴着最大边界年时，上界压到边界的月
     if (atMaxYear && max?.month != null)
       hi = max.month
   }
   else {
+    // 日：年与月都贴着最小边界时，下界抬到边界的日
     if (atMinYear && segments.month === min?.month && min?.day != null)
       lo = min.day
+    // 年与月都贴着最大边界时，上界压到边界的日
     if (atMaxYear && segments.month === max?.month && max?.day != null)
       hi = max.day
   }
@@ -450,6 +476,7 @@ export function stepSegment(
 ): number {
   const { range, reference } = options
   const current = segments[type]
+  // 空段：落到参照日的对应位并夹进区间；已有值则加 delta 并在区间内回绕
   if (current == null)
     return clampSegment(reference[type] ?? range.min, range)
   return wrapSegment(current + delta, range)
@@ -477,9 +504,11 @@ export function applySegmentDigit(
 ): DateDigitResult | null {
   const { range, maxDigits } = options
   let next = digits + digit
+  // 接在上一位后面会超上界：改为重新起一段
   if (Number(next) > range.max)
     next = digit
   const value = Number(next)
+  // 单独成段也超上界：这一位无处可去
   if (value > range.max)
     return null
   // 位数用满、或再补一位必定溢出，都算敲满：月份敲了 2 就没有第二位可接了
@@ -493,6 +522,7 @@ export function applySegmentDigit(
  */
 export function resolveTwoDigitYear(digits: string): number {
   const value = Number(digits)
+  // 三位以上：用户把年份写全了，原样收下
   if (digits.length > 2)
     return value
   return value <= DATE_FIELD_YEAR_PIVOT ? 2000 + value : 1900 + value
@@ -509,12 +539,16 @@ export function dateSegmentText(
   value: number | undefined,
   options: { typing?: string | null, placeholder: string, locale?: string },
 ): string {
+  // 正在敲：原样显示敲下的数字串
   if (options.typing != null)
     return type === 'quarter' ? `Q${options.typing}` : options.typing
+  // 还没填：显示占位
   if (value == null)
     return options.placeholder
+  // 季度带 Q 前缀
   if (type === 'quarter')
     return `Q${value}`
+  // 上下午显示这个语言里的写法
   if (type === 'dayPeriod')
     return dayPeriodLabel(value >= 1 ? 'pm' : 'am', options.locale)
   return padInteger(value, SEGMENT_DIGITS[type])
@@ -541,10 +575,12 @@ function setKeyOf(set: DateSegmentSet | undefined): string {
   return hasSegmentSet(set) ? normalizeSegmentSet(set!).join(',') : ''
 }
 
+/** 取粒度，没给就用默认粒度 */
 function granularityOf(params: Params<DateFieldSchema>): DateGranularity {
   return params.prop('granularity') ?? DATE_FIELD_GRANULARITY
 }
 
+/** 按 locale 属性与 scope 解析出实际语言 */
 function localeOf(params: Params<DateFieldSchema>): string {
   return resolveLocale(params.prop('locale'), params.scope)
 }
@@ -574,10 +610,12 @@ function canClear(params: Params<DateFieldSchema>): boolean {
   return setOf(params).some(type => segments[type] != null)
 }
 
+/** 把 min / max 属性解析成逐段边界 */
 function boundsOf(params: Params<DateFieldSchema>): { min: DateSegments | null, max: DateSegments | null } {
   return { min: parseBoundary(params.prop('min')), max: parseBoundary(params.prop('max')) }
 }
 
+/** 这一段此刻的取值区间（含边界收窄） */
 function rangeOf(params: Params<DateFieldSchema>, type: DateSegmentType, segments: DateSegments): DateSegmentRange {
   return dateSegmentRange(type, segments, {
     ...boundsOf(params),
@@ -594,14 +632,17 @@ function rangeOf(params: Params<DateFieldSchema>, type: DateSegmentType, segment
  */
 function commitSegments(params: Params<DateFieldSchema>, next: DateSegments): void {
   const { context } = params
+  // 段位没变：不写
   if (sameSegments(next, context.get('segments')))
     return
   const options = optionsOf(params)
   context.set('segments', constrainBlocks(constrainSegments(next), setOf(params), localeOf(params)))
   const iso = segmentsToValue(context.get('segments'), options) ?? ''
+  // 算出的串与现有 value 不同才写；受控时这里只发回调
   if (iso !== context.get('value'))
     context.set('value', iso)
   const settled = context.get('value')
+  // 写完 value 与算出的串一致即被采纳；不一致（受控宿主没接受）则往下把段位与数字缓冲退回去
   if (iso === settled)
     return
   context.set('segments', isoToSegments(settled, options))
@@ -612,14 +653,17 @@ function commitSegments(params: Params<DateFieldSchema>, next: DateSegments): vo
 function finalize(params: Params<DateFieldSchema>): void {
   const { context } = params
   const typing = context.get('typing')
+  // 没有正在敲的数字
   if (!typing)
     return
   context.set('typing', null)
+  // 只有年份需要补全两位写法
   if (typing.segment !== 'year' || typing.digits === '')
     return
   const segments = context.get('segments')
   const range = rangeOf(params, 'year', segments)
   const year = clampSegment(resolveTwoDigitYear(typing.digits), range)
+  // 补全后与现有年份不同才提交
   if (segments.year !== year)
     commitSegments(params, { ...segments, year })
 }
@@ -647,6 +691,7 @@ export const dateFieldMachine = createMachine({
     pressed: cell<boolean>(() => ({ defaultValue: false })),
   }),
   initialState: () => 'idle',
+  // 监听 value、段集与小时制、禁用与可清状态的变化，让段位与按压态跟上
   watch: ({ track, context, prop, action }) => {
     // 这条 watch 兜的是宿主侧的写入；自己写进去的那一次段位算出的串与 value 相等，同步自行让路
     track([context.dep('value')], () => action(['syncSegmentsFromValue']))
@@ -673,6 +718,7 @@ export const dateFieldMachine = createMachine({
     'SEGMENT.BLUR': { actions: ['finalizeTyping', 'clearFocusedSegment'] },
   },
   states: {
+    // idle：唯一的状态；值与段位都放在 context 里，没有状态流转
     idle: {},
   },
   implementations: {
@@ -683,6 +729,7 @@ export const dateFieldMachine = createMachine({
       canPress: params => canClear(params),
     },
     actions: {
+      // 表单重置：值回到 defaultValue，段位与数字缓冲一并重置
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         params.context.reset('segments')
@@ -697,6 +744,7 @@ export const dateFieldMachine = createMachine({
         const { context } = params
         const value = context.get('value')
         const options = optionsOf(params)
+        // 段位算出的串已经等于 value：这次变化是自己写进去的，不用对齐
         if ((segmentsToValue(context.get('segments'), options) ?? '') === value)
           return
         context.set('segments', isoToSegments(value, options))
@@ -718,6 +766,7 @@ export const dateFieldMachine = createMachine({
           : isoToSegments(value, optionsOf(params)))
         context.set('typing', null)
       },
+      // 外部整份写值：清掉敲了一半的数字，再按新值重算段位
       setValue: (params) => {
         const e = params.event.current()
         if (e.type !== 'VALUE.SET')
@@ -730,10 +779,13 @@ export const dateFieldMachine = createMachine({
         commitSegments(params, {})
       },
       ...pressChannelActions,
+      // 按住清空钮的途中它不可用了：松开按压面
       releaseWhenInert: (params) => {
+        // 清空钮已不可用：按压面随之松开
         if (!canClear(params))
           params.context.set('pressed', false)
       },
+      // 上下键：当前段加减一步，到头回绕；空段落到今天的对应位
       stepSegment: (params) => {
         const e = params.event.current()
         if (e.type !== 'SEGMENT.STEP')
@@ -753,6 +805,7 @@ export const dateFieldMachine = createMachine({
         })
         commitSegments(params, { ...segments, [e.segment]: next })
       },
+      // 敲数字：接到缓冲上，合法就写进该段，凑不成合法值时先清空这一段
       typeSegment: (params) => {
         const e = params.event.current()
         if (e.type !== 'SEGMENT.TYPE')
@@ -778,6 +831,7 @@ export const dateFieldMachine = createMachine({
         }
         commitSegments(params, { ...segments, [e.segment]: result.value })
       },
+      // 退格：清空当前段（上午 / 下午段除外）
       clearSegment: (params) => {
         const e = params.event.current()
         if (e.type !== 'SEGMENT.CLEAR')
@@ -788,6 +842,7 @@ export const dateFieldMachine = createMachine({
         if (isMetaSegment(e.segment))
           return
         const segments = params.context.get('segments')
+        // 本来就是空的：不用动
         if (segments[e.segment] == null)
           return
         commitSegments(params, { ...segments, [e.segment]: undefined })
@@ -800,12 +855,14 @@ export const dateFieldMachine = createMachine({
           return
         const { context } = params
         context.set('typing', null)
+        // 段集里没有上下午段：无处可落
         if (!setOf(params).includes('dayPeriod'))
           return
         const segments = context.get('segments')
         commitSegments(params, { ...segments, dayPeriod: e.period === 'pm' ? 1 : 0 })
       },
       finalizeTyping: params => finalize(params),
+      // 记下获得焦点的段（锚点）
       setFocusedSegment: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'SEGMENT.FOCUS')

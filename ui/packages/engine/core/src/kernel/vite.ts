@@ -48,6 +48,7 @@ interface ProcessLike {
   platform?: string
 }
 
+/** 取当前进程对象；非 Node 环境没有时为 undefined。 */
 function getProcess(): ProcessLike | undefined {
   // 不写 import process from 'node:process'：库包的 tsconfig 是 "types": []，
   // 一个环境类型包都不引，那句在这里类型检查过不去。取不到就当没有，退回不上色
@@ -56,6 +57,8 @@ function getProcess(): ProcessLike | undefined {
 }
 
 /**
+ * 终端是否支持彩色输出，决定横幅上不上色。
+ *
  * 判据与 picocolors 逐条对齐——Vite 自己的输出就是用它上色的，
  * 照它走横幅才与周围那几行同进同退。
  *
@@ -65,14 +68,18 @@ function getProcess(): ProcessLike | undefined {
  */
 function supportsColor(): boolean {
   const proc = getProcess()
+  // 没有进程对象（非 Node 环境）：不上色
   if (!proc)
     return false
   const env = proc.env ?? {}
   const argv = proc.argv ?? []
+  // 用户明确关掉颜色
   if (env.NO_COLOR || argv.includes('--no-color'))
     return false
+  // 用户明确要求颜色
   if (env.FORCE_COLOR || argv.includes('--color'))
     return true
+  // Windows 与 CI 环境按支持处理，其余看是不是交互终端
   if (proc.platform === 'win32' || env.CI)
     return true
   return proc.stdout?.isTTY === true && env.TERM !== 'dumb'
@@ -108,12 +115,15 @@ function hsvToRgb(hue: number, saturation: number, value: number): [number, numb
  * 再往前会绕回红色、首尾撞色。空格不上色，标志的镂空处不会被染上底噪。
  */
 function rainbow(line: string, width: number, color: boolean): string {
+  // 没有颜色就原样返回
   if (!color)
     return line
   let out = ''
   let painted = false
+  // 逐字符上色
   for (let i = 0; i < line.length; i++) {
     const char = line[i]!
+    // 空格不上色
     if (char === ' ') {
       // 收掉当前颜色再写空格：留着它,行尾的背景色会拖出一条尾巴
       if (painted) {
@@ -137,6 +147,7 @@ function rainbowBlock(text: string, color: boolean): string[] {
   return lines.map(line => rainbow(line, width, color))
 }
 
+/** 给文字加「暗淡」样式，不支持颜色时原样返回。 */
 function dim(text: string, color: boolean): string {
   return color ? `\u001B[2m${text}${RESET}` : text
 }
@@ -166,6 +177,7 @@ export function getXiHanUIBanner(options: XiHanUIBannerOptions = {}): string {
  * 那种场合用下面的 xihanUIBanner()，它挑好了时机。
  */
 export function printXiHanUIBanner(options: XiHanUIBannerOptions = {}): void {
+  // 明确关掉：什么也不打
   if (options.enabled === false)
     return
   // eslint-disable-next-line no-console
@@ -187,15 +199,19 @@ export function printXiHanUIBanner(options: XiHanUIBannerOptions = {}): void {
 export function xihanUIBanner(options: XiHanUIBannerOptions = {}): XiHanUIBannerPlugin {
   return {
     name: 'xihan-ui:banner',
+    // 开发服务器启动时的钩子：只在 vite serve 才会调用，构建时不触发
     configureServer(server) {
+      // 明确关掉：不注册任何打印
       if (options.enabled === false)
         return
 
+      // 打印横幅：优先走 Vite 的日志通道
       const write = (): void => {
         const text = getXiHanUIBanner(options)
         // 走 Vite 自己的日志通道，--silent 与 logLevel 才管得住它；
         // clear: false 是要紧的，默认那一档会把上面的输出整屏清掉
         const logger = server.config?.logger
+        // 有 Vite 日志器就走它，没有才直接打到标准输出
         if (logger)
           logger.info(text, { clear: false, timestamp: false })
         else
@@ -205,6 +221,7 @@ export function xihanUIBanner(options: XiHanUIBannerOptions = {}): XiHanUIBanner
       // 排在 Vite 打完本地地址之后。Vite 打那一段时会清屏，
       // 挂 httpServer 的 listening 仍然早于它，横幅会被冲掉
       const printUrls = server.printUrls
+      // 包一层 printUrls：Vite 打完地址后再打横幅
       if (typeof printUrls === 'function') {
         server.printUrls = () => {
           printUrls.call(server)
@@ -213,6 +230,7 @@ export function xihanUIBanner(options: XiHanUIBannerOptions = {}): XiHanUIBanner
         return
       }
       // 中间件模式没有这一段，退回按端口就绪来打
+      // 中间件模式没有 printUrls：等 HTTP 服务开始监听再打；连服务都没有就立刻打
       if (server.httpServer)
         server.httpServer.once('listening', write)
       else

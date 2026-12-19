@@ -9,9 +9,11 @@
 export function placeChildren(parent: Element, children: readonly Element[]): void {
   children.forEach((child, index) => {
     const current = parent.children[index]
+    // 这个位置上不是它：移过来；已经在原位的不动，焦点不被打断
     if (current !== child)
       parent.insertBefore(child, current ?? null)
   })
+  // 多出来的尾部子节点移除
   while (parent.children.length > children.length)
     parent.lastElementChild!.remove()
 }

@@ -123,6 +123,7 @@ export function resolveTimeStep(step?: TimeStep): ResolvedTimeStep {
 
 /** 时列的显示值序列：12 小时制是 1-12，24 小时制是 0-23。 */
 function hourDisplays(hourCycle: TimeHourCycle): number[] {
+  // 12 小时制是 1～12，24 小时制是 0～23
   if (hourCycle === 12)
     return Array.from({ length: 12 }, (_, i) => i + 1)
   return Array.from({ length: HOURS_IN_DAY }, (_, i) => i)
@@ -133,28 +134,37 @@ function hourDisplays(hourCycle: TimeHourCycle): number[] {
  * 时列只看时、分列在时相等时才看分、秒列在时分都相等时才看秒。
  */
 function withinLower(parts: readonly number[], bound: readonly number[]): boolean {
+  // 逐段比：某一段比下界大就整体可选，比下界小就不可选，相等才看下一段
   for (let i = 0; i < parts.length; i++) {
+    // 这一段比下界大：已经超过，后面的段不用再比
     if (parts[i]! > bound[i]!)
       return true
+    // 这一段比下界小：低于下界，不可选
     if (parts[i]! < bound[i]!)
       return false
   }
   return true
 }
 
+/** 逐段与上界比：某一段比上界小就可选，比上界大就不可选，相等才看下一段。 */
 function withinUpper(parts: readonly number[], bound: readonly number[]): boolean {
   for (let i = 0; i < parts.length; i++) {
+    // 这一段比上界小：已经低于上界，后面的段不用再比
     if (parts[i]! < bound[i]!)
       return true
+    // 这一段比上界大：超过上界，不可选
     if (parts[i]! > bound[i]!)
       return false
   }
   return true
 }
 
+/** parts 是否落在 [lo, hi] 内；界可缺省，界按 parts 的长度截断，只比 parts 有的那几段。 */
 function inRange(parts: readonly number[], lo: readonly number[] | null, hi: readonly number[] | null): boolean {
+  // 下界：不满足就不可选
   if (lo && !withinLower(parts, lo.slice(0, parts.length)))
     return false
+  // 上界：不满足就不可选
   if (hi && !withinUpper(parts, hi.slice(0, parts.length)))
     return false
   return true
@@ -184,25 +194,33 @@ export function timeColumns(options: TimeColumnsOptions = {}): TimeColumn[] {
   const hourFits = (h24: number): boolean => h24 % step.hour === 0 && inRange([h24], lo, hi)
 
   const hours: string[] = []
+  // 逐个显示小时换算成真实小时，满足步进与界限的才保留
   for (const display of hourDisplays(hourCycle)) {
     const h24 = hourCycle === 12 ? to24Hour(display, period) : display
+    // 步进与界限都满足才列入
     if (hourFits(h24))
       hours.push(timeItemValue(display))
   }
   const columns: TimeColumn[] = [{ unit: 'hour', options: hours }]
 
+  // 粒度细到分钟及以下才有分列
   if (granularity !== 'hour') {
     const minutes: string[] = []
+    // 按步进取样；时还没选就不收窄，选了则按「时 + 分」比界
     for (let m = 0; m < MINUTES_IN_HOUR; m += step.minute) {
+      // 时还没选就不收窄，选了则看「时 + 分」在不在界内
       if (hour == null || inRange([hour, m], lo, hi))
         minutes.push(timeItemValue(m))
     }
     columns.push({ unit: 'minute', options: minutes })
   }
 
+  // 粒度细到秒才有秒列
   if (granularity === 'second') {
     const seconds: string[] = []
+    // 按步进取样；时或分没选全就不收窄
     for (let s = 0; s < SECONDS_IN_MINUTE; s += step.second) {
+      // 时或分没选全就不收窄，否则看「时 + 分 + 秒」在不在界内
       if (hour == null || minute == null || inRange([hour, minute, s], lo, hi))
         seconds.push(timeItemValue(s))
     }
@@ -216,7 +234,9 @@ export function timeColumns(options: TimeColumnsOptions = {}): TimeColumn[] {
   if (hourCycle === 12) {
     const display = hour == null ? null : to12Hour(hour).hour
     const periods: string[] = []
+    // 上午 / 下午各看一眼：显示小时还没填则都留，填了就看换算成真实小时后是否满足界限
     for (const candidate of ['am', 'pm'] as const) {
+      // 还没填小时，或这一档在界内才列入
       if (display == null || hourFits(to24Hour(display, candidate)))
         periods.push(timeItemValue(candidate === 'pm' ? 1 : 0))
     }
@@ -254,6 +274,7 @@ export function timeUnavailableValue(
   hourCycle: TimeHourCycle,
   period: TimeDayPeriod,
 ): string {
+  // 只有 12 小时制的时列要换算成 24 小时制，其余原样
   if (unit !== 'hour' || hourCycle !== 12)
     return value
   return timeItemValue(to24Hour(Number(value), period))
@@ -278,6 +299,7 @@ export function isTimeItemUnavailable(
   predicate: TimeUnavailablePredicate | undefined,
   item: TimeItemAvailability,
 ): boolean {
+  // 作者没给判定：恒可选
   if (!predicate)
     return false
   const context: TimeUnavailableContext = {
@@ -291,9 +313,11 @@ export function isTimeItemUnavailable(
 
 /** 取 ISO 串的日期段；空串与写坏的串给 null。 */
 function datePartOf(value: string | undefined): PlainDate | null {
+  // 空串：没有日期段
   if (!value)
     return null
   const at = value.indexOf('T')
+  // 写坏的串：解析抛错就当没有日期段
   try {
     return PlainDate.from(at === -1 ? value : value.slice(0, at))
   }
@@ -304,6 +328,7 @@ function datePartOf(value: string | undefined): PlainDate | null {
 
 /** 取 ISO 串的时间段；没有时间段时为 undefined。 */
 function timePartOf(value: string | undefined): string | undefined {
+  // 空串：没有时间段
   if (!value)
     return undefined
   const at = value.indexOf('T')
@@ -317,12 +342,14 @@ function timePartOf(value: string | undefined): string | undefined {
  */
 export function timeBoundsOnDate(date: string | null, min?: string, max?: string): TimeBounds {
   const day = datePartOf(date ?? undefined)
+  // 没有日期（或写坏）：不设时间界
   if (!day)
     return { closed: false }
   const lower = datePartOf(min)
   const upper = datePartOf(max)
   const beforeMin = lower ? PlainDate.compare(day, lower) : 1
   const afterMax = upper ? PlainDate.compare(day, upper) : -1
+  // 这一天早于 min 的日期，或晚于 max 的日期：整天不可选
   if (beforeMin < 0 || afterMax > 0)
     return { closed: true }
   return {
@@ -336,8 +363,10 @@ export function timeBoundsOnDate(date: string | null, min?: string, max?: string
 export function laterTimeBound(a: string | undefined, b: string | undefined): string | undefined {
   const pa = parseTimeValue(a)
   const pb = parseTimeValue(b)
+  // a 不可用：取 b（b 也不可用则没有界）
   if (!pa)
     return pb ? b : undefined
+  // b 不可用：取 a
   if (!pb)
     return a
   return PlainTime.compare(pa, pb) >= 0 ? a : b

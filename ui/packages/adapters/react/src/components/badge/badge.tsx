@@ -97,6 +97,7 @@ export interface XhBadgeIndicatorProps extends Omit<ComponentPropsWithRef<'span'
 
 /** 计数逐位排出：数字各位排进 value，「+」排在它后面；换数时变了的那几位由皮肤滚过去。 */
 function renderCount(api: BadgeApi): ReactNode {
+  // 没有可排的位，也没有「+」：不渲染计数
   if (!api.glyphs.length && !api.suffix)
     return null
   return (

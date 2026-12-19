@@ -15,6 +15,7 @@ export interface ToggleContext {
   api: ComputedRef<ToggleApi>
 }
 
+/** 建出切换按钮的机器（自动跟随外层 fieldset 的禁用）与 connect 产出的 api；onPressedChange 随 props 一并交给机器。 */
 export function useToggle(
   props: ToggleSchema['props'],
   onPressedChange?: ToggleSchema['props']['onPressedChange'],

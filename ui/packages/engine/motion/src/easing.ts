@@ -25,32 +25,37 @@ export type EasingName = keyof typeof easing
 /** 归一化进度的映射：入参与出参都以 [0,1] 为定义域，出参允许越界（弹簧会过冲）。 */
 export type EasingFunction = (t: number) => number
 
-/** 四个控制点分量对应的 cubic-bezier 曲线，越界或非有限的分量按 0 处理。 */
+/** 反解 cubic-bezier 参数的数值设置：牛顿迭代次数与可用的最小斜率、收敛精度、二分迭代次数。 */
 const NEWTON_ITERATIONS = 8
 const NEWTON_MIN_SLOPE = 1e-3
 const SUBDIVISION_EPSILON = 1e-7
 const SUBDIVISION_ITERATIONS = 12
 
+/** 把一维贝塞尔控制点 (0, a, b, 1) 化成三次多项式系数：x(t) = ((A·t + B)·t + C)·t。 */
 function coefficients(a: number, b: number): [number, number, number] {
   const c = 3 * a
   const bb = 3 * (b - a) - c
   return [1 - c - bb, bb, c]
 }
 
+/** 按多项式系数求 t 处的值。 */
 function sample(t: number, [a, b, c]: [number, number, number]): number {
   return ((a * t + b) * t + c) * t
 }
 
+/** 多项式在 t 处的导数。 */
 function slope(t: number, [a, b, c]: [number, number, number]): number {
   return (3 * a * t + 2 * b) * t + c
 }
 
+/** 非有限数按 0。 */
 function finite(value: number): number {
   return Number.isFinite(value) ? value : 0
 }
 
 /** 进度钳制到 [0,1]；NaN 按 0，正无穷按 1。 */
 function clampProgress(t: number): number {
+  // 达到或超过 1 都按 1；不大于 0 与 NaN 都按 0
   if (t >= 1)
     return 1
   return t > 0 ? t : 0
@@ -69,19 +74,24 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): Eas
   const cy1 = finite(y1)
   const cy2 = finite(y2)
 
+  // 两个控制点都落在对角线上：曲线就是匀速，直接给恒等函数
   if (cx1 === cy1 && cx2 === cy2)
     return IDENTITY
 
   const xc = coefficients(cx1, cx2)
   const yc = coefficients(cy1, cy2)
 
+  // 已知 x 反解曲线参数 t：先牛顿迭代，斜率太小再改用二分。
   function solve(x: number): number {
     let t = x
+    // 牛顿迭代
     for (let i = 0; i < NEWTON_ITERATIONS; i++) {
       const d = slope(t, xc)
+      // 斜率几乎为 0（曲线平段）：牛顿法不稳，跳出去改用二分
       if (Math.abs(d) < NEWTON_MIN_SLOPE)
         break
       const error = sample(t, xc) - x
+      // 误差已够小：收敛
       if (Math.abs(error) < SUBDIVISION_EPSILON)
         return t
       t -= error / d
@@ -89,10 +99,13 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): Eas
     let lo = 0
     let hi = 1
     t = x
+    // 二分兜底：x(t) 偏大说明 t 太大，缩上界，否则抬下界
     for (let i = 0; i < SUBDIVISION_ITERATIONS; i++) {
       const error = sample(t, xc) - x
+      // 误差已够小：停
       if (Math.abs(error) < SUBDIVISION_EPSILON)
         break
+      // 当前 t 对应的 x 比目标大：解在左半
       if (error > 0)
         hi = t
       else lo = t
@@ -103,6 +116,7 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): Eas
 
   return (t) => {
     const progress = clampProgress(t)
+    // 两端点不用求解，直接返回，避免浮点误差
     if (progress === 0 || progress === 1)
       return progress
     return sample(solve(progress), yc)
@@ -114,11 +128,14 @@ const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/
 /** CSS 的 <integer>：可带符号，不带小数点与指数。 */
 const INTEGER = /^[+-]?\d+$/
 
+/** 把文本按 CSS 数字解析，不是数字返回 `null`。 */
 function parseNumber(text: string): number | null {
   return NUMBER.test(text) ? Number(text) : null
 }
 
+/** 把 `50%` 这类百分比解析成 0.5，不是百分比返回 `null`。 */
 function parsePercent(text: string): number | null {
+  // 没有百分号
   if (!text.endsWith('%'))
     return null
   const value = parseNumber(text.slice(0, -1))
@@ -157,11 +174,14 @@ function stepsEasing(count: number, position: StepPosition): EasingFunction {
 
 /** `cubic-bezier(x1, y1, x2, y2)` 的参数：四个数，两个 x 分量在 [0,1] 内。 */
 function parseCubicBezierArgs(args: string[]): EasingFunction | null {
+  // 必须正好四个参数
   if (args.length !== 4)
     return null
   const [x1, y1, x2, y2] = args.map(parseNumber)
+  // 任一参数不是数字
   if (x1 == null || y1 == null || x2 == null || y2 == null)
     return null
+  // 两个 x 分量必须在 0 到 1 之间
   if (x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1)
     return null
   return cubicBezier(x1, y1, x2, y2)
@@ -169,10 +189,13 @@ function parseCubicBezierArgs(args: string[]): EasingFunction | null {
 
 /** `steps(<integer>[, <step-position>])` 的参数。 */
 function parseStepsArgs(args: string[]): EasingFunction | null {
+  // 一到两个参数，第一个必须是整数（段数）
   if (args.length < 1 || args.length > 2 || !INTEGER.test(args[0]!))
     return null
   const count = Number(args[0])
+  // 没写位置词时取 `jump-end`
   const position = args.length === 2 ? STEP_POSITIONS.get(args[1]!) : 'jump-end'
+  // 位置词不认识，或段数太少（`jump-none` 至少 2 段，其余至少 1 段）
   if (position === undefined || count < (position === 'jump-none' ? 2 : 1))
     return null
   return stepsEasing(count, position)
@@ -190,41 +213,52 @@ interface LinearPoint {
  * 输入位比前面最大的还小时抬到前面最大的那个，保证单调。
  */
 function parseLinearArgs(args: string[]): EasingFunction | null {
+  // 至少要两个停靠点
   if (args.length < 2)
     return null
   const draft: Array<{ input: number | null, output: number }> = []
   let largest = Number.NEGATIVE_INFINITY
+  // 逐个解析停靠点：写法是「输出值」加零到两个百分比输入位，输出值在最前或最后
   for (const [index, stop] of args.entries()) {
     const parts = stop.split(/\s+/)
+    // 一个停靠点最多一个输出值加两个输入位
     if (parts.length > 3)
       return null
     // 输出值写在最前或最后，百分比挨在一起
     const at = NUMBER.test(parts[0]!) ? 0 : parts.length - 1
     const output = parseNumber(parts[at]!)
     const inputs = parts.filter((_, i) => i !== at).map(parsePercent)
+    // 输出值或输入位解析失败
     if (output === null || inputs.includes(null))
       return null
+    // 写了输入位：每个输入位生成一个点，输入位取不小于前面最大值的那个，保证单调
     if (inputs.length > 0) {
       for (const input of inputs as number[]) {
         largest = Math.max(input, largest)
         draft.push({ input: largest, output })
       }
     }
+    // 第一个停靠点没写输入位：取 0
     else if (index === 0) {
       largest = 0
       draft.push({ input: 0, output })
     }
+    // 最后一个停靠点没写输入位：取 1（不小于前面最大值）
     else if (index === args.length - 1) {
       largest = Math.max(1, largest)
       draft.push({ input: largest, output })
     }
+    // 中间的停靠点没写输入位：先留空，下面按前后已知的输入位等分
     else {
       draft.push({ input: null, output })
     }
   }
 
+  // 把留空的输入位补上：在前一个已定的点与后一个有输入位的点之间等分
   const points: LinearPoint[] = []
+  // 逐个停靠点
   for (const [index, point] of draft.entries()) {
+    // 已有输入位：原样放入
     if (point.input !== null) {
       points.push({ input: point.input, output: point.output })
       continue
@@ -235,17 +269,21 @@ function parseLinearArgs(args: string[]): EasingFunction | null {
     points.push({ input: before.input + (draft[after]!.input! - before.input) / span, output: point.output })
   }
 
+  // 求值：找到输入位不大于 x 的最后一个点，在它与下一个点之间线性插值
   return (t) => {
     const x = clampProgress(t)
     let a = 0
+    // 取输入位不大于 x 的最后一个点
     for (const [index, point] of points.entries()) {
       if (point.input <= x)
         a = index
     }
+    // x 正好落在最后一个点：退一格，用最后一段
     if (a === points.length - 1)
       a -= 1
     const from = points[a]!
     const to = points[a + 1]!
+    // 两点输入位相同（垂直跳变）：取后一点的输出，避免除零
     if (from.input === to.input)
       return to.output
     return from.output + (x - from.input) / (to.input - from.input) * (to.output - from.output)
@@ -255,20 +293,26 @@ function parseLinearArgs(args: string[]): EasingFunction | null {
 /** 按 CSS 缓动函数的语法解释一段文本，认不出返回 null。关键字与函数名不分大小写。 */
 function parseCssEasing(text: string): EasingFunction | null {
   const value = text.trim().toLowerCase()
+  // 关键字 `linear`：匀速
   if (value === 'linear')
     return IDENTITY
   const keyword = CSS_BEZIER_KEYWORDS.get(value)
+  // `ease` 等四个 cubic-bezier 关键字
   if (keyword !== undefined)
     return cubicBezier(keyword[0], keyword[1], keyword[2], keyword[3])
+  // `step-start`：第一刻就跳到终点
   if (value === 'step-start')
     return stepsEasing(1, 'jump-start')
+  // `step-end`：最后一刻才跳到终点
   if (value === 'step-end')
     return stepsEasing(1, 'jump-end')
 
   const call = /^([a-z-]+)\(([^()]*)\)$/.exec(value)
+  // 不是 `名字(参数)` 的函数写法
   if (call === null)
     return null
   const args = call[2]!.split(',').map(arg => arg.trim())
+  // 按函数名分派到各自的参数解析
   switch (call[1]) {
     case 'cubic-bezier':
       return parseCubicBezierArgs(args)
@@ -292,19 +336,25 @@ const cache = new Map<string, EasingFunction>()
  * 拼错的名字若悄悄按匀速播放，比报错更难察觉。
  */
 export function resolveEasing(value: EasingName | EasingFunction | string | undefined): EasingFunction {
+  // 本身就是函数：原样用
   if (typeof value === 'function')
     return value
+  // 没给：匀速
   if (value === undefined)
     return IDENTITY
+  // 既不是函数也不是字符串：用法错误
   if (typeof value !== 'string')
     throw new TypeError(`[resolveEasing] 缓动须是名字、CSS 缓动函数串或函数，拿到的是 ${String(value)}`)
 
+  // 命名缓动先换成它的 CSS 串，其余当作 CSS 串直接解析
   const text = Object.hasOwn(easing, value) ? easing[value as EasingName] : value
   const cached = cache.get(text)
+  // 解析过的写法走缓存
   if (cached !== undefined)
     return cached
 
   const fn = parseCssEasing(text)
+  // 认不出的写法抛错，不静默当匀速
   if (fn === null) {
     throw new TypeError(`[resolveEasing] 认不出缓动写法「${text}」。可用：命名缓动 ${Object.keys(easing).join(' / ')}，`
       + `或 CSS 缓动函数 linear / ease / ease-in / ease-out / ease-in-out / step-start / step-end / cubic-bezier() / steps() / linear()`)
@@ -317,6 +367,7 @@ export function resolveEasing(value: EasingName | EasingFunction | string | unde
 export function toLinearEasing(fn: EasingFunction, samples = 24): string {
   const count = Math.min(100, Math.max(2, Math.trunc(Number.isFinite(samples) ? samples : 24)))
   const values: string[] = []
+  // 等距取 count 个点，非有限值按 0，输出最多保留四位小数并去掉末尾的 0
   for (let i = 0; i < count; i++) {
     const value = fn(i / (count - 1))
     values.push((Number.isFinite(value) ? value : 0).toFixed(4).replace(/\.?0+$/, ''))

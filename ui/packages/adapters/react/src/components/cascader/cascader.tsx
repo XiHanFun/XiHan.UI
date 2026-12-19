@@ -132,6 +132,11 @@ export interface XhCascaderRootProps extends RootElementProps {
   children?: SlotChildren<CascaderRootSlotProps>
 }
 
+/**
+ * 根部件：先把表单字段接线与组件级缺省并进 props，再交给 useCascader 起机器；
+ * 没写 children 时铺标准结构，写了就把当前状态与操作交给作者自己渲；
+ * 根下另按选中路径渲表单提交用的隐藏输入。
+ */
 export function XhCascaderRoot({
   label,
   clearable,
@@ -179,6 +184,7 @@ export function XhCascaderRoot({
   children,
   ...rest
 }: XhCascaderRootProps): ReactNode {
+  // 并入表单字段接线与组件级缺省，再起机器
   const ctx = useCascader(withXhConfig('cascader', useFormControlProps({
     ariaLabel,
     collection,
@@ -222,6 +228,7 @@ export function XhCascaderRoot({
     onBranchLoad,
     onBranchLoadError,
   })) as CascaderProps)
+  // 没写 children 铺标准结构；写了就把状态交给作者，作者可据此自绘各列
   const api = ctx.api
   return (
     <CascaderProvider value={ctx}>
@@ -262,11 +269,13 @@ export function XhCascaderRoot({
   )
 }
 
+/** 空回调：给必填空值占位输入补一个 onChange，免得 React 对受控输入报告警。 */
 function noop(): void {}
 
 XhCascaderRoot.xhEvents = ['clear', 'value-change', 'open-change', 'branch-load-start', 'branch-load', 'branch-load-error'] as const
 
 export interface XhCascaderLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 标题部件：渲出来时向根登记，触发器的名字链才会指向它。 */
 export function XhCascaderLabel({ children, ...rest }: XhCascaderLabelProps): ReactNode {
   const ctx = useCascaderContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -292,6 +301,7 @@ export function XhCascaderControl({ children, ...rest }: XhCascaderControlProps)
 }
 
 export interface XhCascaderTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 触发按钮：并入字段的说明、校验与标签接线，并登记节点，供定位与焦点归还使用。 */
 export function XhCascaderTrigger({ children, ...rest }: XhCascaderTriggerProps): ReactNode {
   const ctx = useCascaderContext()
   // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
@@ -379,12 +389,14 @@ export function XhCascaderItemDeleteTrigger({ children, ...rest }: XhCascaderIte
 }
 
 export interface XhCascaderIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 展开箭头：渲出指示器，状态属性由 connect 给。 */
 export function XhCascaderIndicator({ children, ...rest }: XhCascaderIndicatorProps): ReactNode {
   const ctx = useCascaderContext()
   return <span {...mergeReactProps(ctx.api.getIndicatorProps(), rest)}>{children}</span>
 }
 
 export interface XhCascaderClearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 清空按钮：渲出按钮，显隐、禁用与点按行为由 connect 给。 */
 export function XhCascaderClearTrigger({ children, ...rest }: XhCascaderClearTriggerProps): ReactNode {
   const ctx = useCascaderContext()
   return <button {...mergeReactProps(ctx.api.getClearTriggerProps(), rest)}>{children}</button>
@@ -432,6 +444,7 @@ export interface XhCascaderContentProps extends ComponentPropsWithRef<'div'> {
 function CascaderAutoLoading(): ReactNode {
   const ctx = useCascaderContext()
   const content = useCascaderContentContext()
+  // 作者已经渲了 Loading 部件：不再补自动占位，保证在途占位只有一个
   if (content.authoredLoadingCount > 0 || content.renderRegistration.authoredLoading)
     return null
   return (
@@ -450,6 +463,7 @@ export function XhCascaderContent({ children, empty, ...rest }: XhCascaderConten
     let active = true
     setAuthoredLoadingCount(count => count + 1)
     return () => {
+      // 这一份登记已经注销过：清理函数被重复调用时不再多减一次
       if (!active)
         return
       active = false
@@ -584,6 +598,7 @@ export function XhCascaderColumn({ level, children, ...rest }: XhCascaderColumnP
  */
 function CascaderBranchFeedback({ level }: { level: number }): ReactNode {
   const { api } = useCascaderContext()
+  // 这一列不属于懒分支：不铺在途、失败与重试三块
   if (api.columnLoadState(level) == null)
     return null
   return (
@@ -610,6 +625,7 @@ export function XhCascaderGroup({ value, children, ...rest }: XhCascaderGroupPro
 }
 
 export interface XhCascaderGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 分组标题：身份取自所在的分组。 */
 export function XhCascaderGroupLabel({ children, ...rest }: XhCascaderGroupLabelProps): ReactNode {
   const ctx = useCascaderContext()
   const group = useCascaderGroupContext()
@@ -619,6 +635,7 @@ export function XhCascaderGroupLabel({ children, ...rest }: XhCascaderGroupLabel
 export interface XhCascaderItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
+/** 条目：身份取 value，渲出 role=option 的节点，并在 value 变化与卸载时向机器校正焦点锚点。 */
 export function XhCascaderItem({ value, children, ...rest }: XhCascaderItemProps): ReactNode {
   const ctx = useCascaderContext()
   const item = useMemo(() => ({ value }), [value])
@@ -636,14 +653,18 @@ export function XhCascaderItem({ value, children, ...rest }: XhCascaderItemProps
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // value 没变：不用重报
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器没在运行（整组一起卸载时已停机）：不再发事件
     if (svc.getStatus() !== 'Started')
       return
+    // 本条目当下没持有焦点：它不是焦点锚点，无需重报
     if (!itemEl.current || svc.scope.getActiveElement() !== itemEl.current)
       return
     const meta = apiRef.current.levels.flatMap(level => level.items).find(one => one.value === value)
+    // 新 value 在 collection 里查得到才重报，查不到就不管
     if (meta)
       svc.send({ type: 'ITEM.FOCUS', level: meta.level, value })
   }, [ctx.service, value])
@@ -651,8 +672,10 @@ export function XhCascaderItem({ value, children, ...rest }: XhCascaderItemProps
   // 卸载时上报焦点丢失：按「本条目当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器没在运行：不再发事件
     if (svc.getStatus() !== 'Started')
       return
+    // 只有卸载时正持有焦点的条目才上报，让机器按当前数据重挑锚点
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.LOST' })
   }, [ctx.service])
@@ -674,6 +697,7 @@ export function XhCascaderItem({ value, children, ...rest }: XhCascaderItemProps
 }
 
 export interface XhCascaderItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字：属性来自所在条目的身份。 */
 export function XhCascaderItemText({ children, ...rest }: XhCascaderItemTextProps): ReactNode {
   const ctx = useCascaderContext()
   const item = useCascaderItemContext()
@@ -682,6 +706,7 @@ export function XhCascaderItemText({ children, ...rest }: XhCascaderItemTextProp
 
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档。 */
 export interface XhCascaderItemDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 条目的第二行副文本。 */
 export function XhCascaderItemDescription({ children, ...rest }: XhCascaderItemDescriptionProps): ReactNode {
   const ctx = useCascaderContext()
   const item = useCascaderItemContext()
@@ -690,6 +715,7 @@ export function XhCascaderItemDescription({ children, ...rest }: XhCascaderItemD
 
 /** 条目行尾的作者内容（计数、徽标）。 */
 export interface XhCascaderItemSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行尾的作者内容（计数、徽标）。 */
 export function XhCascaderItemSuffix({ children, ...rest }: XhCascaderItemSuffixProps): ReactNode {
   const ctx = useCascaderContext()
   const item = useCascaderItemContext()
@@ -697,6 +723,7 @@ export function XhCascaderItemSuffix({ children, ...rest }: XhCascaderItemSuffix
 }
 
 export interface XhCascaderItemIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 条目的选中标记；多选下是行首勾选框。 */
 export function XhCascaderItemIndicator({ children, ...rest }: XhCascaderItemIndicatorProps): ReactNode {
   const ctx = useCascaderContext()
   const item = useCascaderItemContext()
@@ -738,10 +765,13 @@ const CASCADER_PARTS = {
 /** 浮层自己铺空态与在途，候选列表自己铺每条候选，列自己铺懒分支的三块状态：铺结构时去掉这些格子。 */
 const SELF_ASSEMBLED: ReadonlySet<string> = new Set(['empty', 'loading', 'search-item', 'branch-loading', 'branch-error', 'branch-retry-trigger'])
 
+/** 递归去掉由组件自己装配的格子（空态、在途、候选与懒分支状态）；纯文字节点没有 part，原样保留。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 纯文字节点没有 part，原样保留
     if (!('part' in node))
       return [node]
+    // 浮层或列自己会铺这个格子：这里去掉，免得铺两遍
     if (SELF_ASSEMBLED.has(node.part))
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]

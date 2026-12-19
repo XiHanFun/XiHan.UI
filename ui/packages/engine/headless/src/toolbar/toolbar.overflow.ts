@@ -33,18 +33,21 @@ function segmentsOf(root: HTMLElement): Map<HTMLElement, string> {
   const segments = new Map<HTMLElement, string>()
   const groups = new Map<Element, number>()
   let cuts = 0
+  // 按文档序先后碰到分隔线与条目，给每个条目标上段号
   for (const el of root.querySelectorAll<HTMLElement>(`${SEPARATOR_SELECTOR}, ${ITEM_SELECTOR}`)) {
     // 嵌套的另一条工具条归它自己
     if (el.parentElement?.closest(`[data-scope="${toolbarAnatomy.name}"][data-part="root"]`) !== root)
       continue
     const group = el.closest(GROUP_SELECTOR)
     const owned = group != null && root.contains(group) ? group : null
+    // 分隔线不是条目：root 直属的分隔线把段号加一，分组里的分隔线不切段
     if (el.matches(SEPARATOR_SELECTOR)) {
       if (!owned)
         cuts += 1
       continue
     }
     let index = -1
+    // 在分组里的条目同组同序号；不在分组的序号为 -1
     if (owned) {
       index = groups.get(owned) ?? groups.size
       groups.set(owned, index)
@@ -89,6 +92,7 @@ export function measureToolbarOverflow(
   orientation: Orientation,
 ): ToolbarOverflowItem[] | null {
   const trigger = toolbarOverflowTrigger(root)
+  // 没放「更多」钮就不收
   if (!trigger)
     return []
   const collapsed = new Set(current.map(item => item.value))
@@ -100,6 +104,7 @@ export function measureToolbarOverflow(
     axis: orientation === 'vertical' ? 'block' : 'inline',
     concealed: [...items, trigger],
   })
+  // 容器没有排布：返回 null，调用方保留上一轮结果
   if (!layout)
     return null
   return describe(root, items.slice(fitOverflowCount(layout)))
@@ -116,6 +121,7 @@ export function describeToolbarOverflow(root: HTMLElement, current: readonly Too
 
 /** 两轮收纳结果是否一样：作 cell 的 isEqual 用，量到同一结果不多推一次更新。 */
 export function sameOverflowItems(a: readonly ToolbarOverflowItem[], b: unknown): boolean {
+  // 不是数组或长度不同，必然不一样
   if (!Array.isArray(b) || a.length !== b.length)
     return false
   return a.every((item, index) => {

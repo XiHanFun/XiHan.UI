@@ -38,24 +38,30 @@ export function trackOverlayLoadMore(o: OverlayLoadMoreOptions): Cleanup {
   // 每个滚动面上一次到底时的内容高度；不在末端时撤掉
   const reached = new WeakMap<Element, number>()
 
+  // 滚动面滚动：跨进末端的那一下请求加载更多
   const onScroll = (event: Event): void => {
     const target = event.target as Partial<HTMLElement> | null
+    // 目标不是元素节点：忽略
     if (target?.nodeType !== 1)
       return
     const el = target as HTMLElement
+    // 离开了末端：撤掉到底记录，之后再到底才算新的一次
     if (!atEnd(el)) {
       reached.delete(el)
       return
     }
     const height = el.scrollHeight
+    // 内容高度没变，仍是上次已请求过的那处末端：不重复请求
     if (reached.get(el) === height)
       return
     reached.set(el, height)
+    // 只有当前允许加载（不在途、没失败、未禁用）才请求
     if (o.enabled())
       o.onLoadMore()
   }
 
   o.flush(() => {
+    // 已卸载：不再挂监听
     if (disposed)
       return
     container = o.getContainer()

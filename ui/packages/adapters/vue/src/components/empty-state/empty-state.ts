@@ -40,6 +40,7 @@ export const XhEmptyStateRoot = defineComponent({
     /** 操作按钮。 */
     action?: () => VNode[]
   }>,
+  // 建机器并注入上下文；有默认插槽用默认插槽，否则按 title / description 与具名插槽铺标准结构
   setup(props, { slots }) {
     const ctx = useEmptyState(withXhConfig('empty-state', props as EmptyStateProps))
     provideEmptyState(ctx)
@@ -55,6 +56,7 @@ export const XhEmptyStateRoot = defineComponent({
 // 插画槽，内容由作者塞（img、内联 svg 都行）；与图标槽二选一
 export const XhEmptyStateMedia = defineComponent({
   name: 'XhEmptyStateMedia',
+  // 渲染插画容器
   setup(_, { slots }) {
     const ctx = useEmptyStateContext()
     return () => h('div', ctx.api.value.getMediaProps(), slots.default?.())
@@ -64,6 +66,7 @@ export const XhEmptyStateMedia = defineComponent({
 // 装饰性图标容器，内容由作者塞（字形、内联 svg 都行）
 export const XhEmptyStateIndicator = defineComponent({
   name: 'XhEmptyStateIndicator',
+  // 渲染图标容器
   setup(_, { slots }) {
     const ctx = useEmptyStateContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -73,6 +76,7 @@ export const XhEmptyStateIndicator = defineComponent({
 // 标题渲染为 p 而不是 hN：它只做视觉主次，不该往文档大纲里插一级标题
 export const XhEmptyStateTitle = defineComponent({
   name: 'XhEmptyStateTitle',
+  // 渲染标题
   setup(_, { slots }) {
     const ctx = useEmptyStateContext()
     return () => h('p', ctx.api.value.getTitleProps(), slots.default?.())
@@ -81,6 +85,7 @@ export const XhEmptyStateTitle = defineComponent({
 
 export const XhEmptyStateDescription = defineComponent({
   name: 'XhEmptyStateDescription',
+  // 渲染说明
   setup(_, { slots }) {
     const ctx = useEmptyStateContext()
     return () => h('p', ctx.api.value.getDescriptionProps(), slots.default?.())
@@ -90,6 +95,7 @@ export const XhEmptyStateDescription = defineComponent({
 // 操作槽只排版，按钮由作者放进插槽
 export const XhEmptyStateAction = defineComponent({
   name: 'XhEmptyStateAction',
+  // 渲染操作区
   setup(_, { slots }) {
     const ctx = useEmptyStateContext()
     return () => h('div', ctx.api.value.getActionProps(), slots.default?.())

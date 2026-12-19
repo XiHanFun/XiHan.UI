@@ -103,6 +103,7 @@ function TextSegments({ api }: { api: JsonViewerApi }): ReactNode {
  * 播报区跟着复制钮常驻，成功那一刻才有文字，读屏才念得出回执。
  */
 function JsonViewerToolbar({ api }: { api: JsonViewerApi }): ReactNode {
+  // 没有启用任何工具：不渲染工具条
   if (!api.tools.length)
     return null
   return (

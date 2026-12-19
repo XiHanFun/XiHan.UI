@@ -31,6 +31,7 @@ export const COMBOBOX_DEFAULT_PLACEMENT = OVERLAY_PLACEMENT_LIST
  */
 function visibleCollection({ prop, context }: Pick<Params<ComboboxSchema>, 'prop' | 'context'>): readonly ComboboxNode[] | undefined {
   const collection = prop('collection')
+  // 没给 collection：候选在活 DOM 里，机器这一层无从筛
   if (!collection)
     return undefined
   return filterComboboxNodes(collection, comboboxFilterQuery(context.get('inputValue'), context.get('filterQuery')), prop('filter'))
@@ -95,6 +96,7 @@ export const comboboxMachine = createMachine({
   effects: ['trackLayer', 'trackTagListMotion'],
   // 挂载即按选中值结算一次显示文本，并据此把输入框填成选中项的文字
   entry: ['syncValueText', 'prefillInputValue'],
+  // 订阅外部写入：开合受控时回写状态；值变了重算显示文本；值、输入串、禁用、只读、加载变化时松开已失效的按压
   watch: ({ track, prop, context, action }) => {
     // 开合受控时用户事件只发意图、不自改状态；宿主写回 open 后由这里派发影子事件无条件回写
     track([() => prop('open')], () => action(['syncOpen']))
@@ -127,6 +129,7 @@ export const comboboxMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'invokeOnOpen'] },
         ],
+        // 与 OPEN 相同：受控时只发意图，否则转入展开并通知
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'invokeOnOpen'] },
@@ -150,10 +153,12 @@ export const comboboxMachine = createMachine({
       // 定位与触底取数只服务逻辑展开；Layer 与消解资源由顶层 effect 延后到真实退场释放。
       effects: ['trackPosition', 'trackLoadMore'],
       on: {
+        // 关闭：受控时只发意图，否则转入收起并通知
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
         ],
+        // 展开态再 TOGGLE 即收起，处理同 CLOSE
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
@@ -178,6 +183,7 @@ export const comboboxMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['selectItem', 'invokeOnClose'] },
           { target: 'closed', actions: ['selectItem', 'invokeOnClose'] },
         ],
+        // Enter 收下自定义输入串：多选收完不收起、可接着筛；单选与 CLOSE 一样收起，受控时只发意图
         'VALUE.COMMIT': [
           { guard: 'isMultiple', actions: ['commitInputValue'] },
           { guard: 'isOpenControlled', actions: ['commitInputValue', 'invokeOnClose'] },
@@ -195,6 +201,7 @@ export const comboboxMachine = createMachine({
       // 禁用、只读与加载都改不了值，一票否决；候选自身的禁用随事件带入；清空按钮没有东西可清时不进
       canPress: ({ prop, context, event }) => {
         const e = event.current()
+        // 事件不对、整个控件禁用 / 只读 / 加载中，或这一候选自己禁用：都不进按压态
         if (e.type !== 'PRESS.START' || prop('disabled') || prop('readOnly') || prop('loading') || e.disabled)
           return false
         return e.part !== 'clear-trigger' || context.get('value').length > 0 || context.get('inputValue') !== ''
@@ -209,6 +216,7 @@ export const comboboxMachine = createMachine({
       markTagListTracked: ({ context }) => context.set('tagListTracked', true),
       clearOpenedAtMount,
       markOpened,
+      // 记下按住的是哪个部件；候选还记它的 value，两个按钮没有 value
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -228,10 +236,12 @@ export const comboboxMachine = createMachine({
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 按住途中控件变得不可操作（禁用、只读、加载中、清空钮没东西可清）：替它松开
       releaseWhenInert: ({ context, prop }) => {
         const part = context.get('pressedPart')
         const inert = prop('disabled') || prop('readOnly') || prop('loading')
           || (part === 'clear-trigger' && context.get('value').length === 0 && context.get('inputValue') === '')
+        // 没按着任何部件，或部件仍可操作：不用管
         if (!part || !inert)
           return
         context.set('pressedPart', null)
@@ -246,6 +256,7 @@ export const comboboxMachine = createMachine({
         params.action(['syncValueText'])
       },
 
+      // 记下展开后高亮的落点意图：OPEN / TOGGLE 带什么记什么，打字展开则记 none
       setFocusIntent: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'OPEN' || e.type === 'TOGGLE') {
@@ -257,15 +268,19 @@ export const comboboxMachine = createMachine({
           context.set('focusIntent', 'none')
       },
 
+      // 展开时按落点意图挑初始高亮：none 不挑，selected 停在选中项，first / last 取列表两端；初始即展开时再补挑一次
       setInitialHighlightedValue: ({ refs, prop, context, state, flush }) => {
+        // 挑一次高亮：给了 collection 按数据挑，否则读活 DOM
         const pick = (): void => {
           const intent = context.get('focusIntent')
+          // 不预选：高亮置空
           if (intent === 'none') {
             context.set('highlightedValue', null)
             return
           }
           const collection = visibleCollection({ prop, context })
           const virtualizer = prop('virtualizer')
+          // 虚拟列表：候选未必在 DOM 里，按数据挑，并把高亮条滚进视野
           if (collection && virtualizer) {
             const selected = context.get('value')[0] ?? null
             const target = intent === 'selected'
@@ -277,6 +292,7 @@ export const comboboxMachine = createMachine({
               })?.index ?? -1
             const item = target >= 0 ? collection[target] : undefined
             context.set('highlightedValue', item?.value ?? null)
+            // 挑到了才滚动
             if (item)
               virtualizer.scrollToIndex(target, { align: 'auto' })
             return
@@ -298,11 +314,13 @@ export const comboboxMachine = createMachine({
         pick()
         // 初始即展开时条目的身份标记还没写入，这一刻查不到条目，推迟一拍再挑一次
         flush(() => {
+          // 仍是展开态却还没挑中（候选刚挂上）：再挑一次
           if (state.get() === 'open' && context.get('highlightedValue') == null)
             pick()
         })
       },
 
+      // 指针或键盘移动高亮：记下新的高亮候选
       setHighlightedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.HIGHLIGHT')
@@ -311,6 +329,7 @@ export const comboboxMachine = createMachine({
 
       clearHighlightedValue: ({ context }) => context.set('highlightedValue', null),
 
+      // 输入串变化：输入串与检索词（用户打的那段字）一起记下
       setInputValue: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'INPUT.CHANGE' && e.type !== 'INPUT.SET')
@@ -325,14 +344,17 @@ export const comboboxMachine = createMachine({
        */
       syncItems: ({ refs, prop, context, event }) => {
         const collection = visibleCollection({ prop, context })
+        // 给了 collection：条数按筛过的数据算，不读 DOM
         if (collection) {
           context.set('itemCount', collection.length)
           const highlighted = context.get('highlightedValue')
+          // 高亮的候选已被筛出列表：摘掉，免得 aria-activedescendant 指向不存在的节点
           if (highlighted != null && !collection.some(item => item.value === highlighted))
             context.set('highlightedValue', null)
           return
         }
         const content = refs.get('getContentEl')()
+        // 列表还没挂上：先不结算
         if (!content)
           return
         const items = queryItems(content, comboboxItemQuery)
@@ -358,12 +380,15 @@ export const comboboxMachine = createMachine({
         // 删字时不做内联补全，否则退格补回来、字永远删不掉
         const deleting = e.type === 'INPUT.CHANGE' && !!e.deleting
         flush(() => {
+          // 已收起：不再收尾
           if (state.get() !== 'open')
             return
           const collection = visibleCollection({ prop, context })
+          // 数据驱动：条数、高亮与内联补全都按数据算，不读 DOM
           if (collection) {
             context.set('itemCount', collection.length)
             const behavior = prop('inputBehavior') ?? 'none'
+            // 不预选：只把已被筛掉的高亮摘掉
             if (behavior === 'none') {
               const highlighted = context.get('highlightedValue')
               if (highlighted != null && !collection.some(item => item.value === highlighted))
@@ -373,15 +398,19 @@ export const comboboxMachine = createMachine({
             const index = collection.findIndex(item => !item.disabled)
             const first = index >= 0 ? collection[index] : undefined
             context.set('highlightedValue', first?.value ?? null)
+            // 有首个候选时把它滚进虚拟列表的视野
             if (first)
               prop('virtualizer')?.scrollToIndex(index, { align: 'auto' })
+            // 不是内联补全、没有候选，或正在删字：不补全
             if (behavior !== 'autocomplete' || !first || deleting)
               return
             const typed = context.get('inputValue')
             const text = first.label ?? first.value
+            // 输入为空、候选文字不比已输入的长，或不以已输入部分开头：不补全
             if (typed === '' || text.length <= typed.length || !text.toLowerCase().startsWith(typed.toLowerCase()))
               return
             const input = refs.get('getInputEl')()
+            // 输入框还没挂上
             if (!input)
               return
             context.set('inputValue', text)
@@ -390,12 +419,14 @@ export const comboboxMachine = createMachine({
             return
           }
           const content = refs.get('getContentEl')()
+          // 列表还没挂上
           if (!content)
             return
           const items = queryItems(content, comboboxItemQuery)
           context.set('itemCount', items.length)
 
           const behavior = prop('inputBehavior') ?? 'none'
+          // 不预选：只把已被筛掉的高亮摘掉
           if (behavior === 'none') {
             const highlighted = context.get('highlightedValue')
             if (highlighted != null && !items.some(el => itemValue(el) === highlighted))
@@ -405,6 +436,7 @@ export const comboboxMachine = createMachine({
 
           const first = navigateItems(items, null, 'first')
           context.set('highlightedValue', itemValue(first))
+          // 不是内联补全、没有候选，或正在删字：不补全
           if (behavior !== 'autocomplete' || !first || deleting)
             return
 
@@ -412,9 +444,11 @@ export const comboboxMachine = createMachine({
           // 只在候选文本以已输入部分开头时补，否则会把用户打的字整段换掉
           const typed = context.get('inputValue')
           const text = comboboxItemText(first)
+          // 输入为空、候选文字不比已输入的长，或不以已输入部分开头：不补全
           if (typed === '' || text.length <= typed.length || !text.toLowerCase().startsWith(typed.toLowerCase()))
             return
           const input = refs.get('getInputEl')()
+          // 输入框还没挂上
           if (!input)
             return
           // 先落 context 再写 DOM：适配器随后重渲时值已相同，不会重设 value 把选区冲掉
@@ -441,21 +475,26 @@ export const comboboxMachine = createMachine({
           const items = !collection && content ? queryItems(content, comboboxItemQuery) : []
           let next = known
           let settled = true
+          // 每个已选项取一份文字：数据里查到取 label，活 DOM 里查到取条目文字，都查不到记为未结算
           for (const v of context.get('value')) {
             const node = collection?.find(item => item.value === v)
             const el = node ? null : items.find(item => itemValue(item) === v)
             const label = node ? (node.label ?? node.value) : el ? comboboxItemText(el) : undefined
+            // 这一项暂时查不到（被宿主筛出候选或条目还没挂上）：保留旧文字，标记未结算
             if (label === undefined) {
               settled = false
               continue
             }
+            // 文字有变化才换新对象
             if (next[v] !== label)
               next = { ...next, [v]: label }
           }
+          // 有新文字才写回
           if (next !== known)
             context.set('valueLabels', next)
           return settled
         }
+        // 算单选的显示文本：返回 true 表示已算完，false 表示条目还没挂上、要再来一次
         const resolve = (): boolean => {
           const value = context.get('value')
           const only = value[0]
@@ -465,6 +504,7 @@ export const comboboxMachine = createMachine({
             return true
           }
           const collection = prop('collection')
+          // 给了 collection：直接按数据取文字
           if (collection) {
             const node = collection.find(item => item.value === value[0])
             // 数据里没有这一项（宿主已把它筛出候选）时留着上一次算出的文本，不改写
@@ -474,7 +514,9 @@ export const comboboxMachine = createMachine({
           }
           const content = refs.get('getContentEl')()
           const el = content ? queryItems(content, comboboxItemQuery).find(item => itemValue(item) === value[0]) : undefined
+          // 没找到条目
           if (!el) {
+            // 条目本该已挂上：返回 false 等下一拍；分离态（lazyMount 没展开过或 unmountOnExit 已收起）取记下的文字
             if (!detached())
               return false
             context.set('valueText', context.get('valueLabels')[only] ?? only)
@@ -484,6 +526,7 @@ export const comboboxMachine = createMachine({
           return true
         }
         const labelsSettled = remember()
+        // 显示文本与已选项的文字都算完就结束，否则推迟一拍再算一遍
         if (resolve() && labelsSettled)
           return
         flush(() => {
@@ -496,6 +539,7 @@ export const comboboxMachine = createMachine({
       prefillInputValue: ({ prop, context, flush }) => {
         if (prop('multiple') || prop('inputValue') !== undefined || prop('defaultInputValue') !== undefined)
           return
+        // 把已算出的显示文本填进输入框
         const fill = (): void => {
           const text = context.get('valueText')
           // 用户已经打了字就不覆盖：显示文本可能要等一拍才结算得出来
@@ -507,6 +551,7 @@ export const comboboxMachine = createMachine({
         flush(fill)
       },
 
+      // 选中一个候选：多选按点选切换，单选直接覆盖；顺带记下它的文字并重置检索词
       selectItem: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.SELECT')
@@ -514,6 +559,7 @@ export const comboboxMachine = createMachine({
         // 多选选满了：只拦加选这一路，取消选中照常放行
         if (prop('multiple') && !context.get('value').includes(e.value)) {
           const max = resolveMaxSelected(prop('maxSelected'))
+          // 已选满：不再加选
           if (max != null && context.get('value').length >= max)
             return
         }
@@ -523,6 +569,7 @@ export const comboboxMachine = createMachine({
         // 选完这一项就不再按刚才打的字筛：多选接着筛下一个从全集起，单选再展开看到全部候选
         context.set('filterQuery', '')
         const current = context.get('value')
+        // 多选：点已选的取消，没选的加入
         if (prop('multiple')) {
           context.set('value', toggleArrayValue(current, e.value))
           // 多选选完接着筛下一个：输入串清空，候选回到未过滤的全集
@@ -535,10 +582,12 @@ export const comboboxMachine = createMachine({
         context.set('inputValue', e.label ?? e.value)
       },
 
+      // Enter 把输入串收成值，只在允许自定义值时生效：多选追加一项，单选替换当前值
       commitInputValue: ({ context, prop }) => {
         if (!prop('allowCustomValue'))
           return
         const text = context.get('inputValue')
+        // 输入串为空：没有可收的
         if (text === '')
           return
         const current = context.get('value')
@@ -548,6 +597,7 @@ export const comboboxMachine = createMachine({
           if (!current.includes(text) && max != null && current.length >= max)
             return
           context.set('filterQuery', '')
+          // 已经选过同样的文字就不重复加
           if (!current.includes(text))
             context.set('value', [...current, text])
           context.set('inputValue', '')
@@ -561,6 +611,7 @@ export const comboboxMachine = createMachine({
         context.set('valueText', text)
       },
 
+      // 外部整组设值：按单选 / 多选规则归一
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -568,6 +619,7 @@ export const comboboxMachine = createMachine({
         context.set('value', normalizeSelectionValues(e.value, !!prop('multiple')))
       },
 
+      // 清空：值、显示文本、输入串与检索词一并归零
       clearValue: ({ context }) => {
         context.set('value', [])
         context.set('valueText', null)
@@ -649,6 +701,7 @@ export const comboboxMachine = createMachine({
           registerLayer: refs.get('registerLayer'),
           flush,
           active: () => state.get() === 'open',
+          // 消解层上报的关闭原因：Escape 走两拍，层外聚焦交给输入框失焦处理，其余按层外交互收起
           onDismiss: (reason) => {
             // Escape 走两拍（先清高亮再收起），所以不复用 CLOSE
             if (reason === 'escape-key') {

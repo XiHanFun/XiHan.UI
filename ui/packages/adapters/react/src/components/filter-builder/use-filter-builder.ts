@@ -21,6 +21,7 @@ export interface FilterBuilderContext {
   translations: FilterBuilderTranslations
 }
 
+/** 建出条件树编辑器的状态机并连成 api：登记标题部件是否在场，同时给出当前文案。 */
 export function useFilterBuilder(props: FilterBuilderSchema['props']): FilterBuilderContext {
   // connect 按 scope 派生 label、条件与「加条件」钮的 id，同页多实例的 IDREF 与落焦才不相撞
   const scope = useReactScope()

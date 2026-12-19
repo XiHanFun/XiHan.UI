@@ -47,10 +47,13 @@ function useItemFocusReport(
   useEffect(() => {
     const prev = previous.current
     previous.current = id
+    // id 没变：锚点不用重报
     if (prev === id)
       return
+    // 根机器没在运行（还没启动或已停机）：此刻送事件会失败
     if (service.getStatus() !== 'Started')
       return
+    // 本条当下正持有焦点而 id 变了：把新 id 重新报给机器当锚点
     if (el.current && service.scope.getActiveElement() === el.current)
       service.send({ type: 'ITEM.FOCUS', id })
   }, [service, el, id])
@@ -87,6 +90,7 @@ export interface XhMessageFeedRootProps extends RootElementProps {
   children?: SlotChildren<MessageFeedRootSlotProps>
 }
 
+/** 消息流根部件：创建机器、把根节点接给机器，再把状态与命令作为插槽参数交给作者。 */
 export function XhMessageFeedRoot({
   count,
   status,
@@ -216,6 +220,7 @@ export function XhMessageFeedItem({
 }
 
 export interface XhMessageFeedItemLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 条目标题：渲出来时向所在条目登记，条目据此改用 aria-labelledby 指向它。 */
 export function XhMessageFeedItemLabel({ children, ...rest }: XhMessageFeedItemLabelProps): ReactNode {
   const ctx = useMessageFeedContext()
   const item = useMessageFeedItemContext()
@@ -234,6 +239,7 @@ export function XhMessageFeedItemLabel({ children, ...rest }: XhMessageFeedItemL
 }
 
 export interface XhMessageFeedScrollToEndTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 回到底部按钮：属性与点击、键盘按压行为全部来自 connect。 */
 export function XhMessageFeedScrollToEndTrigger({ children, ...rest }: XhMessageFeedScrollToEndTriggerProps): ReactNode {
   const ctx = useMessageFeedContext()
   return (

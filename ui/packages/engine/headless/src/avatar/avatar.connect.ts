@@ -10,6 +10,7 @@ import { avatarFallbackVisible } from './avatar.machine'
 
 const parts = avatarAnatomy.build()
 
+/** 头像的连接层：按图片状态与回退是否到期，产出根、图片与回退内容的属性，并接好图片的 load / error。 */
 export function connectAvatar<T extends PropTypes>(
   service: Service<AvatarSchema>,
   normalize: NormalizeProps<T>,

@@ -73,20 +73,25 @@ export interface AxisLayout {
 
 const SIN45 = Math.SQRT1_2
 
+/** 是不是类目轴（band 或 point 比例尺）。 */
 function isCategory(scale: AxisScale): scale is CategoryAxisScale {
   return scale.kind === 'band' || scale.kind === 'point'
 }
 
+/** 是不是横向的轴（上或下）。 */
 function isHorizontal(position: AxisPosition): boolean {
   return position === 'bottom' || position === 'top'
 }
 
+/** 轴的长度（像素）：比例尺值域两端的距离。 */
 function axisLength(scale: AxisScale): number {
   const [a, b] = scale.range as readonly number[]
   return Math.abs((b as number) - (a as number))
 }
 
+/** 一个刻度值在轴上的位置（像素偏移）：band 取带的中心；映射不到时为 NaN。 */
 function offsetOf(scale: AxisScale, value: unknown): number {
+  // 类目轴：键映射不到时为 NaN；band 要加半个带宽落到中心，point 本身就是点
   if (isCategory(scale)) {
     const at = (scale.map as (key: CategoryKey) => number | undefined)(value as CategoryKey)
     return at === undefined ? Number.NaN : at + (scale.kind === 'band' ? scale.bandwidth / 2 : 0)
@@ -98,15 +103,19 @@ function offsetOf(scale: AxisScale, value: unknown): number {
 /** 刻度值：显式给出、类目全量，或按像素密度推导数量——横轴按最宽标签加间隙，纵轴按 2.5 倍行高。 */
 function tickValues(input: AxisLayoutInput): readonly unknown[] {
   const { scale, ticks } = input
+  // 显式给了刻度值数组：原样用
   if (Array.isArray(ticks))
     return ticks
+  // 类目轴：每个类目都是刻度，冲突的标签后面再抽稀
   if (isCategory(scale))
     return scale.domain
   const continuous = scale as ContinuousScale | TimeScale
   const make = (count: number): unknown[] => (continuous.ticks as (c: number) => unknown[])(count)
+  // 显式给了刻度数量：交给比例尺推
   if (typeof ticks === 'number')
     return make(ticks)
   const length = axisLength(scale)
+  // 纵轴：按行高的 2.5 倍估算能放几个刻度
   if (!isHorizontal(input.position))
     return make(Math.max(2, Math.floor(length / (input.font.lineHeight * 2.5))))
   const widthOf = (value: unknown): number => input.measure.measure(input.format(value), input.font).width
@@ -117,11 +126,13 @@ function tickValues(input: AxisLayoutInput): readonly unknown[] {
   // 刻度落在取整后的位置上，间距不一定均分：按相邻标签实际需要的间距与实际间距之比收缩刻度数
   for (let round = 0; round < 40 && count > 1; round++) {
     let ratio = 0
+    // 找出相邻刻度里「需要的间距 / 实际间距」最大的那一对
     for (let i = 1; i < values.length; i++) {
       const need = (widthOf(values[i]) + widthOf(values[i - 1])) / 2 + input.minLabelGap
       const spacing = Math.abs(offsetOf(scale, values[i]) - offsetOf(scale, values[i - 1]))
       ratio = Math.max(ratio, need / spacing)
     }
+    // 比值不超过 1：所有相邻标签都放得下，不用再收缩
     if (ratio <= 1)
       break
     count = Math.max(1, Math.min(count - 1, Math.floor(count / ratio)))
@@ -133,14 +144,18 @@ function tickValues(input: AxisLayoutInput): readonly unknown[] {
 /** 最小的 k，使每隔 k 个显示时相邻可见标签互不冲突。 */
 function thinning(offsets: readonly number[], need: (i: number, j: number) => number): number {
   const n = offsets.length
+  // 从每 1 个试起，逐步加大间隔
   for (let k = 1; k < n; k++) {
     let ok = true
+    // 每隔 k 个取一个，依次检查相邻可见项的实际间距够不够它们需要的间距
     for (let i = 0; i + k < n; i += k) {
+      // 实际间距不够：这个 k 放不下
       if (Math.abs((offsets[i + k] as number) - (offsets[i] as number)) < need(i, i + k)) {
         ok = false
         break
       }
     }
+    // 这个 k 下相邻可见项都不冲突：就是最小的 k
     if (ok)
       return k
   }
@@ -150,7 +165,9 @@ function thinning(offsets: readonly number[], need: (i: number, j: number) => nu
 /** 布局一根坐标轴。 */
 export function layoutAxis(input: AxisLayoutInput): AxisLayout {
   const { font, measure, minLabelGap: gap, maxLabelSize, tickLength, labelGap, labelOverflow } = input
+  // 各项尺寸参数必须是非负有限数
   for (const [name, value] of Object.entries({ minLabelGap: gap, maxLabelSize, tickLength, labelGap, minThickness: input.minThickness ?? 0 })) {
+    // 负数、NaN 或无穷：报错
     if (!(value >= 0) || !Number.isFinite(value))
       throw invalidArgument(`${name} 必须是非负有限数`, { [name]: value })
   }
@@ -166,28 +183,35 @@ export function layoutAxis(input: AxisLayoutInput): AxisLayout {
   let rotate: 0 | -45 | -90 = 0
   let every = 1
 
+  // 横轴：先试平铺，放不下再按溢出策略处理；每种策略各自算出要显示的文字行、旋转角度与抽稀间隔
   if (horizontal) {
     const fitsFlat = (i: number, j: number): number => ((widths[i] as number) + (widths[j] as number)) / 2 + gap
     const flat = thinning(offsets, fitsFlat)
+    // 平铺放不下（要隔 flat 个才不冲突）：按 labelOverflow 处理
     if (flat > 1) {
       const step = isCategory(input.scale) && input.scale.step > 0 ? input.scale.step : minSpacing(offsets)
       const budget = Math.max(0, step - gap)
+      // truncate：把标签截成带省略号的短文本压进一个步长，再按截后的宽度重新算抽稀
       if (labelOverflow === 'truncate') {
         lines = labels.map(label => [ellipsize(label, budget, font, measure)])
         const truncatedWidths = lines.map(l => widthOf(l[0] as string))
         every = thinning(offsets, (i, j) => ((truncatedWidths[i] as number) + (truncatedWidths[j] as number)) / 2 + gap)
+        // 有标签被截成了空串：至少按平铺的抽稀来，免得出现空标签
         if (lines.some(l => l[0] === ''))
           every = Math.max(every, flat)
       }
+      // wrap：折成至多两行，再按折后的最大行宽重新算抽稀
       else if (labelOverflow === 'wrap') {
         lines = labels.map(label => wrapText(label, budget, font, measure, { maxLines: 2 }))
         const wrappedWidths = lines.map(l => Math.max(0, ...l.map(widthOf)))
         every = thinning(offsets, (i, j) => ((wrappedWidths[i] as number) + (wrappedWidths[j] as number)) / 2 + gap)
       }
       else {
+        // 其余（旋转）：先试 -45°
         // 旋转：相邻两条平行的斜标签之间的垂直距离要容得下一行字
         rotate = -45
         every = thinning(offsets, () => (lineHeight + gap) / SIN45)
+        // 只有 rotate 策略：-45° 仍冲突就改 -90°
         if (every > 1 && labelOverflow === 'rotate') {
           rotate = -90
           every = thinning(offsets, () => lineHeight + gap)
@@ -196,6 +220,7 @@ export function layoutAxis(input: AxisLayoutInput): AxisLayout {
       }
     }
   }
+  // 纵轴：标签不旋转，按行数折行或截断，抽稀看的是行高
   else {
     lines = labelOverflow === 'wrap'
       ? labels.map(label => wrapText(label, maxLabelSize, font, measure, { maxLines: 2 }))
@@ -219,6 +244,7 @@ export function layoutAxis(input: AxisLayoutInput): AxisLayout {
 
   const visible = ticks.filter(t => t.visible)
   let labelExtent = 0
+  // 逐个可见标签算它占的厚度，取最大
   for (const tick of visible) {
     const w = Math.max(0, ...tick.lines.map(widthOf))
     const h = tick.lines.length * lineHeight
@@ -233,8 +259,10 @@ export function layoutAxis(input: AxisLayoutInput): AxisLayout {
   }
 }
 
+/** 相邻刻度的最小间距；不足两个刻度时为 0。 */
 function minSpacing(offsets: readonly number[]): number {
   let min = Number.POSITIVE_INFINITY
+  // 逐对相邻刻度取最小距离
   for (let i = 1; i < offsets.length; i++)
     min = Math.min(min, Math.abs((offsets[i] as number) - (offsets[i - 1] as number)))
   return Number.isFinite(min) ? min : 0
@@ -264,7 +292,9 @@ const POSITIONS: readonly AxisPosition[] = ['top', 'right', 'bottom', 'left']
 export function solvePlotRect(input: PlotRectInput): PlotRectResult {
   const { outer } = input
   const thickness: Record<AxisPosition, number> = { top: 0, right: 0, bottom: 0, left: 0 }
+  // 逐个方向检查
   for (const position of POSITIONS) {
+    // 声明了轴却没给比例尺工厂：用法错误
     if (input.axes[position] && !input.scales[position])
       throw invalidArgument('坐标轴缺少比例尺', { position })
   }
@@ -276,28 +306,35 @@ export function solvePlotRect(input: PlotRectInput): PlotRectResult {
   })
 
   let result: PlotRectResult = { plot: plotOf(), axes: {}, scales: {} }
+  // 最多迭代 3 轮：每轮按上一轮的轴厚算绘图区，再据此重新生成比例尺并布局各轴
   for (let round = 0; round < 3; round++) {
     const plot = plotOf()
     const axes: Partial<Record<AxisPosition, AxisLayout>> = {}
     const scales: Partial<Record<AxisPosition, AxisScale>> = {}
     let stable = true
+    // 每个方向各布局一次
     for (const position of POSITIONS) {
       const config = input.axes[position]
       const factory = input.scales[position]
+      // 这个方向没有轴
       if (!config || !factory)
         continue
       const scale = factory(plot)
       const layout = layoutAxis({ ...config, scale, position })
       scales[position] = scale
       axes[position] = layout
+      // 与上一轮相差超过 0.5 像素就还没稳定
       if (Math.abs(layout.thickness - thickness[position]) > 0.5)
         stable = false
     }
     result = { plot, axes, scales }
+    // 所有轴的厚度都稳定了：结果就是它
     if (stable)
       break
+    // 还没稳定：记下这一轮的厚度，下一轮据此重算绘图区
     for (const position of POSITIONS) {
       const layout = axes[position]
+      // 这个方向有轴才更新
       if (layout)
         thickness[position] = layout.thickness
     }

@@ -34,6 +34,7 @@ export interface ExpressionInputContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 建表达式输入框的上下文：备好各部件的节点引用、状态机与浮层。 */
 export function useExpressionInput(
   props: ExpressionInputSchema['props'],
   handlers: Pick<ExpressionInputSchema['props'], 'onValueChange' | 'onIssuesChange' | 'onCompletionSelect' | 'onOpenChange'> = {},
@@ -68,6 +69,7 @@ export function useExpressionInput(
       branches: () => [inputRef.value, positionerRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 给机器注册取节点的入口：定位引擎，以及浮层、输入框、镜像层
     refs: () => {
       service.refs.set('position', createDeferredPositionEngine())
       service.refs.set('getFloatingEl', () => positionerRef.value)

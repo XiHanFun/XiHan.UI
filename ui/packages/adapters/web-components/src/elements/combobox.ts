@@ -316,6 +316,7 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
   /** 每枚标签里由元素补出来的那层 label。 */
   private readonly tagLabels = createTagLabels()
 
+  /** 把元素上的属性整理成状态机的 props：禁用、只读、校验先并入表单控件状态，值类型在交给机器前擦掉。 */
   private machineProps(): Partial<ComboboxSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -373,6 +374,7 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
     }
   }
 
+  /** 被搬到浮层落点的根节点与虚拟列表渲染出的条目根，同样归本元素管。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return [...this.portal.roots, ...(this.virtualizer?.getRenderedItemRoots() ?? [])]
   }
@@ -396,6 +398,7 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
     super.connectedCallback()
   }
 
+  /** 部件节点离开本元素时，交还它们对应的表单影子输入。 */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     this.hiddenInputs.release(nodes)
   }
@@ -420,10 +423,12 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
 
   /** 移除一个选中值，其余保持选中先后；状态机尚未建立时不做任何事。 */
   deselect(value: V): void {
+    // 状态机还没建好（元素未连接）时没有值可移除
     if (this.ctrl.service)
       connectCombobox<PropTypes, V>(this.ctrl.service, wcNormalize).deselect(value)
   }
 
+  /** 把 connect 给的属性打到作者写的部件上：先单实例部件，再标签、分组、条目这类多实例部件，最后同步浮层显隐、候选挂载与候选集合上报。 */
   protected wire(): void {
     const api = connectCombobox(this.ctrl.service, wcNormalize)
 
@@ -436,6 +441,7 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
       const label = this.tagLabels.ensure(el)
+      // 作者没包 label 的纯文字标签由元素补一层；作者自己写了子节点的则不动
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -449,9 +455,11 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
     }
     // +N 那一枚：属性先落，文字填进 label；作者写了子节点就归作者
     const overflowTag = this.getPart('overflow-tag')
+    // 作者写了 +N 节点才接线
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
       const label = this.tagLabels.ensure(overflowTag)
+      // 文字落在 label 层，作者自己写过文字的节点不覆盖
       if (label) {
         this.spreader.spread(label, tagLabelProps)
         this.ownsText.fill(label, api.overflowText)
@@ -477,9 +485,11 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
       // 表单提交的是键：字符串值即它本身，数字转成字符串，对象按 valueKey
       : api.valueKeys.map(value => api.getHiddenInputProps({ value })))
 
+    // 分组：身份取 value 属性
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }
       this.spreader.spread(el, api.getGroupProps(group))
+      // 分组标题只在所属分组内找
       for (const label of this.partsIn(el, 'group-label'))
         this.spreader.spread(label, api.getGroupLabelProps(group))
     }
@@ -493,6 +503,7 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
       }
       this.spreader.spread(el, api.getItemProps(item))
       this.declaredDisabled.commit(el)
+      // 条目内部的文字、副文本、行首、行尾、选中标记，各自带上同一个条目身份
       for (const text of this.partsIn(el, 'item-text'))
         this.spreader.spread(text, api.getItemTextProps(item))
       for (const description of this.partsIn(el, 'item-description'))
@@ -523,11 +534,13 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 离开文档：先释放浮层落点，再结清退场，机器已收起时立刻收起内容节点。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 展开中被移走（remove 后立刻 append）不该被打断，只在机器已收起时才强收
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层随机器停机一并撤掉，此处不再管

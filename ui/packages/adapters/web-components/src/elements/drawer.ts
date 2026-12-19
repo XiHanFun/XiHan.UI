@@ -156,14 +156,17 @@ export class XhDrawerElement extends XhModalSurfaceElement<DrawerSchema, DrawerA
    */
   declare confirmAction?: () => void | PromiseLike<unknown>
 
+  /** 确认是否正挂起（异步确认还没兑现）。 */
   override get pending(): boolean {
     return super.pending
   }
 
+  /** 最近一次确认被拒绝的详情，没有则为 null。 */
   override get actionError(): DrawerConfirmErrorDetails | null {
     return super.actionError
   }
 
+  /** 确认被拒绝时派出 confirm-error 事件。 */
   protected override emitConfirmError(error: DrawerConfirmErrorDetails): void {
     emitEvent<DrawerConfirmErrorDetails>(this, 'confirm-error', error)
   }
@@ -172,6 +175,7 @@ export class XhDrawerElement extends XhModalSurfaceElement<DrawerSchema, DrawerA
     super(drawerMachine, 'Drawer 视口模态')
   }
 
+  /** 把元素上的 property 汇成机器 props；确认挂起时 Escape 与点外部都不能收起。 */
   protected override machineProps(): Partial<DrawerSchema['props']> {
     return {
       open: this.open,
@@ -201,6 +205,7 @@ export class XhDrawerElement extends XhModalSurfaceElement<DrawerSchema, DrawerA
     }
   }
 
+  /** 是否按局部方式绘制：只看 contained，不看有没有容器。 */
   protected override isContained(): boolean {
     return this.contained === true
   }
@@ -210,10 +215,12 @@ export class XhDrawerElement extends XhModalSurfaceElement<DrawerSchema, DrawerA
     return this.configured('drawer', { translations: this.translations }).translations
   }
 
+  /** 用抽屉的 connect 生成 api，确定 / 取消的意图由基类传入。 */
   protected override connectSurface(svc: Service<DrawerSchema>, intents: DialogActionIntents): DrawerApi {
     return connectDrawer(svc, wcNormalize, intents)
   }
 
+  /** 按部件名把 api 的属性写到对应角色节点；content 去掉 hidden，等退场播完再由闸门落。 */
   protected override wireParts(api: DrawerApi): void {
     this.put('root', api.getRootProps())
     this.put('trigger', api.getTriggerProps())

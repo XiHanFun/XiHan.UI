@@ -162,12 +162,14 @@ export function XhPaginationFirstTrigger({ children, ...rest }: XhPaginationFirs
 }
 
 export interface XhPaginationPrevTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 上一页按钮：属性来自 connect，边界与禁用由 connect 判定。 */
 export function XhPaginationPrevTrigger({ children, ...rest }: XhPaginationPrevTriggerProps): ReactNode {
   const ctx = usePaginationContext()
   return <button {...mergeReactProps(ctx.api.getPrevTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhPaginationNextTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 下一页按钮：属性来自 connect，边界与禁用由 connect 判定。 */
 export function XhPaginationNextTrigger({ children, ...rest }: XhPaginationNextTriggerProps): ReactNode {
   const ctx = usePaginationContext()
   return <button {...mergeReactProps(ctx.api.getNextTriggerProps(), rest)}>{children}</button>
@@ -184,6 +186,7 @@ export interface XhPaginationItemProps extends Omit<ComponentPropsWithRef<'butto
   /** 该项对应的页码，兼收字符串。 */
   value: number | string
 }
+/** 页码按钮：value 转成页码交给 connect，当前页的标记与点击跳页都由它给。 */
 export function XhPaginationItem({ value, children, ...rest }: XhPaginationItemProps): ReactNode {
   const ctx = usePaginationContext()
   return (
@@ -202,6 +205,7 @@ export interface XhPaginationEllipsisTriggerProps extends ComponentPropsWithRef<
   /** 该省略位所在的一侧：首页与窗口之间是 start，窗口与末页之间是 end。 */
   side?: PaginationEllipsisSide
 }
+/** 省略位按钮：悬停与点击摊开折起来的页码；摊开的那一个兼作定位锚点。 */
 export function XhPaginationEllipsisTrigger({ side = 'start', children, ...rest }: XhPaginationEllipsisTriggerProps): ReactNode {
   const ctx = usePaginationContext()
   // pointerenter / pointerleave 不冒泡，React 的同名合成事件收不到直接派到节点上的那一份；
@@ -219,7 +223,9 @@ export function XhPaginationEllipsisTrigger({ side = 'start', children, ...rest 
         { ref: bind.ref },
         rest,
         {
+          // ref 回调：只有摊开的那个省略位登记为定位锚点，两个省略位共用一份定位层
           ref: (el: HTMLButtonElement | null) => {
+            // 没摊开时不认领，免得盖掉另一侧的登记
             if (open)
               ctx.ellipsisRef.current = el
           },
@@ -379,6 +385,7 @@ export interface PaginationContentSlotProps {
 export interface XhPaginationContentProps extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
   children?: SlotChildren<PaginationContentSlotProps>
 }
+/** 折叠页码的面板：列出当前摊开那一侧折起来的页码；收起时跟着退场闸门走，播完才真隐藏。 */
 export function XhPaginationContent({ children, ...rest }: XhPaginationContentProps): ReactNode {
   const ctx = usePaginationContext()
   const open = ctx.api.openEllipsis

@@ -88,6 +88,7 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
     const running = new Set<EventTarget>()
     const cleanups: VoidFunction[] = []
 
+    // 画布实际用的像素比：不低于 1，打印时至少取 PRINT_DPR，画布总面积超上限时按面积开方压低
     const devicePixelRatio = (size: ChartSize): number => {
       const base = Math.max(1, win.devicePixelRatio || 1)
       const dpr = printing ? Math.max(PRINT_DPR, base) : base
@@ -95,22 +96,27 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
       return area > 0 ? Math.min(dpr, Math.sqrt(MAX_BACKING_AREA / area)) : dpr
     }
 
+    // 立即重绘一次：对齐画布像素尺寸后交给 options.paint 画；没画完就一帧后重排，次数有上限
     function paintNow(): void {
+      // 效应已卸载：不画
       if (disposed)
         return
       const canvas = refs.get('getCanvasEl')()
       const root = refs.get('getRootEl')()
       const size = context.get('size')
+      // 画布、根或尺寸还没就位，或当前不是画布渲染：不画
       if (!canvas || !root || !size || !options.active(params))
         return
       const dpr = devicePixelRatio(size)
       const width = Math.max(1, Math.round(size.width * dpr))
       const height = Math.max(1, Math.round(size.height * dpr))
+      // 只在像素尺寸变了才赋值：赋值会清空画布
       if (canvas.width !== width)
         canvas.width = width
       if (canvas.height !== height)
         canvas.height = height
       let ctx: CanvasRenderingContext2D | null = null
+      // 取上下文可能抛（受限环境）：当作没有
       try {
         ctx = canvas.getContext('2d')
       }
@@ -131,6 +137,7 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
         root,
         styles: createChartStyleReader(target, dpr, cache),
         sprites,
+        // 清空整块画布：临时恢复单位矩阵，按设备像素清
         clear: () => {
           target.save()
           target.setTransform(1, 0, 0, 1, 0, 0)
@@ -138,6 +145,7 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
           target.restore()
         },
       })
+      // 画完了：重试计数归零；没画完（比如样式还没就绪）就下一帧再来，次数有上限
       if (complete) {
         retries = 0
       }
@@ -147,7 +155,9 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
       }
     }
 
+    // 排一次重绘：同一轮里多次请求只在微任务里画一次
     function request(): void {
+      // 已经排了队或已卸载：忽略
       if (queued || disposed)
         return
       queued = true
@@ -161,11 +171,13 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
 
     // —— 分辨率：浏览器缩放、窗口拖到另一块屏 ——
     let resolution: MediaQueryList | null = null
+    // 盯当前像素比对应的媒体查询：像素比一变（缩放、换屏）就触发 onResolution；每次按新像素比重建
     const watchResolution = (): void => {
       resolution?.removeEventListener('change', onResolution)
       resolution = typeof win.matchMedia === 'function' ? win.matchMedia(`(resolution: ${win.devicePixelRatio || 1}dppx)`) : null
       resolution?.addEventListener('change', onResolution)
     }
+    // 像素比变了：换成新值的查询，并重画
     function onResolution(): void {
       watchResolution()
       request()
@@ -181,6 +193,7 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
     }
     // 打印时浏览器在 beforeprint 之后立刻截图：同步重画，不排微任务
     const setPrinting = (value: boolean): void => {
+      // 状态没变：忽略
       if (printing === value)
         return
       printing = value
@@ -202,11 +215,14 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
     // —— 根一就位：盯祖先的主题属性、系列分组的不透明度过渡 ——
     flush(() => {
       const root = refs.get('getRootEl')()
+      // 已卸载或根还没挂上：不盯
       if (disposed || !root)
         return
+      // 盯根与祖先上的主题、对比度等属性，变了就重画
       if (typeof win.MutationObserver === 'function') {
         const observer = new win.MutationObserver(request)
         observer.observe(root, { attributes: true, attributeFilter: [...ROOT_ATTRIBUTES] })
+        // 一路往上，每个祖先都盯
         for (let el: Element | null = root.parentElement; el; el = el.parentElement)
           observer.observe(el, { attributes: true, attributeFilter: [...VISUAL_ENVIRONMENT_ATTRIBUTES, ...EXTRA_ATTRIBUTES] })
         cleanups.push(() => observer.disconnect())
@@ -214,15 +230,19 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
       // 淡出与强调由系列分组的 CSS 过渡驱动：过渡期间逐帧读它此刻的不透明度重画
       const isSeries = (target: EventTarget | null): target is Element =>
         target != null && typeof (target as Element).getAttribute === 'function' && (target as Element).getAttribute('data-part') === 'series'
+      // 系列分组的不透明度过渡开始：登记在跑的分组，并启动逐帧重画（只启一份）
       const onRun = (event: Event): void => {
         const e = event as TransitionEvent
+        // 只关心系列分组上的 opacity 过渡
         if (e.propertyName !== 'opacity' || !isSeries(e.target))
           return
         running.add(e.target)
         stopLoop ??= frameLoop(win, paintNow)
       }
+      // 过渡结束或被取消：登记的都跑完了就停帧循环，并补画最终一帧
       const onEnd = (event: Event): void => {
         const e = event as TransitionEvent
+        // 不是系列分组的 opacity 过渡、不是登记在跑的那个、或还有别的在跑：继续等
         if (e.propertyName !== 'opacity' || !running.delete(e.target as EventTarget) || running.size > 0)
           return
         stopLoop?.()
@@ -244,6 +264,7 @@ export function trackChartCanvas<S extends ChartCanvasSchema>(options: ChartCanv
       disposed = true
       stopLoop?.()
       stopLoop = null
+      // 卸载时依次执行登记的清理
       for (const cleanup of cleanups.splice(0))
         cleanup()
       refs.set('canvas', null)

@@ -98,9 +98,12 @@ export interface TouchPending {
   completed: boolean
 }
 
+/** 从后往前依次执行清理函数并清空数组，某个抛错不影响其余，错误统一收集后返回。 */
 export function drainCleanups(cleanups: Cleanup[]): unknown[] {
   const errors: unknown[] = []
+  // 后进先出，逐个执行
   while (cleanups.length) {
+    // 单个清理抛错：记下来，继续执行剩下的
     try {
       cleanups.pop()!()
     }
@@ -111,24 +114,32 @@ export function drainCleanups(cleanups: Cleanup[]): unknown[] {
   return errors
 }
 
+/** 把收集到的错误抛出：只有一个就原样抛，多个合并成 AggregateError，没有错误则什么也不做。 */
 export function throwCollectedErrors(errors: unknown[], message: string): void {
+  // 只有一个错误：原样抛出，保留原始堆栈
   if (errors.length === 1)
     throw errors[0]
+  // 多个错误：合并成 AggregateError，第一个当作 cause
   if (errors.length > 1)
     throw new AggregateError(errors, message, { cause: errors[0] })
 }
 
+/** 主错误连同清理错误一起抛：没有清理错误就抛主错误，否则合并成 AggregateError，主错误为 cause。永不返回。 */
 export function throwWithCleanup(primary: unknown, cleanupErrors: unknown[], message: string): never {
+  // 清理顺利：只抛主错误
   if (!cleanupErrors.length)
     throw primary
   throw new AggregateError([primary, ...cleanupErrors], message, { cause: primary })
 }
 
+/** 校验层栈快照是冻结的：后面靠引用是否相同判断层栈有没有变，快照不冻结就保证不了这一点，所以直接报错。 */
 export function assertFrozenSnapshot(snapshot: readonly Layer[]): void {
+  // 没冻结：报错
   if (!Object.isFrozen(snapshot))
     throw new Error('[xh] DismissableLayer 的 LayerRegistry.list() 必须返回冻结快照')
 }
 
+/** 参与者的登记此刻是否仍有效：仍在使用、已武装、焦点类事件不在刚消解后的抑制期内，且仍是所属 lane 里登记的那一个。 */
 export function participantTokenIsCurrent(
   participant: Participant,
   kind: 'escape' | OutsideKind,

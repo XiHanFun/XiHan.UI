@@ -22,11 +22,14 @@ export interface Accumulator {
   readonly result: () => unknown
 }
 
+/** 求和与求平均共用的累加器：只收存在的数值，用补偿求和压住浮点误差；一个数值都没收到时结果为 null。 */
 function sumAccumulator(average: boolean): Accumulator {
   const adder = new CompensatedSum()
   let count = 0
   return {
+    // 收一个值
     add(value) {
+      // 缺失值与非数值直接跳过，不计入个数
       if (!isPresent(value))
         return
       adder.add(value)
@@ -36,10 +39,13 @@ function sumAccumulator(average: boolean): Accumulator {
   }
 }
 
+/** 计数累加器：数非缺失值的个数，没有值时为 0。 */
 function countAccumulator(): Accumulator {
   let count = 0
   return {
+    // 收一个值
     add(value) {
+      // 缺失值不计数
       if (!isMissing(value))
         count++
     },
@@ -47,13 +53,17 @@ function countAccumulator(): Accumulator {
   }
 }
 
+/** 取最小或最大的累加器：direction 为 1 取最大，-1 取最小；一个非缺失值都没有时结果为 null。 */
 function extremeAccumulator(direction: 1 | -1, options: CollateOptions): Accumulator {
   let best: unknown = null
   let seen = false
   return {
+    // 收一个值
     add(value) {
+      // 缺失值不参与比较
       if (isMissing(value))
         return
+      // 第一个有效值直接作为当前最佳；之后比较结果与 direction 同向才替换，并列保留先到的
       if (!seen || compareMixed(value, best, options) * direction > 0) {
         best = value
         seen = true
@@ -63,10 +73,13 @@ function extremeAccumulator(direction: 1 | -1, options: CollateOptions): Accumul
   }
 }
 
+/** 去重计数累加器：用值的身份编码判同，缺失值不计入。 */
 function distinctAccumulator(): Accumulator {
   const keys = new Set<string>()
   return {
+    // 收一个值
     add(value) {
+      // 缺失值不计入
       if (!isMissing(value))
         keys.add(valueKey(value))
     },
@@ -81,6 +94,7 @@ function distinctAccumulator(): Accumulator {
  * - min / max 按 `compareMixed` 在非缺失值里取，可用于数值、日期与字符串；没有值时为 null。
  */
 export function createAccumulator(kind: AggregateKind, options: CollateOptions = {}): Accumulator {
+  // 按聚合方式分派到对应的累加器
   switch (kind) {
     case 'sum':
       return sumAccumulator(false)
@@ -102,6 +116,7 @@ export function createAccumulator(kind: AggregateKind, options: CollateOptions =
 /** 一组值的聚合结果，规则同 `createAccumulator`。 */
 export function aggregate(kind: AggregateKind, values: Iterable<unknown>, options: CollateOptions = {}): unknown {
   const accumulator = createAccumulator(kind, options)
+  // 逐个喂给累加器
   for (const value of values)
     accumulator.add(value)
   return accumulator.result()

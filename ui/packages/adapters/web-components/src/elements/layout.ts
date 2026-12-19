@@ -100,6 +100,7 @@ export class XhLayoutElement extends XhElement {
     { scope: this.layoutScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 运行时配置只建一次；已有就沿用。 */
   private ensureConfig(): void {
     this.config ??= createRuntimeConfig({ scope: this.layoutScope, idGenerator: this.idGen })
   }
@@ -110,6 +111,7 @@ export class XhLayoutElement extends XhElement {
     svc.refs.set('config', this.config)
   }
 
+  /** 把元素上的 property 整理成状态机属性，未设的布尔值落回 false。 */
   private machineProps(): Partial<LayoutSchema['props']> {
     return {
       siderCollapsed: this.siderCollapsed,
@@ -127,6 +129,7 @@ export class XhLayoutElement extends XhElement {
     }
   }
 
+  /** 每次刷新：按状态机现状连接 api，再把各段的属性写到对应部件上。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectLayout(this.ctrl.service, wcNormalize)
@@ -140,6 +143,7 @@ export class XhLayoutElement extends XhElement {
     this.put('sider-trigger', api.getSiderTriggerProps())
   }
 
+  /** 离开文档时先丢弃运行时配置，再走基类卸载。 */
   override disconnectedCallback(): void {
     // 先丢弃旧运行时再卸载：cleanup 即使抛错也不会把旧 Document 配置带进重连，
     // 正常重连则由 onBuilt 按元素新的 ownerDocument 重建。

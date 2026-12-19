@@ -49,6 +49,8 @@ export const XhAlertRoot = defineComponent({
     /** 操作按钮。 */
     action?: () => VNode[]
   }>,
+  // 先把开合变化同时发成 open-change 与 update:open；合并全局配置后起机器并提供上下文；
+  // 没写默认插槽时，按 title / description 与各具名插槽铺标准结构
   setup(props, { slots, emit }) {
     const notify: AlertProps['onOpenChange'] = (details) => {
       emit('open-change', details)
@@ -69,6 +71,7 @@ export const XhAlertRoot = defineComponent({
 
 export const XhAlertIndicator = defineComponent({
   name: 'XhAlertIndicator',
+  // 语气图标，对读屏隐藏
   setup(_, { slots }) {
     const ctx = useAlertContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -77,6 +80,7 @@ export const XhAlertIndicator = defineComponent({
 
 export const XhAlertContent = defineComponent({
   name: 'XhAlertContent',
+  // 文本列：圈住标题与说明
   setup(_, { slots }) {
     const ctx = useAlertContext()
     return () => h('div', ctx.api.value.getContentProps(), slots.default?.())
@@ -85,6 +89,7 @@ export const XhAlertContent = defineComponent({
 
 export const XhAlertTitle = defineComponent({
   name: 'XhAlertTitle',
+  // 标题：挂载时向根登记在场
   setup(_, { slots }) {
     const ctx = useAlertContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -94,6 +99,7 @@ export const XhAlertTitle = defineComponent({
 
 export const XhAlertDescription = defineComponent({
   name: 'XhAlertDescription',
+  // 说明：读得出文字才向根登记在场
   setup(_, { slots }) {
     const ctx = useAlertContext()
     // 读不出一句话的说明不进描述链
@@ -104,6 +110,7 @@ export const XhAlertDescription = defineComponent({
 
 export const XhAlertAction = defineComponent({
   name: 'XhAlertAction',
+  // 操作区：只圈出按钮区，按钮语义归作者
   setup(_, { slots }) {
     const ctx = useAlertContext()
     return () => h('div', ctx.api.value.getActionProps(), slots.default?.())
@@ -112,6 +119,7 @@ export const XhAlertAction = defineComponent({
 
 export const XhAlertCloseTrigger = defineComponent({
   name: 'XhAlertCloseTrigger',
+  // 关闭按钮：点击与按压由 connect 接好
   setup(_, { slots }) {
     const ctx = useAlertContext()
     return () => h('button', ctx.api.value.getCloseTriggerProps(), slots.default?.())

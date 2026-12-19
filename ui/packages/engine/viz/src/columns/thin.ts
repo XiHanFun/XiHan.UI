@@ -40,9 +40,11 @@ export function thinPoints(
   rect: Rect,
   options: ThinOptions = {},
 ): ThinnedPoints {
+  // 两列必须等长
   if (x.length !== y.length)
     throw invalidArgument('x 列与 y 列必须等长', { x: x.length, y: y.length })
   const cell = options.cell ?? 2
+  // 格子边长必须为正
   if (!(cell > 0))
     throw invalidArgument('格子边长必须为正', { cell })
   const margin = Math.max(0, options.margin ?? 0)
@@ -61,12 +63,15 @@ export function thinPoints(
   let ys = options.out && options.out.ys.length >= capacity ? options.out.ys : new Float32Array(Math.max(1, capacity))
   // 从后往前走：每格先遇到的就是数据次序最靠后的点；写在缓冲的尾部，最后整段挪到开头，次序即数据次序
   let slot = capacity
+  // 从后往前走，每格先遇到的就是数据次序最靠后的点
   for (let i = b - 1; i >= a; i--) {
     const px = mapX(x[i] as number)
     const py = mapY(y[i] as number)
+    // 换不出有限数、或落在矩形（含外扩）之外：不要
     if (!(px >= left && px <= right && py >= top && py <= bottom))
       continue
     const k = Math.floor((py - top) / cell) * columns + Math.floor((px - left) / cell)
+    // 这一格已经有更靠后的点占了：跳过
     if (taken[k] === 1)
       continue
     taken[k] = 1
@@ -76,6 +81,7 @@ export function thinPoints(
     ys[slot] = py
   }
   const count = capacity - slot
+  // 结果写在缓冲尾部，整段挪到开头，次序就是数据次序
   if (slot > 0) {
     indices.copyWithin(0, slot, capacity)
     xs.copyWithin(0, slot, capacity)

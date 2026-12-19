@@ -45,25 +45,32 @@ function isCoarsePointer(event: PointerEvent): boolean {
 
 /** 把键盘与粗指针的按住翻成 onChange(true / false)。 */
 export function createPressTracker(options: PressTrackerOptions): PressHandlers {
+  // 状态变了才通知 onChange
   const set = (pressed: boolean): void => {
+    // 与当前按住状态不同才通知
     if (options.isPressed() !== pressed)
       options.onChange(pressed)
   }
   return {
+    // 键盘：激活键按下开始按住
     onKeyDown: (event) => {
       // 长按的重复键不再报；输入法组合期间的键不是激活
       if (event.repeat || isComposingEvent(event) || !isActivationKey(event))
         return
       set(true)
     },
+    // 键盘：激活键松开结束按住
     onKeyUp: (event) => {
+      // 不是激活键：忽略
       if (!isActivationKey(event))
         return
       set(false)
     },
     // 焦点走了就没有「按住」可言：Alt+Tab、程序化 blur 都不会再来 keyup
     onBlur: () => set(false),
+    // 粗指针（手指）按下开始按住
     onPointerDown: (event) => {
+      // 不是粗指针（鼠标等）：忽略
       if (!isCoarsePointer(event))
         return
       set(true)

@@ -45,6 +45,7 @@ export interface FunnelChartTooltipSlotProps {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: FunnelChartApi, mark: ChartMark): ReactNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 按标记种类分三路：分组递归画子标记，文字标记带文字，其余按路径画
   if (mark.kind === 'group')
     return createElement('g', props, mark.children.map(child => renderMark(api, child)))
   if (mark.kind === 'text')
@@ -55,6 +56,7 @@ function renderMark(api: FunnelChartApi, mark: ChartMark): ReactNode {
 /** 缺省的提示框内容：头部是阶段名，下面是数值与两种转化率。 */
 function TooltipContent({ api }: { api: FunnelChartApi }): ReactNode {
   const tooltip = api.tooltip
+  // 没有激活的阶段：提示框留空
   if (!tooltip)
     return null
   return (
@@ -192,6 +194,7 @@ export interface XhFunnelChartRootProps extends Omit<ComponentPropsWithRef<'figu
   children?: SlotChildren<FunnelChartRootSlotProps>
 }
 
+/** 根：建机器并经上下文分发给各部件；没给 children 就铺开缺省结构，末尾追加读屏用的摘要与数据表。 */
 export function XhFunnelChartRoot({
   data,
   nameField,
@@ -244,6 +247,7 @@ export function XhFunnelChartRoot({
     onDatumPress,
   }) as FunnelChartProps)
   const { api } = ctx
+  // 没给 children：铺开缺省结构（标题、视口、提示框）；给了就交给作者自行摆放，并把状态与方法作为参数传入
   const body = children === undefined
     ? (
         <>
@@ -266,6 +270,7 @@ export function XhFunnelChartRoot({
         toggleSeries: api.toggleSeries,
         setFocusedDatum: api.setFocusedDatum,
       })
+  // 根 figure 合并 connect 属性、作者属性与根元素 ref，部件经上下文取到它
   return (
     <FunnelChartProvider value={ctx}>
       <figure

@@ -22,7 +22,9 @@ import { usePropIsSet } from './prop-is-set'
 // 生产构建里 isDev() 为 false，跳过。
 let devChecksStarted = false
 
+/** 锁步版本检查与宿主登记，整个进程只做一次。 */
 function ensureDevChecks(): void {
+  // 已经跑过：不重复
   if (devChecksStarted)
     return
   devChecksStarted = true
@@ -41,6 +43,7 @@ export interface UseMachineOptions {
   formField?: boolean
 }
 
+/** 在 setup 期建一台状态机服务：props 并入全局配置、禁用围栏与表单字段值，并接上表单重置；启停跟着组件的挂载与卸载走。 */
 export function useMachine<T extends MachineSchema>(
   machine: MachineConfig<T>,
   userProps: MaybeRefOrGetter<Partial<T['props']>> = {} as never,

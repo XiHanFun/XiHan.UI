@@ -71,13 +71,16 @@ function canReceiveFocus(el: FocusableElement): boolean {
 
 /** 有比 seq 更晚建立、且此刻仍在场的焦点域吗。 */
 function hasNewerScope(state: FocusScopeDocumentState, seq: number): boolean {
+  // 遍历此刻仍在场的焦点域序号
   for (const live of state.live) {
+    // 有比自己序号大的：存在更新的焦点域
     if (live > seq)
       return true
   }
   return false
 }
 
+/** 分发一个可取消的自动聚焦事件（挂载或卸载时），再调选项里的回调；返回 true 表示没人 preventDefault，可以继续按默认方式聚焦。 */
 function dispatchAutoFocus(
   win: Window & typeof globalThis,
   target: EventTarget,
@@ -104,6 +107,13 @@ export interface FocusScopeHandle extends Disposable {
   returnFocus: () => void
 }
 
+/**
+ * 创建一个焦点域，返回控制柄（reactivate / returnFocus / dispose）。
+ * 创建时记下之前持有焦点的元素，装上 focusin / focusout / keydown 捕获监听，并尝试把焦点送进容器（挂载自动聚焦）。
+ * 之后：trapped 为真时焦点逃出域会被拉回；loop 开启时 Tab 在首尾元素之间回绕；被记住的焦点元素被移除时下一帧恢复。
+ * 层栈里本层不在栈顶时域暂停（paused），把焦点让给上层，上层关闭后再恢复。
+ * 卸载时把焦点归还给创建前的持有者（或显式落点）。
+ */
 export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
   const { config, layer, container } = o
   const scope = config.scope
@@ -113,10 +123,12 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
 
   const documentScopes = focusScopesByDocument.get(doc)
   const mountSeq = ++documentScopes.sequence
+  // disposed：已卸载；resourcesReleased：资源已释放；paused：本层不在栈顶，焦点让给上层
   let disposed = false
   let resourcesReleased = false
   let paused = registry.top() !== layer
   const previouslyFocused = scope.getActiveElement()
+  // lastFocused 是域内最后一个焦点，逃逸时拉回它；下面几项用来追踪它是否被移除，并在下一帧恢复
   let lastFocused: FocusableElement | null = null
   let unsubscribe: () => void = () => {}
   let mutationObserver: MutationObserver | null = null
@@ -129,24 +141,31 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
   documentScopes.live.add(mountSeq)
   documentScopes.ownershipListeners.add(schedulePendingRecovery)
 
+  /** 元素是否属于本域：在同一文档里，且在容器或某个分支（如 Portal 出去的浮层）之内。 */
   function isInScope(el: Element | null): boolean {
+    // 没有元素，或属于别的文档：不在域内
     if (!el || el.ownerDocument !== doc)
       return false
     const el2 = container()
+    // 在容器里：域内；否则再看各个分支
     if (contains(el2, el))
       return true
     return (o.branches?.() ?? []).some(b => contains(b, el))
   }
 
+  /** 取消待决的焦点恢复：清掉记下的被移除焦点，撤销已排的动画帧。 */
   function cancelRecovery(): void {
     pendingRemovedFocus = null
+    // 没有排过恢复帧
     if (recoveryFrame === null)
       return
     win.cancelAnimationFrame(recoveryFrame)
     recoveryFrame = null
   }
 
+  /** 排一次焦点恢复：只有存在待恢复的焦点、本域没卸载没暂停、没排过帧、也没有更新的焦点域时，才在下一帧执行 recoverRemovedFocus。 */
   function schedulePendingRecovery(): void {
+    // 已卸载、已暂停、没有待恢复的焦点、已排过帧，或有更新的域接管：不排
     if (disposed
       || paused
       || !pendingRemovedFocus
@@ -157,7 +176,9 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     recoveryFrame = win.requestAnimationFrame(recoverRemovedFocus)
   }
 
+  /** 停止追踪某个焦点元素：仅当它仍是最后焦点时，清空记录、停止观察并撤销恢复。 */
   function clearFocusTracking(target: FocusableElement): void {
+    // 已不是最后焦点：不动
     if (lastFocused !== target)
       return
     lastFocused = null
@@ -174,26 +195,31 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     const observerTargets = new Set<Node>()
     const shadowHosts = new Set<Element>()
     let current: Node | null = target
+    // 沿父链一路向上走到文档；遇到 ShadowRoot 就改走它的宿主
     while (current && current !== doc) {
       path.add(current)
+      // 影子根：记下宿主，从宿主继续往上
       if (isShadowRoot(current)) {
         shadowHosts.add(current.host)
         current = current.host
       }
       else {
         const parentNode: Node | null = current.parentNode
+        // 链断了（节点已脱离文档）：不记
         if (!parentNode)
           return
         observerTargets.add(parentNode)
         current = parentNode
       }
     }
+    // 没走到文档：不记
     if (current !== doc)
       return
     path.add(doc)
 
     cancelRecovery()
     mutationObserver?.disconnect()
+    // 观察路径上每个祖先的子节点增减，发现焦点元素或祖先被移除
     for (const targetNode of observerTargets)
       mutationObserver?.observe(targetNode, { childList: true })
     lastFocused = target
@@ -201,33 +227,41 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     trackedShadowHosts = shadowHosts
   }
 
+  /** 这批变更里有没有移除被追踪的焦点路径上的节点（焦点元素自己或它的祖先）。 */
   function removedTrackedPath(records: MutationRecord[]): boolean {
     return records.some(record =>
       Array.from(record.removedNodes).some(node => trackedFocusPath.has(node)),
     )
   }
 
+  /** 下一帧的焦点恢复：焦点元素被移除后，仍陷住焦点且焦点没自己落回域内时，把焦点拉回域内。每一步之后都复核没卸载、最后焦点没换；暂停或有更新的域时先留着等待。 */
   function recoverRemovedFocus(): void {
     recoveryFrame = null
     const pending = pendingRemovedFocus
     pendingRemovedFocus = null
+    // 没有待恢复的、已卸载，或最后焦点已换：结束
     if (!pending || disposed || lastFocused !== pending)
       return
     const trapped = o.trapped()
+    // 询问 trapped 之后复核
     if (disposed || lastFocused !== pending)
       return
+    // 已不再陷住焦点：停止追踪
     if (!trapped) {
       clearFocusTracking(pending)
       return
     }
+    // 暂停或有更新的域接管：留着，等恢复后再来
     if (paused || hasNewerScope(documentScopes, mountSeq)) {
       pendingRemovedFocus = pending
       return
     }
 
     const activeInScope = activeFocusWithinScope()
+    // 询问之后复核
     if (disposed || lastFocused !== pending)
       return
+    // 焦点已经自己落回域内：只更新记录
     if (activeInScope) {
       rememberFocus(activeInScope)
       return
@@ -241,12 +275,15 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
       return
     }
     const stillTrapped = o.trapped()
+    // 再问一次 trapped 之后复核
     if (disposed || lastFocused !== pending)
       return
+    // 期间不再陷住焦点：停止追踪
     if (!stillTrapped) {
       clearFocusTracking(pending)
       return
     }
+    // 期间暂停或被更新的域接管：留着
     if (paused || hasNewerScope(documentScopes, mountSeq)) {
       pendingRemovedFocus = pending
       return
@@ -254,13 +291,17 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     pullBackRemovedFocus(pending)
   }
 
+  /** MutationObserver 回调：被追踪的焦点路径上有节点被移除时，记为待恢复并排一帧恢复；不再陷住焦点则停止追踪。 */
   function onMutations(records: MutationRecord[]): void {
     const candidate = lastFocused
+    // 已卸载、没有最后焦点，或移除的不在追踪路径上：忽略
     if (disposed || !candidate || !removedTrackedPath(records))
       return
     const trapped = o.trapped()
+    // 询问 trapped 之后复核
     if (disposed || lastFocused !== candidate)
       return
+    // 不陷住焦点：停止追踪
     if (!trapped) {
       clearFocusTracking(candidate)
       return
@@ -276,10 +317,13 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
   let mountEventDispatched = false
   let mountFocusAllowed = true
   let boundContainer: HTMLElement | null = null
+  /** 挂载自动聚焦的一次尝试：按「initialFocus → 容器内第一个可 tab 元素 → 容器本身」取焦点，容器本身只在最后一次机会才兜底。焦点安排好（含被作者接管）就置 focusSettled。 */
   function tryMountFocus(lastChance: boolean): void {
+    // 已安排好或已卸载：不再尝试
     if (focusSettled || disposed)
       return
     const el = container()
+    // 容器还没就位
     if (!el)
       return // 容器还没就位，留待重试
     boundContainer ??= el
@@ -305,6 +349,7 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
       return
     }
     const target = o.initialFocus?.() ?? null
+    // initialFocus 给了目标：聚焦它，聚不上就留给后续帧
     if (target) {
       focusSafely(target, { select: true })
       // 目标还没显形（hidden / display:none / visibility:hidden）时 focus() 是空操作，
@@ -314,6 +359,7 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
       if (focusSettled || !lastChance)
         return
     }
+    // 没有目标或最后一次机会仍没聚上：取容器内第一个可 tab 的元素（链接除外）
     if (focusFirst(removeLinks(getTabbables(el)), { select: true })) {
       focusSettled = true
       return
@@ -324,9 +370,12 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
       focusSettled = true
     }
   }
+  /** 重试挂载自动聚焦；出错时先标记卸载并释放资源再抛出。 */
   function retryMountFocus(lastChance: boolean): void {
+    // 已安排好或已卸载：不重试
     if (focusSettled || disposed)
       return
+    // 出错：标记卸载并释放资源，错误继续抛
     try {
       tryMountFocus(lastChance)
     }
@@ -336,9 +385,11 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
       throw error
     }
   }
+  /** 逐帧重试挂载聚焦，最多 remaining 帧，最后一帧才允许兜底聚焦容器。 */
   function scheduleFocus(remaining: number): void {
     win.requestAnimationFrame(() => {
       retryMountFocus(remaining <= 1)
+      // 还没安排好、没卸载、还有剩余帧：排下一帧
       if (!focusSettled && !disposed && remaining > 1)
         scheduleFocus(remaining - 1)
     })
@@ -349,35 +400,45 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
    * 此时退到域内第一个可聚焦元素——「抓不回来就放它走」等于陷阱漏了。
    */
   function pullBack(): void {
+    // 记下的最后焦点还在文档里且仍在域内：拉回它
     if (lastFocused?.isConnected && isInScope(lastFocused)) {
       focusSafely(lastFocused)
       return
     }
     const el = container()
+    // 否则聚焦域内第一个可 tab 的元素；一个都没有就聚焦容器本身
     if (el && !focusFirst(removeLinks(getTabbables(el)), { select: true }))
       focusSafely(el)
   }
 
+  /** 是元素且有 focus 方法。 */
   function isFocusableElement(value: unknown): value is FocusableElement {
     return isElement(value)
       && typeof (value as Element & { focus?: unknown }).focus === 'function'
   }
 
+  /** 此刻实际持有焦点、且属于本域的元素：在文档与容器、分支所在的各个根（含 ShadowRoot）里各查一次深层活动元素；没有返回 null。 */
   function activeFocusWithinScope(): FocusableElement | null {
     const roots = new Set<Document | ShadowRoot>()
+    // 登记节点所在的根（文档或同一文档的 ShadowRoot）
     const addRoot = (node: Node | null): void => {
+      // 没有节点
       if (!node)
         return
       const root = node.getRootNode()
+      // 在主文档里：登记文档
       if (root === doc) {
         roots.add(doc)
         return
       }
+      // 在同一文档的 ShadowRoot 里：登记这个影子根
       if (isShadowRoot(root) && root.ownerDocument === doc)
         roots.add(root)
     }
     addRoot(container())
+    // 容器与各分支所在的根都要查
     for (const branch of o.branches?.() ?? []) {
+      // 只收同一文档里的分支
       if (branch.ownerDocument === doc)
         addRoot(branch)
     }
@@ -385,21 +446,28 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     // 容器与分支的 ShadowRoot 仍按真实节点取，包含无法从 document 深挖的闭合根。
     roots.add(doc)
 
+    // 逐个根取深层活动元素
     for (const root of roots) {
       const active = getActiveElementDeep(root)
+      // 已接入文档、属于本域的可聚焦元素才算
       if (isFocusableElement(active) && active.isConnected && isInScope(active))
         return active
     }
     return null
   }
 
+  /** target 是否是本域容器或分支所在 ShadowRoot 的宿主元素（沿影子链逐层向外找）。 */
   function isScopeShadowHost(target: Element): boolean {
     const roots = [container(), ...(o.branches?.() ?? [])]
+    // 逐个容器与分支
     for (const node of roots) {
+      // 没有节点或属于别的文档：跳过
       if (!node || node.ownerDocument !== doc)
         continue
       let root: Node = node.getRootNode()
+      // 沿影子根一层层往外
       while (isShadowRoot(root)) {
+        // 宿主就是 target：是
         if (root.host === target)
           return true
         root = root.host.getRootNode()
@@ -408,16 +476,21 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     return false
   }
 
+  /** 确认本域此刻仍有权做焦点恢复：没卸载、最后焦点没换、仍陷住焦点、没暂停、没有更新的域。返回 true 才可继续；因暂停等原因让出时把待恢复焦点留着，不再陷住则停止追踪。 */
   function ensureRecoveryOwnership(expected: FocusableElement): boolean {
+    // 已卸载或最后焦点已换：无权
     if (disposed || lastFocused !== expected)
       return false
     const trapped = o.trapped()
+    // 询问 trapped 之后复核
     if (disposed || lastFocused !== expected)
       return false
+    // 不再陷住焦点：停止追踪，不恢复
     if (!trapped) {
       clearFocusTracking(expected)
       return false
     }
+    // 暂停或有更新的域：留着等恢复，这次不做
     if (paused || hasNewerScope(documentScopes, mountSeq)) {
       pendingRemovedFocus = expected
       return false
@@ -427,11 +500,14 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
 
   /** 尝试一次焦点写入后，true 表示已有有效接管者、不得继续碰后续候选。 */
   function focusAttemptSettled(expected: FocusableElement): boolean {
+    // 已丢失接管权：停止后续候选
     if (!ensureRecoveryOwnership(expected))
       return true
     const activeInScope = activeFocusWithinScope()
+    // 聚焦过程中可能触发了回调：再核对一次接管权
     if (!ensureRecoveryOwnership(expected))
       return true
+    // 焦点已落回域内：记下，完成
     if (activeInScope) {
       rememberFocus(activeInScope)
       return true
@@ -441,41 +517,55 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
       || active === doc.body
       || active === doc.documentElement
       || trackedShadowHosts.has(active)
+    // 焦点为空（或回到 body、宿主等浏览器兜底）或仍是原元素：这次没聚上，返回 false 让调用方试下一个候选；落在域外别处则是业务已接手，停止追踪
     if (!active || active === expected || browserFallback)
       return false
     clearFocusTracking(expected)
     return true
   }
 
+  /** 被移除焦点的恢复：原元素还在域内就聚焦它；不行再逐个试容器里的可 tab 元素；最后聚焦容器本身。每次聚焦后都核对是否还有接管权，焦点被别人接走就停。 */
   function pullBackRemovedFocus(expected: FocusableElement): void {
+    // 无权恢复：结束
     if (!ensureRecoveryOwnership(expected))
       return
+    // 原焦点元素还连着文档：先试它
     if (expected.isConnected) {
       const expectedInScope = isInScope(expected)
+      // 取域内状态之后复核
       if (!ensureRecoveryOwnership(expected))
         return
+      // 仍在域内：聚焦它
       if (expectedInScope) {
         focusSafely(expected)
+        // 聚焦后已落定（域内有了焦点，或被别人接走）：结束
         if (focusAttemptSettled(expected))
           return
       }
     }
 
     const el = container()
+    // 容器没了：无从恢复
     if (!el)
       return
+    // 容器必须与 scope 同一文档
     if (el.ownerDocument !== doc)
       throw new Error('[xh] FocusScope container 必须属于 config.scope 的 Document')
+    // 复核
     if (!ensureRecoveryOwnership(expected))
       return
+    // 逐个试容器里的可 tab 元素（链接除外）
     for (const candidate of removeLinks(getTabbables(el))) {
+      // 每次聚焦前复核
       if (!ensureRecoveryOwnership(expected))
         return
       focusSafely(candidate, { select: true })
+      // 落定了（聚上或被接走）：结束
       if (focusAttemptSettled(expected))
         return
     }
 
+    // 都没聚上：聚焦容器本身兜底
     if (!ensureRecoveryOwnership(expected))
       return
     focusSafely(el)
@@ -488,17 +578,21 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
    * 只看「是不是栈顶」会在提示打开的那一刻整个松手，焦点就从末项走到区域外面去了。
    */
   function inLayerAbove(el: Element | null): boolean {
+    // 没有元素：不在上层里
     if (!el)
       return false
     return registry.elementsAbove(layer).some(node => contains(node, el))
   }
 
+  /** 焦点进入：先确定落点（优先域内实际持有焦点的元素，其次事件原始目标，再其次 e.target）；在域内就记下；落在域外且陷住焦点时拉回，暂停期间落到上层的放行。 */
   function onFocusIn(e: FocusEvent): void {
+    // 已卸载：忽略
     if (disposed)
       return
     const scopedActive = activeFocusWithinScope()
     const originalTarget = e.composedPath()[0]
     let target: FocusableElement | null = null
+    // 取落点：优先域内实际持有焦点的元素，否则取事件的原始目标（能穿透 Shadow），再否则 e.target
     if (scopedActive)
       target = scopedActive
     else if (isFocusableElement(originalTarget))
@@ -517,7 +611,9 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
       return
     pullBack()
   }
+  /** 焦点离开：陷住焦点时，去向落在域外（且不是上层的层、也不是 Shadow 宿主）就拉回；去向为 null 留给后续复核。 */
   function onFocusOut(e: FocusEvent): void {
+    // 已卸载，或没陷住焦点：不管
     if (disposed || !o.trapped())
       return
     const related = e.relatedTarget as Element | null
@@ -531,6 +627,7 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
       return
     // closed shadow 会把 relatedTarget 重定向成 host；优先核对 Scope/branch 的真实活动元素。
     const activeInScope = activeFocusWithinScope()
+    // 焦点其实仍在域内（relatedTarget 被重定向而不准）：只更新记录
     if (activeInScope) {
       rememberFocus(activeInScope)
       return
@@ -539,21 +636,26 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
   }
 
   // —— Tab 边界回绕 ——
+  /** Tab 边界回绕：loop 开启时，Tab 在最后一个可 tab 元素上绕回第一个，Shift+Tab 在第一个上绕到最后一个。 */
   function onKeyDown(e: KeyboardEvent): void {
     const loop = typeof o.loop === 'function' ? o.loop() : o.loop
+    // 已卸载、没开启回绕，或不是 Tab 键：不管
     if (disposed || !loop || e.key !== 'Tab')
       return
     // 暂停只是把焦点让给上面的层：焦点还在本域里（上面只是一层提示）时，边界照样由本域回绕
     if (paused && !activeFocusWithinScope())
       return
     const el2 = container()
+    // 容器还没就位
     if (!el2)
       return
     const edges = tabbableEdges(el2)
+    // 域内没有可 tab 元素
     if (!edges)
       return
     const { first, last } = edges
     const active = scope.getActiveElement()
+    // Tab 在最后一个上：绕回第一个；Shift+Tab 在第一个上：绕到最后一个（else if）
     if (!e.shiftKey && active === last) {
       e.preventDefault()
       focusSafely(first)
@@ -564,12 +666,15 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     }
   }
 
+  /** 释放全部资源：从文档共享状态里摘除本域、断开观察器、撤销恢复帧、摘掉监听、取消层栈订阅、释放焦点哨兵；只做一次。 */
   function releaseResources(): void {
+    // 已释放过
     if (resourcesReleased)
       return
     resourcesReleased = true
     documentScopes.ownershipListeners.delete(schedulePendingRecovery)
     documentScopes.live.delete(mountSeq)
+    // 通知其它域：本域离场，它们可能因此取得接管权
     for (const listener of documentScopes.ownershipListeners) listener()
     mutationObserver?.disconnect()
     mutationObserver = null
@@ -589,12 +694,15 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
   doc.addEventListener('focusout', onFocusOut, { capture: true })
   doc.addEventListener('keydown', onKeyDown, { capture: true })
 
+  // 创建过程出错：标记卸载并释放资源，错误继续抛
   try {
     mutationObserver = new win.MutationObserver(onMutations)
     unsubscribe = registry.subscribe((layers) => {
+      // 层栈变化：本层不在栈顶就暂停，把焦点让给上层
       const nextPaused = layers[layers.length - 1] !== layer
       const resumed = paused && !nextPaused
       paused = nextPaused
+      // 由暂停恢复（上层关闭了）：补做被推迟的焦点恢复
       if (resumed)
         schedulePendingRecovery()
     })
@@ -614,6 +722,7 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
   // 已经归还过：卸载时不再抢一次焦点
   let returned = false
 
+  /** 归还焦点：先派发卸载自动聚焦事件（可 preventDefault 接管），再在没有更新的域时聚焦显式落点或创建前的持有者；归还不上就让焦点从域内放开。 */
   const restore = (autoFocusEventTarget: HTMLElement | null | undefined): void => {
     const proceed = autoFocusEventTarget
       ? dispatchAutoFocus(win, autoFocusEventTarget, EV_UNMOUNT_AUTO_FOCUS, o.onUnmountAutoFocus)
@@ -631,6 +740,7 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     // 空操作；jsdom 会照聚不误并派出一枚假 focusin，消解层据此把父层当成焦点落到层外
     // 一并收掉。按渲染判据一并跳过，与 portal 租约归位时的 refocus 同一口径
     const back = explicit && canReceiveFocus(explicit) ? explicit : previouslyFocused
+    // 归还目标接得住焦点：聚焦它
     if (back && canReceiveFocus(back)) {
       focusSafely(back, { select: true })
       // 归还落定即完工；没落定的（创建前持有者是 body——挂载即展开、程序化打开都如此，
@@ -642,6 +752,7 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     // （WC 侧节点常驻，尤其明显；Vue 侧要等浏览器渲染更新末尾的 focus fixup 才收走，
     // jsdom 则永远不收）。显式松手。
     const active = activeFocusWithinScope()
+    // 焦点还留在已关闭的域内：主动放开
     if (active && isInScope(active))
       active.blur()
   }
@@ -650,9 +761,11 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
     // 失活后恢复同一个焦点域，不重复派发挂载事件或重建归还资格。
     reactivate() {
       returned = false
+      // 已卸载、暂停、有更新的域、挂载聚焦被作者接管，或焦点已在域内：不重新聚焦
       if (disposed || paused || hasNewerScope(documentScopes, mountSeq) || !mountFocusAllowed || activeFocusWithinScope())
         return
       const el = container()
+      // 容器不在文档里：不处理
       if (!el?.isConnected)
         return
       // 重开（退场途中又打开）等于一次新打开：先按这一次的初始焦点落位（菜单按 ArrowUp 打开要落末项），
@@ -664,27 +777,34 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
         ...removeLinks(getTabbables(el)),
         el,
       ]
+      // 候选按优先级排：本次 initialFocus、上次聚焦的控件、第一个可 tab 元素、容器本身；去重后逐个试
       for (const target of new Set(candidates)) {
         // focus 事件可同步打开更新的域，不能继续抢下一候选。
         if (disposed || paused || hasNewerScope(documentScopes, mountSeq))
           return
         focusSafely(target)
+        // 域内有了焦点：结束
         if (activeFocusWithinScope())
           return
       }
     },
+    // 主动归还焦点，只归还一次
     returnFocus() {
+      // 已卸载，或已归还过：不重复
       if (disposed || returned)
         return
       returned = true
       restore(boundContainer)
     },
+    // 卸载：释放资源，焦点归还延后一帧
     dispose() {
+      // 已卸载：不重复处理
       if (disposed)
         return
       disposed = true
       const autoFocusEventTarget = boundContainer
       releaseResources()
+      // 已经归还过：不再抢
       if (returned)
         return
       // 焦点返还延后一帧

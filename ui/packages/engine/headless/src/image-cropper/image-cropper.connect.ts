@@ -71,6 +71,7 @@ const HANDLE_AXIS: Record<ImageCropperHandlePosition, 'height' | 'width'> = {
   w: 'width',
 }
 
+/** 把裁切器状态映射成各部件的属性与交互：矩形换算成百分比定位、变换、拖动与键盘微调、滑块、翻转按钮与表单隐藏输入。 */
 export function connectImageCropper<T extends PropTypes>(
   service: Service<ImageCropperSchema>,
   normalize: NormalizeProps<T>,
@@ -156,6 +157,7 @@ export function connectImageCropper<T extends PropTypes>(
 
   /** 按下即开拖：挡掉浏览器的图片拖拽与文本选中，再把焦点显式转投过去。 */
   const grab = (event: PointerEvent): boolean => {
+    // 禁用或只读，或按下的不是主键：不开拖
     if (!editable || event.button !== 0)
       return false
     event.preventDefault()
@@ -177,6 +179,7 @@ export function connectImageCropper<T extends PropTypes>(
     // 出图是作者点名调的命令，此刻才去取源图节点；连接期不碰 DOM
     toCanvas: (options = {}) => {
       const image = refs.get('getImageEl')()
+      // 源图节点还没挂上，或图片还没加载完量不出尺寸：出不了图
       if (!image || !known)
         return null
       return cropToCanvas(image, value, { ...options, rotation, flip, shape })
@@ -237,15 +240,19 @@ export function connectImageCropper<T extends PropTypes>(
         // 裁切框整体被放大，描边与把手要按倍率缩回去，样式层照这个数算
         '--xh-_image-cropper-zoom': String(zoom),
       },
+      // 在裁切框本体上按下：开始整体平移
       'onPointerDown': (event: PointerEvent) => {
+        // 允许拖动才发事件
         if (grab(event))
           send({ type: 'DRAG.START', point: { clientX: event.clientX, clientY: event.clientY } })
       },
+      // 方向键微调：Shift 加大步长，一步按屏幕方向换算成图片坐标
       'onKeyDown': (event: KeyboardEvent) => {
         // 改不动时不吞键；Shift 是快移的开关，只有另外三个修饰键要放行
         if (!editable || hasCommandModifier(event))
           return
         const delta = ARROW_DELTA[event.key]
+        // 不是方向键：交给别处
         if (!delta)
           return
         // 认下的键都得拦住，否则方向键会滚页面
@@ -276,16 +283,21 @@ export function connectImageCropper<T extends PropTypes>(
       // 只有正被拉的那个把手算 resizing，八个全打上标记样式层就分不出手在哪一个上
       'data-resizing': dataAttr(resizing && context.get('activeHandle') === position),
       'style': { touchAction: 'none' },
+      // 在把手上按下：开始拉伸这一边或这一角
       'onPointerDown': (event: PointerEvent) => {
         // 把手住在裁切框里，不掐断冒泡就会连整体拖动一起触发
         event.stopPropagation()
+        // 允许拖动才发事件
         if (grab(event))
           send({ type: 'RESIZE.START', position, point: { clientX: event.clientX, clientY: event.clientY } })
       },
+      // 方向键微调这个把手对应的边长，Shift 加大步长
       'onKeyDown': (event: KeyboardEvent) => {
+        // 不可编辑，或带了 Ctrl / Alt / Meta 修饰键：不吞键
         if (!editable || hasCommandModifier(event))
           return
         const delta = ARROW_DELTA[event.key]
+        // 不是方向键：不拦，照常冒泡
         if (!delta)
           return
         event.preventDefault()
@@ -360,7 +372,9 @@ export function connectImageCropper<T extends PropTypes>(
         'data-xh-action-size': 'sm',
         'data-xh-action-variant': 'outline',
         'data-pressed': dataAttr(pressed === axis),
+        // 点击或键盘激活：翻转这条轴
         'onClick': () => {
+          // 禁用时不翻；只读照常翻，因为翻转只改呈现
           if (!disabled)
             send({ type: 'FLIP.TOGGLE', axis })
         },

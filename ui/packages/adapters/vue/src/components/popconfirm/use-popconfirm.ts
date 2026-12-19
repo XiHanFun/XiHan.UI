@@ -31,6 +31,7 @@ export interface PopconfirmContext {
   presence: TitleDescriptionPresence
 }
 
+/** 建立气泡确认：开合与定位复用 popover 机器，另自持确认的挂起与出错状态，返回 api、机器与各节点 ref。 */
 export function usePopconfirm(
   props: PopconfirmOverlayProps,
   notify?: PopconfirmNotifiers,
@@ -63,6 +64,7 @@ export function usePopconfirm(
     restoreFocus: props.restoreFocus,
     lazyMount: props.lazyMount,
     unmountOnExit: props.unmountOnExit,
+    // 确认挂起期间关掉 Escape 与层外交互收起，等事务落定再说
     closeOnEscape: pending.value ? false : props.closeOnEscape,
     closeOnInteractOutside: pending.value ? false : props.closeOnInteractOutside,
     size: props.size,
@@ -76,12 +78,14 @@ export function usePopconfirm(
     onConfirm: () => notify?.onConfirm?.(),
     onConfirmError: details => notify?.onConfirmError?.(details),
     onCancelPress: () => { notify?.onCancelPress?.() },
+    // 实时读取挂起状态，每次渲染都拿到最新值
     get pending() {
       return pending.value
     },
     onPendingChange: (next) => {
       pending.value = next
     },
+    // 实时读取确认出错的详情
     get actionError() {
       return actionError.value
     },
@@ -104,6 +108,7 @@ export function usePopconfirm(
       branches: () => [triggerRef.value, positionerRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 把定位引擎与各节点的取用函数登记进机器的 refs
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

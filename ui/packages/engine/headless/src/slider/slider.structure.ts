@@ -48,6 +48,7 @@ export interface SliderStructureOptions {
  */
 export function sliderStructure(model: Pick<SliderApi, 'value' | 'marks'>, options: SliderStructureOptions = {}): SliderNode[] {
   const nodes: SliderNode[] = []
+  // 作者在 label 插槽放了内容就用插槽；否则给了 label 文字才铺标题
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -55,6 +56,7 @@ export function sliderStructure(model: Pick<SliderApi, 'value' | 'marks'>, optio
   const control: SliderNode[] = [
     { key: 'track', tag: 'div', part: 'track', children: [{ key: 'range', tag: 'div', part: 'range' }] },
   ]
+  // 给了刻度才铺刻度组
   if (model.marks.length > 0) {
     control.push({
       key: 'tick-group',

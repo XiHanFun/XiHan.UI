@@ -38,6 +38,7 @@ export interface EditableContext {
   previewRef: Ref<HTMLElement | null>
 }
 
+/** 建可编辑文本的机器：把输入框与预览区的取值器、标签在场数交给机器，回调随 props 一起传入。 */
 export function useEditable(props: Props, callbacks: EditableNotifiers = {}): EditableContext {
   const inputRef = ref<HTMLElement | null>(null)
   const previewRef = ref<HTMLElement | null>(null)

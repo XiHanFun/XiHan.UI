@@ -35,6 +35,7 @@ export const toolbarMachine = createMachine({
     track([() => prop('orientation'), () => prop('size')], () => action(['measureOverflowAfterRender']))
   },
   states: {
+    // 唯一的状态：焦点锚点、按压与收纳都只是改 context，不换状态
     idle: {
       on: {
         'ITEM.FOCUS': { actions: ['setFocusedValue'] },
@@ -55,6 +56,7 @@ export const toolbarMachine = createMachine({
       },
     },
     actions: {
+      // 记下正被按住的条目
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -66,10 +68,12 @@ export const toolbarMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
+      // 按住途中整条转禁用：松开按压面
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled'))
           context.set('pressedValue', null)
       },
+      // 记锚点条目，同时「更多」钮让出锚点
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.FOCUS')
@@ -94,22 +98,27 @@ export const toolbarMachine = createMachine({
        */
       measureOverflow: ({ refs, context, prop, flush }) => {
         const root = refs.get('getRootEl')()
+        // 根还没交进来，量不了
         if (!root)
           return
         const next = measureToolbarOverflow(root, context.get('overflowItems'), prop('orientation') ?? 'horizontal')
+        // 容器没有排布（如被藏起）：保留上一轮结果
         if (next == null)
           return
         const active = root.ownerDocument.activeElement as HTMLElement | null
         const collapsed = new Set(next.map(item => item.value))
+        // 当前焦点条目是否这一轮被收进菜单（被收起后焦点会丢）
         const displaced = active != null
           && queryItems(root, toolbarItemQuery).includes(active)
           && !active.hidden
           && collapsed.has(itemValue(active) ?? '')
         context.set('overflowItems', next)
+        // 焦点条目没被收起：不用挪焦点
         if (!displaced)
           return
         flush(() => {
           const trigger = toolbarOverflowTrigger(root)
+          // 「更多」钮已露面才把焦点交给它
           if (trigger && !trigger.hidden)
             focusSafely(trigger)
         })
@@ -120,9 +129,11 @@ export const toolbarMachine = createMachine({
       describeOverflow: ({ refs, context, action }) => {
         const root = refs.get('getRootEl')()
         const current = context.get('overflowItems')
+        // 没有根，或当前没有收起的条目：无事可做
         if (!root || current.length === 0)
           return
         const next = describeToolbarOverflow(root, current)
+        // 有条目找不到了：整份重量；否则只替换收起条目的描述
         if (next === null)
           action(['measureOverflow'])
         else
@@ -136,6 +147,7 @@ export const toolbarMachine = createMachine({
         if (e.type !== 'OVERFLOW.SELECT')
           return
         const root = refs.get('getRootEl')()
+        // 根还没就位：没有可触发的条目
         if (!root)
           return
         queryItems(root, toolbarItemQuery).find(el => itemValue(el) === e.value)?.click()
@@ -152,18 +164,23 @@ export const toolbarMachine = createMachine({
         let disposed = false
         let observed: HTMLElement | null = null
         let stop: (() => void) | null = null
+        // 取根并对齐观察：根换了就撤旧观察、对新根重建，然后量一次收纳
         const attach = (): void => {
+          // 效应已清理：不再动作
           if (disposed)
             return
           const root = refs.get('getRootEl')()
+          // 根换了（首次交进来或被替换）：撤掉旧观察，对新根重新建立
           if (root !== observed) {
             stop?.()
             stop = null
             observed = root
             const win = root?.ownerDocument.defaultView as (Window & typeof globalThis) | null | undefined
+            // 根与所在窗口都有才能建观察
             if (root && win) {
               stop = trackOverflowLayout(win, {
                 container: root,
+                // 观察的节点：全部条目，加上「更多」钮
                 nodes: () => {
                   const trigger = toolbarOverflowTrigger(root)
                   const items: Element[] = queryItems(root, toolbarItemQuery)

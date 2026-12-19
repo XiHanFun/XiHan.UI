@@ -28,6 +28,7 @@ export interface CheckboxGroupContext {
   registerLabel: () => () => void
 }
 
+/** 建复选组：同页多实例各自一个 scope，机器随 props 更新，返回 api、服务、根引用与标题登记函数。 */
 export function useCheckboxGroup(props: CheckboxGroupSchema['props']): CheckboxGroupContext {
   // connect 要按 scope 派生 label 与全选格的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()

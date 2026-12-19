@@ -7,17 +7,20 @@
 import type { MachineConfig, MachineSchema, StateIndex, StateNode } from './types'
 import { MachineError } from './errors'
 
+/** 拼接状态路径：根下的直接用键，否则父路径加点再加键。 */
 export function appendStatePath(base: string, key: string): string {
   return base ? `${base}.${key}` : key
 }
 
 const INDEX_CACHE = new WeakMap<MachineConfig<any>, StateIndex<any>>()
 
+/** 建状态索引（路径 → 节点，id → 路径，叶子列表），同时校验状态树的结构。 */
 function buildStateIndex<T extends MachineSchema>(machine: MachineConfig<T>): StateIndex<T> {
   const index = new Map<string, StateNode<T>>()
   const idIndex = new Map<string, string>()
   const leaves: string[] = []
 
+  // 登记一个节点并递归它的子状态；沿途校验
   const visit = (basePath: string, node: StateNode<T>): void => {
     index.set(basePath, node)
     if (node.id != null) {
@@ -40,11 +43,13 @@ function buildStateIndex<T extends MachineSchema>(machine: MachineConfig<T>): St
     if (!(node.initial in node.states))
       throw new MachineError('BAD_INITIAL', `compound state "${basePath}" has initial "${node.initial}" which is not a child state`)
     const children = Object.entries(node.states) as Array<[string, StateNode<T>]>
+    // 逐个子状态
     for (const [key, child] of children)
       visit(appendStatePath(basePath, key), child)
   }
 
   const roots = Object.entries(machine.states) as Array<[string, StateNode<T>]>
+  // 逐个根状态
   for (const [key, node] of roots) visit(key, node)
   return { index, idIndex, leaves }
 }
@@ -52,6 +57,7 @@ function buildStateIndex<T extends MachineSchema>(machine: MachineConfig<T>): St
 /** 构建并缓存状态索引（同一 config 只算一次）。 */
 export function ensureStateIndex<T extends MachineSchema>(machine: MachineConfig<T>): StateIndex<T> {
   let idx = INDEX_CACHE.get(machine) as StateIndex<T> | undefined
+  // 还没建过索引
   if (!idx) {
     idx = buildStateIndex(machine)
     INDEX_CACHE.set(machine, idx)

@@ -69,6 +69,7 @@ export interface XhCodeViewRootProps extends RootElementProps {
   children?: SlotChildren<CodeViewRootSlotProps>
 }
 
+/** 代码视图根：并入全局配置的缺省，决定着色实现，建机器并向后代提供上下文，把行数、折叠态等交给 children。 */
 export function XhCodeViewRoot({
   code,
   lang,
@@ -92,6 +93,7 @@ export function XhCodeViewRoot({
   children,
   ...rest
 }: XhCodeViewRootProps): ReactNode {
+  // 全局配置的缺省并进来
   const configured = withXhConfig('code-view', {
     code,
     lang,
@@ -112,7 +114,9 @@ export function XhCodeViewRoot({
     translations,
     onClampedChange,
   })
+  // 作者没传着色实现（undefined）才请求默认的可选包；传 null 表示关闭着色
   const fallback = useDefaultHighlighter(highlighter === undefined)
+  // 着色实现三选一：null 不着色，作者给了就用作者的，没给就用默认包（到达之前为空）
   const ctx = useCodeView({
     ...configured,
     code: configured.code ?? '',
@@ -138,6 +142,7 @@ export function XhCodeViewRoot({
 XhCodeViewRoot.xhEvents = ['clamped-change', 'folded-change'] as const
 
 export interface XhCodeViewHeaderProps extends ComponentPropsWithRef<'div'> {}
+/** 头部。 */
 export function XhCodeViewHeader({ children, ...rest }: XhCodeViewHeaderProps): ReactNode {
   const ctx = useCodeViewContext()
   return <div {...mergeReactProps(ctx.api.getHeaderProps(), rest)}>{children}</div>
@@ -147,6 +152,7 @@ export interface XhCodeViewFileNameProps extends ComponentPropsWithRef<'span'> {
   /** 未写 children 时显示它；也没给时取 XhCodeViewRoot 上的 fileName。 */
   fileName?: string
 }
+/** 文件名：渲出时向根登记，pre 的可访问名才会指过来；内容缺省取 fileName 属性，再取根上的 fileName。 */
 export function XhCodeViewFileName({ children, fileName, ...rest }: XhCodeViewFileNameProps): ReactNode {
   const ctx = useCodeViewContext()
   // 渲出来了才登记：pre 的 aria-labelledby 只在这个节点真在场时才指过来
@@ -159,6 +165,7 @@ export function XhCodeViewFileName({ children, fileName, ...rest }: XhCodeViewFi
 }
 
 export interface XhCodeViewLangLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 语言标签：内容缺省取当前语言。 */
 export function XhCodeViewLangLabel({ children, ...rest }: XhCodeViewLangLabelProps): ReactNode {
   const ctx = useCodeViewContext()
   return (
@@ -208,6 +215,7 @@ export function XhCodeViewCode({ children, ...rest }: XhCodeViewCodeProps): Reac
 }
 
 export interface XhCodeViewFoldTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 整块折叠 / 展开按钮。 */
 export function XhCodeViewFoldTrigger({ children, ...rest }: XhCodeViewFoldTriggerProps): ReactNode {
   const ctx = useCodeViewContext()
   return <button {...mergeReactProps(ctx.api.getFoldTriggerProps(), rest)}>{children}</button>

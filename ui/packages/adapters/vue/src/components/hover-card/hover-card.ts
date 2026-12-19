@@ -54,6 +54,8 @@ export const XhHoverCardRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: HoverCardRootSlotProps) => VNode[]
   }>,
+  // 把 open-change 同时发成带详情的事件和供 v-model 的 update:open；
+  // 登记机器并提供上下文，渲染根容器，插槽拿到 open 与 setOpen
   setup(props, { slots, emit }) {
     const notify: HoverCardProps['onOpenChange'] = (details) => {
       emit('open-change', details)
@@ -76,6 +78,7 @@ export const XhHoverCardTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 合并部件属性与作者的直通属性并登记 trigger 引用；asChild 时合到作者的唯一子节点上，否则渲染 button
   setup(props, { slots, attrs }) {
     const ctx = useHoverCardContext()
     return () => {
@@ -87,6 +90,7 @@ export const XhHoverCardTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'hover-card')
+        // 合并成功就用作者的节点（子节点不合规时 mergeIntoChild 自己会抛错）
         if (merged)
           return merged
       }
@@ -103,6 +107,7 @@ export const XhHoverCardPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 登记自绘滚动条，把 positioner 搬到 portal 落点渲染，并登记它的元素
   setup(props, { slots, attrs }) {
     const ctx = useHoverCardContext()
     // 卡片内容的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner；浮层里走 4px 档
@@ -119,6 +124,7 @@ export const XhHoverCardPositioner = defineComponent({
 
 export const XhHoverCardContent = defineComponent({
   name: 'XhHoverCardContent',
+  // 渲染内容面板：收起跟着退场闸门走，内容按懒挂载与退场卸载的设置决定挂不挂
   setup(_, { slots }) {
     const ctx = useHoverCardContext()
     return () => h('div', {
@@ -134,6 +140,7 @@ export const XhHoverCardContent = defineComponent({
 
 export const XhHoverCardTitle = defineComponent({
   name: 'XhHoverCardTitle',
+  // 渲染标题，并向描述链登记自己在场
   setup(_, { slots }) {
     const ctx = useHoverCardContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -143,6 +150,7 @@ export const XhHoverCardTitle = defineComponent({
 
 export const XhHoverCardDescription = defineComponent({
   name: 'XhHoverCardDescription',
+  // 渲染说明，读得出文字才向描述链登记自己
   setup(_, { slots }) {
     const ctx = useHoverCardContext()
     // 读不出一句话的说明不进描述链
@@ -153,6 +161,7 @@ export const XhHoverCardDescription = defineComponent({
 
 export const XhHoverCardArrow = defineComponent({
   name: 'XhHoverCardArrow',
+  // 渲染箭头，落点由定位结果写进属性
   setup() {
     const ctx = useHoverCardContext()
     return () => h('div', ctx.api.value.getArrowProps())

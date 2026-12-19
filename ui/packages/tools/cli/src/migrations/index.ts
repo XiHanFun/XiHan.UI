@@ -32,9 +32,11 @@ export const LATEST_MAJOR = RULES.at(-1)!.major
 const SURFACE_FILE = 'surface.generated.json'
 let diffs: readonly SurfaceDiff[] | undefined
 
+/** 取某个 major 的接口差异表；整张表第一次用到才从文件读出并缓存。 */
 function surfaceOf(major: number): SurfaceDiff {
   diffs ??= JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), SURFACE_FILE), 'utf8')) as readonly SurfaceDiff[]
   const surface = diffs.find(diff => diff.major === major)
+  // 表里没有这个 major：提示先跑生成脚本
   if (!surface)
     throw new Error(`${SURFACE_FILE} 里没有 ${major} 的差异，先跑 node build/gen-migrations.mjs`)
   return surface

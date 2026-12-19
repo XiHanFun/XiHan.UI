@@ -89,6 +89,7 @@ export const XhCalendarRangePickerRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: CalendarRangePickerRootSlotProps) => VNode[]
   }>,
+  // 先建三个通知函数，把值、聚焦日、层级的变化同时发成 *-change 与 update:*；再建机器并 provide，渲染根节点，状态与方法交给默认插槽
   setup(props, { slots, emit }) {
     const notifyValue: CalendarRangePickerProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -132,6 +133,7 @@ export const XhCalendarRangePickerRoot = defineComponent({
 
 export const XhCalendarRangePickerHeader = defineComponent({
   name: 'XhCalendarRangePickerHeader',
+  // 取上下文，渲染头部容器
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h('div', ctx.api.value.getHeaderProps(), slots.default?.())
@@ -140,6 +142,7 @@ export const XhCalendarRangePickerHeader = defineComponent({
 
 export const XhCalendarRangePickerPrevYearTrigger = defineComponent({
   name: 'XhCalendarRangePickerPrevYearTrigger',
+  // 取上下文，渲染大步往前翻按钮
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h('button', ctx.api.value.getPrevYearTriggerProps(), slots.default?.())
@@ -148,6 +151,7 @@ export const XhCalendarRangePickerPrevYearTrigger = defineComponent({
 
 export const XhCalendarRangePickerPrevTrigger = defineComponent({
   name: 'XhCalendarRangePickerPrevTrigger',
+  // 取上下文，渲染上一页按钮
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h('button', ctx.api.value.getPrevTriggerProps(), slots.default?.())
@@ -156,6 +160,7 @@ export const XhCalendarRangePickerPrevTrigger = defineComponent({
 
 export const XhCalendarRangePickerNextTrigger = defineComponent({
   name: 'XhCalendarRangePickerNextTrigger',
+  // 取上下文，渲染下一页按钮
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h('button', ctx.api.value.getNextTriggerProps(), slots.default?.())
@@ -164,6 +169,7 @@ export const XhCalendarRangePickerNextTrigger = defineComponent({
 
 export const XhCalendarRangePickerNextYearTrigger = defineComponent({
   name: 'XhCalendarRangePickerNextYearTrigger',
+  // 取上下文，渲染大步往后翻按钮
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h('button', ctx.api.value.getNextYearTriggerProps(), slots.default?.())
@@ -176,6 +182,7 @@ export const XhCalendarRangePickerHeading = defineComponent({
     /** 属于第几个面板，默认 0。单面板时不必写。 */
     index: { type: Number, default: 0 },
   },
+  // 取上下文，面板标题按 index 取属性；有插槽用插槽
   setup(props, { slots }) {
     const ctx = useCalendarRangePickerContext()
     // 有插槽用插槽，否则渲染本面板的标题
@@ -193,6 +200,7 @@ export const XhCalendarRangePickerHeadingYearTrigger = defineComponent({
     /** 属于第几个面板，默认 0。单面板时不必写。 */
     index: { type: Number, default: 0 },
   },
+  // 取上下文，渲染标题里的年份按钮（点它钻到年层）
   setup(props, { slots }) {
     const ctx = useCalendarRangePickerContext()
     // 有插槽用插槽，否则渲染标题里年那一截；年视图下它是整个十年跨度
@@ -210,6 +218,7 @@ export const XhCalendarRangePickerHeadingMonthTrigger = defineComponent({
     /** 属于第几个面板，默认 0。单面板时不必写。 */
     index: { type: Number, default: 0 },
   },
+  // 取上下文，渲染标题里的月份按钮（点它钻到月层）
   setup(props, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h(
@@ -226,6 +235,7 @@ export const XhCalendarRangePickerGrid = defineComponent({
     /** 属于第几个面板，默认 0。单面板时不必写。 */
     index: { type: Number, default: 0 },
   },
+  // 取上下文，渲染日期网格；第一块把 ref 交给上下文，键盘在它上面收口
   setup(props, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h(
@@ -242,6 +252,7 @@ export const XhCalendarRangePickerGrid = defineComponent({
 
 export const XhCalendarRangePickerGridHead = defineComponent({
   name: 'XhCalendarRangePickerGridHead',
+  // 取上下文，渲染网格表头
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h('div', ctx.api.value.getGridHeadProps(), slots.default?.())
@@ -250,6 +261,7 @@ export const XhCalendarRangePickerGridHead = defineComponent({
 
 export const XhCalendarRangePickerGridBody = defineComponent({
   name: 'XhCalendarRangePickerGridBody',
+  // 取上下文，渲染网格主体
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h('div', ctx.api.value.getGridBodyProps(), slots.default?.())
@@ -259,6 +271,7 @@ export const XhCalendarRangePickerGridBody = defineComponent({
 // 表头行与日期行共用同一个 role=row
 export const XhCalendarRangePickerWeekRow = defineComponent({
   name: 'XhCalendarRangePickerWeekRow',
+  // 取上下文，渲染一行（表头行与日期行共用 role=row）
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     return () => h('div', ctx.api.value.getWeekRowProps(), slots.default?.())
@@ -271,6 +284,7 @@ export const XhCalendarRangePickerWeekNumber = defineComponent({
     /** 该行行首那一天的 ISO 串。 */
     value: { type: String, required: true },
   },
+  // 取上下文，渲染行首的周序号格
   setup(props, { slots }) {
     const ctx = useCalendarRangePickerContext()
     // 有插槽用插槽，否则显示这一行的周序号
@@ -288,6 +302,7 @@ export const XhCalendarRangePickerWeekDay = defineComponent({
     // 列序 0-6，兼收字符串
     value: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 取上下文，列序转成数字，渲染星期名
   setup(props, { slots }) {
     const ctx = useCalendarRangePickerContext()
     const index = computed(() => Number(props.value))
@@ -310,6 +325,7 @@ export const XhCalendarRangePickerCell = defineComponent({
      */
     index: { type: Number, default: 0 },
   },
+  // 取上下文，把当前格子（日期 + 面板）provide 给格内的可交互层，再渲染格子
   setup(props, { slots }) {
     const ctx = useCalendarRangePickerContext()
     const cell = computed<CalendarCellProps>(() => ({ value: props.value, index: props.index }))
@@ -321,6 +337,7 @@ export const XhCalendarRangePickerCell = defineComponent({
 
 export const XhCalendarRangePickerCellTrigger = defineComponent({
   name: 'XhCalendarRangePickerCellTrigger',
+  // 取上下文与当前格子，渲染格内的可交互层
   setup(_, { slots }) {
     const ctx = useCalendarRangePickerContext()
     const { cell } = useCalendarRangePickerCellContext()

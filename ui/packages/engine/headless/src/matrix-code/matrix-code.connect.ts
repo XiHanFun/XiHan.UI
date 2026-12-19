@@ -38,11 +38,13 @@ export const MATRIX_CODE_LEVEL_RANGES: Readonly<Record<'pdf417' | 'aztec', Matri
 /** Aztec 纠错百分比的缺省值。 */
 const AZTEC_DEFAULT_PERCENT = 33
 
+/** 数字 n 是否落在 range 的 [min, max] 闭区间内。 */
 function inRange(n: number, range: MatrixCodeLevelRange): boolean {
   return n >= range.min && n <= range.max
 }
 /** 各码制的规范静区，单位是模块：QR 四格，Data Matrix 一格，PDF417 两格，Aztec 不需要；不认识的码制按 QR 的兜住 viewBox。 */
 function defaultMargin(format: MatrixCodeFormat): number {
+  // 码制不同静区也不同：Data Matrix 1 格、PDF417 2 格、Aztec 不要，其余按 QR 的 4 格
   if (format === 'data-matrix')
     return 1
   if (format === 'pdf417')
@@ -61,15 +63,20 @@ function defaultMargin(format: MatrixCodeFormat): number {
  * matrixCodeLevelFit('pdf417', 9) // 'invalid'
  */
 export function matrixCodeLevelFit(format: MatrixCodeFormat, level: MatrixCodeLevel | undefined): MatrixCodeLevelFit {
+  // 没给级别：各码制自有缺省值，视为适用
   if (level === undefined)
     return 'valid'
+  // QR 只认 L / M / Q / H 四档字母
   if (format === 'qr')
     return typeof level === 'string' && QR_LEVEL_SET.has(level) ? 'valid' : 'invalid'
+  // Data Matrix 没有可选的纠错级别：给了也忽略
   if (format === 'data-matrix')
     return 'ignored'
   const n = Number(level)
+  // PDF417 要 0–8 的整数，数字字符串也行
   if (format === 'pdf417')
     return Number.isInteger(n) && inRange(n, MATRIX_CODE_LEVEL_RANGES.pdf417) ? 'valid' : 'invalid'
+  // Aztec 要 5–95 的百分比，小数允许（编码时截去）
   if (format === 'aztec')
     return Number.isFinite(n) && inRange(n, MATRIX_CODE_LEVEL_RANGES.aztec) ? 'valid' : 'invalid'
   return 'invalid'
@@ -77,6 +84,7 @@ export function matrixCodeLevelFit(format: MatrixCodeFormat, level: MatrixCodeLe
 
 /** 级别不适用时的说明，按码制给出取值域。 */
 function levelMessage(format: MatrixCodeFormat, level: MatrixCodeLevel | undefined): string {
+  // 按码制说明各自的取值域，Aztec 是兜底
   if (format === 'qr')
     return `QR 的纠错级别只认 L / M / Q / H，收到「${String(level)}」`
   if (format === 'pdf417')
@@ -99,6 +107,7 @@ interface EncodedMatrix {
 function encodeMatrix(format: MatrixCodeFormat, value: string, options: MatrixCodeValueOptions): EncodedMatrix {
   const { level } = options
   const gs1 = options.gs1 === true
+  // 四种码制的编码器返回的形状不同：统一整理成模块矩阵、列数、行数、版本与 PDF417 实际级别
   if (format === 'qr') {
     const matrix = qrEncode(value, (level as QrLevel | undefined) ?? DEFAULT_LEVEL, { gs1 })
     return { modules: matrix.modules, version: matrix.version, columns: matrix.count, rows: matrix.count, pdfLevel: undefined }
@@ -109,6 +118,7 @@ function encodeMatrix(format: MatrixCodeFormat, value: string, options: MatrixCo
   }
   if (format === 'pdf417') {
     const matrix = pdf417Encode(value, { level: level === undefined ? undefined : Number(level) as Pdf417Level, columns: options.columns })
+    // PDF417 的一个码字行占 rowHeight 个模块高，行数按模块算
     return { modules: matrix.modules, version: 0, columns: matrix.width, rows: matrix.rows * matrix.rowHeight, pdfLevel: matrix.level }
   }
   const matrix = aztecEncode(value, { eccPercent: level === undefined ? AZTEC_DEFAULT_PERCENT : Math.trunc(Number(level)) })
@@ -124,17 +134,22 @@ function encodeMatrix(format: MatrixCodeFormat, value: string, options: MatrixCo
  * checkMatrixCodeValue('qr', 'x'.repeat(3000), { level: 'H' }) // { code: 'capacity-exceeded' }
  */
 export function checkMatrixCodeValue(format: MatrixCodeFormat, value: string, options: MatrixCodeValueOptions = {}): MatrixCodeValueIssue | undefined {
+  // 不认识的码制
   if (!FORMATS.has(format))
     return { code: 'unknown-format' }
+  // 纠错级别不适用于这个码制
   if (matrixCodeLevelFit(format, options.level) === 'invalid')
     return { code: 'invalid-level' }
+  // 空串不画码，不算问题
   if (value === '')
     return undefined
+  // 真编码一遍：装不下或列数越界时编码器抛 MatrixValueError，转成问题返回
   try {
     encodeMatrix(format, value, options)
     return undefined
   }
   catch (cause) {
+    // 别的异常是真缺陷，原样抛出，不吞
     if (cause instanceof MatrixValueError)
       return { code: cause.code }
     throw cause
@@ -180,6 +195,7 @@ function classifyCells(count: number, version: number): Uint8Array {
   const cells = new Uint8Array(count * count)
 
   const corners: readonly (readonly [number, number])[] = [[0, 0], [0, count - 7], [count - 7, 0]]
+  // 三个定位图形：左上、右上、左下，各占 7×7
   for (const [top, left] of corners) {
     for (let row = 0; row < 7; row++) {
       for (let col = 0; col < 7; col++)
@@ -187,6 +203,7 @@ function classifyCells(count: number, version: number): Uint8Array {
     }
   }
 
+  // 第 6 行与第 6 列是时序图形：没被定位图形占住的格子标为固定图形
   for (let i = 0; i < count; i++) {
     if (cells[6 * count + i] === CELL_DATA)
       cells[6 * count + i] = CELL_FIXED
@@ -196,6 +213,7 @@ function classifyCells(count: number, version: number): Uint8Array {
 
   const positions = qrAlignmentPositions(version)
   const last = positions.length - 1
+  // 校正图形按坐标表的行列两两组合摆放，各占 5×5
   for (let i = 0; i <= last; i++) {
     for (let j = 0; j <= last; j++) {
       // 三个角上的校正图形压在定位图形里，不单独标
@@ -204,6 +222,7 @@ function classifyCells(count: number, version: number): Uint8Array {
       for (let dr = -2; dr <= 2; dr++) {
         for (let dc = -2; dc <= 2; dc++) {
           const at = (positions[i]! + dr) * count + positions[j]! + dc
+          // 只改还没标过的数据格，定位图形与时序图形的标记不被覆盖
           if (cells[at] === CELL_DATA)
             cells[at] = CELL_FIXED
         }
@@ -236,6 +255,7 @@ function rectPath(x: number, y: number, w: number, h: number, clockwise: boolean
 function roundedRectPath(x: number, y: number, w: number, h: number, r: number, clockwise: boolean): string {
   const ix = w - r * 2
   const iy = h - r * 2
+  // 顺时针画实心轮廓，逆时针画挖孔；叠在一条 d 里按非零填充得到中空的环
   if (clockwise) {
     return `M${x + r} ${y}h${ix}a${r} ${r} 0 0 1 ${r} ${r}v${iy}a${r} ${r} 0 0 1 ${-r} ${r}`
       + `h${-ix}a${r} ${r} 0 0 1 ${-r} ${-r}v${-iy}a${r} ${r} 0 0 1 ${r} ${-r}z`
@@ -246,6 +266,7 @@ function roundedRectPath(x: number, y: number, w: number, h: number, r: number, 
 
 /** 一个 7×7 定位图形：外框挖掉 5×5 得到外环，再补一个 3×3 的内心。 */
 function eyeAt(x: number, y: number, shape: MatrixCodeEyeShape): string {
+  // 圆角码眼：外框、挖孔、内心各用各的圆角半径；否则全是直角
   if (shape === 'rounded') {
     return roundedRectPath(x, y, 7, 7, EYE_CORNER, true)
       + roundedRectPath(x + 1, y + 1, 5, 5, EYE_HOLE_CORNER, false)
@@ -278,17 +299,22 @@ function buildShapedPath(
 ): string {
   const merged = shape === 'square'
   const segments: string[] = []
+  // 逐行扫描，把深色模块合成路径片段
   for (let row = 0; row < rows; row++) {
     const line = modules[row]!
     let col = 0
+    // 沿行从左到右一格格走：浅色格与码眼格跳过，其余按形状收成路径片段
     while (col < columns) {
       const kind = cells[row * columns + col]!
+      // 浅色格与码眼格不在这里画：码眼由 buildEyePath 另画
       if (!line[col] || kind === CELL_EYE) {
         col++
         continue
       }
+      // 方块码点，或时序 / 校正图形：横向连续的同类并成一个矩形，省节点
       if (merged || kind === CELL_FIXED) {
         let run = 1
+        // 向右延伸：遇到浅色格、码眼格停；非方块码点时还要停在「不是固定图形」的格上
         while (col + run < columns && line[col + run]) {
           const next = cells[row * columns + col + run]!
           if (next === CELL_EYE || (!merged && next !== CELL_FIXED))
@@ -395,20 +421,26 @@ export function connectMatrixCode<T extends PropTypes>(
     error = `不认识的码制「${String(format)}」，只认 ${[...FORMATS].join(' / ')}`
   }
   else {
+    // 先对「对当前码制没有意义」的选项逐项警告：这些选项照常被忽略，不影响出码
     if (format === 'data-matrix' && props.level !== undefined)
       warnIgnored(format, 'level', 'qr')
+    // 只有 QR 有码眼，也只有 QR 能留 logo 位
     if (!isQr) {
       if (props.eyeShape !== undefined)
         warnIgnored(format, 'eyeShape', 'qr')
       if (props.logo === true)
         warnIgnored(format, 'logo', 'qr')
     }
+    // rectangular 只属于 Data Matrix
     if (format !== 'data-matrix' && props.rectangular !== undefined)
       warnIgnored(format, 'rectangular', 'data-matrix')
+    // columns 只属于 PDF417
     if (!isPdf417 && props.columns !== undefined)
       warnIgnored(format, 'columns', 'pdf417')
+    // PDF417 是条不是点，不认码点形状
     if (isPdf417 && props.moduleShape !== undefined)
       warnIgnored(format, 'moduleShape', 'qr')
+    // gs1 只属于 QR 与 Data Matrix
     if ((isPdf417 || format === 'aztec') && gs1)
       warnIgnored(format, 'gs1', 'qr')
     // 级别先核：给错了值不画码，不静默换成缺省
@@ -417,9 +449,12 @@ export function connectMatrixCode<T extends PropTypes>(
       error = levelMessage(format, props.level)
     }
     else {
+      // QR 在几何与 logo 损伤那几处还要用级别，取出缺省后的值
       if (isQr)
         level = (props.level as QrLevel | undefined) ?? DEFAULT_LEVEL
+      // 空串不画码，保持 empty 态；有内容才编码
       if (value !== '') {
+        // 编码器可能因装不下抛错：落到 error 态并带上原因，一个模块都不铺
         try {
           const matrix = encodeMatrix(format, value, props)
           modules = matrix.modules
@@ -450,12 +485,14 @@ export function connectMatrixCode<T extends PropTypes>(
     // 点刻打标出来的 Data Matrix 连 L 形定位图形都是一排点，读码器认的就是这个样子
     const cells = isQr ? classifyCells(columns, version) : new Uint8Array(columns * rows)
     path = buildShapedPath(modules, cells, columns, rows, margin, moduleShape)
+    // 只有 QR 另画码眼；其余码制的定位图形随码点形状走，不单列
     if (isQr)
       eyePath = buildEyePath(columns, margin, eyeShape)
   }
 
   let logoArea: MatrixCodeLogoArea | undefined
   let logoDamage: MatrixCodeLogoDamage | undefined
+  // 只有 QR 且真编出了码才留 logo 位：先算落位与边长（居中），再核对这块挖空压掉多少码字
   if (props.logo === true && isQr && version !== 0) {
     const side = logoSideModules(columns)
     const at = margin + (columns - side) / 2
@@ -468,6 +505,7 @@ export function connectMatrixCode<T extends PropTypes>(
       ratio: damage.codewords / damage.total,
       hitsFunctionPatterns: damage.hitsFunctionPatterns,
     }
+    // 压掉的码字比例超出所选级别的纠错余量：报一条警告，码照画
     if (logoDamage.ratio > RECOVERY[level]) {
       reportDiagnostic({
         code: DIAGNOSTIC_CODES.matrixCodeLogoDamage,

@@ -21,10 +21,13 @@ export function frameNow(win: Window): number {
 export function frameLoop(win: Window, onFrame: () => void): VoidFunction {
   let stopped = false
   let id = 0
+  // 每帧：先查停止标记，跑回调，回调里可能把循环停了，再查一次才排下一帧
   const step = (): void => {
+    // 已被停掉：不跑回调也不再排帧
     if (stopped)
       return
     onFrame()
+    // 回调当场把循环停了：不再排下一帧
     if (stopped)
       return
     id = win.requestAnimationFrame(step)

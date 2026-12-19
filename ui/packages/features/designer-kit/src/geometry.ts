@@ -29,12 +29,14 @@ export function rectFromPoints(a: Point, b: Point): Rect {
 
 /** 包住全部矩形旋转后包围盒的最小轴对齐矩形；空列表返回 undefined。 */
 export function unionRects(rects: readonly Rect[]): Rect | undefined {
+  // 没有矩形就没有包围盒
   if (rects.length === 0)
     return undefined
   let x0 = Infinity
   let y0 = Infinity
   let x1 = -Infinity
   let y1 = -Infinity
+  // 逐个取旋转后的包围盒，累计四条边的极值
   for (const rect of rects) {
     const box = rotatedBounds(rect)
     x0 = Math.min(x0, box.x)
@@ -73,6 +75,7 @@ export function rectCenter(rect: Rect): Point {
 
 /** 把点绕 center 顺时针旋转 degrees 度。 */
 export function rotatePoint(point: Point, center: Point, degrees: number): Point {
+  // 没旋转：原样返回
   if (degrees === 0)
     return point
   const radians = degrees * Math.PI / 180
@@ -98,6 +101,7 @@ export function rectCorners(rect: Rect): [Point, Point, Point, Point] {
 
 /** 旋转后的轴对齐包围盒；没有旋转时就是矩形本身的框。 */
 export function rotatedBounds(rect: Rect): Rect {
+  // 没写旋转或旋转为 0：不用算角点
   if (!rect.rotation)
     return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
   const corners = rectCorners(rect)
@@ -117,6 +121,7 @@ export function pointInRect(point: Point, rect: Rect, tolerance = 0): boolean {
 
 /** 命中测试：返回包含该点的最上层矩形下标（数组越靠后越在上），都不命中返回 -1。 */
 export function hitTest(point: Point, rects: readonly Rect[], tolerance = 0): number {
+  // 从后往前找：数组越靠后越在上层，第一个命中的就是最上层
   for (let index = rects.length - 1; index >= 0; index--) {
     if (pointInRect(point, rects[index]!, tolerance))
       return index
@@ -126,12 +131,15 @@ export function hitTest(point: Point, rects: readonly Rect[], tolerance = 0): nu
 
 /** 两个矩形按旋转后的实际形状是否相交（边界相接算相交），按分离轴判断。 */
 export function rotatedRectIntersects(a: Rect, b: Rect): boolean {
+  // 两个都没旋转：用普通矩形相交判断
   if (!a.rotation && !b.rotation)
     return rectsIntersect(a, b)
   const first = rectCorners(a)
   const second = rectCorners(b)
   const axes = [...edgeAxes(a.rotation ?? 0), ...edgeAxes(b.rotation ?? 0)]
+  // 分离轴：两个矩形各自的两条边方向
   const EPSILON = 1e-9
+  // 只要有一条轴上两个矩形的投影不重叠，就一定不相交；EPSILON 容忍浮点误差，边界相接算相交
   for (const axis of axes) {
     const p = project(first, axis)
     const q = project(second, axis)
@@ -141,11 +149,13 @@ export function rotatedRectIntersects(a: Rect, b: Rect): boolean {
   return true
 }
 
+/** 旋转 degrees 度后矩形两条边的方向（单位向量） */
 function edgeAxes(degrees: number): Point[] {
   const radians = degrees * Math.PI / 180
   return [{ x: Math.cos(radians), y: Math.sin(radians) }, { x: -Math.sin(radians), y: Math.cos(radians) }]
 }
 
+/** 把一组点投影到轴上，返回投影区间 */
 function project(points: readonly Point[], axis: Point): { min: number, max: number } {
   let min = Infinity
   let max = -Infinity

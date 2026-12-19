@@ -30,6 +30,7 @@ export interface TagsInputContext {
   controlRef: RefObject<HTMLElement | null>
 }
 
+/** 创建标签输入框状态机，接上表单重置与 fieldset 禁用，并返回 connect 接口、服务与根、控件节点引用。 */
 export function useTagsInput(props: TagsInputSchema['props']): TagsInputContext {
   // 就地编辑框的 id 由 scope 按标签值派生，机器的聚焦副作用照它捞节点
   const scope = useReactScope()

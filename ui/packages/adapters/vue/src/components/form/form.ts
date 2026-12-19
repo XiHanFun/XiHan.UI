@@ -126,6 +126,7 @@ const XhFormRootImpl = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FormRootSlotProps) => VNode[]
   }>,
+  // 按顺序：接原生 fieldset 的禁用，建机器并把语义事件转成 emit（同时发 update:*），提供给后代，最后渲染成原生 form 并把值、错误与命令交给默认插槽
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const ctx = useForm(withXhConfig('form', props) as FormProps, {
@@ -219,6 +220,7 @@ export const XhFormFieldGroup = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FormFieldGroupSlotProps) => VNode[]
   }>,
+  // 登记字段句柄给后代，渲染字段容器，并把本字段的值、错误与写入方法交给默认插槽
   setup(props, { slots }) {
     const ctx = useFormContext()
     // 后代 Field 据此从表单上下文自取校验态，省掉逐字段搬运；没给值的录入控件经值端口按字段名读写
@@ -245,6 +247,7 @@ export const XhFormErrorSummary = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FormErrorSummarySlotProps) => VNode[]
   }>,
+  // 渲染错误摘要容器，把错误表与条数交给默认插槽
   setup(_, { slots }) {
     const ctx = useFormContext()
     // 摘要读它自己那版错误表：退场途中文案与条数照撤下之前的写
@@ -265,6 +268,7 @@ export const XhFormErrorSummaryItem = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FormErrorSummaryItemSlotProps) => VNode[]
   }>,
+  // 摘要条目：渲染成指向字段容器的链接，点击把焦点送进该字段
   setup(props, { slots }) {
     const ctx = useFormContext()
     // 渲染为原生 a，href 指向字段容器的 id
@@ -278,6 +282,7 @@ export const XhFormErrorSummaryItem = defineComponent({
 
 export const XhFormSubmitTrigger = defineComponent({
   name: 'XhFormSubmitTrigger',
+  // 提交按钮：渲染原生提交键
   setup(_, { slots }) {
     const ctx = useFormContext()
     return () => h('button', ctx.api.value.getSubmitTriggerProps(), slots.default?.())
@@ -286,6 +291,7 @@ export const XhFormSubmitTrigger = defineComponent({
 
 export const XhFormResetTrigger = defineComponent({
   name: 'XhFormResetTrigger',
+  // 重置按钮：渲染原生重置键
   setup(_, { slots }) {
     const ctx = useFormContext()
     return () => h('button', ctx.api.value.getResetTriggerProps(), slots.default?.())

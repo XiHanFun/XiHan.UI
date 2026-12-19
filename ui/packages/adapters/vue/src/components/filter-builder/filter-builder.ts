@@ -78,17 +78,21 @@ export const XhFilterBuilderRoot = defineComponent({
     'default'?: (props: FilterBuilderRootSlotProps) => VNode[]
     'condition-extra'?: (props: FilterBuilderConditionExtraSlotProps) => VNode[]
   }>,
+  // 先把值变化接成 emit（update:value 供 v-model 用），再建状态机并下发上下文，最后渲染根：写了默认插槽就交出状态与命令，否则铺默认结构
   setup(props, { slots, emit }) {
+    // value-change 带详情，update:value 带条件树本身
     const notify: FilterBuilderProps['onValueChange'] = (details) => {
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    // 跟随外层原生 fieldset 的禁用状态
     useFieldsetDisabled()
     const ctx = useFilterBuilder(withXhConfig('filter-builder', useFormControlProps(props)) as FilterBuilderProps, notify)
     provideFilterBuilder(ctx)
     // 放进表单字段时，字段的标题与说明接到根组上
     const fieldWiring = useFieldGroupWiring()
     const fieldLabel = useFieldLabelWiring()
+    // 渲染根：写了默认插槽就交出状态与命令，否则按条件树铺默认结构
     return () => {
       const api = ctx.api.value
       return h('div', fieldLabel.value({ ...fieldWiring.value, ...api.getRootProps() }), slots.default
@@ -117,6 +121,7 @@ export const XhFilterBuilderRoot = defineComponent({
 
 export const XhFilterBuilderLabel = defineComponent({
   name: 'XhFilterBuilderLabel',
+  // 标题部件：渲出来即登记在场
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     // 渲出来就登记，在 setup 里同步做：首帧与服务端直出就带上名字
@@ -142,6 +147,7 @@ export const XhFilterBuilderGroup = defineComponent({
     /** 组的节点身份：视图里的 key。 */
     value: { type: String, required: true },
   },
+  // 取路径并提供给组内部件
   setup(props, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = usePathOf(() => props.value, 'XhFilterBuilderGroup')
@@ -152,6 +158,7 @@ export const XhFilterBuilderGroup = defineComponent({
 
 export const XhFilterBuilderGroupHeader = defineComponent({
   name: 'XhFilterBuilderGroupHeader',
+  // 组头部件
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderGroupContext()
@@ -161,6 +168,7 @@ export const XhFilterBuilderGroupHeader = defineComponent({
 
 export const XhFilterBuilderLogic = defineComponent({
   name: 'XhFilterBuilderLogic',
+  // 逻辑切换部件
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderGroupContext()
@@ -170,6 +178,7 @@ export const XhFilterBuilderLogic = defineComponent({
 
 export const XhFilterBuilderGroupDeleteTrigger = defineComponent({
   name: 'XhFilterBuilderGroupDeleteTrigger',
+  // 组的删除按钮
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderGroupContext()
@@ -179,6 +188,7 @@ export const XhFilterBuilderGroupDeleteTrigger = defineComponent({
 
 export const XhFilterBuilderGroupItems = defineComponent({
   name: 'XhFilterBuilderGroupItems',
+  // 组内条目的容器
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderGroupContext()
@@ -188,6 +198,7 @@ export const XhFilterBuilderGroupItems = defineComponent({
 
 export const XhFilterBuilderGroupFooter = defineComponent({
   name: 'XhFilterBuilderGroupFooter',
+  // 组脚部件
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderGroupContext()
@@ -197,6 +208,7 @@ export const XhFilterBuilderGroupFooter = defineComponent({
 
 export const XhFilterBuilderAddConditionTrigger = defineComponent({
   name: 'XhFilterBuilderAddConditionTrigger',
+  // 「加条件」按钮，未写内容时显示默认文案
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderGroupContext()
@@ -206,6 +218,7 @@ export const XhFilterBuilderAddConditionTrigger = defineComponent({
 
 export const XhFilterBuilderAddGroupTrigger = defineComponent({
   name: 'XhFilterBuilderAddGroupTrigger',
+  // 「加条件组」按钮，未写内容时显示默认文案
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderGroupContext()
@@ -219,6 +232,7 @@ export const XhFilterBuilderCondition = defineComponent({
     /** 条件的节点身份：视图里的 key。 */
     value: { type: String, required: true },
   },
+  // 取路径并提供给条件行内的部件
   setup(props, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = usePathOf(() => props.value, 'XhFilterBuilderCondition')
@@ -229,6 +243,7 @@ export const XhFilterBuilderCondition = defineComponent({
 
 export const XhFilterBuilderConditionField = defineComponent({
   name: 'XhFilterBuilderConditionField',
+  // 条件的字段选择部件
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderConditionContext()
@@ -238,6 +253,7 @@ export const XhFilterBuilderConditionField = defineComponent({
 
 export const XhFilterBuilderConditionOperator = defineComponent({
   name: 'XhFilterBuilderConditionOperator',
+  // 条件的运算符选择部件
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderConditionContext()
@@ -247,6 +263,7 @@ export const XhFilterBuilderConditionOperator = defineComponent({
 
 export const XhFilterBuilderConditionSource = defineComponent({
   name: 'XhFilterBuilderConditionSource',
+  // 条件的操作数来源（值 / 参数）切换部件
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderConditionContext()
@@ -256,6 +273,7 @@ export const XhFilterBuilderConditionSource = defineComponent({
 
 export const XhFilterBuilderConditionOperand = defineComponent({
   name: 'XhFilterBuilderConditionOperand',
+  // 条件的操作数部件
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderConditionContext()
@@ -265,6 +283,7 @@ export const XhFilterBuilderConditionOperand = defineComponent({
 
 export const XhFilterBuilderConditionIgnoreCase = defineComponent({
   name: 'XhFilterBuilderConditionIgnoreCase',
+  // 条件的忽略大小写开关部件
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderConditionContext()
@@ -274,6 +293,7 @@ export const XhFilterBuilderConditionIgnoreCase = defineComponent({
 
 export const XhFilterBuilderConditionExtra = defineComponent({
   name: 'XhFilterBuilderConditionExtra',
+  // 条件行的扩展位
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderConditionContext()
@@ -283,6 +303,7 @@ export const XhFilterBuilderConditionExtra = defineComponent({
 
 export const XhFilterBuilderConditionDeleteTrigger = defineComponent({
   name: 'XhFilterBuilderConditionDeleteTrigger',
+  // 条件的删除按钮
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderConditionContext()
@@ -292,6 +313,7 @@ export const XhFilterBuilderConditionDeleteTrigger = defineComponent({
 
 export const XhFilterBuilderConditionError = defineComponent({
   name: 'XhFilterBuilderConditionError',
+  // 条件的错误说明
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     const path = useFilterBuilderConditionContext()
@@ -301,6 +323,7 @@ export const XhFilterBuilderConditionError = defineComponent({
 
 export const XhFilterBuilderRangeSeparator = defineComponent({
   name: 'XhFilterBuilderRangeSeparator',
+  // 区间的分隔符，未写内容时显示默认文案
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     return () => h('span', ctx.api.value.getRangeSeparatorProps(), slots.default?.() ?? ctx.translations.value.rangeSeparator)
@@ -309,6 +332,7 @@ export const XhFilterBuilderRangeSeparator = defineComponent({
 
 export const XhFilterBuilderEmpty = defineComponent({
   name: 'XhFilterBuilderEmpty',
+  // 没有任何条件时的空态，未写内容时显示默认文案
   setup(_, { slots }) {
     const ctx = useFilterBuilderContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.() ?? ctx.translations.value.empty)
@@ -317,6 +341,7 @@ export const XhFilterBuilderEmpty = defineComponent({
 
 export const XhFilterBuilderLiveRegion = defineComponent({
   name: 'XhFilterBuilderLiveRegion',
+  // 读屏播报区，念出增删与挪动的结果
   setup() {
     const ctx = useFilterBuilderContext()
     return () => h('div', ctx.api.value.getLiveRegionProps(), ctx.api.value.announcement)

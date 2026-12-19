@@ -45,6 +45,7 @@ export function datePickerBaseContext<S extends DatePickerBaseSchema>(
     // 聚焦日不受控，onFocusedValueChange 只作对外重画通知
     focusedValue: cell<string | null>(() => ({
       defaultValue: prop('defaultFocusedValue') ?? null,
+      // 聚焦日清成 null 时不通知，只通知具体的某一天
       onChange: (focusedValue) => {
         if (focusedValue != null)
           prop('onFocusedValueChange')?.({ focusedValue })
@@ -70,12 +71,14 @@ export function datePickerBaseActions<S extends DatePickerBaseSchema>(options: {
       params.context.reset('focusedValue')
     },
 
+    // 写入聚焦日（只处理 FOCUSED.SET）
     setFocusedValue: ({ context, event }) => {
       const e = event.current() as DatePickerBaseEvent
       if (e.type === 'FOCUSED.SET')
         context.set('focusedValue', e.value)
     },
 
+    // 写入钻到的那一层（只处理 VIEW.SET）
     setActiveView: ({ context, event }) => {
       const e = event.current() as DatePickerBaseEvent
       if (e.type === 'VIEW.SET')

@@ -18,6 +18,7 @@ export type FormErrors = import('./form.path').FormPathRecord<string>
  */
 export type FormErrorPatch = import('./form.path').FormPathRecord<string | undefined | null>
 
+/** 有效的错误文案：非空字符串。 */
 function isMessage(value: unknown): value is string {
   return typeof value === 'string' && value !== ''
 }
@@ -28,8 +29,10 @@ function isMessage(value: unknown): value is string {
  */
 export function normalizeFormErrors(raw: FormErrorPatch | undefined | null): FormErrors {
   let out: FormErrors = {}
+  // 没给：空表
   if (!raw)
     return out
+  // 只收有文案的路径，空串、null、undefined 都当这条没错
   for (const [path, message] of formPathEntries(raw)) {
     if (isMessage(message))
       out = setFormPathValue(out, path, message)
@@ -46,7 +49,9 @@ export function normalizeFormErrors(raw: FormErrorPatch | undefined | null): For
 export function mergeFormErrors(current: FormErrors, patch: FormErrorPatch): FormErrors {
   let changed = false
   let out: FormErrors = current
+  // 逐条合并 patch 里的路径
   for (const [path, message] of formPathEntries(patch)) {
+    // 给了文案：与现有不同才写入
     if (isMessage(message)) {
       if (getFormPathValue(out, path) !== message) {
         out = setFormPathValue(out, path, message)
@@ -54,6 +59,7 @@ export function mergeFormErrors(current: FormErrors, patch: FormErrorPatch): For
       }
       continue
     }
+    // 没给文案：现有的就删掉
     if (hasFormPathValue(out, path)) {
       out = deleteFormPathValue(out, path)
       changed = true
@@ -72,10 +78,12 @@ export function formErrorNames(errors: FormErrors): FormPath[] {
  * 不能用 cell 默认的 Object.is：受控时每读一次都会把 prop 清理成一张新表，引用恒不相等。
  */
 export function sameFormErrors(a: FormErrors, b: FormErrors | undefined): boolean {
+  // 没有对照表：算不同
   if (!b)
     return false
   const aEntries = formPathEntries(a)
   const bEntries = formPathEntries(b)
+  // 条数不同必然不同
   if (aEntries.length !== bEntries.length)
     return false
   return aEntries.every(([path, message]) => getFormPathValue(b, path) === message && hasFormPathValue(b, path))
@@ -88,6 +96,7 @@ export function sameFormErrors(a: FormErrors, b: FormErrors | undefined): boolea
  * （分步表单的下一步、条件字段），此时给不出文档序。
  */
 export function firstFormErrorName(domOrder: readonly FormPath[], errors: FormErrors): FormPath | null {
+  // 按文档序找第一个确实有错的字段
   for (const name of domOrder) {
     if (hasFormPathValue(errors, name))
       return name

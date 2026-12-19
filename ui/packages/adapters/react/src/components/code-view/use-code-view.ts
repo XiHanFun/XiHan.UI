@@ -18,6 +18,7 @@ function readOnServer(): HighlighterPort | null {
   return null
 }
 
+/** 空订阅：不用默认着色时占位，没有可通知的事。 */
 function subscribeNone(): () => void {
   return () => {}
 }
@@ -35,6 +36,7 @@ export interface CodeViewContext {
 
 /** 默认着色实现；模块到达后本组件重渲一次。显式实现或 null 不请求可选 peer。 */
 export function useDefaultHighlighter(enabled: boolean): HighlighterPort | null {
+  // 只有没传着色实现时才发起默认包的加载
   if (enabled)
     defaultHighlighter.request()
   return useSyncExternalStore(

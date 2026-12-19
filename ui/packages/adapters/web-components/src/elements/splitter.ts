@@ -13,21 +13,18 @@ import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
-// 属性缺席翻成 undefined，缺省值由机器与 connect 决定。
-// （sizes 尤其：落成 null 就分不出"非受控"与"受控且当前为空"）。
 /**
- * 布局是百分比数组，属性写成逗号分隔（两栏 sizes="30,70"）。
- * 解析不出任何有限数就当没写：留下 NaN 会一路写进 aria-valuenow 与定位百分比。
- */
-/**
- * 面板约束写为 JSON 数组（`panels='[{"id":"main","min":20}]'`）。
+ * 面板约束写为 JSON 数组（`panels='[{"id":"main","min":20}]'`）。属性缺席翻成 undefined，缺省值由机器与 connect 决定。
  * 无法解析为数组时视为未写：传入一个不完整的对象会让面板块数与作者写的节点数不一致，
  * 此时错的是布局而不只是某一条约束，回到全部不设限反而更接近作者本意。
  */
 const PANELS_CONVERTER = {
+  // 属性值转成面板约束数组
   fromAttribute: (v: string | null) => {
+    // 属性没写或只有空白：当作没写
     if (v == null || v.trim() === '')
       return undefined
+    // 只收 JSON 数组；不是合法 JSON 或不是数组也当作没写
     try {
       const parsed: unknown = JSON.parse(v)
       return Array.isArray(parsed) ? (parsed as SplitterPanelProps[]) : undefined
@@ -117,6 +114,7 @@ export class XhSplitterElement extends XhElement {
     { scope: this.splitterScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性整理成机器 props：disabled 缺席按 false，两个通知回调接到元素自己的事件派发。 */
   private machineProps(): Partial<SplitterSchema['props']> {
     return {
       sizes: this.sizes,
@@ -147,10 +145,12 @@ export class XhSplitterElement extends XhElement {
     return normalizeItemIndex(el.getAttribute('index'))
   }
 
+  /** 每次机器更新后，把 connect 给的属性铺到作者写的 root、panel、resize-trigger 节点上。 */
   protected wire(): void {
     const api = connectSplitter(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 没写 root 部件：跳过
     if (root)
       this.spreader.spread(root, api.getRootProps())
 

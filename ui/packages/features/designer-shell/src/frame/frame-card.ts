@@ -31,6 +31,7 @@ export interface PanelMenuState {
 
 /** 事件来自面板头里的按钮、操作区或别的控件，而不是面板头本身。 */
 export function fromControl(target: EventTarget | null, header: HTMLElement): boolean {
+  // 从事件目标沿祖先往上找，到面板头为止：中途遇到按钮、链接、表单控件、操作区或菜单就算来自控件
   for (let node = target instanceof Element ? target : null; node && node !== header; node = node.parentElement) {
     if (node.matches('button, a, input, select, textarea, [role="button"], [contenteditable], [data-part="panel-actions"], xh-menu'))
       return true
@@ -45,10 +46,13 @@ export function fromControl(target: EventTarget | null, header: HTMLElement): bo
 export function fitActions(frame: HTMLElement, card: CardParts): void {
   const { header, heading, actions } = card
   const view = frame.ownerDocument.defaultView
+  // 没有窗口、面板头没挂上或还没有宽度（尚未布局）：不量
   if (!view || !header.isConnected || header.clientWidth === 0)
     return
+  // 只算操作区里不会自己收起的作者内容；命令条会把放不下的收进「更多」，不算
   const fixed = actions.hidden ? [] : Array.from(actions.children).filter((child): child is HTMLElement => child instanceof HTMLElement && !child.hidden && panelActionsOverflow(child) === undefined)
   let wrap = false
+  // 有这类内容才需要量：算面板头去掉内边距、标题最小宽度、其它子项与间距后的剩余宽度，放不下就要换行
   if (fixed.length > 0) {
     const style = view.getComputedStyle(header)
     const gap = Number.parseFloat(style.columnGap) || 0
@@ -60,15 +64,19 @@ export function fitActions(frame: HTMLElement, card: CardParts): void {
     const need = fixed.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0) + (Number.parseFloat(view.getComputedStyle(actions).columnGap) || 0) * (fixed.length - 1)
     wrap = need > room + 0.5
   }
+  // 换不换行的状态没变：不动 DOM
   if (header.hasAttribute('data-wrapped') === wrap)
     return
   const root = frame.getRootNode() as Document | ShadowRoot
+  // 挪动操作区会让里面的焦点丢掉，先记下焦点元素
   const focused = root.activeElement instanceof HTMLElement && actions.contains(root.activeElement) ? root.activeElement : undefined
   header.toggleAttribute('data-wrapped', wrap)
+  // 放不下：操作区挪到面板头末尾另起一行；放得下：放回标题后面
   if (wrap)
     header.append(actions)
   else
     heading.after(actions)
+  // 焦点元素还在文档里但丢了焦点：还回去
   if (focused?.isConnected && root.activeElement !== focused)
     focused.focus({ preventScroll: true })
 }
@@ -81,12 +89,14 @@ export function overflowedActions(actions: HTMLElement | undefined): readonly Ov
 /** 「更多」菜单的各项：按此刻的布局与能做的事现算。 */
 export function menuItems(name: string, state: PanelMenuState, t: DesignerFrameTranslations): MenuNode[] {
   const { abilities, layout } = state
+  // 外框还没算出能力：没有菜单项
   if (!abilities)
     return []
   const dock = designerPanelDock(layout, name)
   const floating = Object.hasOwn(layout.floating, name)
   const items: MenuNode[] = []
   const rtl = state.rtl
+  // 允许移动、有停靠位且不是窄屏：列出可换去的停靠位（当前所在的不列；已浮出的面板哪边都可以回去，全列）
   if (abilities.movable && dock !== undefined && !state.narrow) {
     const targets: [DesignerLayoutDock, string][] = [['start', rtl ? t.moveRight : t.moveLeft], ['end', rtl ? t.moveLeft : t.moveRight], ['bottom', t.moveBottom]]
     for (const [target, label] of targets) {
@@ -94,11 +104,14 @@ export function menuItems(name: string, state: PanelMenuState, t: DesignerFrameT
         items.push({ value: `move:${target}`, label })
     }
   }
+  // 允许移动、有停靠位且不是浮出：给出在同一栏里的上移 / 下移
   if (abilities.movable && dock !== undefined && !floating) {
     const visible = state.plan.docks[dock].map(region => region.name)
     const at = visible.indexOf(name)
+    // 不是栏里的第一块才能上移
     if (at > 0)
       items.push({ value: 'move:up', label: t.moveUp, ...(items.length > 0 ? { separatorBefore: true } : {}) })
+    // 不是栏里的最后一块才能下移
     if (at >= 0 && at < visible.length - 1)
       items.push({ value: 'move:down', label: t.moveDown, ...(items.length > 0 && at === 0 ? { separatorBefore: true } : {}) })
   }
@@ -108,14 +121,18 @@ export function menuItems(name: string, state: PanelMenuState, t: DesignerFrameT
     items.push(first && separate ? { ...item, separatorBefore: true } : item)
     first = false
   }
+  // 允许浮出且不是窄屏：已浮出给「停靠」，否则给「浮出」
   if (abilities.floatable && !state.narrow)
     push(floating ? { value: 'dock', label: t.dock } : { value: 'float', label: t.float })
+  // 允许最小化且不在浮出：已最小化给「展开」，否则给「最小化」
   if (abilities.minimizable && !floating)
     push(layout.minimized.includes(name) ? { value: 'expand', label: t.expand } : { value: 'minimize', label: t.minimize })
+  // 允许关闭：给「隐藏」
   if (abilities.closable)
     push({ value: 'hide', label: t.hide })
   // 操作区放不下的命令排在最前面，与布局的条目之间一条分隔线
   const actions = state.overflowed.map((action): MenuNode => ({ value: `${ACTION_PREFIX}${action.id}`, label: action.label, ...(action.disabled ? { disabled: true } : {}) }))
+  // 操作区放不下的命令排在最前，与布局条目之间画分隔线；任何一边为空就直接拼接
   if (actions.length === 0 || items.length === 0)
     return [...actions, ...items]
   return [...actions, { ...items[0]!, separatorBefore: true }, ...items.slice(1)]

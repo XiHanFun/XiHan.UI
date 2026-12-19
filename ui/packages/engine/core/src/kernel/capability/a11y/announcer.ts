@@ -36,8 +36,10 @@ export interface AnnounceOptions {
   document?: Document
 }
 
+/** 取（必要时创建）这个 document 的播报区：一个视觉隐藏的 polite 活动区域。 */
 function regionOf(doc: Document, state: AnnouncerState): HTMLElement {
   let region = state.region
+  // 还没建过：创建并设好 role 与 aria-live
   if (!region) {
     region = doc.createElement('div')
     region.setAttribute(ANNOUNCER_ATTR, '')
@@ -47,11 +49,13 @@ function regionOf(doc: Document, state: AnnouncerState): HTMLElement {
     Object.assign(region.style, VISUALLY_HIDDEN_STYLE)
     state.region = region
   }
+  // 播报区不在文档里（例如 body 被替换过）：重新挂回 body
   if (!region.isConnected)
     doc.body.append(region)
   return region
 }
 
+/** 取消尚未触发的写入与清空定时器。 */
 function stopTimers(state: AnnouncerState): void {
   clearTimeout(state.writeTimer)
   clearTimeout(state.clearTimer)
@@ -65,12 +69,15 @@ function stopTimers(state: AnnouncerState): void {
  */
 export function announce(message: string, options: AnnounceOptions = {}): void {
   const doc = options.document ?? (typeof document === 'undefined' ? undefined : document)
+  // 没有 document 或 body（如服务端渲染）：不播报
   if (!doc?.body)
     return
   const state = registry.get(doc)
   const region = regionOf(doc, state)
   stopTimers(state)
+  // 先清空再写：同样的文字连续播报，读屏才会再念一遍
   region.textContent = ''
+  // 空消息只用来清空，不写入
   if (!message)
     return
   state.writeTimer = setTimeout(() => {

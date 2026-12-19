@@ -83,6 +83,7 @@ export const XhSideNavRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: SideNavRootSlotProps) => VNode[]
   }>,
+  // 按顺序：确认所属字段集的禁用 → 建上下文并转发事件 → 提供给子部件 → 渲染（有默认插槽用它，没有就铺标准结构）
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const ctx = useSideNav(withXhConfig('side-nav', props) as SideNavProps, {
@@ -123,6 +124,7 @@ export const XhSideNavRoot = defineComponent({
 
 export const XhSideNavList = defineComponent({
   name: 'XhSideNavList',
+  // 导航列表容器
   setup(_, { slots }) {
     const ctx = useSideNavContext()
     return () => h('ul', ctx.api.value.getListProps(), slots.default?.())
@@ -132,6 +134,7 @@ export const XhSideNavList = defineComponent({
 /** 搜索框：放在 list 之前，输入即按标签过滤导航树。 */
 export const XhSideNavInput = defineComponent({
   name: 'XhSideNavInput',
+  // 搜索框
   setup() {
     const ctx = useSideNavContext()
     return () => h('input', ctx.api.value.getInputProps())
@@ -141,6 +144,7 @@ export const XhSideNavInput = defineComponent({
 /** 搜索一条都没命中时露面的占位；没写内容时显示 translations.noMatch。 */
 export const XhSideNavEmpty = defineComponent({
   name: 'XhSideNavEmpty',
+  // 搜索无命中时的占位，没写内容显示 translations.noMatch
   setup(_, { slots }) {
     const ctx = useSideNavContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.() ?? ctx.api.value.translations.noMatch)
@@ -150,6 +154,7 @@ export const XhSideNavEmpty = defineComponent({
 /** 把一个值登记进所在分组，值变了换一条，卸下时撤销。登记写的是分组的成员表，回调不追踪它，免得自己触发自己。 */
 function joinGroup(value: () => string): void {
   const group = useSideNavGroupContext()
+  // 不在分组里：无需登记
   if (!group)
     return
   watch(value, (next, _, onCleanup) => onCleanup(group.join(next)), { immediate: true })
@@ -159,6 +164,7 @@ function joinGroup(value: () => string): void {
 // 身份取它包着的那条链接报上来的值：搜索时没命中就整行收起
 export const XhSideNavItem = defineComponent({
   name: 'XhSideNavItem',
+  // 提供身份登记函数，其内的链接把自己的 value 报上来；搜索无命中时整行收起
   setup(_, { slots }) {
     const ctx = useSideNavContext()
     const linkValue = shallowRef<string | null>(null)
@@ -176,18 +182,22 @@ export const XhSideNavGroup = defineComponent({
     /** 分组身份，group-label 与 group-list 依靠它配对。 */
     value: { type: String, required: true },
   },
+  // 提供分组身份与成员登记，成员表交给连接层判断整组要不要收起
   setup(props, { slots }) {
     const ctx = useSideNavContext()
     // 成员由组里的链接与分支挂上时登记：搜索时一个成员都没命中就整组收起
     const members = shallowRef<readonly string[]>([])
     provideSideNavGroup({
+      // 分组身份跟着 props 走
       get value() {
         return props.value
       },
+      // 登记成员；返回的函数用来撤销这次登记
       join: (value) => {
         members.value = [...members.value, value]
         return () => {
           const at = members.value.indexOf(value)
+          // 登记过才撤，避免误删
           if (at !== -1)
             members.value = members.value.filter((_, i) => i !== at)
         }
@@ -202,6 +212,7 @@ export const XhSideNavGroupLabel = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 分组标题
   setup(props, { slots }) {
     const ctx = useSideNavContext()
     return () => h('div', ctx.api.value.getGroupLabelProps({ value: props.value }), slots.default?.())
@@ -211,9 +222,11 @@ export const XhSideNavGroupLabel = defineComponent({
 /** 分组里的列表：组内的 item 与 branch 挂在这里，以组标题命名；分组身份取自所在的 XhSideNavGroup。 */
 export const XhSideNavGroupList = defineComponent({
   name: 'XhSideNavGroupList',
+  // 分组里的列表
   setup(_, { slots }) {
     const ctx = useSideNavContext()
     const group = useSideNavGroupContext()
+    // 不在分组里：直接报错提示用法
     if (!group)
       throw new Error('[xh] XhSideNavGroupList 必须用在 XhSideNavGroup 内')
     return () => h('ul', ctx.api.value.getGroupListProps({ value: group.value }), slots.default?.())
@@ -225,6 +238,7 @@ export const XhSideNavBranch = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 提供分支身份，登记进所在分组，渲染分支项
   setup(props, { slots }) {
     const ctx = useSideNavContext()
     provideSideNavNode(props)
@@ -235,6 +249,7 @@ export const XhSideNavBranch = defineComponent({
 
 export const XhSideNavBranchTrigger = defineComponent({
   name: 'XhSideNavBranchTrigger',
+  // 分支入口按钮
   setup(_, { slots }) {
     const ctx = useSideNavContext()
     const node = useSideNavNodeContext()
@@ -244,6 +259,7 @@ export const XhSideNavBranchTrigger = defineComponent({
 
 export const XhSideNavBranchText = defineComponent({
   name: 'XhSideNavBranchText',
+  // 分支文字
   setup(_, { slots }) {
     const ctx = useSideNavContext()
     return () => h('span', ctx.api.value.getBranchTextProps(), slots.default?.())
@@ -252,6 +268,7 @@ export const XhSideNavBranchText = defineComponent({
 
 export const XhSideNavBranchIndicator = defineComponent({
   name: 'XhSideNavBranchIndicator',
+  // 分支的展开指示符
   setup(_, { slots }) {
     const ctx = useSideNavContext()
     const node = useSideNavNodeContext()
@@ -265,6 +282,7 @@ export const XhSideNavBranchContent = defineComponent({
     /** 本分支弹层的 Portal 容器；优先于应用级配置。 */
     container: { type: Object as PropType<Element> },
   },
+  // 分支内容：展开态原地渲染；折叠成图标栏后以弹出面板形式搬到浮层落点，并接上退场闸门
   setup(props, { slots }) {
     const ctx = useSideNavContext()
     const node = useSideNavNodeContext()
@@ -276,24 +294,30 @@ export const XhSideNavBranchContent = defineComponent({
       config: ctx.config,
       isOpen: () => (ctx.api.value.getPopoutPositionerProps({ value: node.value })).hidden !== true,
       contentRef: panelRef,
+      // 闸门的接入状态变了：next 有值是面板接入，为空是面板离场
       onPresence: (next) => {
         const previous = presence
         presence = next
+        // 机器还没启动或已停机：不上报
         if (ctx.service.getStatus() !== 'Started')
           return
+        // 面板接入：向机器登记
         if (next)
           ctx.service.send({ type: 'PRESENCE.SET', value: node.value, presence: next, connected: true })
         else if (previous)
+          // 面板离场：用此前登记的那份闸门通知机器撤销
           ctx.service.send({ type: 'PRESENCE.SET', value: node.value, presence: previous, connected: false })
       },
     })
     onMounted(() => {
       void nextTick(() => {
+        // 挂载后补报一次：闸门可能早于机器就绪而没报上
         if (presence && ctx.service.getStatus() === 'Started')
           ctx.service.send({ type: 'PRESENCE.SET', value: node.value, presence, connected: true })
       })
     })
     return () => {
+      // 平铺分支：没有定位层，原地渲染
       if (!ctx.api.value.isPopoutPanel(node.value)) {
         // 平铺分支没有定位层，原地渲染
         return h('ul', ctx.api.value.getBranchContentProps({ value: node.value }), slots.default?.())
@@ -328,6 +352,7 @@ export const XhSideNavTooltip = defineComponent({
     /** 名称提示的 Portal 容器；优先于应用级配置。 */
     container: { type: Object as PropType<Element> },
   },
+  // 名称提示：建内嵌的提示机器，接上定位、层登记、提示组与退场闸门，再渲染到浮层落点
   setup(props) {
     const ctx = useSideNavContext()
     const positionerRef = ref<HTMLElement | null>(null)
@@ -361,6 +386,7 @@ export const XhSideNavTooltip = defineComponent({
     // 交给根：行上的指针与焦点经根的连接层转给这台机器
     ctx.tooltip.value = hint
     onBeforeUnmount(() => {
+      // 只撤掉自己登记的那台，避免误清别的提示
       if (ctx.tooltip.value === hint)
         ctx.tooltip.value = null
     })
@@ -384,6 +410,7 @@ export const XhSideNavTooltip = defineComponent({
 
 export const XhSideNavLinkText = defineComponent({
   name: 'XhSideNavLinkText',
+  // 链接文字
   setup(_, { slots }) {
     const ctx = useSideNavContext()
     return () => h('span', ctx.api.value.getLinkTextProps(), slots.default?.())
@@ -399,10 +426,12 @@ export const XhSideNavLink = defineComponent({
     /** 借用作者的子节点（如路由链接）作为链接，不再渲染自己的 `<a>`；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 报身份、登记进所在分组，渲染链接
   setup(props, { slots, attrs }) {
     const ctx = useSideNavContext()
     // 身份报给外面的列表项与分组：搜索时它们据此决定整行、整组收不收
     const reportItem = useSideNavItemContext()
+    // 外面有列表项：把自己的 value 报上去，卸载时撤回
     if (reportItem) {
       watch(() => props.value, next => reportItem(next), { immediate: true })
       onBeforeUnmount(() => reportItem(null))
@@ -411,6 +440,7 @@ export const XhSideNavLink = defineComponent({
     return () => {
       const part = mergePartProps(ctx.api.value.getLinkProps({ value: props.value }), attrs)
       const children = slots.default?.()
+      // asChild：借用作者的子节点当链接
       if (props.asChild)
         return mergeIntoChild(children, part, 'side-nav', { applyAnatomy: true })
       return h('a', part, children)

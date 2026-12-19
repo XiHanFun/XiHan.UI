@@ -15,6 +15,7 @@ export interface LoadingBarContext {
   service: Service<LoadingBarSchema>
 }
 
+/** 建加载条状态机并连接。 */
 export function useLoadingBar(props: LoadingBarSchema['props']): LoadingBarContext {
   // 根部件带 id（机器按它等淡出过渡）：用 useId 派生的 scope，服务端与水合两侧同号
   const service = useMachine(loadingBarMachine, () => props, { scope: useReactScope() })

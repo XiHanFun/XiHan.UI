@@ -100,11 +100,14 @@ export class XhFieldElement extends XhElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进控件的描述链。 */
   private descriptionWatch: { el: HTMLElement, observer: MutationObserver } | undefined
 
+  /** 盯住说明节点：内容或命名属性变化时触发刷新，节点换了才重新盯。 */
   private watchDescription(el: HTMLElement | null): void {
+    // 仍是同一个节点：不重复盯
     if (this.descriptionWatch?.el === el)
       return
     this.descriptionWatch?.observer.disconnect()
     this.descriptionWatch = undefined
+    // 没有说明节点或环境没有 MutationObserver：不盯
     if (!el || typeof MutationObserver === 'undefined')
       return
     const observer = new MutationObserver(() => this.requestUpdate())
@@ -115,6 +118,7 @@ export class XhFieldElement extends XhElement {
   // 实例级 scope 只建一次，避免派生出的 id 每帧变化
   private readonly fieldScope: Scope = createScope(null, createCounterIdGenerator())
 
+  /** 把字段状态与部件在场情况交给 connect，铺到各部件上，再下发给字段里的库内控件。 */
   protected wire(): void {
     const state = this.resolveControlState({
       invalid: this.invalid,
@@ -151,10 +155,12 @@ export class XhFieldElement extends XhElement {
     // Field 套库内控件时，状态必须进那台控件机器；只把 ARIA 铺在包装根上不足以挡住输入。
     const wiring = fieldControlWiring(api)
     const wired = new Set<XhElement>()
+    // 字段里作者放进来的库内表单控件
     for (const control of this.querySelectorAll<FormControlHost>(FORM_CONTROL_HOST_SELECTOR)) {
       // 嵌套 Field 的控件归更近的那一层，字段边界后面的控件不归任何外层字段，当前 Field 都不跨过去覆盖。
       if (control.closest(FIELD_SCOPE_SELECTOR) !== this)
         continue
+      // 组合控件自己生成的内部控件不接线
       if (isComposedControl(control))
         continue
       control.setFormControlState({
@@ -169,6 +175,7 @@ export class XhFieldElement extends XhElement {
         wired.add(control)
       }
     }
+    // 上一轮接过线、这一轮不再归本字段的控件：撤回接线
     for (const control of this.wiredControls) {
       if (!wired.has(control))
         control.setFieldWiring(undefined)
@@ -176,6 +183,7 @@ export class XhFieldElement extends XhElement {
     this.wiredControls = wired
   }
 
+  /** 断开时停止盯说明，并收回对控件的接线。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.watchDescription(null)
@@ -196,10 +204,12 @@ export class XhFieldElement extends XhElement {
  * @customElement xh-field-boundary
  */
 export class XhFieldBoundaryElement extends XhReactiveElement {
+  /** 渲染到自身，不建 shadowRoot。 */
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     return this // Light DOM，不建 shadowRoot
   }
 
+  /** 连接后把自己设成 display:contents，不在布局上占盒。 */
   override connectedCallback(): void {
     super.connectedCallback()
     // 布局上让开：作者的子节点该由外层容器直接排布，不该被这一层挡出一个块

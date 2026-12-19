@@ -21,7 +21,9 @@ import {
   colorSrgbToLinear,
 } from '@xihan-ui/core/color'
 
+/** 把透明度夹进 0~1。 */
 function clampAlpha(value: number): number {
+  // NaN / Infinity 夹不出意义，说明上游传错了，直接抛
   if (!Number.isFinite(value))
     throw new Error(`颜色透明度必须是有限数值：${value}`)
   return Math.min(1, Math.max(0, value))
@@ -30,11 +32,13 @@ function clampAlpha(value: number): number {
 /** 解析 CSS 颜色到 OKLCH；写法错了或分量越界就抛。包内共用，不从入口导出。 */
 export function parseColor(input: string): ColorOklch {
   const color = colorParseOklch(input)
+  // 解析失败（写法错或分量越界）：抛错，不回落成某个默认色
   if (!color)
     throw new Error(`无法解析的颜色：${input}`)
   return color
 }
 
+/** 数字转字符串，把 -0 写成 '0'，避免输出里出现 "-0"。 */
 function exact(n: number): string {
   return Object.is(n, -0) ? '0' : String(n)
 }
@@ -50,11 +54,14 @@ function toSrgb(color: ColorOklch): [number, number, number] {
 function compositeOklch(foreground: ColorOklch, backdrop: ColorOklch): ColorOklch {
   const foregroundAlpha = clampAlpha(foreground.a)
   const backdropAlpha = clampAlpha(backdrop.a)
+  // 前景完全不透明：直接盖住背景
   if (foregroundAlpha === 1)
     return { ...foreground, a: 1 }
   const alpha = foregroundAlpha + backdropAlpha * (1 - foregroundAlpha)
+  // 合成后完全透明：没有颜色可言，给全零的透明色
   if (alpha === 0)
     return { l: 0, c: 0, h: 0, a: 0 }
+  // 前景完全透明：结果就是背景本身
   if (foregroundAlpha === 0)
     return { ...backdrop, a: backdropAlpha }
 
@@ -83,17 +90,22 @@ export function compositeColors(foreground: string, backdrop: string): string {
   return a === 1 ? `oklch(${body})` : `oklch(${body} / ${exact(a)})`
 }
 
+/** 保证得到不透明的颜色：本身不透明就原样返回，半透明则必须有背景可供合成。 */
 function requireOpaque(color: ColorOklch, backdrop: string | undefined): ColorOklch {
+  // 本来就不透明，不需要合成
   if (color.a === 1)
     return color
+  // 半透明却没给背景：算不出亮度与对比度，只能报错
   if (backdrop === undefined)
     throw new Error('半透明颜色必须提供最终不透明背景后才能计算亮度或对比度')
   const resolved = compositeOklch(color, parseColor(backdrop))
+  // 背景自己也是半透明的，合成结果仍不是实色
   if (resolved.a !== 1)
     throw new Error('颜色与背景合成后仍然透明，必须提供最终不透明背景')
   return resolved
 }
 
+/** 相对亮度：线性 sRGB 各通道夹进 0~1 后按 0.2126 / 0.7152 / 0.0722 加权。 */
 function luminanceOf(color: ColorOklch): number {
   const [r, g, b] = colorOklchToLinearRgb(color)
     .map(v => Math.min(1, Math.max(0, v))) as [number, number, number]
@@ -178,8 +190,10 @@ function oklchToOklab({ l, c, h }: ColorOklch): [number, number, number] {
   return [l, c * Math.cos(hr), c * Math.sin(hr)]
 }
 
+/** 把 oklab 的 (l, a, b) 换成极坐标 oklch，透明度夹进 0~1。 */
 function oklabToOklch(l: number, a: number, b: number, alpha: number): ColorOklch {
   let h = (Math.atan2(b, a) * 180) / Math.PI
+  // atan2 会给出负角度，折回到 0~360 度
   if (h < 0)
     h += 360
   return { l, c: Math.hypot(a, b), h, a: clampAlpha(alpha) }
@@ -200,6 +214,7 @@ export function mixColors(a: string, b: string, weight = 0.5): string {
   const leftWeight = left.a * w
   const rightWeight = right.a * (1 - w)
   const alpha = leftWeight + rightWeight
+  // 两侧加权后的透明度为 0：混出来是全透明，色相等分量无意义，给全零
   if (alpha === 0)
     return colorFormatOklch({ l: 0, c: 0, h: 0, a: 0 })
   return colorFormatOklch(oklabToOklch(

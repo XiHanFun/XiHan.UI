@@ -25,6 +25,7 @@ import { useRating } from './use-rating'
 
 type RatingProps = RatingSchema['props']
 
+/** 空函数：给只读的影子输入占一个变更出口。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：评分与预览值、星星序号表，以及取单颗星状态与改写评分的句柄。 */
@@ -79,6 +80,7 @@ export interface XhRatingRootProps extends RootElementProps {
   children?: SlotChildren<RatingRootSlotProps>
 }
 
+/** 根：建立评分机器，接入表单重置与 fieldset 禁用；有 children 交给函数，否则铺缺省结构。 */
 export function XhRatingRoot({
   label,
   ariaLabel,
@@ -159,6 +161,7 @@ XhRatingRoot.xhEvents = ['value-change'] as const
 
 export interface XhRatingLabelProps extends ComponentPropsWithRef<'span'> {}
 
+/** 标题：渲出来时登记它在场，可聚焦部件的 aria-labelledby 才会指过来。 */
 export function XhRatingLabel({ children, ...rest }: XhRatingLabelProps): ReactNode {
   const ctx = useRatingContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -210,6 +213,7 @@ export interface XhRatingItemProps extends Omit<ComponentPropsWithRef<'span'>, '
   children?: SlotChildren<RatingItemSlotProps>
 }
 
+/** 一颗星：盯住焦点锚点随序号变化，读出作者有没有自己的命名内容，并接上原生事件。 */
 export function XhRatingItem({ value, children, ...rest }: XhRatingItemProps): ReactNode {
   const ctx = useRatingContext()
   const item = useMemo(() => ({ value: Number(value) }), [value])
@@ -220,11 +224,14 @@ export function XhRatingItem({ value, children, ...rest }: XhRatingItemProps): R
   useEffect(() => {
     const prev = previous.current
     previous.current = item.value
+    // 序号没变：不用重报
     if (prev === item.value)
       return
     const svc = ctx.service
+    // 机器还没启动或已停止：不送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 这颗星当下持有焦点：把焦点锚点跟到新的序号上
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.FOCUS', index: item.value })
   }, [ctx.service, item.value])
@@ -232,8 +239,10 @@ export function XhRatingItem({ value, children, ...rest }: XhRatingItemProps): R
   // 卸载时上报评分带失焦：按「本节点当下正持有焦点」判定，不按序号比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已停止：不送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 卸载的星正持有焦点：上报评分带失焦，锚点才不会停在已消失的星上
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'CONTROL.BLUR' })
   }, [ctx.service])
@@ -241,6 +250,7 @@ export function XhRatingItem({ value, children, ...rest }: XhRatingItemProps): R
   // 作者在星里放了自己的内容（文字或带名字的节点）就以内容为名，connect 不写缺省名；按渲染出的节点判断
   const [authored, setAuthored] = useState(false)
   useIsomorphicLayoutEffect(() => {
+    // 星节点已挂上：读它里面有没有作者自己的命名内容
     if (itemEl.current)
       setAuthored(hasNamingContent(itemEl.current))
   })

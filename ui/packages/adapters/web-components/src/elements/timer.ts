@@ -94,6 +94,7 @@ export class XhTimerElement extends XhElement {
   // 机器的副作用只有自己的两个定时器：不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<TimerSchema>(this, timerMachine, () => this.machineProps())
 
+  /** 把元素上的属性与回调折成机器的 props。 */
   private machineProps(): Partial<TimerSchema['props']> {
     return {
       startValue: this.startValue,
@@ -126,24 +127,29 @@ export class XhTimerElement extends XhElement {
     this.run({ type: 'RUN.START' })
   }
 
+  /** 暂停计时，累计时间留着。 */
   pause(): void {
     this.run({ type: 'RUN.PAUSE' })
   }
 
+  /** 从暂停处接着走。 */
   resume(): void {
     this.run({ type: 'RUN.RESUME' })
   }
 
+  /** 归零并回到未起步。 */
   reset(): void {
     this.run({ type: 'RUN.RESET' })
   }
 
+  /** 把 connect 产出的属性与事件打到作者写的各部件上，数字文本由元素写入。 */
   protected wire(): void {
     const api = connectTimer(this.ctrl.service, wcNormalize)
 
     this.put('root', api.getRootProps())
     this.put('display', api.getDisplayProps())
 
+    // 分隔符只是排版记号，作者可以写多个
     for (const el of this.getParts('separator'))
       this.spreader.spread(el, api.getSeparatorProps())
 
@@ -159,6 +165,7 @@ export class XhTimerElement extends XhElement {
         el.textContent = text
     }
 
+    // 起停钮同样可以有多个，各自按当前状态派事件
     for (const el of this.getParts('control'))
       this.spreader.spread(el, api.getControlProps())
   }

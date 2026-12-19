@@ -89,8 +89,10 @@ const resizeObservers = new WeakMap<Window, ResizeObserver>()
 // 每个 Document 的字体加载代数：网页字体加载完，同样的值与样式也可能换行不同，下一次更新照旧重量
 const fontGenerations = new WeakMap<Document, { value: number }>()
 
+/** 取这份 Document 的字体加载代数：第一次取时挂上 loadingdone 监听，之后每加载完一批字体代数加一。 */
 function fontGeneration(doc: Document): number {
   let generation = fontGenerations.get(doc)
+  // 这份 Document 还没登记过：建计数并挂上监听
   if (!generation) {
     const created = { value: 0 }
     doc.fonts?.addEventListener('loadingdone', () => {
@@ -107,10 +109,13 @@ function sameInlineSize(a: number, b: number | undefined): boolean {
   return b !== undefined && Math.abs(a - b) < 1 / 64
 }
 
+/** ResizeObserver 回调：记下 textarea 的边框盒宽；宽度真的变了才清掉签名、重量一次高。 */
 function onResize(entries: readonly ResizeObserverEntry[]): void {
+  // 同一批通知里的每只 textarea 各自处理
   for (const entry of entries) {
     const el = entry.target as HTMLTextAreaElement
     const state = ownership.get(el)
+    // 这只 textarea 已不归我们接管（已归还）：忽略
     if (!state)
       continue
     const inlineSize = entry.borderBoxSize?.[0]?.inlineSize
@@ -123,7 +128,9 @@ function onResize(entries: readonly ResizeObserverEntry[]): void {
     // 没量过就不补量；宽度和量高时用的一样（自己写 block-size 引起的观察也在这里）也不重量
     if (state.signature === undefined || (inlineSize !== undefined && sameInlineSize(inlineSize, state.measuredInlineSize)))
       continue
+    // 清掉签名，下面强制重新量高
     state.signature = undefined
+    // 重量一只框失败不拦同一批里的其他框
     try {
       autoSizeTextarea(el, state.autoSize)
     }
@@ -136,11 +143,14 @@ function onResize(entries: readonly ResizeObserverEntry[]): void {
   }
 }
 
+/** 让所属 Window 共用的观察器盯住这只 textarea 的宽度；该环境没有 ResizeObserver 时返回 null。 */
 function observeInlineSize(el: HTMLTextAreaElement, view: Window): ResizeObserver | null {
   const Observer = (view as Window & typeof globalThis).ResizeObserver
+  // 没有 ResizeObserver：宽度改由计算样式比对
   if (typeof Observer !== 'function')
     return null
   let observer = resizeObservers.get(view)
+  // 这个 Window 还没有观察器：建一只，同一 Window 里的 textarea 共用
   if (!observer) {
     observer = new Observer(onResize)
     resizeObservers.set(view, observer)
@@ -170,6 +180,7 @@ function inputSignature(
     String(fontGeneration(el.ownerDocument)),
     style.getPropertyValue('writing-mode'),
   ]
+  // 宽度已被观察器盯着时不必再纳入签名，变化由 onResize 发现
   for (const property of measurementProperties) {
     if (property !== 'width' || !widthObserved)
       parts.push(style.getPropertyValue(property))
@@ -184,6 +195,7 @@ function inlineSignature(el: HTMLTextAreaElement): string {
     .join('\u0000')
 }
 
+/** 读出一项内联声明的值与优先级，归还时原样写回。 */
 function readDeclaration(style: CSSStyleDeclaration, name: string): InlineDeclaration {
   return {
     value: style.getPropertyValue(name),
@@ -191,6 +203,7 @@ function readDeclaration(style: CSSStyleDeclaration, name: string): InlineDeclar
   }
 }
 
+/** 写回一项内联声明；原来没有（值为空）就移除，而不是写一个空值。 */
 function writeDeclaration(style: CSSStyleDeclaration, name: string, declaration: InlineDeclaration): void {
   if (declaration.value)
     style.setProperty(name, declaration.value, declaration.priority)
@@ -198,13 +211,16 @@ function writeDeclaration(style: CSSStyleDeclaration, name: string, declaration:
     style.removeProperty(name)
 }
 
+/** 把接管的三项内联声明（block-size、max-block-size、overflow-y）还给作者并停止观察宽度；没接管过就什么也不做。 */
 function restoreTextarea(el: HTMLTextAreaElement): void {
   const state = ownership.get(el)
+  // 没接管过：无需归还
   if (!state)
     return
   ownership.delete(el)
   state.observer?.unobserve(el)
   const errors: unknown[] = []
+  // 三项逐项归还：某一项失败不挡住其余项，错误收齐后再抛
   for (const [name, declaration] of [
     ['block-size', state.blockSize],
     ['max-block-size', state.maxBlockSize],
@@ -217,13 +233,17 @@ function restoreTextarea(el: HTMLTextAreaElement): void {
       errors.push(error)
     }
   }
+  // 只有一项失败：原样抛出
   if (errors.length === 1)
     throw errors[0]
+  // 多项失败：合并成一个错误抛出
   if (errors.length > 1)
     throw new AggregateError(errors, '[xh] TextField autoSize 归还多项内联声明失败', { cause: errors[0] })
 }
 
+/** 量高出错时先归还内联声明，再抛出原错误；归还也失败则两个错误合并抛出。永不返回。 */
 function restoreAfterFailure(el: HTMLTextAreaElement, primary: unknown): never {
+  // 先归还内联声明；归还成功就抛原错误
   try {
     restoreTextarea(el)
   }
@@ -245,9 +265,11 @@ function layoutUnavailable(style: CSSStyleDeclaration): boolean {
   return ['writing-mode', 'box-sizing', 'line-height'].some(property => style.getPropertyValue(property) === '')
 }
 
+/** 读一项计算样式的像素值；取不到或为负数就抛错，不猜默认值。 */
 function readPixel(style: CSSStyleDeclaration, property: string): number {
   const source = style.getPropertyValue(property)
   const value = Number.parseFloat(source)
+  // 不是有限的非负数：属于样式异常，明确报错
   if (!Number.isFinite(value) || value < 0)
     throw new Error(`[xh] TextField autoSize 无法读取有效的 ${property} 计算值：${source || '(empty)'}`)
   return value
@@ -258,8 +280,10 @@ function readPixel(style: CSSStyleDeclaration, property: string): number {
  * 百分比、内在尺寸关键字等要等布局才知道多高的取值不猜，明确失败。
  */
 function readStyleCeiling(source: string): number | null {
+  // none 即样式表没给上限
   if (source === 'none')
     return null
+  // 只认 px 值：百分比、内在尺寸关键字要等排版才知道，明确报错
   if (!/^\d+(?:\.\d+)?px$/.test(source)) {
     throw new Error(
       `[xh] TextField autoSize 只接受 none 或 px 的 max-block-size 计算值，当前为 ${source || '(empty)'}`,
@@ -268,14 +292,17 @@ function readStyleCeiling(source: string): number | null {
   return Number.parseFloat(source)
 }
 
+/** 读 textarea 的盒模型：只支持横向书写与 border-box / content-box，返回块向的 padding 与 border 合计。 */
 function readBoxMetrics(style: CSSStyleDeclaration): TextareaBoxMetrics {
   const writingMode = style.getPropertyValue('writing-mode')
+  // 竖排书写下行高与宽度的换算不同，不支持，明确报错
   if (writingMode !== 'horizontal-tb') {
     throw new Error(
       `[xh] TextField autoSize 只支持 writing-mode: horizontal-tb，当前为 ${writingMode || '(empty)'}`,
     )
   }
   const boxSizing = style.getPropertyValue('box-sizing')
+  // 其他盒模型取值不支持，明确报错
   if (boxSizing !== 'border-box' && boxSizing !== 'content-box')
     throw new Error(`[xh] TextField autoSize 不支持 box-sizing: ${boxSizing || '(empty)'}`)
   return {
@@ -288,8 +315,10 @@ function readBoxMetrics(style: CSSStyleDeclaration): TextareaBoxMetrics {
 /** 计算样式给出的边框盒宽；宽度不是像素值（没渲染时的 auto 一类）时为 undefined。 */
 function computedBorderInlineSize(style: CSSStyleDeclaration): number | undefined {
   const width = Number.parseFloat(style.getPropertyValue('width'))
+  // 宽度不是像素值（没渲染时的 auto 一类）：给不出
   if (!Number.isFinite(width))
     return undefined
+  // border-box 的宽度本身已含内边距与边框
   if (style.getPropertyValue('box-sizing') === 'border-box')
     return width
   return width
@@ -297,6 +326,7 @@ function computedBorderInlineSize(style: CSSStyleDeclaration): number | undefine
     + readPixel(style, 'border-left-width') + readPixel(style, 'border-right-width')
 }
 
+/** 测量出错后连移除镜像节点也失败：把两个错误合并抛出。 */
 function throwWithMirrorCleanup(primary: unknown, cleanupError: unknown): never {
   throw new AggregateError(
     [primary, cleanupError],
@@ -313,6 +343,7 @@ function createMirror(el: HTMLTextAreaElement, style: CSSStyleDeclaration, borde
   mirror.rows = 1
   mirror.wrap = el.wrap
   mirror.setAttribute('aria-hidden', 'true')
+  // 抄目标的排版属性；宽度已按边框盒宽另设时跳过 width
   for (const property of measurementProperties) {
     if (property === 'width' && borderInlineSize !== undefined)
       continue
@@ -320,6 +351,7 @@ function createMirror(el: HTMLTextAreaElement, style: CSSStyleDeclaration, borde
     if (value)
       mirror.style.setProperty(property, value, 'important')
   }
+  // 宽度已知：按边框盒宽直接定宽，不依赖计算宽度
   if (borderInlineSize !== undefined) {
     mirror.style.setProperty('box-sizing', 'border-box', 'important')
     mirror.style.setProperty('width', `${borderInlineSize}px`, 'important')
@@ -347,6 +379,7 @@ function measureTextarea(
   borderInlineSize: number | undefined,
 ): TextareaMeasurement | null {
   const host = el.ownerDocument.body
+  // 没挂在文档里（或文档没有 body）就量不出高度，属于调用方错误
   if (!el.isConnected || !host)
     throw new Error('[xh] TextField autoSize 需要已连接到 Document 的 textarea')
 
@@ -354,6 +387,7 @@ function measureTextarea(
   let failed = false
   let primary: unknown
   let measurement: TextareaMeasurement | null | undefined
+  // 量测放进 try，保证成败都会走到后面的移除镜像
   try {
     const content = createMirror(el, style, borderInlineSize)
     mirrors.push(content)
@@ -365,13 +399,16 @@ function measureTextarea(
     const contentPaddingBox = content.scrollHeight
     const rowPaddingBox = row.scrollHeight
     const rowBlock = rowPaddingBox - paddingBlock
+    // 两个高度都是 0：没有排版（元素被隐藏等），返回 null 让调用方跳过
     if (contentPaddingBox === 0 && rowPaddingBox === 0) {
       measurement = null
     }
     else {
+      // 内容高度不应小于内边距，否则是量测异常
       if (!Number.isFinite(contentPaddingBox) || contentPaddingBox < paddingBlock) {
         throw new Error(`[xh] TextField autoSize 得到了无效的内容高度：${contentPaddingBox}`)
       }
+      // 单行高度必须为正，否则是量测异常
       if (!Number.isFinite(rowBlock) || rowBlock <= 0)
         throw new Error(`[xh] TextField autoSize 得到了无效的单行高度：${rowBlock}`)
       measurement = { contentPaddingBox, rowBlock }
@@ -382,6 +419,7 @@ function measureTextarea(
     primary = error
   }
 
+  // 量完同步移除镜像；已不在文档里的跳过
   for (const mirror of mirrors) {
     if (!mirror.parentNode)
       continue
@@ -389,24 +427,29 @@ function measureTextarea(
       mirror.parentNode.removeChild(mirror)
     }
     catch (cleanupError) {
+      // 量测本身已失败：把清理错误与原错误合并抛出
       if (failed)
         throwWithMirrorCleanup(primary, cleanupError)
       throw cleanupError
     }
   }
+  // 量测失败：镜像移除之后抛出原错误
   if (failed)
     throw primary
+  // 没走到任何一个分支，属于内部异常
   if (measurement === undefined)
     throw new Error('[xh] TextField autoSize 未得到 textarea 测量结果')
   return measurement
 }
 
+/** 把 padding-box 高度换成作者声明 block-size 该写的数：border-box 要加上边框，content-box 要减去内边距。 */
 function toDeclaredBlockSize(paddingBox: number, metrics: TextareaBoxMetrics): number {
   return metrics.boxSizing === 'border-box'
     ? paddingBox + metrics.borderBlock
     : paddingBox - metrics.paddingBlock
 }
 
+/** 把行数换算成声明用的 block-size：行高乘行数，border-box 再加上内边距与边框。 */
 function rowsToDeclaredBlockSize(rows: number, rowBlock: number, metrics: TextareaBoxMetrics): number {
   const contentBox = rows * rowBlock
   return metrics.boxSizing === 'border-box'
@@ -414,9 +457,12 @@ function rowsToDeclaredBlockSize(rows: number, rowBlock: number, metrics: Textar
     : contentBox
 }
 
+/** 校验行数边界：必须是不小于 1 的整数，不合规就抛 RangeError。 */
 function validRows(name: 'minRows' | 'maxRows', value: number | undefined): void {
+  // 没写：不限制
   if (value === undefined)
     return
+  // 不是整数、不是有限数或小于 1：配置无效
   if (!Number.isFinite(value) || !Number.isInteger(value) || value < 1)
     throw new RangeError(`[xh] TextField autoSize.${name} 必须是大于等于 1 的有限整数`)
 }
@@ -425,10 +471,12 @@ function validRows(name: 'minRows' | 'maxRows', value: number | undefined): void
 export function validateTextFieldAutoSize(
   autoSize: boolean | TextFieldAutoSize | undefined,
 ): boolean | TextFieldAutoSize | undefined {
+  // 关闭或未配置：原样返回，不必校验
   if (!autoSize || autoSize === true)
     return autoSize
   validRows('minRows', autoSize.minRows)
   validRows('maxRows', autoSize.maxRows)
+  // 下限比上限还大：配置自相矛盾
   if (autoSize.minRows !== undefined
     && autoSize.maxRows !== undefined
     && autoSize.minRows > autoSize.maxRows) {
@@ -443,8 +491,10 @@ export function validateTextFieldAutoSize(
  */
 export function autoSizeTextarea(el: HTMLTextAreaElement, autoSize: boolean | TextFieldAutoSize | undefined): void {
   let opts: TextFieldAutoSize
+  // 先校验配置；关闭 autoSize 就归还内联声明后结束
   try {
     const valid = validateTextFieldAutoSize(autoSize)
+    // 配置为 false / 未设：不接管，归还后结束
     if (!valid) {
       restoreTextarea(el)
       return
@@ -455,15 +505,18 @@ export function autoSizeTextarea(el: HTMLTextAreaElement, autoSize: boolean | Te
     restoreAfterFailure(el, error)
   }
   const view = el.ownerDocument.defaultView
+  // 没有所属 Window，读不到计算样式
   if (!view) {
     restoreAfterFailure(el, new Error('[xh] TextField autoSize 需要 textarea 所属 Document 的 Window'))
   }
   // 计算样式是活的：取一次，之后归还内联上限再读，读到的就是归还之后的值。没有排版就量不出高度：不接管、不写任何内联声明
   const style = view.getComputedStyle(el)
+  // 没有排版（jsdom 等）：不接管、不写任何内联声明
   if (layoutUnavailable(style))
     return
 
   let state = ownership.get(el)
+  // 第一次接管：记下作者原有的三项内联声明与宽度观察器，以便日后归还
   if (!state) {
     state = {
       blockSize: readDeclaration(el.style, 'block-size'),
@@ -474,11 +527,13 @@ export function autoSizeTextarea(el: HTMLTextAreaElement, autoSize: boolean | Te
     ownership.set(el, state)
   }
   state.autoSize = autoSize
+  // 以下是量高与写回：先看签名没变就跳过，再量内容与单行高度，换算后写 block-size
   try {
     const inline = inlineSignature(el)
     // 没给 maxRows 时上限取样式表：先归还作者的内联上限再读计算值，读到的是样式表与作者给的上限，不是上一次接管时写下的 none
     let current: InlineDeclaration | undefined
     let ceilingSource = ''
+    // 没给 maxRows：上限取样式表，需要先归还作者的 max-block-size 再读计算值
     if (opts.maxRows == null) {
       current = readDeclaration(el.style, 'max-block-size')
       writeDeclaration(el.style, 'max-block-size', state.maxBlockSize)
@@ -486,7 +541,9 @@ export function autoSizeTextarea(el: HTMLTextAreaElement, autoSize: boolean | Te
     }
     // 量高的输入全都没变，接管的内联声明也没被别处改过：量出来不会变，上限放回去，不量、不写
     const input = inputSignature(el, opts, style, ceilingSource, state.observer !== null)
+    // 量高的输入与接管的内联声明都没变：沿用上次结果
     if (state.signature === `${input}\u0001${inline}`) {
+      // 刚才临时归还过上限：放回去再返回
       if (current)
         writeDeclaration(el.style, 'max-block-size', current)
       return
@@ -496,7 +553,9 @@ export function autoSizeTextarea(el: HTMLTextAreaElement, autoSize: boolean | Te
     const inlineSize = state.borderInlineSize ?? computedBorderInlineSize(style)
     const measured = measureTextarea(el, style, metrics.paddingBlock, inlineSize)
     // 量不出高度：上限放回这一轮动手之前的样子，高度不动
+    // 量不出高度（没排版）：上限放回动手之前的样子，高度不动
     if (!measured) {
+      // 刚才临时归还过上限：放回去
       if (current)
         writeDeclaration(el.style, 'max-block-size', current)
       return
@@ -504,6 +563,7 @@ export function autoSizeTextarea(el: HTMLTextAreaElement, autoSize: boolean | Te
 
     el.style.setProperty('block-size', 'auto', state.blockSize.priority)
     const content = toDeclaredBlockSize(measured.contentPaddingBox, metrics)
+    // 以下换算成作者声明用的 block-size：内容高度，minRows 为下限，maxRows 或样式表上限为上限
     const floor = opts.minRows != null
       ? rowsToDeclaredBlockSize(opts.minRows, measured.rowBlock, metrics)
       : null
@@ -511,8 +571,10 @@ export function autoSizeTextarea(el: HTMLTextAreaElement, autoSize: boolean | Te
       ? rowsToDeclaredBlockSize(opts.maxRows, measured.rowBlock, metrics)
       : styleCeiling
     let next = content
+    // 有上限就不超过上限
     if (ceiling != null)
       next = Math.min(next, ceiling)
+    // 再保证不低于 minRows，两者冲突时 minRows 优先
     if (floor != null)
       next = Math.max(next, floor)
     el.style.setProperty('block-size', `${next}px`, state.blockSize.priority)

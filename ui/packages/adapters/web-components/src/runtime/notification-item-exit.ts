@@ -31,6 +31,7 @@ export class NotificationItemExitGate {
 
   /** 元素离场：结清租约，机器不再持有这份 Presence。重连时 sync 重建。 */
   dispose(): void {
+    // 没有退场对象：不用结清
     if (!this.exit)
       return
     this.exit.dispose()

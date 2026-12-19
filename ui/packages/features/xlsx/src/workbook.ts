@@ -117,10 +117,12 @@ class StyleRegistry {
   private readonly indexes = new Map<string, number>([['0||', 0]])
   private readonly styles: Style[] = [{ numFmt: 0, bold: false, align: undefined }]
 
+  /** 样式去重：按数字格式、加粗与对齐取下标，没见过的组合才新增。 */
   index(format: string | undefined, bold: boolean, align: XlsxAlign | undefined): number {
     const numFmt = format === undefined || format === 'General' ? 0 : this.format(format)
     const key = `${numFmt}|${bold ? 'b' : ''}|${align ?? ''}`
     let index = this.indexes.get(key)
+    // 第一次见这个组合：追加并登记
     if (index === undefined) {
       index = this.styles.length
       this.styles.push({ numFmt, bold, align })
@@ -129,8 +131,10 @@ class StyleRegistry {
     return index
   }
 
+  /** 自定义数字格式分配编号，相同代码复用；内置格式占用 0 到 163，自定义从 164 起。 */
   private format(code: string): number {
     let id = this.formats.get(code)
+    // 第一次见这个格式代码
     if (id === undefined) {
       id = 164 + this.formats.size
       this.formats.set(code, id)
@@ -138,6 +142,7 @@ class StyleRegistry {
     return id
   }
 
+  /** 输出 styles.xml：自定义数字格式、常规与加粗两种字体、基础填充与边框，以及按登记顺序排列的单元格样式。 */
   xml(): string {
     const numFmts = [...this.formats].map(([code, id]) => `<numFmt numFmtId="${id}" formatCode="${escapeXml(code)}"/>`).join('')
     const xfs = this.styles.map((style) => {
@@ -157,21 +162,26 @@ class StyleRegistry {
   }
 }
 
+/** 构造带出错位置（表、行、列）的单元格非法错误。 */
 function invalidCell(sheet: number, row: number, column: number): XlsxError {
   return new XlsxError('invalid-cell', { sheet, row, column })
 }
 
+/** 输出一个单元格的 XML；值与类型对不上时抛 invalid-cell。文本写成内联字符串，日期换成 Excel 序列值。 */
 function cellXml(cell: XlsxCell, sheet: number, row: number, column: number, styles: StyleRegistry): string {
   const ref = cellRef(row, column)
   const format = cell.type === 'number' || cell.type === 'date' ? cell.format : undefined
+  // 按单元格类型分别校验并输出
   switch (cell.type) {
     case 'text': {
+      // 文本必须是字符串且不超过单元格长度上限
       if (typeof cell.value !== 'string' || cell.value.length > MAX_TEXT)
         throw invalidCell(sheet, row, column)
       const s = styles.index(undefined, cell.bold === true, cell.align)
       return `<c r="${ref}"${s ? ` s="${s}"` : ''} t="inlineStr"><is><t xml:space="preserve">${escapeCellText(cell.value)}</t></is></c>`
     }
     case 'number': {
+      // 数字必须是有限数
       if (typeof cell.value !== 'number' || !Number.isFinite(cell.value))
         throw invalidCell(sheet, row, column)
       const s = styles.index(format, cell.bold === true, cell.align)
@@ -179,12 +189,15 @@ function cellXml(cell: XlsxCell, sheet: number, row: number, column: number, sty
     }
     case 'date': {
       const serial = typeof cell.value === 'object' && cell.value !== null ? excelSerial(cell.value) : null
+      // 值不是对象，或不是合法日期
       if (serial === null)
         throw invalidCell(sheet, row, column)
+      // 没指定格式时：带时分秒的用日期时间格式，否则只用日期格式
       const s = styles.index(format ?? (hasTime(cell.value) ? 'yyyy-mm-dd hh:mm:ss' : 'yyyy-mm-dd'), cell.bold === true, cell.align)
       return `<c r="${ref}" s="${s}"><v>${serial}</v></c>`
     }
     case 'boolean': {
+      // 布尔值必须是真正的布尔
       if (typeof cell.value !== 'boolean')
         throw invalidCell(sheet, row, column)
       const s = styles.index(undefined, cell.bold === true, cell.align)
@@ -195,32 +208,40 @@ function cellXml(cell: XlsxCell, sheet: number, row: number, column: number, sty
   }
 }
 
+/** 校验合并区：四个数都是整数、起点非负、跨度至少 1 且总共不止一格，并且彼此不重叠。 */
 function checkMerges(sheet: XlsxSheet): void {
   const merges = sheet.merges ?? []
   merges.forEach((merge, index) => {
     const valid = [merge.row, merge.column, merge.rowSpan, merge.columnSpan].every(n => Number.isInteger(n))
       && merge.row >= 0 && merge.column >= 0 && merge.rowSpan >= 1 && merge.columnSpan >= 1
       && merge.rowSpan * merge.columnSpan > 1
+    // 合并区本身不合法
     if (!valid)
       throw new XlsxError('invalid-merge', { sheet: sheet.name, merge: index })
+    // 与前面已经通过的合并区逐个比对
     for (let other = 0; other < index; other++) {
       const b = merges[other]!
+      // 两个矩形在行和列上都有交集：重叠
       if (merge.row < b.row + b.rowSpan && b.row < merge.row + merge.rowSpan && merge.column < b.column + b.columnSpan && b.column < merge.column + merge.columnSpan)
         throw new XlsxError('invalid-merge', { sheet: sheet.name, merge: index })
     }
   })
 }
 
+/** 输出工作表 XML：冻结窗格、列宽、行数据、合并区，按 OOXML 要求的顺序排列。 */
 function sheetXml(sheet: XlsxSheet, index: number, styles: StyleRegistry): string {
   const parts: string[] = [`${XML_HEAD}<worksheet xmlns="${MAIN_NS}" xmlns:r="${REL_NS}">`]
   const frozenRows = Math.max(0, Math.floor(sheet.frozen?.rows ?? 0))
   const frozenColumns = Math.max(0, Math.floor(sheet.frozen?.columns ?? 0))
+  // 有冻结行或冻结列：写冻结窗格，滚动时留在原地
   if (frozenRows > 0 || frozenColumns > 0) {
+    // 活动窗格：行列都冻结取右下，只冻行取左下，只冻列取右上
     const pane = frozenRows > 0 && frozenColumns > 0 ? 'bottomRight' : frozenRows > 0 ? 'bottomLeft' : 'topRight'
     const split = `${frozenColumns > 0 ? ` xSplit="${frozenColumns}"` : ''}${frozenRows > 0 ? ` ySplit="${frozenRows}"` : ''}`
     parts.push(`<sheetViews><sheetView workbookViewId="0"><pane${split} topLeftCell="${cellRef(frozenRows, frozenColumns)}" activePane="${pane}" state="frozen"/>`
       + `<selection pane="${pane}"/></sheetView></sheetViews>`)
   }
+  // 没有冻结
   else {
     parts.push('<sheetViews><sheetView workbookViewId="0"/></sheetViews>')
   }
@@ -230,16 +251,19 @@ function sheetXml(sheet: XlsxSheet, index: number, styles: StyleRegistry): strin
       ? `<col min="${column + 1}" max="${column + 1}" width="${Math.min(width, 255)}" customWidth="1"/>`
       : ''))
     .join('')
+  // 有给出列宽才输出 cols；只收正的有限数，最宽 255
   if (widths !== '')
     parts.push(`<cols>${widths}</cols>`)
   parts.push('<sheetData>')
   sheet.rows.forEach((row, r) => {
     const cells = row.map((cell, c) => (cell ? cellXml(cell, index, r, c, styles) : '')).join('')
+    // 整行都是空：不输出这一行
     if (cells !== '')
       parts.push(`<row r="${r + 1}">${cells}</row>`)
   })
   parts.push('</sheetData>')
   const merges = sheet.merges ?? []
+  // 有合并区才输出
   if (merges.length > 0) {
     const refs = merges.map(merge => `<mergeCell ref="${cellRef(merge.row, merge.column)}:${cellRef(merge.row + merge.rowSpan - 1, merge.column + merge.columnSpan - 1)}"/>`).join('')
     parts.push(`<mergeCells count="${merges.length}">${refs}</mergeCells>`)
@@ -248,15 +272,19 @@ function sheetXml(sheet: XlsxSheet, index: number, styles: StyleRegistry): strin
   return parts.join('')
 }
 
+/** 校验工作簿：至少一张表、表名合法且互不重名、各表的合并区合法。 */
 function checkSheets(workbook: XlsxWorkbook): void {
+  // 一张表都没有
   if (workbook.sheets.length === 0)
     throw new XlsxError('empty-workbook')
   const names = new Set<string>()
   workbook.sheets.forEach((sheet, index) => {
     const { name } = sheet
+    // 表名须是 1 到 31 个字符的字符串，不含非法字符，也不能以单引号开头或结尾
     if (typeof name !== 'string' || name.length === 0 || name.length > 31 || INVALID_NAME.test(name) || name.startsWith('\'') || name.endsWith('\''))
       throw new XlsxError('invalid-sheet-name', { sheet: index, name })
     const key = name.toLowerCase()
+    // Excel 的表名不区分大小写，同名视为重复
     if (names.has(key))
       throw new XlsxError('duplicate-sheet-name', { sheet: index, name })
     names.add(key)

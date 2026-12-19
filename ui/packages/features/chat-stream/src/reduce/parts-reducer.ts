@@ -30,6 +30,7 @@ export interface ReduceState {
  */
 export function createReduceState(id: string, role: Role = 'assistant', from?: UIMessage): ReduceState {
   const status = role === 'assistant' ? 'streaming' as const : undefined
+  // 全新的消息：parts 为空，助手消息从 streaming 起步
   if (from === undefined) {
     return {
       message: status === undefined ? { id, role, parts: [] } : { id, role, parts: [], status },
@@ -37,6 +38,7 @@ export function createReduceState(id: string, role: Role = 'assistant', from?: U
       openTools: new Map<string, number>(),
     }
   }
+  // 续写：保留原消息的全部块，最后一块是正文就记下它的下标，供本轮第一段正文接回去
   const last = from.parts.length - 1
   return {
     message: { ...from, id, role, status },
@@ -51,6 +53,7 @@ function isGrowingPart(part: UIMessagePart | undefined, kind: 'text' | 'reasonin
   return part !== undefined && part.type === kind
 }
 
+/** 返回把指定下标那块换掉的新状态，不改原状态。 */
 function replacePart(state: ReduceState, index: number, part: UIMessagePart): ReduceState {
   const parts = state.message.parts.slice()
   parts[index] = part
@@ -62,6 +65,7 @@ function appendPart(state: ReduceState, part: UIMessagePart): ReduceState {
   return { ...state, resumeText: undefined, message: { ...state.message, parts: [...state.message.parts, part] } }
 }
 
+/** 开一个正文或推理块并登记进开放表；续写时第一段正文改为重开截断前的最后一块。 */
 function openBlock(state: ReduceState, block: BlockKey, part: ReasoningPart | TextPart): ReduceState {
   const resume = state.resumeText
   if (resume !== undefined && part.type === 'text') {
@@ -75,13 +79,16 @@ function openBlock(state: ReduceState, block: BlockKey, part: ReasoningPart | Te
   return { ...next, openBlocks: withEntry(next.openBlocks, block, index) }
 }
 
+/** 给开着的块追加增量文本；块不在开放表或下标指向的块类型不对时警告并丢弃。 */
 function growBlock(state: ReduceState, block: BlockKey, kind: 'text' | 'reasoning', delta: string): ReduceState {
   const index = state.openBlocks.get(block)
+  // 增量落在没开过或已收尾的块上
   if (index === undefined) {
     warn(false, `ai: ${kind} 增量落在已收尾或从未开始的块 ${block} 上，已丢弃`)
     return state
   }
   const part = state.message.parts[index]
+  // 下标指向的块类型与增量种类对不上
   if (!isGrowingPart(part, kind)) {
     warn(false, `ai: 块 ${block} 的下标没指向 ${kind} 块，增量已丢弃`)
     return state
@@ -92,10 +99,12 @@ function growBlock(state: ReduceState, block: BlockKey, kind: 'text' | 'reasonin
 /** 收尾一个块并从开放表移除；endTime 仅写入推理块，块不存在时静默返回。 */
 function closeBlock(state: ReduceState, block: BlockKey, endTime?: number): ReduceState {
   const index = state.openBlocks.get(block)
+  // 块没开过或已收尾：静默忽略
   if (index === undefined)
     return state
   const openBlocks = withoutEntry(state.openBlocks, block)
   const part = state.message.parts[index]
+  // 块已不在消息里，或不是正文 / 推理块：只把登记摘掉
   if (part === undefined || (part.type !== 'text' && part.type !== 'reasoning'))
     return { ...state, openBlocks }
   const closed = part.type === 'reasoning' && endTime !== undefined
@@ -104,6 +113,7 @@ function closeBlock(state: ReduceState, block: BlockKey, endTime?: number): Redu
   return { ...replacePart(state, index, closed), openBlocks }
 }
 
+/** 改写一个进行中的工具块；close 为 true 时同时从进行中表移除（拿到结果或出错）。 */
 function patchTool(
   state: ReduceState,
   toolCallId: string,
@@ -111,11 +121,13 @@ function patchTool(
   close = false,
 ): ReduceState {
   const index = state.openTools.get(toolCallId)
+  // 工具调用不在进行中表里
   if (index === undefined) {
     warn(false, `ai: 工具调用 ${toolCallId} 不在进行中的调用表里，事件已丢弃`)
     return state
   }
   const part = state.message.parts[index]
+  // 下标指向的不是工具块
   if (part === undefined || part.type !== 'tool') {
     warn(false, `ai: 工具调用 ${toolCallId} 的下标没指向 tool 块，事件已丢弃`)
     return state
@@ -129,6 +141,7 @@ function patchTool(
  * 已经正常收尾的消息再收到 abort（流随后被关掉）也不算截断。
  */
 function settleStatus(state: ReduceState, next: 'complete' | 'aborted'): ReduceState {
+  // 已不在 streaming（已失败或已收尾）：不再改
   if (state.message.status !== 'streaming')
     return state
   return { ...state, message: { ...state.message, status: next } }
@@ -136,9 +149,11 @@ function settleStatus(state: ReduceState, next: 'complete' | 'aborted'): ReduceS
 
 /** 收尾所有开着的块与工具调用，并清空两张开放表。 */
 function closeAllBlocks(state: ReduceState): ReduceState {
+  // 没有开着的块与工具：只清掉续写标记即可
   if (state.openBlocks.size === 0 && state.openTools.size === 0)
     return state.resumeText === undefined ? state : { ...state, resumeText: undefined }
   const parts = state.message.parts.slice()
+  // 开着的正文 / 推理块标成不再流式
   for (const index of state.openBlocks.values()) {
     const part = parts[index]
     if (part !== undefined && (part.type === 'text' || part.type === 'reasoning'))
@@ -148,6 +163,7 @@ function closeAllBlocks(state: ReduceState): ReduceState {
   // 开放表清空后再没有事件能改写它们，漏掉任何一态都会让徽标永远停在运行中
   for (const index of state.openTools.values()) {
     const part = parts[index]
+    // 还没等到结果的工具调用标成出错
     if (part !== undefined && part.type === 'tool' && part.state !== 'output-available' && part.state !== 'output-error')
       parts[index] = { ...part, state: 'output-error' }
   }
@@ -162,6 +178,10 @@ function closeAllBlocks(state: ReduceState): ReduceState {
 
 /** 把一条归一事件归约进状态，返回新状态。 */
 export function reduceEvent(state: ReduceState, ev: NormalizedEvent): ReduceState {
+  // 按事件种类更新状态：
+  // message-start 改 id 与角色；text / reasoning 的 start、delta、end 开块、追加、收尾；
+  // tool-* 推进工具调用 input-streaming → input-available → output-available / output-error，approval 请求只挂审批信息；
+  // source / file / data / step-start 直接追加一块；error 追加错误块并把消息置为 error；finish / abort 收尾所有开着的块并定下结束方式
   switch (ev.kind) {
     case 'message-start':
       return { ...state, message: { ...state.message, id: ev.messageId, role: ev.role } }

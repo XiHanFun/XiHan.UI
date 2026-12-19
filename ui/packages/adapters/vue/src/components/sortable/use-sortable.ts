@@ -20,6 +20,7 @@ export interface SortableContext {
   rootRef: Ref<HTMLElement | null>
 }
 
+/** 建排序机器并返回 api 与容器 ref；四个回调由组件转成各自的事件。 */
 export function useSortable(
   props: SortableSchema['props'],
   onSort?: SortableSchema['props']['onSort'],

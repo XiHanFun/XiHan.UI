@@ -24,11 +24,14 @@ type Props = MessageFeedSchema['props']
 /** 本条持有焦点时，id 变更重新报告锚点，卸载时上报整份消息流失焦 */
 function reportItemFocus(ctx: MessageFeedContext, el: Ref<HTMLElement | null>, id: () => string): void {
   watch(id, (next, prev) => {
+    // id 没变：锚点不用重报
     if (next === prev)
       return
     const { service } = ctx
+    // 根机器没在运行（还没启动或已停机）：此刻送事件会失败
     if (service.getStatus() !== 'Started')
       return
+    // 本条当下正持有焦点而 id 变了：把新 id 重新报给机器当锚点
     if (el.value && service.scope.getActiveElement() === el.value)
       service.send({ type: 'ITEM.FOCUS', id: next })
   })
@@ -74,6 +77,7 @@ export const XhMessageFeedRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: MessageFeedRootSlotProps) => VNode[]
   }>,
+  // 创建机器并提供给子部件；渲染根 div，把状态与命令作为默认插槽参数交给作者
   setup(props, { slots, emit }) {
     const ctx = useMessageFeed(withXhConfig('message-feed', props) as Props, {
       onStickChange: details => emit('stick-change', details),
@@ -98,6 +102,7 @@ export const XhMessageFeedRoot = defineComponent({
 
 export const XhMessageFeedViewport = defineComponent({
   name: 'XhMessageFeedViewport',
+  // 渲染视口 div，节点交给上下文
   setup(_, { slots }) {
     const ctx = useMessageFeedContext()
     // 把视口节点交给机器，由粘底句柄监听滚动
@@ -110,6 +115,7 @@ export const XhMessageFeedViewport = defineComponent({
 
 export const XhMessageFeedList = defineComponent({
   name: 'XhMessageFeedList',
+  // 渲染内容 div，节点交给上下文
   setup(_, { slots }) {
     const ctx = useMessageFeedContext()
     // 把内容节点交给机器，由粘底句柄观察尺寸；条目必须是它的直接子节点
@@ -130,6 +136,7 @@ export const XhMessageFeedItem = defineComponent({
     itemRole: { type: String as PropType<MessageFeedItemRole> },
     itemStreaming: Boolean,
   },
+  // 提供条目身份与标题计数给子部件；渲染 article，有标题时改用 aria-labelledby
   setup(props, { slots }) {
     const ctx = useMessageFeedContext()
     const labelCount = ref(0)
@@ -151,6 +158,7 @@ export const XhMessageFeedItem = defineComponent({
 
 export const XhMessageFeedItemLabel = defineComponent({
   name: 'XhMessageFeedItemLabel',
+  // 挂载时向所在条目登记标题，卸载时撤销，条目据此决定可访问名的写法
   setup(_, { slots }) {
     const ctx = useMessageFeedContext()
     const item = useMessageFeedItemContext()
@@ -171,6 +179,7 @@ export const XhMessageFeedItemLabel = defineComponent({
 
 export const XhMessageFeedScrollToEndTrigger = defineComponent({
   name: 'XhMessageFeedScrollToEndTrigger',
+  // 渲染回到底部按钮
   setup(_, { slots }) {
     const ctx = useMessageFeedContext()
     return () => h('button', ctx.api.value.getScrollToEndTriggerProps(), slots.default?.())
@@ -180,6 +189,7 @@ export const XhMessageFeedScrollToEndTrigger = defineComponent({
 /** 回到底部按钮上的未读数：放进按钮里；插槽留空时显示条数，没有未读时收起。 */
 export const XhMessageFeedUnreadCount = defineComponent({
   name: 'XhMessageFeedUnreadCount',
+  // 渲染未读数；插槽留空就显示机器算出的条数
   setup(_, { slots }) {
     const ctx = useMessageFeedContext()
     return () => h('span', ctx.api.value.getUnreadCountProps(), slots.default?.() ?? String(ctx.api.value.unreadCount))
@@ -189,6 +199,7 @@ export const XhMessageFeedUnreadCount = defineComponent({
 /** 消息之间的分隔（按日期分组）：是内容层的直接子节点、与条目平级，对读屏隐藏。 */
 export const XhMessageFeedSeparator = defineComponent({
   name: 'XhMessageFeedSeparator',
+  // 渲染日期分隔
   setup(_, { slots }) {
     const ctx = useMessageFeedContext()
     return () => h('div', ctx.api.value.getSeparatorProps(), slots.default?.())
@@ -198,6 +209,7 @@ export const XhMessageFeedSeparator = defineComponent({
 /** 已发送、等首个片段时的呼吸点：放在列表之后，只在 status 为 submitted 时出现。 */
 export const XhMessageFeedPendingIndicator = defineComponent({
   name: 'XhMessageFeedPendingIndicator',
+  // 渲染等待首个片段的呼吸点
   setup() {
     const ctx = useMessageFeedContext()
     return () => h('span', ctx.api.value.getPendingIndicatorProps())
@@ -206,6 +218,7 @@ export const XhMessageFeedPendingIndicator = defineComponent({
 
 export const XhMessageFeedLiveRegion = defineComponent({
   name: 'XhMessageFeedLiveRegion',
+  // 渲染播报区
   setup(_, { slots }) {
     const ctx = useMessageFeedContext()
     // 播报文本由宿主在一轮流结束时写进来

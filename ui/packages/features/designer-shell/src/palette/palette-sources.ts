@@ -41,9 +41,12 @@ export function collectPaletteSources<Ctx, At>(
 ): DesignerPaletteSource<Ctx, At>[] {
   const owners = new Map<string, string>()
   const list: DesignerPaletteSource<Ctx, At>[] = []
+  // 逐个来源收集它登记的物料来源
   for (const source of sources) {
+    // 来源 id 不能与别的来源重名
     for (const palette of source.paletteSources ?? []) {
       const owner = owners.get(palette.id)
+      // 来源 id 已被占用：报错，指出两处来源
       if (owner !== undefined)
         throw new DesignerExtensionError('palette-source', palette.id, [owner, source.id])
       owners.set(palette.id, source.id)
@@ -68,34 +71,44 @@ export function resolvePaletteSources<Ctx, At>(
   const groupIds = new Set<string>()
   const itemIds = new Set<string>()
   const owned = new Map<string, { readonly source: DesignerPaletteSource<Ctx, At>, readonly item: DesignerPaletteItem }>()
+  // 登记一批条目（含下级）的 id：重名报错；扩展来源的条目记下归属，插入时据此找到该交给谁
   const claim = (items: readonly DesignerPaletteItem[], source: DesignerPaletteSource<Ctx, At> | undefined): void => {
+    // 逐个条目登记，并递归下级
     for (const item of items) {
+      // 条目 id 重名：插入时分不清该交给谁，报错
       if (itemIds.has(item.id))
         throw new TypeError(`[xh] 物料面板里的条目 ${item.id} 重名${source ? `（物料来源 ${source.id}）` : ''}`)
       itemIds.add(item.id)
+      // 只有扩展来源的条目才记归属，内置条目不记
       if (source)
         owned.set(item.id, { source, item })
       claim(item.children ?? [], source)
     }
   }
   const groups: DesignerPaletteGroup[] = []
+  // 登记一个分组：分组 id 重名就报错，再登记它下面的条目
   const add = (group: DesignerPaletteGroup, source: DesignerPaletteSource<Ctx, At> | undefined): void => {
+    // 分组 id 重名
     if (groupIds.has(group.id))
       throw new TypeError(`[xh] 物料面板里的分组 ${group.id} 重名${source ? `（物料来源 ${source.id}）` : ''}`)
     groupIds.add(group.id)
     claim(group.items, source)
     groups.push(group)
   }
+  // 内置分组排在前面
   for (const group of builtin)
     add(group, undefined)
+  // 各来源的分组按此刻的上下文现取，接在内置分组后面
   for (const source of sources) {
     for (const group of source.groups(context))
       add(group, source)
   }
   return {
     groups,
+    // 按条目 id 找到所属的扩展来源并交给它插入；不属于任何来源的条目（如内置条目）返回 false
     insert: (itemId, insertContext, at) => {
       const entry = owned.get(itemId)
+      // 不是扩展来源的条目
       if (entry === undefined)
         return false
       entry.source.insert(entry.item, insertContext, at)

@@ -91,17 +91,20 @@ export class XhFieldsetElement extends XhElement {
     return legend && logicallyContains(legend, node) ? {} : this.xhConfig
   }
 
+  /** 连接后通知后代重新读取配置，让整组禁用生效。 */
   override connectedCallback(): void {
     super.connectedCallback()
     notifyXhConfigChange(this)
   }
 
+  /** 断开后通知后代重新读取配置，收回整组禁用。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     super.disconnectedCallback()
     notifyXhConfigChange(this)
   }
 
+  /** disabled 变了就通知后代重新读取配置。 */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
     if (changed.has('disabled'))
@@ -114,6 +117,7 @@ export class XhFieldsetElement extends XhElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进 root 的描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 把状态与部件在场情况交给 connect，铺到各部件上；顺带检查 legend 的位置。 */
   protected wire(): void {
     const description = this.getPart('description')
     this.descriptionWatch.watch(description)
@@ -151,6 +155,7 @@ export class XhFieldsetElement extends XhElement {
   #checkLegendPosition(): void {
     const root = this.getPart('root')
     const legend = this.getPart('legend')
+    // 缺 root 或 legend，或 legend 已是首个子节点：不报
     if (!root || !legend || root.firstElementChild === legend)
       return
     reportDiagnostic({

@@ -21,6 +21,7 @@ const ITEM_QUERY: ItemQuery = { scope: stepsAnatomy.name, part: 'trigger' }
  * 这两种写错与非有限数都报 steps.option-ignored，并按没给处理。
  */
 function resolvePercent(percent: number | undefined, variant: StepsVariant): number | null {
+  // 没给比例：不画进度环
   if (percent == null)
     return null
   const issue = !Number.isFinite(percent)
@@ -28,6 +29,7 @@ function resolvePercent(percent: number | undefined, variant: StepsVariant): num
     : variant === 'dot'
       ? 'percent 只画在序号圆点上：点状形态的圆点不盛内容、画不下进度环，这次按没给处理'
       : null
+  // 比例非法或形态不支持：报诊断，按没给处理
   if (issue) {
     reportDiagnostic({ code: DIAGNOSTIC_CODES.stepsOptionIgnored, level: 'error', scope: stepsAnatomy.name, message: issue, detail: { percent, variant } })
     return null
@@ -35,6 +37,7 @@ function resolvePercent(percent: number | undefined, variant: StepsVariant): num
   return Math.min(100, Math.max(0, percent))
 }
 
+/** 把步骤条机器的状态投影成 root、list、item、trigger、indicator 等部件的属性与命令式方法。 */
 export function connectSteps<T extends PropTypes>(
   service: Service<StepsSchema>,
   normalize: NormalizeProps<T>,
@@ -81,6 +84,7 @@ export function connectSteps<T extends PropTypes>(
   const contentId = (index: number): string => scope.partId(stepsAnatomy.name, `content:${index}`)
   const indicatorId = (index: number): string => scope.partId(stepsAnatomy.name, `indicator:${index}`)
 
+  // 算出某一步的状态：状态来源优先级见下，禁用态合并整组、单步与 linear 锁定
   const getItemState = (item: StepsItemProps): StepsItemState => {
     const completed = item.index < value
     const current = item.index === value
@@ -141,6 +145,7 @@ export function connectSteps<T extends PropTypes>(
   const activate = (event: KeyboardEvent): void => {
     const trigger = (event.target as HTMLElement).closest<HTMLElement>(parts.trigger.selector)
     const next = itemValue(trigger)
+    // 焦点不在 trigger 上、没有步序，或该 trigger 自报禁用：不切步
     if (!trigger || next == null || isItemDisabled(trigger))
       return
     event.preventDefault()
@@ -196,11 +201,14 @@ export function connectSteps<T extends PropTypes>(
           // 判据用 focusedStep 而非 anchor：anchor 可能指向没有对应条目的步序，那时无人认领 tabindex=0。
           // 整组禁用时不给兜底。
           'tabindex': disabled ? undefined : (focusedStep == null ? 0 : -1),
+          // 方向键移动焦点（不改步序），Enter / 空格确认焦点所在的那一步
           'onKeydown': (event: KeyboardEvent) => {
+            // 整组禁用：不接键盘
             if (disabled)
               return
             // 轴跟随 orientation；不归导航管的键绝不 preventDefault。dir 只作用于水平轴
             const intent = navIntentFromKey(event, { axis: orientation, dir })
+            // 是导航键：把焦点移到目标步的 trigger
             if (intent) {
               event.preventDefault()
               navigate(event.currentTarget as HTMLElement, intent)
@@ -210,7 +218,9 @@ export function connectSteps<T extends PropTypes>(
             if (event.key === 'Enter' || event.key === ' ')
               activate(event)
           },
+          // 焦点从组外落到列表容器上：转投给锚点那一步
           'onFocus': (event: FocusEvent) => {
+            // 整组禁用：不转投
             if (disabled)
               return
             const list = event.currentTarget as HTMLElement
@@ -219,8 +229,10 @@ export function connectSteps<T extends PropTypes>(
               return
             focusAnchor(list)
           },
+          // 焦点离开整个列表：通知机器清掉焦点锚点，Tab 位回落到当前步
           'onFocusout': (event: FocusEvent) => {
             const list = event.currentTarget as HTMLElement
+            // 焦点只是在列表内的条目之间移动：不算失焦
             if (contains(list, event.relatedTarget as Node | null))
               return
             send({ type: 'LIST.BLUR' })
@@ -243,6 +255,7 @@ export function connectSteps<T extends PropTypes>(
       })
     },
 
+    // 触发器：只读展示只排版；可操作时是带 tab 语义、roving tabindex 与按压跟踪的按钮
     getTriggerProps: (item) => {
       const s = getItemState(item)
       // 只读展示：trigger 只是「序号 + 标题 + 说明」的排版容器，不投影 Action Control、不进 Tab 序列、不接事件
@@ -287,6 +300,7 @@ export function connectSteps<T extends PropTypes>(
         'data-disabled': dataAttr(s.disabled),
         // Space / Enter 与触屏按住投影 data-pressed，皮肤的按下面同时认它与指针 :active；与步序互相独立
         'data-pressed': dataAttr(pressedStep === item.index),
+        // 点击切到这一步，禁用的步不响应
         'onClick': () => {
           if (!s.disabled)
             send({ type: 'VALUE.SET', value: item.index })
@@ -316,6 +330,7 @@ export function connectSteps<T extends PropTypes>(
         // 不带进度的圆点显式撤掉比例：Web Components 按键写内联样式，换步后上一步的比例不能留在节点上
         'style': { '--xh-_steps-progress': undefined },
       }
+      // 没给比例，或这一步不是正停着的当前步：只是一枚纯视觉圆点
       if (percent == null || !carriesProgress(s))
         return normalize.element({ ...base, 'aria-hidden': true })
       const valueText = progressValueText(Math.round(percent))

@@ -14,6 +14,7 @@ import { isHTMLElement } from '@xihan-ui/core'
  * 打字会被连打检索吃掉。
  */
 export function isEditableTarget(target: EventTarget | null): boolean {
+  // 目标不是元素：不算
   if (!isHTMLElement(target))
     return false
   return target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]') != null

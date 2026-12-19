@@ -21,6 +21,7 @@ export interface PasswordInputContext {
   api: ComputedRef<PasswordInputApi>
 }
 
+/** 建密码框的机器：标题部件在场数记在 labelCount 里并同步给机器，返回响应式的 connect api。 */
 export function usePasswordInput(
   props: PasswordInputSchema['props'],
   handlers: Pick<PasswordInputSchema['props'], 'onValueChange' | 'onRevealedChange'> = {},

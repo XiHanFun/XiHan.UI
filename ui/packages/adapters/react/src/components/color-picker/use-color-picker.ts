@@ -62,6 +62,7 @@ export interface ColorPickerContext extends OverlayWiring {
   recentSwatchPicker: ColorSwatchPickerContext
 }
 
+/** 建立取色器：主机器、两条颜色滑块与两组色板各一台机器，接上浮层与表单重置，并算出 connect 的 api。 */
 export function useColorPicker(props: ColorPickerSchema['props']): ColorPickerContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -95,6 +96,7 @@ export function useColorPicker(props: ColorPickerSchema['props']): ColorPickerCo
     isOpen: () => serviceRef.current?.state.matches('open') ?? false,
     layer,
     node: () => contentRef.current,
+    // 机器建好后注入定位引擎与各节点的 getter：浮层、取色区与拇指的节点要到挂载后才有
     refs: (service: Service<MachineSchema>) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

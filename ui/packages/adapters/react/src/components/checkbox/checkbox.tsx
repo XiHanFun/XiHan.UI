@@ -46,8 +46,10 @@ export interface XhCheckboxProps extends ButtonProps {
 
 const CheckboxApiContext = createContext<CheckboxApi | null>(null)
 
+/** 取所在复选框的 api；部件只能渲在 XhCheckbox 里。 */
 function useCheckboxApi(): CheckboxApi {
   const api = useContext(CheckboxApiContext)
+  // 不在 XhCheckbox 里：直接抛错
   if (!api)
     throw new Error('[xh] 复选框的部件只能渲在 XhCheckbox 里')
   return api
@@ -69,6 +71,10 @@ const CHECKBOX_PARTS = {
   'hidden-input': CheckboxHiddenInput,
 }
 
+/**
+ * 复选框：并入表单字段接线后起机器，渲出方框按钮与标准结构（勾选标记、表单影子）；
+ * 给了文字时再外包一层 label，点文字也能切换。
+ */
 export function XhCheckbox({
   ariaLabel,
   checked,
@@ -142,6 +148,7 @@ export function XhCheckbox({
     </button>
   )
 
+  // 没给文字：只有方框按钮
   if (!labelled)
     return box
 

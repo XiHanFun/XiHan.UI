@@ -35,19 +35,24 @@ export class LazyContent {
 
   /** 按判定挂卸；返回这一轮有没有动 DOM。刚克隆进来的部件要等部件观察器补的那一轮 wire 才接上属性。 */
   sync(content: HTMLElement | null, mounted: boolean): boolean {
+    // 没有 content 节点：什么也没动
     if (!content)
       return false
+    // 第一次：找 content 直属的 <template>，没有就记为 null
     if (this.#template === undefined)
       this.#template = [...content.children].find((el): el is HTMLTemplateElement => el instanceof HTMLTemplateElement) ?? null
 
     const template = this.#template
+    // 有模板：按判定克隆或撤走
     if (template) {
+      // 该挂载而还没克隆：克隆并插在模板之后
       if (mounted && this.#clones.length === 0) {
         const fragment = template.content.cloneNode(true) as DocumentFragment
         this.#clones = [...fragment.childNodes]
         template.after(fragment)
         return true
       }
+      // 不该挂载而有克隆：移除克隆
       if (!mounted && this.#clones.length > 0) {
         for (const node of this.#clones)
           node.parentNode?.removeChild(node)
@@ -57,8 +62,10 @@ export class LazyContent {
       return false
     }
 
+    // 没有模板，也不暂存作者节点：不动
     if (!this.#stashAuthorNodes)
       return false
+    // 该卸载而还没暂存：把作者写的子节点暂存进片段
     if (!mounted && !this.#stash) {
       const stash = content.ownerDocument.createDocumentFragment()
       while (content.firstChild)
@@ -66,6 +73,7 @@ export class LazyContent {
       this.#stash = stash
       return true
     }
+    // 该挂载而有暂存：放回
     if (mounted && this.#stash) {
       content.append(this.#stash)
       this.#stash = null

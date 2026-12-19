@@ -22,6 +22,7 @@ export function renderSlot<P>(children: SlotChildren<P>, payload: P): ReactNode 
  */
 export function slotPaints(children: ReactNode): boolean {
   return Children.toArray(children).some((node) => {
+    // 纯空白文本不算内容；其他节点都算
     if (typeof node === 'string')
       return node.trim() !== ''
     return true

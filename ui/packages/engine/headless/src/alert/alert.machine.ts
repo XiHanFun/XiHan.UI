@@ -34,6 +34,7 @@ export const alertMachine = createMachine({
     'ROOT.RENDERED': { actions: ['setRendered'] },
   },
   states: {
+    // 收起：起始就收着的情形也在这里；重新显示走 OPEN，受控时由 open 回写触发 CONTROLLED.OPEN
     closed: {
       on: {
         // 受控命中 → 只发意图；非受控 → 落 target 并一并通知
@@ -50,6 +51,7 @@ export const alertMachine = createMachine({
       on: {
         // 按压只在显示时进；关闭按钮原生 disabled，程序化派发由 canPress 再守一次
         'PRESS.START': { guard: 'canPress', actions: ['startPress'] },
+        // 关闭：受控时只发意图；非受控落到 closed，并先量下整块高度供退场收占位
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['measureExit', 'invokeOnClose'] },
@@ -66,7 +68,9 @@ export const alertMachine = createMachine({
     actions: {
       ...controlledOpenActions<AlertSchema>(),
       ...pressChannelActions,
+      // 按住途中提示变成不可关闭：替关闭按钮松开按压面
       releaseWhenInert: ({ context, prop }) => {
+        // 现在不可关闭才松开
         if (!(prop('closable') ?? true))
           context.set('pressed', false)
       },
@@ -79,7 +83,9 @@ export const alertMachine = createMachine({
         // 展开还没播完就关：撤掉那一段，量到的是它此刻真实占着的高度，退场从这里接着收。
         // 宿主没有 Web Animations（jsdom、旧引擎）就没有在播的段可撤
         const playing = typeof node?.getAnimations === 'function' ? node.getAnimations() : []
+        // 撤掉脚本起的展开动画，免得量到的高度失真；CSS 动画与过渡由皮肤管，不碰
         for (const animation of playing) {
+          // CSS 动画与过渡带这两个属性，没有的就是脚本起的
           if (!('animationName' in animation) && !('transitionProperty' in animation))
             animation.cancel()
         }
@@ -92,15 +98,18 @@ export const alertMachine = createMachine({
       revealIn: ({ scope, flush }) => {
         flush(() => {
           const node = scope.getById(scope.partId('alert', 'root'))
+          // 节点此刻有盒子（真的显示着）才播展开；display 为 none 时量不出高度，直接露面
           if (node && node.getClientRects().length > 0)
             expandIn(node)
         })
       },
+      // 记下根的退场是否播完，rendered 为假才允许把它藏起
       setRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ROOT.RENDERED')
           return
         context.set('rendered', e.rendered)
+        // 退场收完：丢掉收起前量下的高度
         if (!e.rendered)
           context.set('exitBlockSize', null)
       },

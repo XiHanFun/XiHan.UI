@@ -44,27 +44,35 @@ export class ArgumentError extends Error {
   }
 }
 
+/** 取可选的字符串参数：没给或是空串返回 undefined，类型不对抛 ArgumentError。 */
 function optionalString(args: Args, key: string): string | undefined {
   const value = args[key]
+  // 没给
   if (value === undefined || value === null || value === '')
     return undefined
+  // 给了但不是字符串
   if (typeof value !== 'string')
     throw new ArgumentError(`参数 ${key} 必须是字符串`)
   return value
 }
 
+/** 取必填的字符串参数，缺了抛 ArgumentError。 */
 function requiredString(args: Args, key: string): string {
   const value = optionalString(args, key)
+  // 没给
   if (value === undefined)
     throw new ArgumentError(`缺少参数 ${key}`)
   return value
 }
 
+/** 取示例写法：参数优先，没给用服务启动时定下的缺省。 */
 function frameworkArg(args: Args, context: ToolContext): Framework {
   const raw = optionalString(args, 'framework')
+  // 没给：用缺省
   if (raw === undefined)
     return context.framework
   const framework = parseFramework(raw)
+  // 写法认不出
   if (!framework)
     throw new ArgumentError(`framework 只能是 ${FRAMEWORKS.join(' / ')}，收到 ${raw}`)
   return framework
@@ -123,8 +131,10 @@ export const TOOLS: readonly ToolDefinition[] = [
       },
       additionalProperties: false,
     },
+    // 没传 name：列出全部指南页；传了就取这一页的文档
     run: (args, context) => {
       const name = optionalString(args, 'name')
+      // 没传名字
       if (!name)
         return renderPages(context.knowledge, listPages(context.knowledge))
       return renderDoc(resolveDoc(context.knowledge, name, frameworkArg(args, context)))
@@ -144,9 +154,11 @@ export const TOOLS: readonly ToolDefinition[] = [
       required: ['component'],
       additionalProperties: false,
     },
+    // 先查到组件；没传示例名列出示例，传了就取所选写法的源码
     run: (args, context) => {
       const entry = requireComponent(context.knowledge, requiredString(args, 'component'))
       const name = optionalString(args, 'name')
+      // 没传示例名
       if (!name)
         return renderDemoList(entry)
       return renderDemo(demoSource(context.knowledge, entry, name, frameworkArg(args, context)))

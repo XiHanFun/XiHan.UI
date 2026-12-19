@@ -42,6 +42,7 @@ export interface NumberFieldStructureOptions {
 /** 数字输入框在 root 里的标准结构，次序是标题、盒、表单出口；盒里减号在前、加号在后，夹着输入框。 */
 export function numberFieldStructure(options: NumberFieldStructureOptions = {}): NumberFieldNode[] {
   const nodes: NumberFieldNode[] = []
+  // 标题的来源：作者给了 label 插槽用插槽，否则给了 label 文字就铺文字，都没有就不画标题
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -56,6 +57,7 @@ export function numberFieldStructure(options: NumberFieldStructureOptions = {}):
       { key: 'increment-trigger', tag: 'button', part: 'increment-trigger' },
     ],
   })
+  // 给了格式化选项时才加表单出口，提交的是原值
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

@@ -34,6 +34,7 @@ export function edgeScrollDelta(input: EdgeScrollInput): DndDelta {
   const threshold = input.threshold ?? DEFAULT_EDGE_THRESHOLD
   const speed = input.speed ?? DEFAULT_EDGE_SPEED
 
+  // 边缘带宽度或速度非正：不滚动
   if (threshold <= 0 || speed <= 0)
     return { x: 0, y: 0 }
 
@@ -50,10 +51,12 @@ function axisDelta(position: number, start: number, end: number, threshold: numb
     return 0
 
   const fromStart = position - start
+  // 指针进了起点侧边缘带：往起点滚，越深越快
   if (fromStart < threshold)
     return -ramp(threshold - fromStart, threshold, speed)
 
   const fromEnd = end - position
+  // 指针进了终点侧边缘带：往终点滚
   if (fromEnd < threshold)
     return ramp(threshold - fromEnd, threshold, speed)
 

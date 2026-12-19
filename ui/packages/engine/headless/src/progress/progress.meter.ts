@@ -54,6 +54,7 @@ export function ringAngle(ring: ProgressRing, gapDegree: number, f: number): num
   return ring.rotation + f * (360 - gapDegree)
 }
 
+/** 极坐标换算成画布上的点：角度以度计，圆心在画布中心，y 轴朝下，保留 3 位小数。 */
 function polar(angle: number, radius: number): ViewPoint {
   const rad = (angle * Math.PI) / 180
   return { x: roundTo(PROGRESS_VIEW / 2 + radius * Math.cos(rad), 3), y: roundTo(PROGRESS_VIEW / 2 + radius * Math.sin(rad), 3) }
@@ -65,10 +66,13 @@ export function progressBands(
   max: number,
   issues: ProgressMeterIssue[],
 ): ProgressBand[] {
+  // 没给分段：返回空组
   if (!thresholds || thresholds.length === 0)
     return []
   let previous = 0
+  // 逐段校验：上界要是有限数、大于上一段、不超过 max
   for (const [i, t] of thresholds.entries()) {
+    // 任一段不合法：报错并整组放弃，不画分段
     if (!Number.isFinite(t.value) || t.value <= previous || t.value > max) {
       issues.push({
         code: DIAGNOSTIC_CODES.chartInvalidRange,
@@ -95,8 +99,10 @@ export function activeBand(bands: readonly ProgressBand[], ratio: number): Progr
 
 /** 目标值：核在 [0, max] 内，换成比例。 */
 export function progressTarget(target: number | undefined, max: number, issues: ProgressMeterIssue[]): number | null {
+  // 没给目标值：不画目标线
   if (target == null)
     return null
+  // 不是有限数或越出 [0, max]：报错并当作没给
   if (!Number.isFinite(target) || target < 0 || target > max) {
     issues.push({ code: DIAGNOSTIC_CODES.chartInvalidRange, level: 'error', message: '目标值要落在 [0, max] 内', detail: { target, max } })
     return null
@@ -106,6 +112,7 @@ export function progressTarget(target: number | undefined, max: number, issues: 
 
 /** 量程刻度：从 0 到满值取好读的步长，刻度值按 locale 与数字格式写好。 */
 export function progressTicks(scale: boolean | ProgressScaleOptions | undefined, max: number, locale: string): ProgressTick[] {
+  // 没开刻度：不生成
   if (!scale)
     return []
   const options = scale === true ? {} : scale

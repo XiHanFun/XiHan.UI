@@ -18,6 +18,7 @@ import { mergePartProps, mergeReactProps } from './merge-props'
 /** 只忽略空白与空占位；片段展开后不得夹带会被丢弃的可见文本。 */
 function attributable(children: ReactNode, scope: string): ReactElement[] {
   const out: ReactElement[] = []
+  // 逐个看子节点：空白文本跳过；其他非元素（带文字的文本等）报错；Fragment 展开后递归；其余收进候选
   for (const node of Children.toArray(children)) {
     if (typeof node === 'string' && node.trim() === '')
       continue
@@ -61,6 +62,7 @@ export function mergeIntoChild(
   options: MergeIntoChildOptions = {},
 ): ReactElement {
   const candidates = attributable(children, scope)
+  // 必须恰好一个候选，多了少了都无法决定属性挂在谁身上
   if (candidates.length !== 1)
     throw new Error(`[xh] ${scope} asChild 需要恰好一个可挂载子节点，实际是 ${candidates.length} 个`)
   const child = candidates[0]!
@@ -79,6 +81,7 @@ export function mergeIntoChild(
   const childProps = child.props as Record<string, unknown>
   const merged = mergeReactProps(childProps, own)
   const events = mergePartProps(own, childProps)
+  // 事件处理器以 mergePartProps 的结果为准（作者在前、部件在后），其余键沿用上面那份
   for (const key of Object.keys(events)) {
     if (isEventHandlerKey(key))
       merged[key] = events[key]
@@ -103,6 +106,7 @@ export function renderAsChild(
   fallback: (props: Record<string, unknown>, children: ReactNode) => ReactElement,
   options?: MergeIntoChildOptions,
 ): ReactNode {
+  // 开了 asChild：把属性合并到作者的子节点；否则用默认元素渲染
   if (asChild)
     return mergeIntoChild(children, props, scope, options)
   return fallback(props, children)

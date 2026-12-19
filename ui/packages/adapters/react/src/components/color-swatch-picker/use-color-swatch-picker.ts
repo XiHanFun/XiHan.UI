@@ -28,6 +28,7 @@ export interface ColorSwatchPickerContext {
   registerLabel: () => () => void
 }
 
+/** 建立色板：建立机器，接上表单重置，并算出 connect 的 api。 */
 export function useColorSwatchPicker(props: ColorSwatchPickerSchema['props']): ColorSwatchPickerContext {
   // connect 要按 scope 派生 label 的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()

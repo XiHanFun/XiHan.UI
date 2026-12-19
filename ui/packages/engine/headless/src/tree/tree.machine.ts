@@ -66,6 +66,7 @@ function collectNodes(
         parent,
         indexPath: path,
       })
+      // 叶子、已在祖先链上（自引用的环）、或调用方不要往下：不下潜
       if (!branch || ancestors.has(node.value) || !shouldDescend(node.value))
         return
       walk(node.children!, level + 1, node.value, path, new Set([...ancestors, node.value]))
@@ -183,6 +184,7 @@ export const treeMachine = createMachine({
     // 搜索视图的展开集合：不受控、不对外通知。挂载时就带着检索词的，首帧即展开命中节点的祖先；
     // 写成 getter 的理由同上，裁树只在建值时走一遍
     searchExpanded: cell<string[]>(() => ({
+      // 检索词决定的初始展开集合：命中节点的祖先分支；写成 getter 是为了只在建值与重置时才算
       get defaultValue() {
         return resolveTreeSearch(prop('collection') ?? [], prop('filterText') ?? '', prop('filter') ?? matchTreeNodeLabel)?.expanded ?? []
       },
@@ -214,6 +216,8 @@ export const treeMachine = createMachine({
   }),
   // 按住途中整棵树转入禁用 / 加载：不会再来 keyup，按压面由机器自己收
   entry: ['followSelection'],
+  // 监听 props 与 context：禁用 / 加载变化时松开按压，选中变化时校正连选锚点，
+  // 数据树变化时校正取数并补做「默认全展开」，展开集合变化时取消或发起取数，检索词变化时重置搜索视图的展开
   watch: ({ track, prop, context, action }) => {
     track([() => prop('disabled'), () => prop('loading')], () => action(['releaseWhenInert']))
     track([context.dep('selection')], () => action(['followSelection']))
@@ -282,6 +286,7 @@ export const treeMachine = createMachine({
     effects: {
       /** 子层的展开与收起按实测高度补间，下面的行随之挪过去。虚拟滚动的行会被回收复用，不补 */
       trackBranchDisclosure: ({ scope, prop, flush }) => {
+        // 虚拟滚动的行会被回收复用，不接展开收起动效
         if (prop('virtualizer'))
           return
         return attachDisclosureMotion(scope, flush, scope.partId('tree', 'tree'), () => ({
@@ -297,6 +302,7 @@ export const treeMachine = createMachine({
       trackPointer: ({ refs, scope, send }) => {
         const session = createMultiPointerSession({
           doc: resolveSessionDoc(scope.getDoc().documentElement),
+          // 会话报告指针位置：有第一根指针才发拖动移动事件
           onChange: (points: readonly { clientY: number }[]) => {
             const first = points[0]
             if (first)
@@ -318,6 +324,7 @@ export const treeMachine = createMachine({
       trackBranchLoads: (params) => {
         params.flush(() => params.scope.getWin().queueMicrotask(() => {
           const port = branchLoadPort(params)
+          // 初始就展开的懒分支：逐个尝试取数（非懒分支不会真取）
           for (const value of params.context.get('expandedValue'))
             beginBranchLoad(port, value, false)
         }))
@@ -325,6 +332,7 @@ export const treeMachine = createMachine({
       },
     },
     actions: {
+      // 记下正被按住的部件与节点
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -340,6 +348,7 @@ export const treeMachine = createMachine({
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 按住途中整棵树禁用或开始加载：替它松开
       releaseWhenInert: ({ context, prop }) => {
         if (context.get('pressedPart') == null || !(prop('disabled') || prop('loading')))
           return
@@ -347,6 +356,7 @@ export const treeMachine = createMachine({
         context.set('pressedValue', null)
       },
 
+      // 记下起手的节点、各节点位置快照与起手高度；从把手起手即刻进入拖动，整个节点起手要等走够激活距离
       startNodeDrag: ({ context, refs, event }) => {
         const e = event.current()
         if (e.type !== 'NODE_DRAG.START')
@@ -358,6 +368,7 @@ export const treeMachine = createMachine({
         context.set('announcement', '')
       },
 
+      // 指针移动时：过了激活距离才算拖动，再按指针位置命中落点，不合法的落点记为 null
       trackNodeDrag: ({ context, prop, refs, event }) => {
         const e = event.current()
         const session = refs.get('nodeDrag')
@@ -381,6 +392,7 @@ export const treeMachine = createMachine({
         context.set('dropTarget', ok ? hit : null)
       },
 
+      // 松手：没激活过只是点击，什么也不做；有合法落点就提交搬家，没有落点则播报被拒绝
       endNodeDrag: ({ context, prop, refs, scope }) => {
         const session = refs.get('nodeDrag')
         const target = context.get('dropTarget')
@@ -395,18 +407,22 @@ export const treeMachine = createMachine({
         commitNodeMove(context, prop, session.value, target, 'dropped', () => armReorder(scope, refs))
       },
 
+      // 手势被系统打断：清掉拖动状态，真拖过才播报已取消
       cancelNodeDrag: ({ context, prop, refs }) => {
         const session = refs.get('nodeDrag')
         clearNodeDrag(context, refs)
+        // 没激活过只是按了一下：不播报
         if (session?.activated)
           announceNodeMove(context, prop, 'canceled', session.value)
       },
 
+      // 键盘换位：落点合法就直接提交搬家，不进拖动态
       moveNodeBy: ({ context, prop, event, refs, scope }) => {
         const e = event.current()
         if (e.type !== 'NODE.MOVE_BY')
           return
         const meta = indexTree(treeCollection(prop, context))
+        // 落点不合法（落进自己 / 后代、禁用、被作者否决）：播报被拒绝
         if (!isTreeDropAllowed(meta, e.value, e.target, prop('allowNodeDrop'))) {
           announceNodeMove(context, prop, 'rejected', e.value)
           return
@@ -420,14 +436,17 @@ export const treeMachine = createMachine({
         const e = params.event.current()
         if (e.type !== 'BRANCH.EXPAND' && e.type !== 'BRANCH.TOGGLE')
           return
+        // 展开前还没展开：这次是展开动作，开始取数
         if (!treeView(params.prop, params.context).expanded.includes(e.value))
           beginBranchLoad(branchLoadPort(params), e.value, false)
       },
+      // 重试：强制重新取这一枝的子项
       retryBranch: (params) => {
         const e = params.event.current()
         if (e.type === 'BRANCH.RETRY')
           beginBranchLoad(branchLoadPort(params), e.value, true)
       },
+      // 展开集合变了：先中止已不在展开集合里的取数，再为展开的分支补取
       loadExpandedBranches: (params) => {
         const port = branchLoadPort(params)
         const expanded = new Set(params.context.get('expandedValue'))
@@ -435,6 +454,7 @@ export const treeMachine = createMachine({
         for (const value of expanded)
           beginBranchLoad(port, value, false)
       },
+      // 数据树变了：让在途与已取回的取数结果对齐新的树，再为仍展开的分支补取
       syncBranchLoads: (params) => {
         const port = branchLoadPort(params)
         syncBranchLoads(port)
@@ -445,15 +465,18 @@ export const treeMachine = createMachine({
       // 默认全部展开而数据晚到：挂载时 collection 还是空的，第一份非空的到了才展开，只此一次。
       // 等的这段时间里展开集合已被写过或转成了受控，就不再替作者决定
       seedExpandAll: ({ context, prop, refs }) => {
+        // 没在等首份数据（已展开过或不需要）：不处理
         if (!refs.get('expandAllPending'))
           return
         const collection = prop('collection') ?? []
+        // 数据仍是空的：继续等
         if (collection.length === 0)
           return
         refs.set('expandAllPending', false)
         if (prop('expandedValue') === undefined && context.get('expandedValue').length === 0)
           context.set('expandedValue', expandableBranches(collection))
       },
+      // 外部整组替换展开集合，去重后写入
       setExpanded: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'EXPANDED.SET')
@@ -472,10 +495,12 @@ export const treeMachine = createMachine({
           return
         const key = treeView(prop, context).searching ? 'searchExpanded' : 'expandedValue'
         const current = context.get(key)
+        // 已经展开：不重复加入
         if (current.includes(e.value))
           return
         context.set(key, [...current, e.value])
       },
+      // 收起分支：中止它在途的取数；搜索视图里改的是搜索自己那份展开集合
       collapseBranch: (params) => {
         const { context } = params
         const e = params.event.current()
@@ -485,6 +510,7 @@ export const treeMachine = createMachine({
         const key = treeView(params.prop, context).searching ? 'searchExpanded' : 'expandedValue'
         context.set(key, context.get(key).filter(v => v !== e.value))
       },
+      // 切换展开；原本展开的就是收起，顺带中止在途取数
       toggleBranch: (params) => {
         const { context } = params
         const e = params.event.current()
@@ -492,6 +518,7 @@ export const treeMachine = createMachine({
           return
         const key = treeView(params.prop, context).searching ? 'searchExpanded' : 'expandedValue'
         const current = context.get(key)
+        // 原本是展开的：这次是收起，中止在途取数
         if (current.includes(e.value))
           cancelBranchLoad(branchLoadPort(params), e.value)
         context.set(
@@ -499,6 +526,7 @@ export const treeMachine = createMachine({
           toggleArrayValue(current, e.value),
         )
       },
+      // 外部整组替换选中，按选择模式归一（单选只留一项）
       setSelection: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'SELECTION.SET')
@@ -511,14 +539,17 @@ export const treeMachine = createMachine({
         const next = context.get('selection')
         const known = refs.get('knownSelection')
         refs.set('knownSelection', next)
+        // 选中与树上一次所知相同：不动锚点
         if (known !== null && sameValues(next, known))
           return
         const added = next.filter(value => !known?.includes(value))
+        // 只是少了几项（没有新增）：锚点不动
         if (next.length > 0 && added.length === 0)
           return
         context.set('selectionAnchor', added.at(-1) ?? null)
         context.set('selectionBaseline', null)
       },
+      // 选中节点：extended 按文件管理器的规则，multiple 是切换（可级联），single 是换成这一项；Shift 选一段，Ctrl/Cmd 加选
       selectNode: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'NODE.SELECT')
@@ -600,6 +631,7 @@ export const treeMachine = createMachine({
           toggleArrayValue(current, e.value),
         )
       },
+      // 外部整组替换勾选集合，去重后写入
       setChecked: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'CHECKED.SET')
@@ -620,6 +652,7 @@ export const treeMachine = createMachine({
         }
         context.set('checked', toggleArrayValue(current, e.value))
       },
+      // 记下焦点锚点
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'NODE.FOCUS')
@@ -674,6 +707,7 @@ function announceNodeMove(
 /** 某一层有几个节点。父为 null 即根层。 */
 function countSiblings(meta: ReadonlyMap<string, TreeNodeMeta>, parent: string | null): number {
   let count = 0
+  // 按 parent 反查：同一层的节点数
   for (const node of meta.values()) {
     if (node.parent === parent)
       count += 1
@@ -697,6 +731,7 @@ function commitNodeMove(
 ): void {
   const meta = indexTree(treeCollection(prop, context))
   const move = treeMoveOf(meta, value, target)
+  // 折算不出搬家（落点就是原位）：播报被拒绝，不通知宿主
   if (!move) {
     announceNodeMove(context, prop, 'rejected', value)
     return

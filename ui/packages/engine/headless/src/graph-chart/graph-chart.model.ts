@@ -72,10 +72,12 @@ export interface GraphSpec {
 
 const EMPTY_SPEC: GraphSpec = Object.freeze({ nodes: [], byId: new Map(), links: [], groups: [], tree: null, issues: [], warnings: [] })
 
+/** 节点或连线的形状不合法：返回空规格，只带这一条错误。 */
 function shapeIssue(message: string, detail: Record<string, unknown>): GraphSpec {
   return { ...EMPTY_SPEC, issues: [{ code: DIAGNOSTIC_CODES.chartGraphShape, message, detail }] }
 }
 
+/** 有限数原样返回，其余（缺失、NaN、非数字）记为 null。 */
 function finite(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
@@ -87,16 +89,21 @@ export function normalizeGraphSpec(
   layout: GraphLayout,
   root: string | undefined,
 ): GraphSpec {
+  // 没有节点：空规格
   if (!nodes || nodes.length === 0)
     return EMPTY_SPEC
+  // 节点多于硬上限：不画，提示先按分组聚合
   if (nodes.length > GRAPH_NODE_LIMIT)
     return { ...EMPTY_SPEC, issues: [{ code: DIAGNOSTIC_CODES.chartGraphSize, message: `关系图有 ${nodes.length} 个节点，多于 ${GRAPH_NODE_LIMIT} 个不画：先按分组聚合`, detail: { count: nodes.length } }] }
   const byId = new Map<string, GraphNodeSpec>()
   const groups: { id: string, slot: number }[] = []
   const slotOf = new Map<string, number>()
+  // 建节点：id 重复报错；分组按第一次出现的先后分色槽（从 1 起），没分组的用槽 1
   for (const [index, n] of nodes.entries()) {
+    // 节点 id 重复
     if (byId.has(n.id))
       return shapeIssue(`节点 ${n.id} 重复`, { id: n.id, index })
+    // 第一次见到的分组：占下一个色槽
     if (n.group != null && !slotOf.has(n.group)) {
       slotOf.set(n.group, groups.length + 1)
       groups.push({ id: n.group, slot: groups.length + 1 })
@@ -109,17 +116,22 @@ export function normalizeGraphSpec(
     byId.set(n.id, { id: n.id, name: n.name ?? n.id, group: n.group ?? null, slot: n.group == null ? 1 : slotOf.get(n.group)!, index, value: finite(n.value), x, y, datum: n as unknown as ChartRow })
   }
   const specLinks: GraphLinkSpec[] = []
+  // 建连线：端点不存在、自环都当作规格错误
   for (const [index, l] of (links ?? []).entries()) {
+    // 端点指向不存在的节点
     if (!byId.has(l.source) || !byId.has(l.target))
       return shapeIssue(`连线 ${l.source} → ${l.target} 指向不存在的节点`, { index, source: l.source, target: l.target })
+    // 起止同一节点的自环画不出来
     if (l.source === l.target)
       return shapeIssue(`连线 ${l.source} → ${l.target} 是自环`, { index, node: l.source })
     specLinks.push({ source: l.source, target: l.target, value: finite(l.value), label: l.label ? String(l.label) : null, index, datum: l as unknown as ChartRow })
   }
   const issues: ChartSpecIssue[] = []
   const warnings: ChartSpecIssue[] = []
+  // 分组多于分类色的个数：颜色不够分，报错
   if (groups.length > CHART_SLOT_COUNT)
     issues.push({ code: DIAGNOSTIC_CODES.chartTooManySeries, message: `分组有 ${groups.length} 个，分类色只有 ${CHART_SLOT_COUNT} 个：把小的分组合并，或者去掉分组`, detail: { count: groups.length } })
+  // 节点多于交互上限：照常画，只提醒交互会变慢
   if (nodes.length > GRAPH_INTERACTIVE_LIMIT)
     warnings.push({ code: DIAGNOSTIC_CODES.chartGraphSize, message: `关系图有 ${nodes.length} 个节点，多于 ${GRAPH_INTERACTIVE_LIMIT} 个时交互会变慢`, detail: { count: nodes.length } })
   const specNodes = [...byId.values()]
@@ -127,19 +139,25 @@ export function normalizeGraphSpec(
   if (layout === 'tree' || layout === 'radial-tree') {
     // 连线从父指向子：每个节点至多一个父节点，根没有父节点，全部节点都从根走得到
     const parents = new Map<string, string>()
+    // 树布局：连线从父指向子，同一节点两次作为目标就是有两个父节点
     for (const l of specLinks) {
+      // 一个节点已有父节点又被另一条线指向：两个父节点
       if (parents.has(l.target))
         return shapeIssue(`树布局下节点 ${l.target} 有两个父节点`, { node: l.target, parents: [parents.get(l.target), l.source] })
       parents.set(l.target, l.source)
     }
     const top = root ?? specNodes.find(n => !parents.has(n.id))?.id
+    // 找不到根：没指定根又每个节点都有入边，或指定的根不存在
     if (top == null || !byId.has(top))
       return shapeIssue('树布局要一个根：没有入边的节点，或 root 指定的节点', { root })
+    // 根自己有父节点
     if (parents.has(top))
       return shapeIssue(`树布局的根 ${top} 不能有父节点`, { root: top, parent: parents.get(top) })
     const children = new Map<string, GraphNodeSpec[]>()
+    // 按连线收集每个节点的子节点，次序随连线先后
     for (const l of specLinks)
       children.set(l.source, [...(children.get(l.source) ?? []), byId.get(l.target)!])
+    // 用 hierarchy 组树；连线成环时它抛出可识别的错，转成规格问题
     try {
       treeRoot = hierarchy(byId.get(top)!, n => children.get(n.id) ?? null)
     }
@@ -149,6 +167,7 @@ export function normalizeGraphSpec(
       throw error
     }
     const reached = treeRoot.descendants().length
+    // 有节点从根走不到（孤立，或在另一棵子图里）
     if (reached !== specNodes.length)
       return shapeIssue(`树布局下有 ${specNodes.length - reached} 个节点从根 ${top} 走不到`, { root: top, unreachable: specNodes.length - reached })
   }
@@ -168,6 +187,7 @@ export interface GraphDerived {
   readonly degree: ReadonlyMap<string, { readonly in: number, readonly out: number }>
 }
 
+/** 按图例显隐算出实际要画的节点与连线：树里藏起的节点连同子孙一起隐去，其余按分组、名字排序；并统计各节点的入度与出度。 */
 export function deriveGraph(spec: GraphSpec, hiddenSeries: readonly string[]): GraphDerived {
   const hidden = new Set(hiddenSeries)
   const shown = (n: GraphNodeSpec): boolean => n.group == null || !hidden.has(n.group)
@@ -176,8 +196,10 @@ export function deriveGraph(spec: GraphSpec, hiddenSeries: readonly string[]): G
     // 树：藏起来的节点连同它的子孙一起不画
     nodes = []
     const stack = [spec.tree]
+    // 先序遍历整棵树（子节点倒序入栈，出栈时保持从左到右）；被隐藏的节点连同子孙都不收
     while (stack.length > 0) {
       const node = stack.pop()!
+      // 被隐藏的节点连同子孙一起跳过
       if (!shown(node.data))
         continue
       nodes.push(node.data)
@@ -186,6 +208,7 @@ export function deriveGraph(spec: GraphSpec, hiddenSeries: readonly string[]): G
     }
   }
   else {
+    // 非树布局：按分组次序、名字、原数据次序排出阅读序
     const order = new Map(spec.groups.map(g => [g.id, g.slot]))
     nodes = spec.nodes.filter(shown).sort((a, b) =>
       (order.get(a.group ?? '') ?? 0) - (order.get(b.group ?? '') ?? 0) || a.name.localeCompare(b.name) || a.index - b.index)
@@ -193,6 +216,7 @@ export function deriveGraph(spec: GraphSpec, hiddenSeries: readonly string[]): G
   const visible = new Set(nodes.map(n => n.id))
   const links = spec.links.filter(l => visible.has(l.source) && visible.has(l.target))
   const degree = new Map(nodes.map(n => [n.id, { in: 0, out: 0 }]))
+  // 统计每个节点的出度与入度
   for (const l of links) {
     degree.get(l.source)!.out += 1
     degree.get(l.target)!.in += 1
@@ -207,6 +231,7 @@ export interface GraphFormats {
   readonly count: (value: number) => string
 }
 
+/** 数值格式取作者给的（函数或描述），连线数按普通数字格式。 */
 export function graphFormats(locale: string, format: NumberFormatSpec | ((value: number) => string) | undefined): GraphFormats {
   return {
     value: typeof format === 'function' ? format : createNumberFormat(locale, format ?? {}),
@@ -237,6 +262,7 @@ function radii(derived: GraphDerived, metrics: ChartMetrics): Map<string, number
   const max = derived.nodes.reduce((m, n) => Math.max(m, n.value ?? 0), 0)
   const valued = derived.nodes.some(n => n.value != null)
   return new Map(derived.nodes.map((n) => {
+    // 没有任何数值，或最大值不为正：节点一律一个点径
     if (!valued || max <= 0)
       return [n.id, base]
     const t = Math.sqrt(Math.max(0, n.value ?? 0) / max)
@@ -256,12 +282,14 @@ export function graphForceOptions(derived: GraphDerived, radius: ReadonlyMap<str
   }
 }
 
+/** 算出节点的基础位置（不含拖动与视图变换）：环形、树、径向树、预设或力导向，都落进视口里并给名字留边。 */
 export function layoutGraphBase(derived: GraphDerived, layout: GraphLayout, size: ChartSize, metrics: ChartMetrics, measurer: TextMeasurer, _measurerVersion: number): GraphBase {
   const font = metrics.font
   const radius = radii(derived, metrics)
   const positions = new Map<string, { x: number, y: number }>()
   const base = { derived, layout, size, positions, radius, fit: 1, center: null as { x: number, y: number } | null, metrics, font }
   const n = derived.nodes.length
+  // 没有节点或视口为空：不排版
   if (n === 0 || size.width <= 0 || size.height <= 0)
     return base
   const { width, height } = size
@@ -272,6 +300,7 @@ export function layoutGraphBase(derived: GraphDerived, layout: GraphLayout, size
   const maxLabel = Math.min(width, height) * 0.22
   const widest = Math.min(maxLabel, derived.nodes.reduce((m, node) => Math.max(m, labelWidth(node.name)), 0))
 
+  // 环形：节点按分组次序排在一个圆上
   if (layout === 'circular') {
     const cx = width / 2
     const cy = height / 2
@@ -281,11 +310,13 @@ export function layoutGraphBase(derived: GraphDerived, layout: GraphLayout, size
     return { ...base, center: { x: cx, y: cy } }
   }
 
+  // 树与径向树：按看得见的节点重组一棵树再排
   if (layout === 'tree' || layout === 'radial-tree') {
     const visible = derived.visible
     const root = derived.spec.tree!
     // 藏起来的子树不参与排布：按看得见的节点重新组一棵
     const pruned = hierarchy(root, node => (node.children ?? []).filter(c => visible.has(c.data.id)))
+    // 横向树：根在左、叶在右，两端为名字留空
     if (layout === 'tree') {
       const leafRoom = Math.min(width * 0.3, widest + rMax + gap)
       const rootRoom = Math.min(width * 0.2, labelWidth(root.data.name) + rMax + gap)
@@ -293,6 +324,7 @@ export function layoutGraphBase(derived: GraphDerived, layout: GraphLayout, size
       pruned.each(node => positions.set(node.data.data.id, { x: rootRoom + node.y, y: rMax + gap + node.x }))
       return base
     }
+    // 径向树：根在中心，深度对应半径，角度放子树
     const cx = width / 2
     const cy = height / 2
     const R = Math.max(0, Math.min(width, height) / 2 - widest - rMax - gap * 2)
@@ -425,12 +457,16 @@ export interface GraphLayoutResult {
   readonly font: FontSpec
 }
 
+/** 在基础位置上叠加拖动后的位置与视图变换，算出节点、名字与连线的屏幕几何：名字互相压住或越界就不写，有向时留出箭头。 */
 export function layoutGraph(base: GraphBase, positions: Readonly<Record<string, { readonly x: number, readonly y: number }>> | null, view: GraphView, directed: boolean, measurer: TextMeasurer): GraphLayoutResult {
   const { derived, metrics, font, size } = base
   // 拖动过的位置盖在底图上；数据换过、对不上的就不用
   const placed = new Map(base.positions)
+  // 有拖动后的位置：逐个盖到底图上
   if (positions) {
+    // 只覆盖仍在图里的节点
     for (const [id, p] of Object.entries(positions)) {
+      // 数据换过、对不上的 id 丢掉
       if (placed.has(id))
         placed.set(id, p)
     }
@@ -445,11 +481,14 @@ export function layoutGraph(base: GraphBase, positions: Readonly<Record<string, 
     const r = base.radius.get(node.id) ?? metrics.pointSize
     const text = ellipsize(node.name, maxLabel, font, measurer)
     let label: GraphLabelLayout | null = null
+    // 名字被截没了就不写
     if (text) {
+      // 按布局决定名字的位置与对齐
       if (base.layout === 'force' || base.layout === 'preset') {
         label = { text, x: at.x, y: at.y + r + gap, anchor: 'middle', baseline: 'top' }
       }
       else if (base.layout === 'tree') {
+        // 横向树：叶子的名字在节点右侧，非叶子在左侧
         const leaf = (derived.degree.get(node.id)?.out ?? 0) === 0
         label = leaf
           ? { text, x: at.x + r + gap, y: at.y, anchor: 'start', baseline: 'middle' }
@@ -482,6 +521,7 @@ export function layoutGraph(base: GraphBase, positions: Readonly<Record<string, 
   })
   const boxes: { x0: number, y0: number, x1: number, y1: number }[] = []
   const kept = new Set<GraphNodeGeometry>()
+  // 名字互相压住时按连线多少排优先序，逐个试放：没有名字的跳过
   for (const g of priority) {
     if (!g.label)
       continue
@@ -489,8 +529,10 @@ export function layoutGraph(base: GraphBase, positions: Readonly<Record<string, 
     const x0 = g.label.anchor === 'start' ? g.label.x : g.label.anchor === 'end' ? g.label.x - w : g.label.x - w / 2
     const y0 = g.label.baseline === 'top' ? g.label.y : g.label.baseline === 'bottom' ? g.label.y - lineHeight : g.label.y - lineHeight / 2
     const box = { x0, y0, x1: x0 + w, y1: y0 + lineHeight }
+    // 越出绘图区的不放
     if (box.x0 < 0 || box.y0 < 0 || box.x1 > size.width || box.y1 > size.height)
       continue
+    // 与已放下的名字重叠的不放
     if (boxes.some(b => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1))
       continue
     boxes.push(box)
@@ -501,17 +543,21 @@ export function layoutGraph(base: GraphBase, positions: Readonly<Record<string, 
 
   /** 连线上的字：放在两端圆心连线的中点，与已放下的名字、或越出绘图区时不写，节点名字优先。 */
   const linkLabelOf = (link: GraphLinkSpec, s: GraphNodeGeometry, t: GraphNodeGeometry): GraphLinkGeometry['label'] => {
+    // 这条连线没有文字
     if (!link.label)
       return null
     const text = ellipsize(link.label, maxLabel, font, measurer)
+    // 文字被截没了
     if (!text)
       return null
     const x = (s.x + t.x) / 2
     const y = (s.y + t.y) / 2
     const w = measurer.measure(text, font).width
     const box = { x0: x - w / 2, y0: y - lineHeight / 2, x1: x + w / 2, y1: y + lineHeight / 2 }
+    // 越出绘图区的不写
     if (box.x0 < 0 || box.y0 < 0 || box.x1 > size.width || box.y1 > size.height)
       return null
+    // 压住已放下的名字的不写
     if (boxes.some(b => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1))
       return null
     // 也不压在节点上：两端靠得太近、或中点正好落在别的节点上时不写
@@ -520,6 +566,7 @@ export function layoutGraph(base: GraphBase, positions: Readonly<Record<string, 
       const dy = g.y - Math.max(box.y0, Math.min(g.y, box.y1))
       return dx * dx + dy * dy < g.r * g.r
     })
+    // 压在别的节点上：不写
     if (hitsNode)
       return null
     boxes.push(box)
@@ -534,6 +581,7 @@ export function layoutGraph(base: GraphBase, positions: Readonly<Record<string, 
     const s = byId.get(link.source)!
     const t = byId.get(link.target)!
     const width = valued && maxValue > 0 ? thin + (metrics.lineWidth * 2 - thin) * Math.sqrt(Math.max(0, link.value ?? 0) / maxValue) : null
+    // 无向：线两端就是两个节点的中心
     if (!directed)
       return { link, from: { x: s.x, y: s.y }, to: { x: t.x, y: t.y }, width, arrow: null, label: linkLabelOf(link, s, t) }
     // 有向：线停在箭头的底边，箭头的尖端停在目标节点的边上，隔一道间隙
@@ -550,10 +598,12 @@ export interface GraphScene {
   readonly scene: Scene
 }
 
+/** 节点标记的键，也是焦点锚点与场景匹配用的键。 */
 export function graphNodeKey(id: string): string {
   return `node:${id}`
 }
 
+/** 把几何落成场景：连线、箭头、节点在数据层，节点名与连线文字在前景层。 */
 export function graphScene(layout: GraphLayoutResult, version: number): GraphScene {
   const horizontalTree = layout.base.layout === 'tree'
   const data: Mark[] = []
@@ -571,6 +621,7 @@ export function graphScene(layout: GraphLayoutResult, version: number): GraphSce
     data.push(line)
   }
   for (const g of layout.links) {
+    // 无向连线没有箭头
     if (!g.arrow)
       continue
     const arrow: PathMark = { kind: 'path', key: `arrow:${g.link.index}`, part: 'arrow', datum: { seriesId: 'link', index: g.link.index }, d: segmentsPath([g.arrow]), segments: [g.arrow] }
@@ -591,6 +642,7 @@ export function graphScene(layout: GraphLayoutResult, version: number): GraphSce
       startAngle: 0,
       endAngle: 2 * Math.PI,
     })
+    // 名字没排下（被截没或让位）就不画
     if (g.label) {
       const text: TextMark = { kind: 'text', key: `label:${g.node.id}`, part: 'node-label', x: g.label.x, y: g.label.y, text: g.label.text, anchor: g.label.anchor, baseline: g.label.baseline }
       front.push(text)
@@ -598,6 +650,7 @@ export function graphScene(layout: GraphLayoutResult, version: number): GraphSce
   }
   // 连线上的字压在节点之上：它写在连线中点，节点不会盖到它
   for (const g of layout.links) {
+    // 连线文字没排下就不画
     if (g.label)
       front.push({ kind: 'text', key: `link-label:${g.link.index}`, part: 'link-label', x: g.label.x, y: g.label.y, text: g.label.text, anchor: 'middle', baseline: 'middle' })
   }
@@ -613,6 +666,7 @@ export function graphEntryScene(target: Scene): Scene {
 
 /* ---------- 无障碍 ---------- */
 
+/** 无障碍摘要与数据表：摘要说节点数、连线数与连得最多的节点；表一行一条连线，有文字或数值时才加对应列。 */
 export function graphA11y(
   derived: GraphDerived,
   formats: GraphFormats,
@@ -621,8 +675,10 @@ export function graphA11y(
   const { spec, nodes, links, degree } = derived
   const nameOf = (id: string): string => spec.byId.get(id)?.name ?? id
   let hub: GraphSummary['hub'] = null
+  // 找连得最多（入边加出边）的节点，并列时取先出现的；一条线也没有就没有枢纽
   for (const n of nodes) {
     const d = (degree.get(n.id)?.in ?? 0) + (degree.get(n.id)?.out ?? 0)
+    // 比当前枢纽连得更多才取代
     if (d > 0 && (!hub || d > hub.degree))
       hub = { name: n.name, degree: d }
   }

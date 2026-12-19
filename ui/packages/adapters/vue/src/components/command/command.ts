@@ -84,6 +84,7 @@ export const XhCommandRoot = defineComponent({
     'empty'?: () => VNode[]
     'footer'?: () => VNode[]
   }>,
+  // 先把开合、检索串、选中三类变更同时转成 emit 事件与 v-model 更新，再建机器并 provide 给各部件；没写默认插槽时按整份清单铺默认结构
   setup(props, { slots, emit }) {
     const notifyOpen: CommandProps['onOpenChange'] = (details) => {
       emit('open-change', details)
@@ -113,6 +114,7 @@ export const XhCommandRoot = defineComponent({
 
     return () => {
       const api = ctx.api.value
+      // 写了默认插槽：交出状态与操作让作者自己摆
       if (slots.default) {
         return slots.default({
           open: api.open,
@@ -146,6 +148,7 @@ export const XhCommandTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 渲染触发按钮；asChild 时把属性合到作者的子节点上
   setup(props, { slots, attrs }) {
     const ctx = useCommandContext()
     return () => {
@@ -154,6 +157,7 @@ export const XhCommandTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'command')
+        // 子节点合并不成（不是恰好一个可合并的节点）：落回自己渲染的按钮
         if (merged)
           return merged
       }
@@ -170,12 +174,14 @@ export const XhCommandContent = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 content 上
   inheritAttrs: false,
+  // 渲染面板：搬进 portal 落点，模态时先铺遮罩，再放定位层与面板，面板里带结果列表的自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useCommandContext()
     // 结果列表的自绘条：与 list 同级、绝对定位不占布局，壳是面板自己（content 已经 relative）；
     // 模态浮层里的条子走 4px 档
     const bars = useScrollbars({ scrollable: () => ctx.listRef.value, props: { size: 'sm' } })
     return () => {
+      // 面板没在场（含退场播完之后）：不渲染
       if (!ctx.rendered.value)
         return null
       const api = ctx.api.value
@@ -203,6 +209,7 @@ export const XhCommandContent = defineComponent({
 
 export const XhCommandInput = defineComponent({
   name: 'XhCommandInput',
+  // 渲染检索输入框，节点登记进 inputRef
   setup() {
     const ctx = useCommandContext()
     return () => h('input', {
@@ -214,6 +221,7 @@ export const XhCommandInput = defineComponent({
 
 export const XhCommandList = defineComponent({
   name: 'XhCommandList',
+  // 渲染结果列表，节点登记进 listRef
   setup(_, { slots }) {
     const ctx = useCommandContext()
     return () => h('div', {
@@ -228,6 +236,7 @@ export const XhCommandGroup = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 把分组 value 经上下文交给组标题，再渲染分组容器
   setup(props, { slots }) {
     const ctx = useCommandContext()
     const group = computed<CommandGroupProps>(() => ({ value: props.value }))
@@ -238,6 +247,7 @@ export const XhCommandGroup = defineComponent({
 
 export const XhCommandGroupLabel = defineComponent({
   name: 'XhCommandGroupLabel',
+  // 渲染分组标题，分组身份取自所在分组
   setup(_, { slots }) {
     const ctx = useCommandContext()
     const { group } = useCommandGroupContext()
@@ -252,6 +262,7 @@ export const XhCommandItem = defineComponent({
     // 缺省交给 connect 回清单里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 把条目身份经上下文交给内部部件，再渲染命令条目
   setup(props, { slots }) {
     const ctx = useCommandContext()
     const item = computed<CommandItemProps>(() => ({ value: props.value, disabled: props.disabled }))
@@ -262,6 +273,7 @@ export const XhCommandItem = defineComponent({
 
 export const XhCommandItemText = defineComponent({
   name: 'XhCommandItemText',
+  // 渲染条目文字
   setup(_, { slots }) {
     const ctx = useCommandContext()
     const { item } = useCommandItemContext()
@@ -272,6 +284,7 @@ export const XhCommandItemText = defineComponent({
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏 */
 export const XhCommandItemPrefix = defineComponent({
   name: 'XhCommandItemPrefix',
+  // 渲染条目行首
   setup(_, { slots }) {
     const ctx = useCommandContext()
     const { item } = useCommandItemContext()
@@ -282,6 +295,7 @@ export const XhCommandItemPrefix = defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhCommandItemSuffix = defineComponent({
   name: 'XhCommandItemSuffix',
+  // 渲染条目行尾
   setup(_, { slots }) {
     const ctx = useCommandContext()
     const { item } = useCommandItemContext()
@@ -292,6 +306,7 @@ export const XhCommandItemSuffix = defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhCommandItemDescription = defineComponent({
   name: 'XhCommandItemDescription',
+  // 渲染条目副文本
   setup(_, { slots }) {
     const ctx = useCommandContext()
     const { item } = useCommandItemContext()
@@ -302,6 +317,7 @@ export const XhCommandItemDescription = defineComponent({
 /** 命令行尾的快捷键提示，与说明同档同色；纯装饰 */
 export const XhCommandItemShortcut = defineComponent({
   name: 'XhCommandItemShortcut',
+  // 渲染条目快捷键提示
   setup(_, { slots }) {
     const ctx = useCommandContext()
     const { item } = useCommandItemContext()
@@ -311,6 +327,7 @@ export const XhCommandItemShortcut = defineComponent({
 
 export const XhCommandEmpty = defineComponent({
   name: 'XhCommandEmpty',
+  // 渲染空态节点
   setup(_, { slots }) {
     const ctx = useCommandContext()
     // 放在 content 里作 list 的兄弟节点，不进 role=listbox
@@ -320,6 +337,7 @@ export const XhCommandEmpty = defineComponent({
 
 export const XhCommandLoading = defineComponent({
   name: 'XhCommandLoading',
+  // 渲染在途占位
   setup(_, { slots }) {
     const ctx = useCommandContext()
     // 在途占位：与空态占位同一个位置，取数期间顶上来
@@ -329,6 +347,7 @@ export const XhCommandLoading = defineComponent({
 
 export const XhCommandFooter = defineComponent({
   name: 'XhCommandFooter',
+  // 渲染页脚
   setup(_, { slots }) {
     const ctx = useCommandContext()
     return () => h('footer', ctx.api.value.getFooterProps(), slots.default?.())
@@ -338,6 +357,7 @@ export const XhCommandFooter = defineComponent({
 /** 遮罩：XhCommandContent 连同定位层一起把它铺在浮层落点里，结构里这个节点不另渲。 */
 const CommandStructureBackdrop = /* @__PURE__ */ defineComponent({
   name: 'CommandStructureBackdrop',
+  // 遮罩由 XhCommandContent 铺到浮层落点，结构里不另渲，这里返回空
   setup() {
     return () => null
   },
@@ -346,6 +366,7 @@ const CommandStructureBackdrop = /* @__PURE__ */ defineComponent({
 /** 定位层：由 XhCommandContent 铺在浮层落点里，结构里这一层只把面板交下去。 */
 const CommandStructurePositioner = /* @__PURE__ */ defineComponent({
   name: 'CommandStructurePositioner',
+  // 只把面板交下去
   setup(_, { slots }) {
     return () => slots.default?.()
   },
@@ -394,8 +415,10 @@ function renderDefaultStructure(tree: readonly CommandGroupMeta[], empty: string
   })
   return renderStructure(nodes, COMMAND_PARTS, (node: StructureNode) => {
     const name = node.slot?.name
+    // 触发按钮、空态、页脚：用同名插槽的内容
     if (name === 'trigger' || name === 'empty' || name === 'footer')
       return content[name]?.()
+    // 不是条目文字、行首、行尾这三个可接管的槽：不接管
     if (name !== 'item' && name !== 'item-prefix' && name !== 'item-suffix')
       return undefined
     const meta = node.data as CommandNodeMeta | undefined

@@ -148,6 +148,11 @@ export interface ListPickerFrame<P extends string> {
   deselect: (value: string) => void
 }
 
+/**
+ * 列表型选择器（Select、Combobox）共用的连接层骨架：每次渲染调用一次。
+ * 算出开合、选中值、条目元信息、多选上限与按压状态，
+ * 并提供高亮移动与命令式的开合、清空、取消选中，返回 ListPickerFrame。
+ */
 export function createListPickerFrame<S extends ListPickerSchema>(
   service: Service<S>,
   options: ListPickerFrameOptions,
@@ -228,12 +233,14 @@ export function createListPickerFrame<S extends ListPickerSchema>(
 
   /** 方向键落点：起点用当前高亮，终点用活 DOM 算（虚拟列表按完整数据序算），禁用条目自动跳过。 */
   const highlightBy = (intent: NavIntent): void => {
+    // 虚拟列表：条目不全在 DOM 里，按完整数据序算落点
     if (virtualizer) {
       const target = virtualCollectionTarget(collection, highlighted, intent, {
         value: item => item.value,
         disabled: item => item.disabled || blockedByLimit(item.value),
         loop,
       })
+      // 有可去的条目：发高亮事件，并让虚拟列表滚到那一项
       if (target) {
         send({ type: 'ITEM.HIGHLIGHT', value: target.value } as S['event'])
         options.revealIndex(virtualizer, target.index)
@@ -274,6 +281,7 @@ export function createListPickerFrame<S extends ListPickerSchema>(
     items,
     highlightedItem: () => items().find(item => itemValue(item) === highlighted),
     highlightBy,
+    // 命令式开合：与当前状态相同就不重复发事件；展开时焦点落到已选项
     setOpen: (next) => {
       if (next !== open)
         send((next ? { type: 'OPEN', focus: 'selected' } : { type: 'CLOSE' }) as S['event'])

@@ -97,6 +97,7 @@ function firstNonDigit(text: string): string {
  */
 export function gs1CheckDigit(digits: string): number {
   let sum = 0
+  // 从右往左隔位加权：最右一位权 3，往左 1、3 交替
   for (let i = 0; i < digits.length; i++) {
     const weight = (digits.length - i) % 2 === 1 ? 3 : 1
     sum += (digits.charCodeAt(i) - 48) * weight
@@ -109,15 +110,19 @@ export function gs1CheckDigit(digits: string): number {
  * 返回带校验位的完整数字串。
  */
 function resolveDigits(name: string, value: string, bodyLength: number): string {
+  // 含非数字字符：报第一个坏字符
   if (!isDigits(value)) {
     const character = firstNonDigit(value)
     throw new BarValueError({ code: 'invalid-character', character }, `${name} 只认数字，「${character}」不在其中`)
   }
+  // 只给了主体：补上校验位
   if (value.length === bodyLength)
     return value + gs1CheckDigit(value)
+  // 连校验位一起给了：核对
   if (value.length === bodyLength + 1) {
     const expected = gs1CheckDigit(value.slice(0, bodyLength))
     const given = value.charCodeAt(bodyLength) - 48
+    // 给的校验位与算出的对不上
     if (given !== expected) {
       throw new BarValueError(
         { code: 'invalid-check-digit', expected, actual: given },
@@ -140,6 +145,7 @@ function widths(pattern: string): number[] {
 /** 累加宽度。 */
 function sum(runs: readonly number[]): number {
   let total = 0
+  // 逐段累加
   for (const run of runs) total += run
   return total
 }
@@ -274,8 +280,10 @@ type CodeSet = 'A' | 'B' | 'C'
 
 /** 字符在 A 子集里的值；不在 A 里（小写与 96 以上）返回 -1。 */
 function valueInA(code: number): number {
+  // 可打印字符 32–95 在 A 里
   if (code >= 32 && code < 96)
     return code - 32
+  // 控制字符 0–31 在 A 里
   if (code < 32)
     return code + 64
   return -1
@@ -289,6 +297,7 @@ function valueInB(code: number): number {
 /** 从 at 起连续的数字个数。 */
 function digitRun(codes: readonly number[], at: number): number {
   let n = 0
+  // 往后数连续的数字
   while (at + n < codes.length && codes[at + n]! >= 48 && codes[at + n]! <= 57) n++
   return n
 }
@@ -298,12 +307,16 @@ function digitRun(codes: readonly number[], at: number): number {
  * 控制字符（< 32）只在 A，小写与 96 以上只在 B；都不遇到就回 undefined。
  */
 function nextExclusiveSet(codes: readonly number[], at: number): CodeSet | undefined {
+  // 往后找第一个只能落在 A 或 B 的字符
   for (let i = at; i < codes.length; i++) {
     const code = codes[i]!
+    // GS 不占子集：跳过
     if (code === 0x1D)
       continue
+    // 控制字符只在 A
     if (code < 32)
       return 'A'
+    // 小写与 96 以上只在 B
     if (code >= 96)
       return 'B'
   }
@@ -322,6 +335,7 @@ function code128Codewords(codes: readonly number[], gs1: boolean): number[] {
   const out: number[] = []
   let set: CodeSet
   const leading = digitRun(codes, 0)
+  // 起始：全是恰 2 位数字，或开头至少 4 位数字，用 C；否则按第一个专属字符选 A 或 B
   if ((leading === codes.length && leading === 2) || leading >= 4) {
     set = 'C'
     out.push(C128_START_C)
@@ -330,18 +344,23 @@ function code128Codewords(codes: readonly number[], gs1: boolean): number[] {
     set = nextExclusiveSet(codes, 0) ?? 'B'
     out.push(set === 'A' ? C128_START_A : C128_START_B)
   }
+  // gs1 模式：FNC1 紧跟在起始符后面
   if (gs1)
     out.push(C128_FNC1)
 
   let i = 0
+  // 逐字符编码
   while (i < codes.length) {
     const code = codes[i]!
+    // 内容里的 GS 编成 FNC1
     if (code === 0x1D) {
       out.push(C128_FNC1)
       i++
       continue
     }
+    // 当前在 C 子集
     if (set === 'C') {
+      // 至少两位数字：两位一组编成一个码字
       if (digitRun(codes, i) >= 2) {
         out.push((codes[i]! - 48) * 10 + (codes[i + 1]! - 48))
         i += 2
@@ -352,12 +371,14 @@ function code128Codewords(codes: readonly number[], gs1: boolean): number[] {
       continue
     }
     const digits = digitRun(codes, i)
+    // 在 A / B 里遇到足够长的数字串（或末尾恰剩两位）：切到 C
     if (digits >= 4 || (digits === 2 && i + 2 === codes.length)) {
       set = 'C'
       out.push(C128_CODE_C)
       continue
     }
     const inSet = set === 'A' ? valueInA(code) : valueInB(code)
+    // 当前字符在本子集里：直接编码
     if (inSet >= 0) {
       out.push(inSet)
       i++
@@ -369,6 +390,7 @@ function code128Codewords(codes: readonly number[], gs1: boolean): number[] {
     const next = codes[i + 1]
     const nextAlsoOther = next !== undefined && next !== 0x1D
       && (set === 'A' ? valueInA(next) : valueInB(next)) < 0
+    // 下一个字符也不在本子集：整体切到另一子集；否则只 SHIFT 这一个字符
     if (nextAlsoOther) {
       set = other
       out.push(other === 'A' ? C128_CODE_A : C128_CODE_B)
@@ -380,12 +402,16 @@ function code128Codewords(codes: readonly number[], gs1: boolean): number[] {
   return out
 }
 
+/** Code 128：先校验字符，再选码字序列、加校验与终止符，最后展开成条空宽度。 */
 function encodeCode128(value: string, gs1: boolean): BarSymbol {
   const codes: number[] = []
+  // 逐字符校验并收集码点
   for (const ch of value) {
     const code = ch.codePointAt(0)!
+    // 超出 ASCII 的字符编不了
     if (code > 127)
       throw new BarValueError({ code: 'invalid-character', character: ch }, `Code 128 只认 ASCII 0–127，「${ch}」不在其中`)
+    // GS 只在 gs1 模式下当 FNC1 分隔符用
     if (code === 0x1D && !gs1) {
       throw new BarValueError(
         { code: 'invalid-character', character: ch },
@@ -396,10 +422,12 @@ function encodeCode128(value: string, gs1: boolean): BarSymbol {
   }
   const words = code128Codewords(codes, gs1)
   let check = words[0]!
+  // 校验值 = 起始符的值 + 各码字的值乘以它的位置序号
   for (let i = 1; i < words.length; i++) check += words[i]! * i
   words.push(check % 103, C128_STOP)
 
   const runs: number[] = []
+  // 把每个码字的图案展开成条空宽度，依次接起来
   for (const word of words) runs.push(...widths(CODE128_PATTERNS[word]!))
   const width = sum(runs)
   const encoded = value.replaceAll(BAR_FNC1_CHAR, '')
@@ -450,13 +478,16 @@ function encodeEan13Family(format: 'ean13' | 'upca', value: string): BarSymbol {
   const parity = EAN13_PARITY[first]!
 
   const runs: number[] = [1, 1, 1]
+  // 左半六位：每位用 G 还是 L，由首位对应的奇偶表决定
   for (let i = 0; i < 6; i++)
     runs.push(...eanDigitRuns(full.charCodeAt(1 + i) - 48, ((parity >>> (5 - i)) & 1) === 1))
   runs.push(1, 1, 1, 1, 1)
+  // 右半六位：一律用 L 的宽度序列
   for (let i = 0; i < 6; i++)
     runs.push(...eanDigitRuns(full.charCodeAt(7 + i) - 48, false))
   runs.push(1, 1, 1)
 
+  // EAN-13：首位数字不画条，写在左静区；其余两半数字各自居中
   if (format === 'ean13') {
     return {
       format,
@@ -491,9 +522,11 @@ function encodeEan13Family(format: 'ean13' | 'upca', value: string): BarSymbol {
 function encodeEan8(value: string): BarSymbol {
   const full = resolveDigits('EAN-8', value, 7)
   const runs: number[] = [1, 1, 1]
+  // 左半四位
   for (let i = 0; i < 4; i++)
     runs.push(...eanDigitRuns(full.charCodeAt(i) - 48, false))
   runs.push(1, 1, 1, 1, 1)
+  // 右半四位
   for (let i = 0; i < 4; i++)
     runs.push(...eanDigitRuns(full.charCodeAt(4 + i) - 48, false))
   runs.push(1, 1, 1)
@@ -510,10 +543,13 @@ function encodeEan8(value: string): BarSymbol {
 /** UPC-E 六位按末位规则展开成 UPC-A 的 11 位主体（不含校验）。 */
 export function upceExpand(numberSystem: string, six: string): string {
   const last = six.charCodeAt(5) - 48
+  // 末位 0–2：末位插在前两位之后，中间补四个 0
   if (last <= 2)
     return `${numberSystem}${six.slice(0, 2)}${six[5]}0000${six.slice(2, 5)}`
+  // 末位 3：前三位之后补五个 0
   if (last === 3)
     return `${numberSystem}${six.slice(0, 3)}00000${six.slice(3, 5)}`
+  // 末位 4：前四位之后补五个 0
   if (last === 4)
     return `${numberSystem}${six.slice(0, 4)}00000${six[4]}`
   return `${numberSystem}${six.slice(0, 5)}0000${six[5]}`
@@ -525,6 +561,7 @@ export function upceExpand(numberSystem: string, six: string): string {
  * 结构：左守卫 101、六位、终止 010101，共 51 模块。
  */
 function encodeUpce(value: string): BarSymbol {
+  // 只认数字
   if (!isDigits(value)) {
     const character = firstNonDigit(value)
     throw new BarValueError({ code: 'invalid-character', character }, `UPC-E 只认数字，「${character}」不在其中`)
@@ -532,12 +569,14 @@ function encodeUpce(value: string): BarSymbol {
   let numberSystem = '0'
   let six: string
   let givenCheck: number | undefined
+  // 6 位：数字系统按 0
   if (value.length === 6) {
     six = value
   }
   else if (value.length === 7 || value.length === 8) {
     numberSystem = value[0]!
     six = value.slice(1, 7)
+    // 8 位带校验位：记下来，稍后核对
     if (value.length === 8)
       givenCheck = value.charCodeAt(7) - 48
   }
@@ -547,6 +586,7 @@ function encodeUpce(value: string): BarSymbol {
       `UPC-E 要 6、7 或 8 位数字，收到 ${value.length} 位`,
     )
   }
+  // 数字系统位只能是 0 或 1
   if (numberSystem !== '0' && numberSystem !== '1') {
     throw new BarValueError(
       { code: 'invalid-number-system', actual: numberSystem },
@@ -554,6 +594,7 @@ function encodeUpce(value: string): BarSymbol {
     )
   }
   const check = gs1CheckDigit(upceExpand(numberSystem, six))
+  // 给了校验位，但与按展开后算出的对不上
   if (givenCheck !== undefined && givenCheck !== check) {
     throw new BarValueError(
       { code: 'invalid-check-digit', expected: check, actual: givenCheck },
@@ -563,6 +604,7 @@ function encodeUpce(value: string): BarSymbol {
 
   const parity = UPCE_PARITY[numberSystem === '0' ? 0 : 1]![check]!
   const runs: number[] = [1, 1, 1]
+  // 六位各自用 G 还是 L，由数字系统与校验位对应的奇偶表决定
   for (let i = 0; i < 6; i++)
     runs.push(...eanDigitRuns(six.charCodeAt(i) - 48, ((parity >>> (5 - i)) & 1) === 1))
   runs.push(1, 1, 1, 1, 1, 1)
@@ -593,9 +635,11 @@ const NARROW = 1
 function encodeItf14(value: string): BarSymbol {
   const full = resolveDigits('ITF-14', value, 13)
   const runs: number[] = [NARROW, NARROW, NARROW, NARROW]
+  // 14 位两位一对：前一位交叉成条，后一位交叉成空
   for (let i = 0; i < 14; i += 2) {
     const bars = ITF_PATTERNS[full.charCodeAt(i) - 48]!
     const spaces = ITF_PATTERNS[full.charCodeAt(i + 1) - 48]!
+    // 一对里的五个元素依次交叉排：条宽、空宽
     for (let k = 0; k < 5; k++)
       runs.push(bars[k] === 'w' ? WIDE : NARROW, spaces[k] === 'w' ? WIDE : NARROW)
   }
@@ -668,7 +712,9 @@ const CODE39_PATTERNS: readonly number[] = [
 /** 起止符 '*'。 */
 const CODE39_START_STOP = 0x094
 
+/** 把一个字符的 9 位图案展开成条空宽度：位为 1 是宽，0 是窄。 */
 function code39Runs(pattern: number, runs: number[]): void {
+  // 九个元素从高位到低位
   for (let bit = 8; bit >= 0; bit--)
     runs.push(((pattern >>> bit) & 1) === 1 ? WIDE : NARROW)
 }
@@ -677,8 +723,10 @@ function code39Runs(pattern: number, runs: number[]): void {
 function encodeCode39(value: string, checksum: boolean): BarSymbol {
   let total = 0
   const values: number[] = []
+  // 逐字符查字符集，同时累加校验和
   for (const ch of value) {
     const at = CODE39_ALPHABET.indexOf(ch)
+    // 字符集里没有这个字符
     if (at < 0) {
       throw new BarValueError(
         { code: 'invalid-character', character: ch },
@@ -688,10 +736,12 @@ function encodeCode39(value: string, checksum: boolean): BarSymbol {
     values.push(at)
     total += at
   }
+  // 要求校验字符：附上 mod 43 的结果
   if (checksum)
     values.push(total % 43)
   const runs: number[] = []
   code39Runs(CODE39_START_STOP, runs)
+  // 字符之间隔一个窄空
   for (const v of values) {
     runs.push(NARROW)
     code39Runs(CODE39_PATTERNS[v]!, runs)
@@ -718,6 +768,7 @@ function encodeCode39(value: string, checksum: boolean): BarSymbol {
  * 不抛异常的检查用 `checkBarCodeValue`。
  */
 export function barEncode(format: BarFormat, value: string, options: BarEncodeOptions = {}): BarSymbol {
+  // 按码制分派到各自的编码函数
   switch (format) {
     case 'code128':
       return encodeCode128(value, options.gs1 === true)

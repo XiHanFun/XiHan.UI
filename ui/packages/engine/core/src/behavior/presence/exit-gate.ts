@@ -43,6 +43,11 @@ export interface ExitGate {
   dispose: () => void
 }
 
+/**
+ * 创建退场闸门：用 Presence 管「关闭后等退场动画播完才卸载」，并登记要播退场的节点（track）。
+ * 展开时若浮层按需块还没到位，visible 保持 false 等它到位后通知 onOverlayKitReady；建的时候就开着的不等。
+ * 退场播完（不再渲染）时回调 onExitComplete。
+ */
 export function createExitGate(options: ExitGateOptions): ExitGate {
   let disposed = false
   const tracked = new Map<HTMLElement, Cleanup>()
@@ -52,24 +57,30 @@ export function createExitGate(options: ExitGateOptions): ExitGate {
 
   const presence = createPresence({
     open: options.open,
+    // 渲染状态变化：变成不渲染（退场播完或无需退场）且未销毁时，通知调用方退场完成
     onRenderedChange: (rendered) => {
       if (!rendered && !disposed)
         options.onExitComplete()
     },
   })
 
+  // 处理按需块的等待：关闭时此后不再免等；打开时若按需块还没到位，先等它到位再通知
   const hold = (open: boolean): void => {
+    // 已销毁
     if (disposed)
       return
+    // 关闭：此后再打开不再免等按需块
     if (!open) {
       kitExempt = false
       return
     }
     const ready = options.onOverlayKitReady
+    // 没有回调、免等、已在等，或按需块已到位：不用等
     if (!ready || kitExempt || waitingKit || overlayKit())
       return
     waitingKit = whenOverlayKit(() => {
       waitingKit = null
+      // 到位时已销毁：不通知
       if (!disposed)
         ready(presence.rendered)
     })
@@ -77,17 +88,22 @@ export function createExitGate(options: ExitGateOptions): ExitGate {
 
   return {
     presence,
+    // 能显示：未销毁、仍在渲染、且不在等按需块
     get visible() {
       return !disposed && presence.rendered && !waitingKit
     },
+    // 登记要播退场的节点：新节点接上 CSS 退场，不在新列表里的解除
     track(...nodes) {
+      // 已销毁
       if (disposed)
         return
       const next = new Set(nodes.filter((node): node is HTMLElement => node !== null))
+      // 新出现的节点接上 CSS 退场
       for (const node of next) {
         if (!tracked.has(node))
           tracked.set(node, attachCssExit(node, presence))
       }
+      // 不再需要的节点解除
       for (const [node, detach] of tracked) {
         if (!next.has(node)) {
           tracked.delete(node)
@@ -96,19 +112,24 @@ export function createExitGate(options: ExitGateOptions): ExitGate {
       }
     },
     hold,
+    // 开合变化：先处理按需块的等待，再交给 Presence
     update(open) {
+      // 已销毁
       if (disposed)
         return
       hold(open)
       presence.update(open)
     },
+    // 销毁：取消等待、释放 Presence、解除所有节点
     dispose() {
+      // 已销毁：不重复
       if (disposed)
         return
       disposed = true
       waitingKit?.()
       waitingKit = null
       presence.dispose()
+      // 解除所有节点上的退场监听
       for (const detach of tracked.values()) detach()
       tracked.clear()
     },

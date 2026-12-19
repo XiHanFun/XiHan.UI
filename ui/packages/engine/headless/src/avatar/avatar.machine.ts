@@ -15,8 +15,10 @@ export const AVATAR_FALLBACK_DELAY = 300
 
 /** 回退内容该不该露面：载好了不露；失败或没有 src 立即露；载入中等过了 fallbackDelay 才露。 */
 export function avatarFallbackVisible(status: AvatarSchema['state'], fallbackDue: boolean): boolean {
+  // 图片已载好：回退内容撤下
   if (status === 'loaded')
     return false
+  // 加载失败或没有来源：回退内容立即露面
   if (status === 'error')
     return true
   return fallbackDue
@@ -36,6 +38,7 @@ export const avatarMachine = createMachine({
   watch: ({ track, prop, action }) => track([() => prop('src')], () => action(['syncSrc'])),
   // 换图在任意状态都重走一轮
   on: {
+    // 换图（或首次决议）：有 src 进 loading，没有 src 直接进 error；换图时先在节点后放旧图替身
     'SRC.CHANGE': [
       { guard: 'hasSrc', target: 'loading', actions: ['beginSwap'] },
       { target: 'error', actions: ['beginSwap'] },
@@ -44,6 +47,7 @@ export const avatarMachine = createMachine({
     'FALLBACK.RENDERED': { actions: ['setFallbackRendered'] },
   },
   states: {
+    // 初始：来源决议推迟一拍；此刻若图已就绪，load / error 事件照常处理
     idle: {
       effects: ['resolveSrc', 'waitFallbackDelay'],
       // 决议落地前图片已就绪（缓存命中）时不丢事件
@@ -61,6 +65,7 @@ export const avatarMachine = createMachine({
         'IMAGE.ERROR': { target: 'error' },
       },
     },
+    // 图已载好：通知、记下这张图的来源，并撤掉旧图替身
     loaded: {
       entry: ['invokeLoaded', 'rememberSrc', 'endSwap'],
     },
@@ -80,11 +85,14 @@ export const avatarMachine = createMachine({
        */
       beginSwap: ({ context, prop, scope }) => {
         const previous = context.get('shownSrc')
+        // 上一回载好过一张不同的图：放旧图替身盖着
         if (previous && previous !== prop('src'))
           beginImageSwap(scope, scope.getById<HTMLImageElement>(scope.partId('avatar', 'image')), previous)
       },
       rememberSrc: ({ context, prop }) => context.set('shownSrc', prop('src') ?? null),
+      // 收尾换图：撤掉旧图替身
       endSwap: ({ context, scope, state }) => {
+        // 落在 error：不再有「上一张载好的图」可换
         if (state.matches('error'))
           context.set('shownSrc', null)
         endImageSwap(scope)
@@ -94,6 +102,7 @@ export const avatarMachine = createMachine({
       invokeError: ({ prop }) => prop('onStatusChange')?.({ status: 'error' }),
       syncSrc: ({ send }) => send({ type: 'SRC.CHANGE' }),
       markFallbackDue: ({ context }) => context.set('fallbackDue', true),
+      // 记下回退内容的退场是否播完
       setFallbackRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'FALLBACK.RENDERED')
@@ -105,9 +114,11 @@ export const avatarMachine = createMachine({
       releaseSwap: ({ scope }) => () => endImageSwap(scope, true),
       /** 载入中的回退内容等过 fallbackDelay 才露面；等过一次就一直算过。 */
       waitFallbackDelay: ({ context, prop, send }) => {
+        // 已经等过一次：不再重复等
         if (context.get('fallbackDue'))
           return
         const delay = prop('fallbackDelay') ?? AVATAR_FALLBACK_DELAY
+        // 延迟为 0 或负数：立即算到期
         if (!(delay > 0)) {
           send({ type: 'FALLBACK.DUE' })
           return
@@ -128,6 +139,7 @@ export const avatarMachine = createMachine({
         let disposed = false
 
         flush(() => {
+          // 离开 idle 后回调作废
           if (!disposed)
             send({ type: 'SRC.CHANGE' })
         })

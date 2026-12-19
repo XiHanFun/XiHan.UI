@@ -33,8 +33,12 @@ export const gridListMachine = createMachine({
     track([() => prop('disabled'), () => prop('readOnly'), () => prop('loading')], () => action(['releaseWhenInert']))
   },
   states: {
+    // 只有这一个常驻状态：事件都在这里直接处理，没有状态流转
     idle: {
       on: {
+        // VALUE.SET 整组替换选中；ROW.SELECT 选中单行；ROW.TOGGLE 切换一行；ROW.EXTEND 按范围扩选
+        // ROW.ACTION 行主操作；ROW.FOCUS / GRID.BLUR 记下与清掉焦点行
+        // PRESS.START / END 按压反馈，禁用或只读时 canPress 拦掉；LIST.TRACKED 列表动效接上后记下
         'VALUE.SET': { actions: ['setValue'] },
         'ROW.SELECT': { actions: ['selectRow'] },
         'ROW.TOGGLE': { actions: ['toggleRow'] },
@@ -60,6 +64,7 @@ export const gridListMachine = createMachine({
         flush(() => {
           scope.getWin().queueMicrotask(() => {
             const root = scope.getById(scope.partId('grid-list', 'root'))
+            // 组件已卸载，或根节点还没渲出来：不接动效
             if (disposed || !root)
               return
             stop = trackListMotion(root, { item: GRID_LIST_ROW_SELECTOR })
@@ -73,6 +78,7 @@ export const gridListMachine = createMachine({
       },
     },
     guards: {
+      // 只有按下事件、整体没禁用没只读、且这一行自己没禁用才进入按压反馈
       canPress: ({ prop, event }) => {
         const current = event.current()
         return current.type === 'PRESS.START' && !prop('disabled') && !prop('readOnly') && !current.disabled
@@ -80,6 +86,7 @@ export const gridListMachine = createMachine({
     },
     actions: {
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 外部整组设值：按选择模式归一，并清掉扩选基线
       setValue: ({ context, prop, event }) => {
         const current = event.current()
         if (current.type !== 'VALUE.SET')
@@ -87,6 +94,7 @@ export const gridListMachine = createMachine({
         context.set('value', normalizeGridSelection(current.value, prop('selectionMode') ?? 'single'))
         context.set('selectionBaseline', null)
       },
+      // 选中单行：这一行成为唯一选中项，并记为扩选锚点
       selectRow: ({ context, prop, event }) => {
         const current = event.current()
         if (current.type !== 'ROW.SELECT')
@@ -95,6 +103,7 @@ export const gridListMachine = createMachine({
         context.set('anchorValue', current.value)
         context.set('selectionBaseline', null)
       },
+      // 切换一行的选中；不选择模式下无事发生；这一行成为新的扩选锚点
       toggleRow: ({ context, prop, event }) => {
         const current = event.current()
         if (current.type !== 'ROW.TOGGLE')
@@ -106,6 +115,7 @@ export const gridListMachine = createMachine({
         context.set('anchorValue', current.value)
         context.set('selectionBaseline', null)
       },
+      // Shift 扩选：只在多选下，把锚点到这一行之间的行并进选中，禁用行不收
       extendRow: ({ context, prop, event }) => {
         const current = event.current()
         if (current.type !== 'ROW.EXTEND' || (prop('selectionMode') ?? 'single') !== 'multiple')
@@ -114,6 +124,7 @@ export const gridListMachine = createMachine({
         const disabled = new Set(current.disabled)
         // 还没有起点时，扩选退化成切换这一行，并把它记为起点
         if (anchor == null) {
+          // 起点这一行自己禁用：不处理
           if (disabled.has(current.value))
             return
           const value = context.get('value')
@@ -136,11 +147,13 @@ export const gridListMachine = createMachine({
         context.set('value', [...next.selected])
         context.set('selectionBaseline', baseline)
       },
+      // 行主操作：只通知宿主，不改选中
       invokeAction: ({ prop, event }) => {
         const current = event.current()
         if (current.type === 'ROW.ACTION')
           prop('onAction')?.({ value: current.value })
       },
+      // 记下焦点行（决定哪一行在 Tab 序里）
       setFocusedValue: ({ context, event }) => {
         const current = event.current()
         if (current.type === 'ROW.FOCUS')
@@ -150,16 +163,19 @@ export const gridListMachine = createMachine({
         context.set('focusedValue', null)
         refs.get('typeahead').clear()
       },
+      // 记下正按着哪一行，只做按压反馈
       startPress: ({ context, event }) => {
         const current = event.current()
         if (current.type === 'PRESS.START')
           context.set('pressedValue', current.value)
       },
+      // 只收自己这一行的松开
       endPress: ({ context, event }) => {
         const current = event.current()
         if (current.type === 'PRESS.END' && context.get('pressedValue') === current.value)
           context.set('pressedValue', null)
       },
+      // 控件变得不可操作：放掉按压
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('readOnly') || prop('loading'))
           context.set('pressedValue', null)

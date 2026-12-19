@@ -33,6 +33,7 @@ const OPTION_LABELS = {
 
 /** 参数行的外包标签：分段切换包在 fieldset 里、名字写在 legend；开关包在 label 里由它命名；其余的控件自己铺标题。 */
 export function formatInputItemTag(option: FormatInputOption | 'kind', kindControl: FormatInputApi['kindControl']): 'div' | 'fieldset' | 'label' {
+  // 分段切换的小数位写法行，以及种类选择区（用分段切换时），都包在 fieldset 里
   if (option === 'decimals-mode' || (option === 'kind' && kindControl === 'toggle-group'))
     return 'fieldset'
   return option === 'grouping' ? 'label' : 'div'
@@ -45,6 +46,7 @@ export function formatInputItemLabelTag(option: FormatInputOption | 'kind', kind
 
 /** 当前种类用得到的参数行；不舍入时没有舍入方式。 */
 export function formatInputOptions(draft: FormatInputDraft): FormatInputOption[] {
+  // 按种类给出参数行：数字与百分比先铺小数位写法与位数，再铺千分位，不舍入时不铺舍入方式；日期给模式；大写人民币给舍入；数字字形给样式；没选种类没有参数
   switch (draft.kind) {
     case 'number':
     case 'percent': {
@@ -62,6 +64,7 @@ export function formatInputOptions(draft: FormatInputDraft): FormatInputOption[]
   }
 }
 
+/** 把格式输入机器的状态投影成对外 API：当前值与草稿、问题与样例文字、参数行列表、各内嵌控件的属性，以及各部件的属性。 */
 export function connectFormatInput<T extends PropTypes>(
   service: Service<FormatInputSchema>,
   normalize: NormalizeProps<T>,
@@ -100,6 +103,7 @@ export function connectFormatInput<T extends PropTypes>(
   const fieldStyle = { ...shared, variant }
 
   const setKind = (kind: FormatInputKind | null): void => send({ type: 'KIND.SET', kind })
+  // 把选项值换成种类：'none' 表示不设格式（null），不在可选种类里返回 undefined 即忽略
   const kindOf = (option: string | null | undefined): FormatInputKind | null | undefined => {
     if (option === 'none')
       return null
@@ -160,6 +164,7 @@ export function connectFormatInput<T extends PropTypes>(
       collection: kindItems.map(item => ({ value: item.value, label: item.label })),
       value: kindValue,
       allowEmpty: false,
+      // 分段切换选中项变了：换种类，认不出的值忽略
       onValueChange: (details) => {
         const next = kindOf(Array.isArray(details.value) ? details.value[0] : details.value)
         if (next !== undefined)
@@ -172,6 +177,7 @@ export function connectFormatInput<T extends PropTypes>(
       collection: kindItems.map(item => ({ value: item.value, label: item.label })),
       value: kindValue,
       placeholder: mixed ? t.mixed : undefined,
+      // 下拉选中项变了：换种类，认不出的值忽略
       onValueChange: (details) => {
         const next = kindOf(details.value[0])
         if (next !== undefined)
@@ -184,6 +190,7 @@ export function connectFormatInput<T extends PropTypes>(
       collection: FORMAT_INPUT_DECIMALS_MODES.map(mode => ({ value: mode, label: t.decimalsModeOption(mode) })),
       value: draft.decimalsMode,
       allowEmpty: false,
+      // 小数位写法变了：只接受已知写法
       onValueChange: (details) => {
         const mode = Array.isArray(details.value) ? details.value[0] : details.value
         if ((FORMAT_INPUT_DECIMALS_MODES as readonly (string | null | undefined)[]).includes(mode))
@@ -210,6 +217,7 @@ export function connectFormatInput<T extends PropTypes>(
       label: t.rounding,
       collection: FORMAT_ROUNDINGS.map(rounding => ({ value: rounding, label: t.roundingOption(rounding) })),
       value: draft.rounding,
+      // 舍入方式变了：只接受已知取值
       onValueChange: (details) => {
         const next = details.value[0]
         if ((FORMAT_ROUNDINGS as readonly (string | undefined)[]).includes(next))
@@ -227,6 +235,7 @@ export function connectFormatInput<T extends PropTypes>(
       inputValue: draft.pattern,
       allowCustomValue: true,
       invalid: issue === 'pattern-empty',
+      // 选中了候选模式：写入日期模式
       onValueChange: (details) => {
         const next = details.value[0]
         if (next !== undefined)
@@ -239,6 +248,7 @@ export function connectFormatInput<T extends PropTypes>(
       label: t.numeralStyle,
       collection: NUMERAL_STYLES.map(style => ({ value: style, label: t.numeralStyleOption(style) })),
       value: draft.style,
+      // 数字字形样式变了：只接受已知取值
       onValueChange: (details) => {
         const next = details.value[0]
         if ((NUMERAL_STYLES as readonly (string | undefined)[]).includes(next))

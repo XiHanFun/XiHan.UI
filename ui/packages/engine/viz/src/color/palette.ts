@@ -85,24 +85,29 @@ const HUE_TOLERANCE = 30
 const HUE_CHROMA_MIN = 0.02
 const MAX_SLOTS = 8
 
+/** 两个色相角的最短夹角（0–180 度）。 */
 function hueDistance(a: number, b: number): number {
   const d = Math.abs(a - b) % 360
   return d > 180 ? 360 - d : d
 }
 
+/** 汇总一项检查：有 fail 就是 fail，只有 warn 就是 warn，没有发现就是 pass。 */
 function summarize(id: PaletteCheckId, worst: number | null, findings: PaletteFinding[]): PaletteCheck {
   const status: PaletteStatus = findings.some(f => f.status === 'fail') ? 'fail' : findings.length > 0 ? 'warn' : 'pass'
   return { id, status, worst, findings }
 }
 
+/** 要检查的色槽对（下标）：adjacent 只配相邻的；all 只取前三个色槽两两配对，限制规模。 */
 function pairsOf(count: number, mode: 'adjacent' | 'all'): Array<[number, number]> {
   const out: Array<[number, number]> = []
+  // 相邻配对
   if (mode === 'adjacent') {
     for (let i = 0; i + 1 < count; i++)
       out.push([i, i + 1])
     return out
   }
   const head = Math.min(3, count)
+  // 前三个色槽两两配对
   for (let i = 0; i < head; i++) {
     for (let j = i + 1; j < head; j++)
       out.push([i, j])
@@ -110,6 +115,7 @@ function pairsOf(count: number, mode: 'adjacent' | 'all'): Array<[number, number
   return out
 }
 
+/** 汇总各项检查成一份报告：没有任何 fail 才算通过。 */
 function report(mode: PaletteMode, checks: PaletteCheck[]): PaletteReport {
   return Object.freeze({ mode, ok: checks.every(c => c.status !== 'fail'), checks: Object.freeze(checks) })
 }
@@ -119,6 +125,7 @@ function report(mode: PaletteMode, checks: PaletteCheck[]): PaletteReport {
  * 固定色相顺序是结构性保证：给了另一模式的 reference 时核对两套同一色槽的色相一致。
  */
 export function validateCategoricalPalette(colors: readonly Rgba[], options: CategoricalPaletteOptions): PaletteReport {
+  // 色板不能为空，也不能超过 8 色
   if (colors.length === 0 || colors.length > MAX_SLOTS)
     throw invalidArgument(`分类色板必须有 1–${MAX_SLOTS} 个颜色`, { count: colors.length })
   const { mode, surface, pairs, reference, tone = 'standard' } = options
@@ -126,17 +133,21 @@ export function validateCategoricalPalette(colors: readonly Rgba[], options: Cat
   const lch = colors.map(toOklch)
   const checks: PaletteCheck[] = []
 
+  // 给了另一模式的 reference：核对两套同一色槽的色相一致
   if (reference) {
+    // 两套色板的长度必须相同
     if (reference.length !== colors.length)
       throw invalidArgument('reference 必须与色板一样长', { count: colors.length, reference: reference.length })
     const findings: PaletteFinding[] = []
     let worst = 0
     reference.map(toOklch).forEach((other, i) => {
       const own = lch[i]!
+      // 彩度太低的颜色色相不稳定，不参与比较
       if (own.c < HUE_CHROMA_MIN || other.c < HUE_CHROMA_MIN)
         return
       const d = hueDistance(own.h, other.h)
       worst = Math.max(worst, d)
+      // 色相相差超过容差：这个色槽不一致
       if (d > HUE_TOLERANCE)
         findings.push({ slots: [i + 1], value: d, status: 'fail' })
     })
@@ -151,8 +162,10 @@ export function validateCategoricalPalette(colors: readonly Rgba[], options: Cat
   const lightFindings: PaletteFinding[] = []
   let farthest = lch[0]!.l
   lch.forEach(({ l }, i) => {
+    // worst 记离亮度带中心最远的那个亮度
     if (Math.abs(l - center) > Math.abs(farthest - center))
       farthest = l
+    // 亮度越出该模式的亮度带
     if (l < low || l > high)
       lightFindings.push({ slots: [i + 1], value: l, status: 'fail' })
   })
@@ -160,6 +173,7 @@ export function validateCategoricalPalette(colors: readonly Rgba[], options: Cat
 
   const chromaFindings: PaletteFinding[] = []
   lch.forEach(({ c }, i) => {
+    // 彩度低于下限或高于上限
     if (c < chromaFloor || c > chromaCeiling)
       chromaFindings.push({ slots: [i + 1], value: c, status: 'fail' })
   })
@@ -168,11 +182,14 @@ export function validateCategoricalPalette(colors: readonly Rgba[], options: Cat
   const pairList = pairsOf(colors.length, pairs)
   const cvdFindings: PaletteFinding[] = []
   let cvdWorst = Number.POSITIVE_INFINITY
+  // 在红色弱与绿色弱两种模拟下，逐对比较颜色差异
   for (const kind of ['protan', 'deutan'] as const) {
     const simulated = colors.map(c => simulateCvd(c, kind))
+    // 逐个配对
     for (const [i, j] of pairList) {
       const d = deltaEOk(simulated[i]!, simulated[j]!)
       cvdWorst = Math.min(cvdWorst, d)
+      // 差异低于目标就要报告：低于下限算 fail，介于下限与目标之间算 warn
       if (d < CVD_TARGET)
         cvdFindings.push({ slots: [i + 1, j + 1], value: d, status: d < CVD_FLOOR ? 'fail' : 'warn', cvd: kind })
     }
@@ -181,9 +198,11 @@ export function validateCategoricalPalette(colors: readonly Rgba[], options: Cat
 
   const distinctFindings: PaletteFinding[] = []
   let distinctWorst = Number.POSITIVE_INFINITY
+  // 不模拟色觉，直接比较配对颜色的可区分度
   for (const [i, j] of pairList) {
     const d = deltaEOk(colors[i]!, colors[j]!)
     distinctWorst = Math.min(distinctWorst, d)
+    // 低于下限：两种颜色难以区分
     if (d < DISTINCT_FLOOR)
       distinctFindings.push({ slots: [i + 1, j + 1], value: d, status: 'fail' })
   }
@@ -192,6 +211,7 @@ export function validateCategoricalPalette(colors: readonly Rgba[], options: Cat
   const contrastFindings: PaletteFinding[] = []
   const ratios = colors.map(c => contrastRatio(c, surface))
   ratios.forEach((ratio, i) => {
+    // 与承载面的对比度不够看清标记：给警告，不算失败
     if (ratio < MARK_CONTRAST)
       contrastFindings.push({ slots: [i + 1], value: ratio, status: 'warn' })
   })
@@ -204,6 +224,7 @@ export function validateCategoricalPalette(colors: readonly Rgba[], options: Cat
  * 有序色阶（漏斗阶段、档位）检查：单色相、明度严格单调、对比度最低的一档对承载面 ≥ 2:1。
  */
 export function validateOrdinalRamp(colors: readonly Rgba[], options: OrdinalRampOptions): PaletteReport {
+  // 有序色阶至少要有两档
   if (colors.length < 2)
     throw invalidArgument('有序色阶至少要有 2 档', { count: colors.length })
   const { mode, surface, tone = 'standard' } = options
@@ -213,10 +234,12 @@ export function validateOrdinalRamp(colors: readonly Rgba[], options: OrdinalRam
   const chromatic = lch.map((x, i) => ({ ...x, slot: i + 1 })).filter(x => x.c >= HUE_CHROMA_MIN)
   const hueFindings: PaletteFinding[] = []
   let hueWorst = 0
+  // 有彩色的各档两两比较色相：有序色阶应当是单一色相
   for (let i = 0; i < chromatic.length; i++) {
     for (let j = i + 1; j < chromatic.length; j++) {
       const d = hueDistance(chromatic[i]!.h, chromatic[j]!.h)
       hueWorst = Math.max(hueWorst, d)
+      // 色相相差超过容差
       if (d > HUE_TOLERANCE)
         hueFindings.push({ slots: [chromatic[i]!.slot, chromatic[j]!.slot], value: d, status: 'fail' })
     }
@@ -225,8 +248,10 @@ export function validateOrdinalRamp(colors: readonly Rgba[], options: OrdinalRam
 
   const sign = Math.sign(lch[1]!.l - lch[0]!.l)
   const monotonicFindings: PaletteFinding[] = []
+  // 相邻两档的明度必须沿同一个方向严格变化，方向由前两档定
   for (let i = 1; i < lch.length; i++) {
     const step = lch[i]!.l - lch[i - 1]!.l
+    // 方向没定（前两档明度相同）、或这一步反向或不变：这一对不合格
     if (sign === 0 || Math.sign(step) !== sign)
       monotonicFindings.push({ slots: [i, i + 1], value: step, status: 'fail' })
   }

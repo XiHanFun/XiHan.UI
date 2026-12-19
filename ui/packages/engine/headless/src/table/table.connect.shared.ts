@@ -144,6 +144,7 @@ export interface TableConnectContext<T extends PropTypes> {
 
 /** 列宽：数字按 px，字符串原样交给 CSS。 */
 function columnSize(width: string | number | undefined): string | undefined {
+  // 没写宽度：交给 CSS 按内容与伸缩定
   if (width == null)
     return undefined
   return typeof width === 'number' ? `${width}px` : width
@@ -163,8 +164,10 @@ function columnSize(width: string | number | undefined): string | undefined {
 export function columnSizeStyle(def: TableColumnBase | undefined, pinned: boolean, width: string | number | undefined = def?.width): Record<string, unknown> {
   const style: Record<string, unknown> = {}
   const size = columnSize(width)
+  // 有宽度：被用户改过的列钉死不再伸缩，否则只给基准宽度
   if (size)
     Object.assign(style, pinned ? { inlineSize: size, flexGrow: 0, flexShrink: 0 } : { inlineSize: size })
+  // 作者写的最小 / 最大宽度同时约束伸缩
   if (def?.minWidth != null)
     style.minInlineSize = `${def.minWidth}px`
   if (def?.maxWidth != null)
@@ -185,6 +188,7 @@ export function spanSizeStyle(
   const sizes = defs.map(def => columnSize(widthOf(def)))
   const grow = defs.reduce((n, def) => n + (pinnedOf(def) ? 0 : 1), 0)
   const style: Record<string, unknown> = { flexGrow: grow, flexShrink: grow }
+  // 跨过的每一列都有宽度才相加成 calc；有一列没写就只按伸缩系数分
   if (sizes.every(size => size != null))
     style.inlineSize = sizes.length === 1 ? sizes[0] : `calc(${sizes.join(' + ')})`
   const sum = (pick: (def: TableColumnBase | undefined) => number | undefined): number | undefined => {
@@ -193,6 +197,7 @@ export function spanSizeStyle(
   }
   const min = sum(def => def?.minWidth)
   const max = sum(def => def?.maxWidth)
+  // 上下限同理：跨过的每一列都写了才给
   if (min != null)
     style.minInlineSize = `${min}px`
   if (max != null)
@@ -208,6 +213,7 @@ export function spanSizeStyle(
  */
 export function measureRowGroups(body: HTMLElement): MeasuredRow[] {
   const out: MeasuredRow[] = []
+  // 量每个数据行与详情行此刻的纵向位置
   for (const node of body.querySelectorAll<HTMLElement>(
     '[data-scope="table"][data-part="row"],[data-scope="table"][data-part="expanded-row"]',
   )) {

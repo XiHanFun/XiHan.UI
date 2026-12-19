@@ -21,6 +21,7 @@ export interface TimeFieldContext {
   api: ComputedRef<TimeFieldApi>
 }
 
+/** 建出时间输入的机器与 connect：标题登记数决定各段是否 aria-labelledby 指向标题，api 随机器状态重算。 */
 export function useTimeField(
   props: TimeFieldSchema['props'],
   handlers: Pick<TimeFieldSchema['props'], 'onValueChange'> = {},

@@ -19,13 +19,16 @@ export function evaluateSource(
   cache?: Map<string, EngineCompileResult>,
 ): EngineEvaluation {
   let compiled = cache?.get(source)
+  // 缓存里没有（或没传缓存）：现编译，并记进缓存
   if (compiled === undefined) {
     compiled = engine.compile(source)
     cache?.set(source, compiled)
   }
+  // 编译成功：直接求值
   if (compiled.ok)
     return compiled.evaluate(scope)
   const issue = compiled.issues[0]
+  // 编译失败却没给出问题：引擎自身出错，抛异常而不是静默返回
   if (issue === undefined)
     throw new TypeError(`表达式引擎编译「${source}」失败却没有给出问题`)
   return { ok: false, issue }
@@ -36,8 +39,10 @@ export type ConditionResult = boolean | 'not-boolean' | 'failed'
 
 /** 把一次求值解释成条件：`true` 成立，`false` 与 `null` 不成立，其余结果为 `'not-boolean'`，求值失败为 `'failed'`。 */
 export function conditionOf(evaluation: EngineEvaluation): ConditionResult {
+  // 求值失败
   if (!evaluation.ok)
     return 'failed'
+  // 空值当作条件不成立
   if (evaluation.value === null)
     return false
   return typeof evaluation.value === 'boolean' ? evaluation.value : 'not-boolean'

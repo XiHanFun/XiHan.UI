@@ -24,6 +24,7 @@ export interface TreeContext {
   service: Service<TreeSchema>
 }
 
+/** 建树机器（Vue 自备 id 生成器与 scope）：标题登记数换成 labelled 传给机器，connect 包成 computed 随状态刷新。 */
 export function useTree(
   props: TreeSchema['props'],
   onExpandedValueChange?: TreeSchema['props']['onExpandedValueChange'],

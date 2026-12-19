@@ -29,6 +29,7 @@ export interface ActivationConstraint {
  */
 export function shouldActivate(delta: DndDelta, constraint?: ActivationConstraint): boolean {
   const distance = constraint?.distance ?? DEFAULT_ACTIVATION_DISTANCE
+  // 阈值不大于 0：一按下就算开始拖
   if (distance <= 0)
     return true
   return Math.hypot(delta.x, delta.y) >= distance

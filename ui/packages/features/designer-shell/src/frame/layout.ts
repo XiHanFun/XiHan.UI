@@ -102,10 +102,12 @@ export function designerPanelAbilities(region: DesignerFrameRegion, policy?: Des
 
 /** 从设置的管控换算布局的管控：layout.panels 或整个 layout 分区被藏或锁时整份只读，layout.panels.<id> 管一块面板。 */
 export function designerLayoutPolicy(policy: DesignerSettingsPolicy | undefined): DesignerLayoutPolicy {
+  // 宿主没给管控：不限制
   if (policy === undefined)
     return {}
   const prefix = `${DESIGNER_LAYOUT_SETTING_KEY}.`
   const panels: Record<string, 'hidden' | 'locked'> = {}
+  // layout.<面板 id> 形式的管控项管那一块面板
   for (const [key, value] of Object.entries(policy)) {
     if (key.startsWith(prefix) && key.length > prefix.length)
       panels[key.slice(prefix.length)] = value
@@ -117,14 +119,17 @@ export function designerLayoutPolicy(policy: DesignerSettingsPolicy | undefined)
   }
 }
 
+/** 是有限的数字 */
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
+/** 是大于 0 的有限数字 */
 function isPositive(value: unknown): value is number {
   return isFiniteNumber(value) && value > 0
 }
 
+/** 是合法的浮出矩形：位置是有限数，宽高为正 */
 function isRect(value: unknown): value is DesignerLayoutRect {
   if (typeof value !== 'object' || value === null)
     return false
@@ -132,6 +137,7 @@ function isRect(value: unknown): value is DesignerLayoutRect {
   return isFiniteNumber(rect.x) && isFiniteNumber(rect.y) && isPositive(rect.width) && isPositive(rect.height)
 }
 
+/** 取出数组里的字符串；不是数组就当空 */
 function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
@@ -143,13 +149,16 @@ interface PanelSet {
   readonly all: ReadonlyMap<string, DesignerFrameRegion>
 }
 
+/** 把区分成可停靠的面板、画布浮动件和二者的合集；被宿主藏掉的与重名的跳过 */
 function panelSet(regions: readonly DesignerFrameRegion[], policy: DesignerLayoutPolicy | undefined): PanelSet {
   const docked = new Map<string, DesignerFrameRegion & { readonly position: DesignerLayoutDock }>()
   const overlays = new Map<string, DesignerFrameRegion>()
   const all = new Map<string, DesignerFrameRegion>()
   for (const region of regions) {
+    // 被宿主藏掉，或已经登记过同名区：跳过
     if (policy?.panels?.[region.name] === 'hidden' || all.has(region.name))
       continue
+    // 可停靠的面板与画布浮动件才算面板，别的区不管
     if (isDesignerDockRegion(region))
       docked.set(region.name, region)
     else if (isDesignerOverlayRegion(region))
@@ -165,6 +174,7 @@ function panelSet(regions: readonly DesignerFrameRegion[], policy: DesignerLayou
 function settle(panels: PanelSet, raw: Partial<DesignerLayout> | undefined, fallback: ResolvedDesignerLayout | undefined): ResolvedDesignerLayout {
   const docks: Record<DesignerLayoutDock, string[]> = { start: [], end: [], bottom: [] }
   const placed = new Set<string>()
+  // 面板的本家栏：先看 fallback 里它在哪一栏，没有就取区自己声明的位置
   const homeOf = (id: string): DesignerLayoutDock => {
     if (fallback) {
       for (const dock of DESIGNER_LAYOUT_DOCKS) {
@@ -175,10 +185,12 @@ function settle(panels: PanelSet, raw: Partial<DesignerLayout> | undefined, fall
     return panels.docked.get(id)!.position
   }
   const rawDocks = raw?.docks
+  // 布局里写了各栏的先后：按它放，认不得的 id 与重复的去掉
   if (rawDocks !== undefined && typeof rawDocks === 'object') {
     for (const dock of DESIGNER_LAYOUT_DOCKS) {
       for (const id of stringList(rawDocks[dock])) {
         const region = panels.docked.get(id)
+        // 不认识的 id，或已经放过了：跳过
         if (region === undefined || placed.has(id))
           continue
         // 不能挪的面板只认它缺省的那一栏
@@ -188,39 +200,50 @@ function settle(panels: PanelSet, raw: Partial<DesignerLayout> | undefined, fall
       }
     }
   }
+  // 布局里没列到的面板：先按 fallback 的次序补到本家栏末尾，再补登记里剩下的
   const order = fallback ? DESIGNER_LAYOUT_DOCKS.flatMap(dock => fallback.docks[dock]) : [...panels.docked.keys()]
+  // 还没放过、且确实是可停靠面板的才补
   for (const id of order) {
     if (!placed.has(id) && panels.docked.has(id)) {
       docks[homeOf(id)].push(id)
       placed.add(id)
     }
   }
+  // 登记里剩下还没放的面板，放到各自本家栏末尾
   for (const id of panels.docked.keys()) {
     if (!placed.has(id))
       docks[homeOf(id)].push(id)
   }
+  // 布局里写了这一项就读出来，没写就继承 fallback，再没有就用空值
   const pick = <T>(key: keyof DesignerLayout, read: () => T, inherited: T | undefined, empty: T): T =>
     raw !== undefined && raw[key] !== undefined ? read() : (inherited ?? empty)
+  // 隐藏：只留已登记、且允许隐藏的面板
   const hidden = pick('hidden', () => [...new Set(stringList(raw!.hidden))].filter(id => panels.all.has(id) && panels.all.get(id)!.closable !== false), fallback?.hidden, [] as string[])
+  // 收起成标题条：只留有标题、允许收起的停靠面板
   const minimized = pick('minimized', () => [...new Set(stringList(raw!.minimized))].filter((id) => {
     const region = panels.docked.get(id)
     return region !== undefined && region.title !== undefined && region.minimizable !== false
   }), fallback?.minimized, [] as string[])
+  // 浮出：只留有标题、允许浮出、矩形合法的停靠面板
   const floating = pick('floating', () => {
     const entries: [string, DesignerLayoutRect][] = []
     const source = raw!.floating
+    // 写成对象才逐条看
     if (typeof source === 'object' && source !== null) {
       for (const [id, rect] of Object.entries(source)) {
         const region = panels.docked.get(id)
+        // 面板合格且矩形合法才留
         if (region !== undefined && region.title !== undefined && region.floatable !== false && isRect(rect))
           entries.push([id, { x: rect.x, y: rect.y, width: rect.width, height: rect.height }])
       }
     }
     return Object.fromEntries(entries)
   }, fallback?.floating, {} as Record<string, DesignerLayoutRect>)
+  // 大小：取各栏的大小（要是正数）与同一栏里各面板的份额
   const sizes = pick('sizes', () => {
     const source = (typeof raw!.sizes === 'object' && raw!.sizes !== null ? raw!.sizes : {}) as DesignerLayoutSizes
     const next: { start?: number, end?: number, bottom?: number, panels?: Record<string, number> } = {}
+    // 各栏大小只收正数
     for (const dock of DESIGNER_LAYOUT_DOCKS) {
       if (isPositive(source[dock]))
         next[dock] = source[dock]
@@ -228,10 +251,12 @@ function settle(panels: PanelSet, raw: Partial<DesignerLayout> | undefined, fall
     const shares = typeof source.panels === 'object' && source.panels !== null
       ? Object.entries(source.panels).filter(([id, value]) => panels.docked.has(id) && isPositive(value))
       : []
+    // 有合格的份额才记
     if (shares.length > 0)
       next.panels = Object.fromEntries(shares)
     return next
   }, fallback?.sizes, {} as DesignerLayoutSizes)
+  // 在分隔条上收起的栏：只认三个栏名
   const collapsed = pick('collapsed', () => [...new Set(stringList(raw!.collapsed))].filter((dock): dock is DesignerLayoutDock => (DESIGNER_LAYOUT_DOCKS as readonly string[]).includes(dock)), fallback?.collapsed, [] as DesignerLayoutDock[])
   return { version: DESIGNER_LAYOUT_VERSION, docks, hidden, minimized, floating, sizes, collapsed }
 }
@@ -270,6 +295,7 @@ export function designerPanelDock(layout: ResolvedDesignerLayout, id: string): D
   return DESIGNER_LAYOUT_DOCKS.find(dock => layout.docks[dock].includes(id))
 }
 
+/** 去掉列表里的一个 id */
 function without(list: readonly string[], id: string): string[] {
   return list.filter(item => item !== id)
 }
@@ -289,6 +315,7 @@ export function withDesignerPanelMoved(layout: ResolvedDesignerLayout, id: strin
   const { [id]: _floating, ...floating } = layout.floating
   const { [id]: _share, ...shares } = layout.sizes.panels ?? {}
   const sizes: DesignerLayoutSizes = { ...layout.sizes, panels: shares }
+  // 份额表空了就不再留这个键
   if (Object.keys(shares).length === 0) {
     const { panels: _panels, ...rest } = sizes
     return { ...layout, docks, floating, sizes: rest }
@@ -305,6 +332,7 @@ export function withDesignerPanelMinimized(layout: ResolvedDesignerLayout, id: s
 /** 浮出成小窗（顺带显示出来）；rect 不给即吸回原来的栏。 */
 export function withDesignerPanelFloating(layout: ResolvedDesignerLayout, id: string, rect: DesignerLayoutRect | undefined): ResolvedDesignerLayout {
   const { [id]: _previous, ...floating } = layout.floating
+  // 不给矩形：吸回原来的栏，只去掉浮出记录
   if (rect === undefined)
     return { ...layout, floating }
   return { ...layout, hidden: without(layout.hidden, id), floating: { ...floating, [id]: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } } }

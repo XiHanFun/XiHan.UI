@@ -7,10 +7,12 @@
 
 import type { EnvelopePoint, OscillatorLayer, SoundSpec, SoundTheme } from '../types'
 
+/** 原样返回主题，只为在声明处得到类型检查与推断。 */
 export function defineSoundTheme<T extends SoundTheme>(theme: T): T {
   return theme
 }
 
+/** 原样返回配方，只为在声明处得到类型检查。 */
 export function defineSoundSpec(spec: SoundSpec): SoundSpec {
   return spec
 }
@@ -52,6 +54,7 @@ export function strikeTone(
     frequency: flat(frequency),
     gain: strike(peak, attack, decay),
   }
+  // 给了延迟才写入，保持字段缺省
   if (delay !== undefined)
     layer.delay = delay
   return layer
@@ -78,6 +81,7 @@ export function sustainTone(
       { time: hold + release, value: 0, curve: 'exp' },
     ],
   }
+  // 给了延迟才写入，保持字段缺省
   if (delay !== undefined)
     layer.delay = delay
   return layer

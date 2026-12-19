@@ -48,6 +48,7 @@ function withField(draft: TimeDraft, field: NumericSegment, value: number | null
 
 /** 时间对象 → 逐段缓冲。小时一旦有值，上午/下午由它决定，故 dayPeriod 归零。 */
 export function draftFromTime(time: PlainTime | null): TimeDraft {
+  // 没有时间：给空缓冲
   if (!time)
     return emptyTimeDraft()
   return { hour: time.hour, minute: time.minute, second: time.second, dayPeriod: null }
@@ -70,13 +71,17 @@ function cycleWithin(value: number, delta: number, min: number, max: number): nu
  * granularity 只决定哪几段必填，不截短串：精度到时也保留已有的分数。
  */
 export function formatTimeValue(draft: TimeDraft, granularity: TimeGranularity = TIME_FIELD_GRANULARITY): string {
+  // 小时没填：整串视为空
   if (draft.hour == null)
     return ''
+  // 精度比小时细才要分钟
   if (granularity !== 'hour' && draft.minute == null)
     return ''
   const hhmm = `${padInteger(draft.hour, SEGMENT_WIDTH)}:${padInteger(draft.minute ?? 0, SEGMENT_WIDTH)}`
+  // 精度没到秒：只出 'HH:mm'
   if (granularity !== 'second')
     return hhmm
+  // 精度到秒但秒没填：整串视为空
   if (draft.second == null)
     return ''
   return `${hhmm}:${padInteger(draft.second, SEGMENT_WIDTH)}`
@@ -99,10 +104,13 @@ export function timeSegments(
   hourCycle: TimeHourCycle = TIME_FIELD_HOUR_CYCLE,
 ): TimeSegmentType[] {
   const out: TimeSegmentType[] = ['hour']
+  // 精度比小时细才有分钟段
   if (granularity !== 'hour')
     out.push('minute')
+  // 精度到秒才有秒段
   if (granularity === 'second')
     out.push('second')
+  // 12 小时制才有上下午段
   if (hourCycle === 12)
     out.push('dayPeriod')
   return out
@@ -113,8 +121,10 @@ export function segmentRange(
   segment: TimeSegmentType,
   hourCycle: TimeHourCycle = TIME_FIELD_HOUR_CYCLE,
 ): { min: number, max: number } {
+  // 小时段：12 小时制显示 1-12，24 小时制 0-23
   if (segment === 'hour')
     return hourCycle === 12 ? { min: 1, max: 12 } : { min: 0, max: 23 }
+  // 上下午段：0 上午、1 下午
   if (segment === 'dayPeriod')
     return { min: 0, max: 1 }
   return { min: 0, max: 59 }
@@ -126,8 +136,10 @@ export function segmentNumber(
   segment: TimeSegmentType,
   hourCycle: TimeHourCycle = TIME_FIELD_HOUR_CYCLE,
 ): number | null {
+  // 按段取显示的数：小时按小时制换算，分、秒直取，上下午记 0 / 1
   switch (segment) {
     case 'hour':
+      // 小时还没填：空段
       if (draft.hour == null)
         return null
       return hourCycle === 12 ? to12Hour(draft.hour).hour : draft.hour
@@ -145,6 +157,7 @@ export function segmentNumber(
 
 /** 指定上午/下午。小时已填时改的是小时本身，未填时先记进缓冲。 */
 export function setTimeDayPeriod(draft: TimeDraft, period: TimeDayPeriod): TimeDraft {
+  // 小时还没填：只把上下午记进缓冲，等小时填了再用
   if (draft.hour == null)
     return { ...draft, dayPeriod: period }
   return { ...draft, hour: to24Hour(to12Hour(draft.hour).hour, period), dayPeriod: period }
@@ -160,10 +173,12 @@ export function setTimeSegment(
   display: number,
   hourCycle: TimeHourCycle = TIME_FIELD_HOUR_CYCLE,
 ): TimeDraft {
+  // 上下午段：数值 ≥ 1 视为下午
   if (segment === 'dayPeriod')
     return setTimeDayPeriod(draft, display >= 1 ? 'pm' : 'am')
   const { min, max } = segmentRange(segment, hourCycle)
   const clamped = Math.min(Math.max(Math.trunc(display), min), max)
+  // 小时段：12 小时制按当前上下午换回 0-23
   if (segment === 'hour') {
     const period = draft.hour != null ? to12Hour(draft.hour).period : (draft.dayPeriod ?? 'am')
     return withField(draft, 'hour', hourCycle === 12 ? to24Hour(clamped, period) : clamped)
@@ -176,8 +191,10 @@ export function setTimeSegment(
  * 小时尚在时单清上下午不生效，原样返回。
  */
 export function clearTimeSegment(draft: TimeDraft, segment: TimeSegmentType): TimeDraft {
+  // 小时还在时单清上下午不生效，原样返回
   if (segment === 'dayPeriod')
     return draft.hour == null ? { ...draft, dayPeriod: null } : draft
+  // 清小时：把当时的上下午留进缓冲，上下午段不跟着变回占位符
   if (segment === 'hour')
     return { ...draft, hour: null, dayPeriod: draft.hour == null ? draft.dayPeriod : to12Hour(draft.hour).period }
   return withField(draft, segment, null)
@@ -195,16 +212,20 @@ export function cycleTimeSegment(
   hourCycle: TimeHourCycle = TIME_FIELD_HOUR_CYCLE,
 ): TimeDraft {
   const current = segmentNumber(draft, segment, hourCycle)
+  // 上下午段只有两个取值，上下键都是翻到另一面
   if (segment === 'dayPeriod') {
+    // 上下午还空着：上键落上午、下键落下午
     if (current == null)
       return setTimeDayPeriod(draft, delta > 0 ? 'am' : 'pm')
     // 只有两个取值，加减都是翻到另一面
     return setTimeDayPeriod(draft, current === 1 ? 'am' : 'pm')
   }
   const range = segmentRange(segment, hourCycle)
+  // 段还空着：上键落下界、下键落上界
   if (current == null)
     return setTimeSegment(draft, segment, delta > 0 ? range.min : range.max, hourCycle)
   const base = timeFromDraft(draft)
+  // 分、秒：在 0-59 内回绕
   if (segment !== 'hour')
     return withField(draft, segment, cycleWithin(base[segment], delta, 0, 59))
   // 12 小时制只在同一个半天里绕：上午 11 点再加一是 0 点，不跨到下午
@@ -227,6 +248,7 @@ export function appendSegmentDigit(
 ): { value: number | null, buffer: string, done: boolean } {
   let next = buffer + digit
   let num = Number(next)
+  // 拼上去超过上界：丢掉旧缓冲，只用这一位重新开始
   if (num > range.max) {
     next = digit
     num = Number(digit)
@@ -241,10 +263,13 @@ export function appendSegmentDigit(
  * Intl 取不到数据时退回默认值，不抛。
  */
 export function resolveHourCycle(hourCycle?: TimeHourCycle, locale?: string): TimeHourCycle {
+  // 作者明确给了 12 / 24：直接用
   if (hourCycle === 12 || hourCycle === 24)
     return hourCycle
+  // 没给 locale：用默认小时制
   if (!locale)
     return TIME_FIELD_HOUR_CYCLE
+  // 向 Intl 询问该 locale 的小时制：h11 / h12 算 12 小时制，其余算 24
   try {
     const resolved = cachedDateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle
     return resolved === 'h11' || resolved === 'h12' ? 12 : 24
@@ -269,6 +294,7 @@ export function timeSegmentText(draft: TimeDraft, segment: TimeSegmentType, opti
     const char = [...(placeholder ?? '')][0] ?? TIME_FIELD_PLACEHOLDER
     return char.repeat(SEGMENT_WIDTH)
   }
+  // 上下午段：显示本地化的上午 / 下午文字
   if (segment === 'dayPeriod')
     return dayPeriodLabel(num === 1 ? 'pm' : 'am', locale)
   return padInteger(num, SEGMENT_WIDTH)
@@ -277,6 +303,7 @@ export function timeSegmentText(draft: TimeDraft, segment: TimeSegmentType, opti
 /** 已填全但落在 min/max 之外。只是标注：越界不改写用户填进去的东西。 */
 export function isTimeOutOfRange(value: string, min?: string, max?: string): boolean {
   const time = parseTimeValue(value)
+  // 还没填全，解析不出时间：不算越界
   if (!time)
     return false
   const lo = parseTimeValue(min)
@@ -289,6 +316,7 @@ function currentDraft(params: Params<TimeFieldSchema>): TimeDraft {
   return resolveTimeDraft(params.context.get('value'), params.context.get('draft'))
 }
 
+/** 当前生效的小时制：prop 优先，其次由 locale 推出。 */
 function currentHourCycle(params: Params<TimeFieldSchema>): TimeHourCycle {
   return resolveHourCycle(params.prop('hourCycle'), params.prop('locale'))
 }
@@ -358,12 +386,14 @@ export const timeFieldMachine = createMachine({
       canPress: ({ prop, context }) => !prop('disabled') && !prop('readOnly') && prop('clearable') !== false && context.get('value') !== '',
     },
     actions: {
+      // 表单重置：值回到 defaultValue，各段缓冲与数字输入缓冲一并清空
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         params.context.reset('draft')
         params.context.reset('typeBuffer')
       },
 
+      // 外部写值：解析后回填缓冲，再由缓冲提交
       setValue: (params) => {
         const e = params.event.current()
         if (e.type !== 'VALUE.SET')
@@ -376,10 +406,13 @@ export const timeFieldMachine = createMachine({
         params.context.set('typeBuffer', '')
       },
       ...pressChannelActions,
+      // 按住途中清空钮不可用了（禁用、只读、关了 clearable 或值已空）：把按压面收起
       releaseWhenInert: ({ context, prop }) => {
+        // 草稿拼出了串才处理
         if (prop('disabled') || prop('readOnly') || prop('clearable') === false || context.get('value') === '')
           context.set('pressed', false)
       },
+      // 上下键：把某一段加减一格
       stepSegment: (params) => {
         const e = params.event.current()
         if (e.type !== 'SEGMENT.STEP')
@@ -388,6 +421,7 @@ export const timeFieldMachine = createMachine({
         params.context.set('typeBuffer', '')
         commitDraft(params, cycleTimeSegment(currentDraft(params), e.segment, e.delta, currentHourCycle(params)))
       },
+      // 数字直输：把一位数字并进缓冲，凑成合法值才落到该段
       typeDigit: (params) => {
         const e = params.event.current()
         if (e.type !== 'SEGMENT.DIGIT')
@@ -404,6 +438,7 @@ export const timeFieldMachine = createMachine({
           return
         commitDraft(params, setTimeSegment(currentDraft(params), e.segment, result.value, hourCycle))
       },
+      // 退格 / Delete：清空这一段
       clearSegment: (params) => {
         const e = params.event.current()
         if (e.type !== 'SEGMENT.CLEAR')
@@ -411,6 +446,7 @@ export const timeFieldMachine = createMachine({
         params.context.set('typeBuffer', '')
         commitDraft(params, clearTimeSegment(currentDraft(params), e.segment))
       },
+      // 直接指定上午或下午
       setPeriod: (params) => {
         const e = params.event.current()
         if (e.type !== 'SEGMENT.PERIOD')
@@ -418,6 +454,7 @@ export const timeFieldMachine = createMachine({
         params.context.set('typeBuffer', '')
         commitDraft(params, setTimeDayPeriod(currentDraft(params), e.period))
       },
+      // 焦点落到某一段：记下锚点，换段时数字输入缓冲重新开始
       setFocusedSegment: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'SEGMENT.FOCUS')
@@ -439,6 +476,7 @@ export const timeFieldMachine = createMachine({
       syncDraft: (params) => {
         const value = params.context.get('value')
         const granularity = params.prop('granularity') ?? TIME_FIELD_GRANULARITY
+        // 缓冲拼出的串与当前值一致：这轮变化是内部提交引起的，不重拨
         if (formatTimeValue(params.context.get('draft'), granularity) === value)
           return
         params.context.set('draft', draftFromTime(parseTimeValue(value)))

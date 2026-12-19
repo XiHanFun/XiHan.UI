@@ -22,6 +22,7 @@ import { wiringOnly } from './field'
 export function useFieldControl(): ComputedRef<Record<string, unknown>> {
   const ctx = useOptionalFieldContext()
   return computed(() => {
+    // 不在字段内：没有接线可给
     if (!ctx)
       return {}
     return wiringOnly(ctx.api.value.getControlProps())
@@ -75,6 +76,7 @@ export function useFieldGroupWiring(): ComputedRef<Record<string, unknown>> {
 export function useFieldLabelWiring(): ComputedRef<(props: Record<string, unknown>) => Record<string, unknown>> {
   const ctx = useOptionalFieldContext()
   return computed(() => {
+    // 不在字段内：属性原样返回
     if (!ctx)
       return (props: Record<string, unknown>) => props
     const { labelId, describedBy } = fieldControlWiring(ctx.api.value)

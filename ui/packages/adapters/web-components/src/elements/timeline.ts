@@ -87,6 +87,7 @@ export class XhTimelineElement extends XhElement {
     return { tone: (source.getAttribute('tone') as Tone | null) ?? undefined }
   }
 
+  /** 打上根节点，再把各集合部件逐个打上属性；作者增删条目后重跑一遍即可。 */
   protected wire(): void {
     const api = this.api()
 

@@ -44,6 +44,7 @@ export interface ChartStyleCache {
   readonly patterns: Map<string, CanvasPattern | null>
 }
 
+/** 建一份样式缓存：记画布认不认某种颜色写法、以及纹理图块；跨重绘复用，重绘时传给读取器。 */
 export function createChartStyleCache(): ChartStyleCache {
   return { supported: new Map(), patterns: new Map() }
 }
@@ -51,6 +52,7 @@ export function createChartStyleCache(): ChartStyleCache {
 /** 探测值：一个不会被当作颜色误用的颜色串，赋值前后比较 fillStyle 是否变了。 */
 const SENTINEL = '#010203'
 
+/** 解析开头的数值；不是有限数就取 fallback。 */
 function number(text: string, fallback: number): number {
   const value = Number.parseFloat(text)
   return Number.isFinite(value) ? value : fallback
@@ -59,6 +61,7 @@ function number(text: string, fallback: number): number {
 /** 不透明度：数或百分比。 */
 function alpha(text: string): number {
   const trimmed = text.trim()
+  // 带百分号按百分比折算；结果都夹在 0～1
   if (trimmed.endsWith('%'))
     return Math.min(1, Math.max(0, number(trimmed, 100) / 100))
   return Math.min(1, Math.max(0, number(trimmed, 1)))
@@ -66,6 +69,7 @@ function alpha(text: string): number {
 
 /** 虚线：「8px, 4px」或「none」。 */
 function dashOf(text: string): number[] {
+  // 没写或 none：不画虚线
   if (!text || text === 'none')
     return []
   const values = text.split(/[\s,]+/).filter(Boolean).map(part => number(part, 0))
@@ -75,6 +79,7 @@ function dashOf(text: string): number[] {
 /** url("#id") 里的 id；不是 url() 时为 null。 */
 function urlId(text: string): string | null {
   const start = text.indexOf('url(')
+  // 不是 url() 写法
   if (start < 0)
     return null
   const inner = text.slice(start + 4, text.indexOf(')', start)).trim().replace(/^["']|["']$/g, '')
@@ -83,6 +88,7 @@ function urlId(text: string): string | null {
 
 /** 纹理的旋转角：patternTransform 里的 rotate(a)。 */
 function rotationOf(transform: string | null): number {
+  // 没有变换：不旋转
   if (!transform)
     return 0
   const start = transform.indexOf('rotate(')
@@ -94,8 +100,10 @@ function rotationOf(transform: string | null): number {
  */
 export function createChartStyleReader(ctx: CanvasRenderingContext2D, dpr: number, cache: ChartStyleCache): ChartStyleReader {
   const view = ctx.canvas.ownerDocument?.defaultView ?? globalThis.window
+  // 返回画布能认的颜色写法：先探一次画布认不认并缓存，不认就转成 sRGB 写法，解析不了当透明
   const color = (css: string): string => {
     let ok = cache.supported.get(css)
+    // 这种写法还没探过：给 fillStyle 先设哨兵色再赋值，没变回哨兵说明画布接受了它
     if (ok === undefined) {
       const previous = ctx.fillStyle
       ctx.fillStyle = SENTINEL
@@ -104,6 +112,7 @@ export function createChartStyleReader(ctx: CanvasRenderingContext2D, dpr: numbe
       ctx.fillStyle = previous
       cache.supported.set(css, ok)
     }
+    // 画布认就原样用
     if (ok)
       return css
     const parsed = parseCssColor(css)
@@ -115,6 +124,7 @@ export function createChartStyleReader(ctx: CanvasRenderingContext2D, dpr: numbe
     const doc = el.ownerDocument
     const node = doc.getElementById(id)
     const line = node?.querySelector('path')
+    // defs 里找不到同 id 的纹理，或纹理里没有线：没有纹理
     if (!node || !line)
       return null
     const style = view.getComputedStyle(line)
@@ -122,15 +132,18 @@ export function createChartStyleReader(ctx: CanvasRenderingContext2D, dpr: numbe
     const d = line.getAttribute('d') ?? ''
     const angle = rotationOf(node.getAttribute('patternTransform'))
     const key = `${id}|${style.stroke}|${style.strokeWidth}|${size}|${angle}|${d}|${dpr}`
+    // 同样的描边、线宽、尺寸、角度与像素比已画过：直接复用
     if (cache.patterns.has(key))
       return cache.patterns.get(key) ?? null
     let made: CanvasPattern | null = null
     const tileSize = Math.max(1, Math.round(size * dpr))
+    // 尺寸、路径与建画布的能力都具备才画图块
     if (size > 0 && d && typeof doc.createElement === 'function') {
       const tile = doc.createElement('canvas')
       tile.width = tileSize
       tile.height = tileSize
       const g = tile.getContext('2d')
+      // 取不到 2D 上下文或没有 Path2D：不画图块（结果为 null，同样缓存）
       if (g && typeof Path2D === 'function') {
         g.scale(dpr, dpr)
         g.strokeStyle = color(style.stroke)
@@ -147,20 +160,24 @@ export function createChartStyleReader(ctx: CanvasRenderingContext2D, dpr: numbe
     return made
   }
 
+  // 把 fill / stroke 的 CSS 值换成画布可用的填充：空与 none 返回 null，url(#id) 取同 id 纹理，其余按颜色
   const paintOf = (el: Element, value: string): string | CanvasPattern | null => {
     const text = value.trim()
     if (text === '' || text === 'none')
       return null
     const id = urlId(text)
+    // url(#id)：引用 defs 里的纹理
     if (id)
       return pattern(el, id)
     const parsed = parseCssColor(text)
+    // 完全透明的颜色等于不画
     if (parsed && parsed.alpha === 0)
       return null
     return color(text)
   }
 
   return {
+    // 读元素此刻的计算样式，换成画布绘制要的一组值（填充、描边、线宽、虚线、各项不透明度）
     read(el) {
       const style = view.getComputedStyle(el)
       const fillText = style.fill

@@ -14,6 +14,7 @@ import { clearFieldContext } from './context'
  */
 export const XhFieldBoundary = defineComponent({
   name: 'XhFieldBoundary',
+  // 断开子树对外层字段的继承；自己不渲染节点，原样渲染默认插槽
   setup(_, { slots }) {
     clearFieldContext()
     return () => slots.default?.()

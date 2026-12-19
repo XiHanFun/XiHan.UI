@@ -82,8 +82,10 @@ function myers(a: readonly string[], b: readonly string[]): Edit[] | null {
   const v = new Int32Array(2 * max + 2)
   const trace: Int32Array[] = []
 
+  // d 是编辑距离：从 0 开始逐轮放宽，直到某条对角线走到两份文本的末尾
   for (let d = 0; d <= max; d++) {
     trace.push(v.slice())
+    // k 是对角线编号（x − y），每轮只走与 d 同奇偶的对角线
     for (let k = -d; k <= d; k += 2) {
       // 往下走（新增）还是往右走（删除）
       const down = k === -d || (k !== d && v[offset + k - 1]! < v[offset + k + 1]!)
@@ -95,6 +97,7 @@ function myers(a: readonly string[], b: readonly string[]): Edit[] | null {
         y++
       }
       v[offset + k] = x
+      // 两份文本都走到头：最短编辑脚本找到，回溯还原
       if (x >= n && y >= m)
         return backtrack(trace, a, b, d, offset)
     }
@@ -108,6 +111,7 @@ function backtrack(trace: readonly Int32Array[], a: readonly string[], b: readon
   let x = a.length
   let y = b.length
 
+  // 从终点逆着每一轮往回走：判断上一步是向下（新增）还是向右（删除）
   for (let step = d; step > 0; step--) {
     const v = trace[step]!
     const k = x - y
@@ -116,11 +120,13 @@ function backtrack(trace: readonly Int32Array[], a: readonly string[], b: readon
     const prevX = v[offset + prevK]!
     const prevY = prevX - prevK
 
+    // 先吃掉斜线上相同的行（上下文）
     while (x > prevX && y > prevY) {
       x--
       y--
       edits.push({ change: 'context', oldIndex: x, newIndex: y })
     }
+    // 向下一步是新增一行，向右一步是删除一行
     if (down) {
       y--
       edits.push({ change: 'added', oldIndex: x, newIndex: y })
@@ -130,6 +136,7 @@ function backtrack(trace: readonly Int32Array[], a: readonly string[], b: readon
       edits.push({ change: 'removed', oldIndex: x, newIndex: y })
     }
   }
+  // 回到起点之前剩下的斜线也都是相同的行
   while (x > 0 && y > 0) {
     x--
     y--
@@ -141,6 +148,7 @@ function backtrack(trace: readonly Int32Array[], a: readonly string[], b: readon
 /** 两份文本都当不同：整段全删全增。 */
 function replaceAll(a: readonly string[], b: readonly string[]): Edit[] {
   const edits: Edit[] = []
+  // 旧文本每一行都算删除，再把新文本每一行都算新增
   for (let i = 0; i < a.length; i++) edits.push({ change: 'removed', oldIndex: i, newIndex: 0 })
   for (let j = 0; j < b.length; j++) edits.push({ change: 'added', oldIndex: a.length, newIndex: j })
   return edits
@@ -148,9 +156,11 @@ function replaceAll(a: readonly string[], b: readonly string[]): Edit[] {
 
 /** 逐行着色：整体切一次再按行取，跨行的块注释与多行字符串才不会着错色。 */
 function tokenizeLines(text: string, lang: string | undefined, highlighter: HighlighterPort | undefined): readonly (readonly CodeToken[])[] | null {
+  // 没给着色器或语言：不着色
   if (!highlighter || !lang)
     return null
   const tokens = highlighter.highlight(text, lang)
+  // 着色器不认这门语言：不着色
   if (!tokens)
     return null
   return splitCodeLines(text, tokens).map(line => line.tokens)
@@ -167,14 +177,17 @@ const MAX_CHANGED_RATIO = 0.8
 function wordSegments(edits: readonly Edit[], words: readonly string[], want: DiffChange): { text: string, changed: boolean }[] {
   const useNew = want === 'added'
   const out: { text: string, changed: boolean }[] = []
+  // 只取这一侧用得上的编辑：上下文与本侧变更，对侧才有的编辑跳过
   for (const edit of edits) {
     if (edit.change !== 'context' && edit.change !== want)
       continue
     const text = words[useNew ? edit.newIndex : edit.oldIndex] ?? ''
+    // 空词不成片段
     if (text === '')
       continue
     const changed = edit.change === want
     const last = out[out.length - 1]
+    // 与上一段同态（同为变更或同为未变）就并进上一段
     if (last && last.changed === changed)
       last.text += text
     else
@@ -199,16 +212,19 @@ function changedRatio(segments: readonly { text: string, changed: boolean }[]): 
 function pairWords(lines: DiffLine[], oldAt: number, newAt: number): void {
   const before = lines[oldAt]!
   const after = lines[newAt]!
+  // 行太长：词级比对太贵，整行当变更，不填片段
   if (before.text.length > MAX_WORD_DIFF_CHARS || after.text.length > MAX_WORD_DIFF_CHARS)
     return
   const a = before.text.match(WORD) ?? []
   const b = after.text.match(WORD) ?? []
   const edits = myers(a, b)
+  // 编辑距离超限算不出：不填片段
   if (!edits)
     return
   const removed = wordSegments(edits, a, 'removed')
   const added = wordSegments(edits, b, 'added')
   const ratio = Math.max(changedRatio(removed), changedRatio(added))
+  // 没有任何词变化，或几乎整行都变了：词级高亮没有意义，不填
   if (ratio === 0 || ratio > MAX_CHANGED_RATIO)
     return
   lines[oldAt] = { ...before, segments: removed }
@@ -222,16 +238,21 @@ function pairWords(lines: DiffLine[], oldAt: number, newAt: number): void {
  */
 function fillWordSegments(lines: DiffLine[]): void {
   let i = 0
+  // 找每一段「连续删除行 + 紧跟的连续新增行」
   while (i < lines.length) {
+    // 不是删除行：跳过
     if (lines[i]!.change !== 'removed') {
       i++
       continue
     }
     const removedStart = i
+    // 数出这一段连续的删除行
     while (i < lines.length && lines[i]!.change === 'removed') i++
     const addedStart = i
+    // 数出紧跟着的连续新增行
     while (i < lines.length && lines[i]!.change === 'added') i++
     const pairs = Math.min(addedStart - removedStart, i - addedStart)
+    // 删除与新增按次序一一配对，富余的不管
     for (let k = 0; k < pairs; k++)
       pairWords(lines, removedStart + k, addedStart + k)
   }
@@ -242,6 +263,7 @@ function fillWordSegments(lines: DiffLine[]): void {
  */
 function toHunks(edits: readonly Edit[], contextLines: number, lineOf: (edit: Edit) => DiffLine, wordDiff: boolean): DiffHunk[] {
   const changed = edits.map(e => e.change !== 'context')
+  // 没有任何变更：没有 hunk
   if (!changed.includes(true))
     return []
 
@@ -250,21 +272,26 @@ function toHunks(edits: readonly Edit[], contextLines: number, lineOf: (edit: Ed
   for (let i = 0; i < edits.length; i++) {
     if (!changed[i])
       continue
+    // 变更行两侧各 contextLines 行都标为要留
     for (let j = Math.max(0, i - contextLines); j <= Math.min(edits.length - 1, i + contextLines); j++)
       keep[j] = true
   }
 
   const hunks: DiffHunk[] = []
   let i = 0
+  // 把连续要保留的下标切成一个个 hunk
   while (i < edits.length) {
+    // 被丢掉的远处上下文：跳过
     if (!keep[i]) {
       i++
       continue
     }
     const start = i
+    // 数出这一段连续要保留的下标
     while (i < edits.length && keep[i]) i++
     const slice = edits.slice(start, i)
     const lines = slice.map(lineOf)
+    // 开了词级差异才给配对的行填片段
     if (wordDiff)
       fillWordSegments(lines)
     const oldNums = lines.map(l => l.oldNumber).filter((n): n is number => n !== undefined)
@@ -307,10 +334,12 @@ export function computeTextDiff(before: string, after: string, options: ComputeT
   const b = newLines.length > maxLines ? newLines.slice(0, maxLines) : newLines
   const truncatedLines = (oldLines.length - a.length) + (newLines.length - b.length)
 
+  // Myers 超出编辑距离上限（几乎没有共同行）时，整段按全删全增呈现
   const edits = myers(a, b) ?? replaceAll(a, b)
   const oldTokens = tokenizeLines(before, options.lang, options.highlighter)
   const newTokens = tokenizeLines(after, options.lang, options.highlighter)
 
+  // 把一条编辑翻成一行：新增只有新行号，删除只有旧行号，上下文两个都有（着色取旧侧）
   const lineOf = (edit: Edit): DiffLine => {
     if (edit.change === 'added') {
       return {
@@ -362,6 +391,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
   let oldNumber = 0
   let newNumber = 0
 
+  // 收尾当前 hunk：开了词级差异就先填片段，再并入当前文件
   const closeHunk = (): void => {
     if (hunk && current) {
       if (wordDiff)
@@ -370,6 +400,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
     }
     hunk = null
   }
+  // 收尾当前文件：先收 hunk；有 hunk 或有路径才产出一份模型，什么都没有的空壳丢掉
   const closeFile = (): void => {
     closeHunk()
     if (current && (current.hunks.length > 0 || current.oldPath || current.newPath))
@@ -377,12 +408,15 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
     current = null
   }
 
+  // 统一换行后逐行解析：diff 头开新文件，--- / +++ 记路径，@@ 开新 hunk，其余按首字符记成行
   for (const raw of patch.replace(/\r\n?/g, '\n').split('\n')) {
+    // git 的 diff 头：收掉上一个文件，开新文件
     if (raw.startsWith('diff --git ')) {
       closeFile()
       current = { hunks: [] }
       continue
     }
+    // 旧路径行：没有 diff 头的单文件补丁也从这里补建文件，同时结束上一个 hunk
     if (raw.startsWith('--- ')) {
       if (!current)
         current = { hunks: [] }
@@ -390,6 +424,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
       current.oldPath = raw.slice(4).trim()
       continue
     }
+    // 新路径行
     if (raw.startsWith('+++ ')) {
       if (!current)
         current = { hunks: [] }
@@ -397,6 +432,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
       continue
     }
     const header = HUNK_HEADER.exec(raw)
+    // hunk 头：开新 hunk，行号从头里的起点计起；省略行数时按 1 行
     if (header) {
       if (!current)
         current = { hunks: [] }
@@ -413,6 +449,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
       }
       continue
     }
+    // 还没遇到 hunk 头：文件头里的杂行（index、mode 等）忽略
     if (!hunk)
       continue
     // 「\ No newline at end of file」不是内容行
@@ -426,6 +463,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
     }
     const marker = raw[0]
     const text = raw.slice(1)
+    // 按首字符分三类：+ 新增、- 删除、空格（或空串，有的工具会吞掉行尾空格）上下文
     if (marker === '+') {
       hunk.lines.push({ change: 'added', newNumber, text })
       newNumber++
@@ -450,6 +488,7 @@ export function diffStats(model: DiffModel): { added: number, removed: number } 
   let removed = 0
   for (const hunk of model.hunks) {
     for (const line of hunk.lines) {
+      // 上下文行不计入增删
       if (line.change === 'added')
         added++
       else if (line.change === 'removed')

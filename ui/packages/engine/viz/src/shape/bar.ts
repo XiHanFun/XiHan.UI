@@ -24,12 +24,16 @@ export interface RoundedBarOptions {
   readonly baseline: 'start' | 'end' | 'none'
 }
 
+/** 画柱：宽高可以为负；baseline 为 none 时四角都圆，否则只圆远离基线的那一端的两个角。 */
 function drawBar(rect: Rect, options: RoundedBarOptions, sink: PathSink): void {
+  // 位置与尺寸必须是有限数
   for (const name of ['x', 'y', 'width', 'height'] as const) {
     const value = rect[name]
+    // 不是有限数
     if (!Number.isFinite(value))
       throw invalidArgument(`柱的 ${name} 必须是有限数`, { [name]: value })
   }
+  // 圆角半径不能为负
   if (!(options.radius >= 0))
     throw invalidArgument('圆角半径不能为负', { radius: options.radius })
   // 宽高为负时换成正的等价矩形
@@ -37,12 +41,15 @@ function drawBar(rect: Rect, options: RoundedBarOptions, sink: PathSink): void {
   const y = Math.min(rect.y, rect.y + rect.height)
   const w = Math.abs(rect.width)
   const h = Math.abs(rect.height)
+  // 宽或高为 0：不画
   if (w === 0 || h === 0)
     return
   const right = x + w
   const bottom = y + h
+  // 没有基线：四个角都圆，圆角不超过宽高的一半
   if (options.baseline === 'none') {
     const r = Math.min(options.radius, w / 2, h / 2)
+    // 圆角为 0：直接画矩形
     if (r === 0) {
       sink.rect(x, y, w, h)
       return
@@ -60,6 +67,7 @@ function drawBar(rect: Rect, options: RoundedBarOptions, sink: PathSink): void {
   const length = vertical ? h : w
   const r = Math.min(options.radius, thickness / 2, length)
 
+  // 圆角为 0：直接画矩形
   if (r === 0) {
     sink.rect(x, y, w, h)
     return
@@ -69,24 +77,28 @@ function drawBar(rect: Rect, options: RoundedBarOptions, sink: PathSink): void {
     ? (options.baseline === 'end' ? 'top' : 'bottom')
     : (options.baseline === 'start' ? 'right' : 'left')
   sink.moveTo(x + (round === 'top' || round === 'left' ? r : 0), y)
+  // 右上角：顶端或右端要圆角就用圆角，否则是直角
   if (round === 'top' || round === 'right') {
     sink.arcTo(right, y, right, y + r, r)
   }
   else {
     sink.lineTo(right, y)
   }
+  // 右下角：底端或右端要圆角
   if (round === 'bottom' || round === 'right') {
     sink.arcTo(right, bottom, right - r, bottom, r)
   }
   else {
     sink.lineTo(right, bottom)
   }
+  // 左下角：底端或左端要圆角
   if (round === 'bottom' || round === 'left') {
     sink.arcTo(x, bottom, x, bottom - r, r)
   }
   else {
     sink.lineTo(x, bottom)
   }
+  // 左上角：顶端或左端要圆角
   if (round === 'top' || round === 'left')
     sink.arcTo(x, y, x + r, y, r)
   sink.closePath()
@@ -95,7 +107,9 @@ function drawBar(rect: Rect, options: RoundedBarOptions, sink: PathSink): void {
 /** 圆角柱路径。长度或厚度为 0 时不画。不传 sink 返回 SVG 路径字符串，传入 sink 时直接写入。 */
 export function roundedBar(rect: Rect, options: RoundedBarOptions): string
 export function roundedBar(rect: Rect, options: RoundedBarOptions, sink: PathSink): void
+/** 给了 sink 就画进去；没给就返回 SVG 路径字符串 */
 export function roundedBar(rect: Rect, options: RoundedBarOptions, sink?: PathSink): string | void {
+  // 画进给定的 sink
   if (sink) {
     drawBar(rect, options, sink)
     return

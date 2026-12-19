@@ -33,6 +33,7 @@ type FormatInputChild = StructureChild<(typeof FORMAT_INPUT_STRUCTURE_PARTS)[num
 
 /** 一个参数行里的控件。 */
 function optionControl(api: FormatInputApi, option: FormatInputOption): FormatInputChild {
+  // 每种参数行配一个对应的内嵌控件
   switch (option) {
     case 'decimals-mode':
       return structureInstance('control', 'toggle-group', api.getDecimalsModeControlProps())
@@ -80,13 +81,17 @@ export function formatInputStructure(api: FormatInputApi, translations: FormatIn
       }
     : { key: 'kind', tag: 'div', part: 'kind', children: [structureInstance('control', 'select', api.getKindSelectProps())] }
   const rows: FormatInputNode[] = api.options.map(option => optionNode(api, option, translations))
+  // 日期：参数行下面补一段占位符说明
   if (api.kind === 'date')
     rows.push({ key: 'hint', tag: 'p', part: 'pattern-description', text: translations.patternHint })
   const nodes: FormatInputNode[] = [kind]
+  // 有参数行才铺参数区
   if (rows.length > 0)
     nodes.push({ key: 'options', tag: 'div', part: 'field-group', children: rows })
+  // 已有格式才显示样例
   if (api.value !== null)
     nodes.push({ key: 'preview', tag: 'div', part: 'preview', text: api.previewText })
+  // 草稿有问题才显示错误文字
   if (api.issue !== null)
     nodes.push({ key: 'error', tag: 'p', part: 'error-text', text: api.issueText })
   return nodes

@@ -141,6 +141,7 @@ export class XhTextFieldElement extends XhElement {
 
   private readonly ctrl = new MachineController<TextFieldSchema>(this, textFieldMachine, () => this.machineProps())
 
+  /** 把元素属性收成机器 props：禁用、只读、必填、无效先经 resolveControlState 合并上层继承的状态，布尔开关缺省为 false。 */
   private machineProps(): Partial<TextFieldSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -195,6 +196,7 @@ export class XhTextFieldElement extends XhElement {
    * 状态机尚未建立时为空操作。
    */
   setValue(next: string): void {
+    // 状态机尚未建立（元素还没连接）：什么都不做
     if (this.ctrl.service)
       connectTextField(this.ctrl.service, wcNormalize).setValue(next)
   }
@@ -204,6 +206,7 @@ export class XhTextFieldElement extends XhElement {
    * 状态机尚未建立时为空操作。
    */
   clear(): void {
+    // 状态机尚未建立（元素还没连接）：什么都不做
     if (this.ctrl.service)
       connectTextField(this.ctrl.service, wcNormalize).clear()
   }
@@ -212,6 +215,7 @@ export class XhTextFieldElement extends XhElement {
   private readonly ownsText = createOwnedText()
   private autoSizeEl: HTMLTextAreaElement | null = null
 
+  /** 把 connect 产出的属性逐部件打到作者写的节点上，并补做 textarea 量高、字数文字与清空钮 / 在途环的收起。 */
   protected wire(): void {
     const api = connectTextField(this.ctrl.service, wcNormalize)
 
@@ -224,9 +228,11 @@ export class XhTextFieldElement extends XhElement {
     this.put('input', api.getInputProps({ as: host }))
     // 程序化写值不触发 input 事件，spread 后补量一次
     const nextAutoSizeEl = host === 'textarea' && inputEl ? inputEl as HTMLTextAreaElement : null
+    // 作者换了输入框节点（textarea 与 input 互换）：旧 textarea 归还内联样式
     if (this.autoSizeEl && this.autoSizeEl !== nextAutoSizeEl)
       autoSizeTextarea(this.autoSizeEl, false)
     this.autoSizeEl = nextAutoSizeEl
+    // 当前是多行宿主才量高
     if (this.autoSizeEl)
       autoSizeTextarea(this.autoSizeEl, api.autoSize)
     this.put('prefix', api.getPrefixProps())
@@ -236,6 +242,7 @@ export class XhTextFieldElement extends XhElement {
     this.put('count', api.getCountProps())
     // 字数的数字由元素填；作者第一次就写了内容的节点判为归作者，之后一概不碰
     const countEl = this.getPart('count')
+    // 作者写了 count 部件才由元素填字数
     if (countEl)
       this.ownsText.fill(countEl, api.maxLength === undefined ? `${api.count}` : `${api.count} / ${api.maxLength}`)
     // 输入框的 value 不必在这里另外回写：spreader 把 value/checked/selected 三个键
@@ -247,9 +254,13 @@ export class XhTextFieldElement extends XhElement {
     this.setPartHidden(this.getPart('loading'), !api.loading)
   }
 
+  /** 元素断开：先归还 textarea 的内联样式，再走基类清理；两步各自失败都不漏掉另一步，错误汇总后再抛。 */
   override disconnectedCallback(): void {
+    // 两步清理互不依赖：一步抛错也要继续做另一步，错误先收集
     const errors: unknown[] = []
+    // 第一步：归还多行宿主的内联样式
     try {
+      // 有接管中的 textarea：归还内联样式
       if (this.autoSizeEl)
         autoSizeTextarea(this.autoSizeEl, false)
     }
@@ -257,14 +268,17 @@ export class XhTextFieldElement extends XhElement {
       errors.push(error)
     }
     this.autoSizeEl = null
+    // 第二步：走基类的断开清理
     try {
       super.disconnectedCallback()
     }
     catch (error) {
       errors.push(error)
     }
+    // 只有一个错误：原样抛出
     if (errors.length === 1)
       throw errors[0]
+    // 两步都失败：合并成一个错误抛出
     if (errors.length > 1)
       throw new AggregateError(errors, '[xh] TextField autoSize 与元素断开清理同时失败', { cause: errors[0] })
   }

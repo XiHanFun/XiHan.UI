@@ -13,7 +13,9 @@ export function isDigit(code: number): boolean {
   return code >= 0x30 && code <= 0x39
 }
 
+/** 非 ASCII 字符能否出现在标识符里：排除乘除号、各类标点与符号区、代理区、BOM 和全角半角形式区。 */
 function isExtendedNameChar(code: number): boolean {
+  // 0xC0 以下（ASCII 与拉丁补充符号）不算扩展字符，ASCII 字母数字由调用方单独判断
   if (code < 0xC0)
     return false
   return code !== 0xD7

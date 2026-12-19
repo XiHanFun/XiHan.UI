@@ -46,6 +46,7 @@ export function datePickerJoinDateTime(
   time: string | null,
   granularity: DatePickerTimeGranularity,
 ): string {
+  // 日期为空（区间占位）：整个值为空
   if (date === '')
     return ''
   return `${date}T${time ?? datePickerZeroTime(granularity)}`
@@ -61,6 +62,7 @@ export function datePickerSetTimeUnit(
   const parts = (time ?? datePickerZeroTime(granularity)).split(':')
   const out = [parts[0] ?? '00', parts[1] ?? '00', ...(granularity === 'second' ? [parts[2] ?? '00'] : [])]
   const at = unit === 'hour' ? 0 : unit === 'minute' ? 1 : 2
+  // 单位在当前精度里才改（没开秒时 second 不写）
   if (at < out.length)
     out[at] = next
   return out.join(':')
@@ -72,6 +74,7 @@ export function datePickerSetTimeUnit(
  */
 export function datePickerNormalizeTime(raw: string | null | undefined, granularity: DatePickerTimeGranularity): string | null {
   const time = parseTimeValue(raw)
+  // 解析不了：给 null
   if (!time)
     return null
   const text = formatTimeValue(draftFromTime(time), granularity)
@@ -133,6 +136,7 @@ export function datePickerTimeModel(input: DatePickerTimeModelInput): DatePicker
   const availableOf = (unit: TimeColumnUnit): readonly string[] =>
     available.find(column => column.unit === unit)?.options ?? []
 
+  // 这一列当前选中的格：没有时间值，或取不到这一段时为 null
   const selectedOf = (unit: TimeColumnUnit): string | null => {
     if (input.time == null)
       return null
@@ -151,11 +155,14 @@ export function datePickerTimeModel(input: DatePickerTimeModelInput): DatePicker
       index: input.index,
     })
 
+  // 这一列的 Tab 落点：选中且按得下的项，否则第一个按得下的项，全不可用就取第一项；列里没有格子时为 null
   const anchorOf = (unit: TimeColumnUnit): string | null => {
     const options = columns.find(column => column.unit === unit)?.options ?? []
+    // 列里一格都没有
     if (options.length === 0)
       return null
     const picked = selectedOf(unit)
+    // 选中项在列里且按得下：就是落点
     if (picked != null && options.includes(picked) && !isUnavailable(unit, picked))
       return picked
     return options.find(option => !isUnavailable(unit, option)) ?? options[0]!

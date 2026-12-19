@@ -103,6 +103,7 @@ XhImageViewerRoot.xhEvents = ['open-change', 'index-change'] as const
 
 export interface XhImageViewerTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
 
+/** 触发器：点击打开看片层，可用 asChild 借用作者的节点。 */
 export function XhImageViewerTrigger({ children, asChild, ...rest }: XhImageViewerTriggerProps): ReactNode {
   const ctx = useImageViewerContext()
   const props = mergePartProps(
@@ -120,6 +121,7 @@ export interface XhImageViewerContentProps extends ComponentPropsWithRef<'div'> 
 /** 遮罩与定位层随内容一起迁移到浮层落点：留在原地时，宿主祖先建立了层叠上下文就能遮住浮层。 */
 export function XhImageViewerContent({ children, container, ...rest }: XhImageViewerContentProps): ReactNode {
   const ctx = useImageViewerContext()
+  // 浮层还没渲染（尚未打开，或退场已播完）：不出内容
   if (!ctx.rendered)
     return null
   const api = ctx.api
@@ -160,6 +162,7 @@ export function XhImageViewerViewport({ children, ...rest }: XhImageViewerViewpo
 
 export interface XhImageViewerImageProps extends Omit<ComponentPropsWithRef<'img'>, 'children' | 'src' | 'alt'> {}
 
+/** 当前这张图：原生 img，地址与变换由连接层给。 */
 export function XhImageViewerImage({ ...rest }: XhImageViewerImageProps): ReactNode {
   const ctx = useImageViewerContext()
   return <img {...mergeReactProps(ctx.api.getImageProps(), rest)} />
@@ -167,6 +170,7 @@ export function XhImageViewerImage({ ...rest }: XhImageViewerImageProps): ReactN
 
 export interface XhImageViewerToolbarProps extends ComponentPropsWithRef<'div'> {}
 
+/** 工具条：放缩放、旋转、翻转、翻页等按钮的容器。 */
 export function XhImageViewerToolbar({ children, ...rest }: XhImageViewerToolbarProps): ReactNode {
   const ctx = useImageViewerContext()
   return (
@@ -196,6 +200,7 @@ function toolTrigger(
   name: string,
   getProps: (api: ImageViewerApi) => Record<string, unknown>,
 ): ToolTrigger {
+  // 工具条按钮：没写内容时留空，让皮肤画兜底图标
   function Trigger({ children, ...rest }: ImageViewerToolTriggerProps): ReactNode {
     const ctx = useImageViewerContext()
     return (

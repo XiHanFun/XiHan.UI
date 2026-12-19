@@ -34,10 +34,13 @@ export function normalizeFloatButtonRatio(ratio: number): number {
 
 /** 两个位置是否相同：坐标每次都是新对象，默认的 Object.is 会把没动判成动了。 */
 export function sameFloatButtonPosition(a: FloatButtonPosition | null | undefined, b: FloatButtonPosition | null | undefined): boolean {
+  // 同一个对象，或同为空
   if (a === b)
     return true
+  // 一个有一个没有
   if (!a || !b)
     return false
+  // 贴边位置比边与比例；停在一点的位置比坐标
   if (isFloatButtonEdgePosition(a))
     return isFloatButtonEdgePosition(b) && a.edge === b.edge && a.ratio === b.ratio
   return !isFloatButtonEdgePosition(b) && a.x === b.x && a.y === b.y
@@ -48,10 +51,12 @@ export function sameFloatButtonPosition(a: FloatButtonPosition | null | undefine
  * 停在一点时按它在视口上半还是下半定朝向；视口高度未知（服务端渲染）时朝下长。
  */
 export function floatButtonPlacementOf(position: FloatButtonPosition, viewportHeight: number | null): FloatButtonPlacement {
+  // 停在一点：按它在视口上半还是下半定朝向
   if (!isFloatButtonEdgePosition(position))
     return viewportHeight != null && position.y * 2 >= viewportHeight ? 'bottom-start' : 'top-start'
   const { edge, ratio } = position
   const lower = normalizeFloatButtonRatio(ratio) >= 0.5
+  // 贴边：贴左右边按偏上还是偏下定上下朝向；贴上下边按比例偏前还是偏后定朝向在起端还是末端
   switch (edge) {
     case 'inline-start':
       return lower ? 'bottom-start' : 'top-start'
@@ -89,6 +94,7 @@ export interface FloatButtonSnapResult {
 
 type Side = 'left' | 'right' | 'top' | 'bottom'
 
+/** 松手投影点离哪条边最近；snap 为 inline 时只在左右里选，block 时只在上下里选。 */
 function sideOf(snap: Exclude<FloatButtonSnap, 'none'>, cx: number, cy: number, width: number, height: number): Side {
   if (snap === 'inline')
     return cx * 2 < width ? 'left' : 'right'
@@ -97,6 +103,7 @@ function sideOf(snap: Exclude<FloatButtonSnap, 'none'>, cx: number, cy: number, 
   // 四条边里最近的那条；等距时先左右、后上下
   const candidates: Array<[Side, number]> = [['left', cx], ['right', width - cx], ['top', cy], ['bottom', height - cy]]
   let best = candidates[0]!
+  // 取离边最近的，距离相同保留先出现的（左右在前）
   for (const candidate of candidates) {
     if (candidate[1] < best[1])
       best = candidate
@@ -117,12 +124,14 @@ export function resolveFloatButtonSnap(input: FloatButtonSnapInput): FloatButton
   const maxY = height - size - gap
   const x = clampToBounds(at.x, minX, maxX)
   const y = clampToBounds(at.y, minY, maxY)
+  // 不贴边：只把位置收进视口，提交像素坐标
   if (snap === 'none')
     return { target: { x, y }, position: { x, y } }
 
   const cx = projectRelease(at.x, velocity.x, PROJECTION_SECONDS) + size / 2
   const cy = projectRelease(at.y, velocity.y, PROJECTION_SECONDS) + size / 2
   const side = sideOf(snap, cx, cy, width, height)
+  // 贴左右边：纵向停在放手处；RTL 下物理左右与 inline-start / inline-end 互换
   if (side === 'left' || side === 'right') {
     const target = { x: side === 'left' ? minX : clampToBounds(maxX, minX, maxX), y }
     const edge: FloatButtonEdge = (side === 'left') !== rtl ? 'inline-start' : 'inline-end'

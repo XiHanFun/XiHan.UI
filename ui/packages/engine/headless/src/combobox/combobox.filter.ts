@@ -32,10 +32,12 @@ export function filterComboboxNodes(
   filter: ComboboxFilterMode | ComboboxFilter | undefined,
 ): readonly ComboboxNode[] {
   const q = query.trim()
+  // 没配过滤，或检索词为空：原样返回全集
   if (filter === undefined || q === '')
     return nodes
   // 只认表里自己的键：'toString' 这类原型链上的名字不算口径
   const match = typeof filter === 'function' ? filter : Object.hasOwn(MATCHERS, filter) ? MATCHERS[filter] : undefined
+  // filter 既不是函数也不是认得的口径名：直接报错，不静默放行
   if (!match)
     throw new TypeError(`[xh] Combobox 的 filter 只认 'contains'、'startsWith' 或一个函数，收到 ${String(filter)}`)
   return nodes.filter(node => match(node, q))

@@ -45,6 +45,7 @@ export interface AlertStructureOptions {
 
 /** 一段文字：插槽有内容时交给作者，否则写给的文字；两者都没有（或是空串）时这一段不铺。 */
 function textPart(part: 'title' | 'description', text: string | undefined, slotted: StructureSlotted): AlertNode | null {
+  // 作者在插槽里写了这一段：整段交给作者
   if (slotted(part))
     return { key: part, tag: 'div', part, slot: { name: part } }
   return text != null && text !== '' ? { key: part, tag: 'div', part, text } : null
@@ -58,13 +59,16 @@ function textPart(part: 'title' | 'description', text: string | undefined, slott
 export function alertStructure(options: AlertStructureOptions = {}): AlertNode[] {
   const slotted: StructureSlotted = name => options.slotted?.(name) ?? false
   const nodes: AlertNode[] = []
+  // 图标只来自插槽，没写就不铺
   if (slotted('indicator'))
     nodes.push({ key: 'indicator', tag: 'span', part: 'indicator', slot: { name: 'indicator' } })
   const text = [textPart('title', options.title, slotted), textPart('description', options.description, slotted)]
     .filter((node): node is AlertNode => node !== null)
   nodes.push({ key: 'content', tag: 'div', part: 'content', children: text })
+  // 操作区只来自插槽，没写就不铺
   if (slotted('action'))
     nodes.push({ key: 'action', tag: 'div', part: 'action', slot: { name: 'action' } })
+  // 只有作者写了 closable 才在末尾铺关闭钮，叉由皮肤画
   if (options.closable === true)
     nodes.push({ key: 'close-trigger', tag: 'button', part: 'close-trigger' })
   return nodes

@@ -214,6 +214,7 @@ export class XhMentionElement extends XhPortalHostElement {
   /** 条目的禁用声明：connect 每帧把 aria-disabled 写回条目，回读时跳过这些写回值，只认作者写的；没写为 undefined。 */
   private readonly declaredDisabled = createDisabledDeclarations()
 
+  /** 把元素的属性整理成机器 props：禁用 / 只读 / 必填 / 无效先经 resolveControlState 合并外层状态，有没有 label 部件决定输入框名字的指向。 */
   private machineProps(): Partial<MentionSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -251,6 +252,7 @@ export class XhMentionElement extends XhPortalHostElement {
     }
   }
 
+  /** 浮层被搬到落点后不在宿主子树里：把落点里的根交给部件查找，才能照常找到 positioner 与 content。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -275,6 +277,7 @@ export class XhMentionElement extends XhPortalHostElement {
     return this.ctrl.service ? connectMention(this.ctrl.service, wcNormalize).mentions : []
   }
 
+  /** 接线：算出 api，给各部件写属性；候选逐条铺设；再同步退场闸门与显隐，最后上报候选集合并接上滚动条与 portal。 */
   protected wire(): void {
     const api = connectMention(this.ctrl.service, wcNormalize)
 
@@ -304,6 +307,7 @@ export class XhMentionElement extends XhPortalHostElement {
       }
       this.spreader.spread(el, api.getItemProps(item))
       this.declaredDisabled.commit(el)
+      // 条目内的文字、副文本、行首、行尾各按各的属性铺设
       for (const text of this.partsIn(el, 'item-text'))
         this.spreader.spread(text, api.getItemTextProps(item))
       for (const description of this.partsIn(el, 'item-description'))
@@ -328,11 +332,13 @@ export class XhMentionElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 元素离开页面：撤掉 portal 与退场闸门，并确保内容收起。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 机器没处在展开态：内容立刻收起，免得作者的节点带着旧状态留在页面上
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层随机器停机一并撤掉，此处不再管

@@ -9,8 +9,10 @@
 export function bisectLeft(column: ArrayLike<number>, value: number, lo = 0, hi = column.length): number {
   let a = Math.max(0, lo)
   let b = Math.min(column.length, hi)
+  // 二分收窄 [a, b)
   while (a < b) {
     const mid = (a + b) >>> 1
+    // 中点比目标小：目标在右半，丢掉左半
     if ((column[mid] as number) < value)
       a = mid + 1
     else
@@ -23,8 +25,10 @@ export function bisectLeft(column: ArrayLike<number>, value: number, lo = 0, hi 
 export function bisectRight(column: ArrayLike<number>, value: number, lo = 0, hi = column.length): number {
   let a = Math.max(0, lo)
   let b = Math.min(column.length, hi)
+  // 二分收窄 [a, b)
   while (a < b) {
     const mid = (a + b) >>> 1
+    // 中点不大于目标：目标在右半，丢掉左半
     if ((column[mid] as number) <= value)
       a = mid + 1
     else
@@ -37,11 +41,14 @@ export function bisectRight(column: ArrayLike<number>, value: number, lo = 0, hi
 export function nearestIndex(column: ArrayLike<number>, value: number, lo = 0, hi = column.length): number {
   const a = Math.max(0, lo)
   const b = Math.min(column.length, hi)
+  // 区间为空、或目标是 NaN：没有最近项
   if (a >= b || Number.isNaN(value))
     return -1
   const i = bisectLeft(column, value, a, b)
+  // 目标不大于区间首项：取首项
   if (i <= a)
     return a
+  // 目标比区间末项还大：取末项
   if (i >= b)
     return b - 1
   return value - (column[i - 1] as number) <= (column[i] as number) - value ? i - 1 : i
@@ -51,8 +58,10 @@ export function nearestIndex(column: ArrayLike<number>, value: number, lo = 0, h
 export function isAscending(column: ArrayLike<number>, from = 0, to = column.length): boolean {
   const a = Math.max(0, from)
   const b = Math.min(column.length, to)
+  // 逐项检查
   for (let i = a; i < b; i++) {
     const v = column[i] as number
+    // 遇到 NaN，或比前一项小：不是升序
     if (Number.isNaN(v) || (i > a && v < (column[i - 1] as number)))
       return false
   }

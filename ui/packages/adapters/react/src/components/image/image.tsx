@@ -79,6 +79,7 @@ function ImagePreview({ api, collection }: { api: ImageApi, collection: ImageVie
   )
 }
 
+/** 图片根：起图片状态机，渲染根节点与作者给的内容，开了预览时在根之后挂一台图片预览。 */
 export function XhImageRoot({
   src,
   alt,
@@ -96,6 +97,7 @@ export function XhImageRoot({
   const previewSrc = api.previewItem?.src
   const previewAlt = api.previewItem?.alt
   const previewCollection = useMemo<ImageViewerItem[]>(() => {
+    // 没有可预览的地址：预览清单为空
     if (previewSrc === undefined)
       return []
     return previewAlt === undefined ? [{ src: previewSrc }] : [{ src: previewSrc, alt: previewAlt }]
@@ -121,6 +123,7 @@ XhImageRoot.xhEvents = ['status-change'] as const
 /** 图片节点常驻，依靠 hidden 显隐；src / alt 由 connect 写入。 */
 export interface XhImageImageProps extends Omit<ComponentPropsWithRef<'img'>, 'children' | 'src' | 'alt'> {}
 
+/** 图片本体：原生 img，补报「图已加载完」这一次事件，并把 ref 接给机器。 */
 export function XhImageImage(props: XhImageImageProps): ReactNode {
   const ctx = useImageContext()
   const imageRef = useRef<HTMLImageElement | null>(null)
@@ -129,9 +132,11 @@ export function XhImageImage(props: XhImageImageProps): ReactNode {
 
   // 进入 loading 时为已就绪的图（如注水前就加载完的图）补报一次加载完成
   useEffect(() => {
+    // 只在加载中且机器仍在运行时补报，其余阶段不需要
     if (status !== 'loading' || service.getStatus() !== 'Started')
       return
     const img = imageRef.current
+    // 图已解码完、有真实尺寸、且不是换图瞬间的旧图：才算新地址的图已就绪
     if (img?.complete && img.naturalWidth > 0 && img.currentSrc === img.src)
       service.send({ type: 'IMAGE.LOAD' })
   }, [status, service])

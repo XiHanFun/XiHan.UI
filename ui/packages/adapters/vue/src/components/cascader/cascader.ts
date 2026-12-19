@@ -43,15 +43,19 @@ function reportItemFocus(
   value: () => string,
 ): void {
   watch(value, (next, prev) => {
+    // value 没变：不用重报
     if (next === prev)
       return
     const { service, api } = ctx
+    // 机器没在运行：不发事件
     if (service.getStatus() !== 'Started')
       return
+    // 本条目当下没持有焦点：它不是焦点锚点，无需重报
     if (!el.value || service.scope.getActiveElement() !== el.value)
       return
     // 层号回 collection 里查，条目只自报值
     const meta = api.value.levels.flatMap(level => level.items).find(item => item.value === next)
+    // 新 value 在 collection 里查得到才重报，查不到就不管
     if (meta)
       service.send({ type: 'ITEM.FOCUS', level: meta.level, value: next })
   })
@@ -159,6 +163,7 @@ export const XhCascaderRoot = defineComponent({
     default?: (props: CascaderRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // 根部件：把 props 与事件接给 useCascader 起机器并下发给各部件；没写默认插槽时铺标准结构，写了就把状态与操作交给作者；根下另按选中路径渲表单提交用的隐藏输入
   setup(props, { slots, emit }) {
     const notifyValue: CascaderProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -216,6 +221,7 @@ export const XhCascaderRoot = defineComponent({
 
 export const XhCascaderLabel = defineComponent({
   name: 'XhCascaderLabel',
+  // 标题部件
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -226,6 +232,7 @@ export const XhCascaderLabel = defineComponent({
 
 export const XhCascaderControl = defineComponent({
   name: 'XhCascaderControl',
+  // 字段盒：渲出描边、底色与聚焦环所在的那层，并登记节点作定位锚点
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     // 描边、底色与聚焦环所在的那一层，触发按钮与尾部动作钮在里面并排
@@ -238,6 +245,7 @@ export const XhCascaderControl = defineComponent({
 
 export const XhCascaderTrigger = defineComponent({
   name: 'XhCascaderTrigger',
+  // 触发按钮：并入字段接线，并登记节点，供定位与焦点归还使用
   setup(_, { slots }) {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -254,6 +262,7 @@ export const XhCascaderTrigger = defineComponent({
 
 export const XhCascaderValueText = defineComponent({
   name: 'XhCascaderValueText',
+  // 当前值文字
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     // 有插槽用插槽，否则显示整条路径或 placeholder
@@ -267,6 +276,7 @@ export const XhCascaderValueText = defineComponent({
 
 export const XhCascaderTagList = defineComponent({
   name: 'XhCascaderTagList',
+  // 多选的标签行
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     // 标签行：可见标签与 +N 那一枚在里面并排；无选中时连接层给 hidden，value-text 回来显示占位文字
@@ -277,6 +287,7 @@ export const XhCascaderTagList = defineComponent({
 /** 标签文字所在的块（tag 的 label）：截断规则挂在这一层。 */
 export const XhCascaderTagLabel = defineComponent({
   name: 'XhCascaderTagLabel',
+  // 标签里的文字块
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     return () => h('span', ctx.api.value.getTagLabelProps(), slots.default?.())
@@ -289,6 +300,7 @@ export const XhCascaderTagLabel = defineComponent({
  * 库自身填入的文字（+N，没有折叠时是空串）恒包 label，三个适配器渲染出同一棵树。
  */
 function tagChildren(content: VNode[] | string | undefined): VNode[] | string | undefined {
+  // 只有文字（字符串或纯文本插槽）时替它包一层 label，作者自己写了节点就原样放行
   if (typeof content === 'string')
     return [h(XhCascaderTagLabel, null, () => content)]
   return slotIsPlainText(content) ? [h(XhCascaderTagLabel, null, () => content)] : content
@@ -301,6 +313,7 @@ export const XhCascaderTag = defineComponent({
     /** 它代表哪条选中路径：写路径的比较键，即 tags 里的 key。 */
     value: { type: String, required: true },
   },
+  // 一枚选中标签：把它代表的路径键交给后代的删除钮取用
   setup(props, { slots }) {
     const ctx = useCascaderContext()
     provideCascaderTag({ value: () => props.value })
@@ -311,6 +324,7 @@ export const XhCascaderTag = defineComponent({
 /** 折叠的标签合成的一个标签：同样是 tag 的 root；有插槽时使用插槽，否则显示 +N。没有折叠的标签时连接层写 hidden。 */
 export const XhCascaderOverflowTag = defineComponent({
   name: 'XhCascaderOverflowTag',
+  // 折叠标签合成的「+N」
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     return () => h(
@@ -324,6 +338,7 @@ export const XhCascaderOverflowTag = defineComponent({
 /** 标签中的删除按钮：即所在标签那份 tag 的 close-trigger（data-scope="tag"），可及名使用 translations.deleteItem；点按移除所在标签的选中路径。 */
 export const XhCascaderItemDeleteTrigger = defineComponent({
   name: 'XhCascaderItemDeleteTrigger',
+  // 标签里的删除按钮：身份取所在标签的路径键
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     const tag = useCascaderTagContext()
@@ -333,6 +348,7 @@ export const XhCascaderItemDeleteTrigger = defineComponent({
 
 export const XhCascaderIndicator = defineComponent({
   name: 'XhCascaderIndicator',
+  // 展开箭头
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -341,6 +357,7 @@ export const XhCascaderIndicator = defineComponent({
 
 export const XhCascaderClearTrigger = defineComponent({
   name: 'XhCascaderClearTrigger',
+  // 清空按钮
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -355,6 +372,7 @@ export const XhCascaderPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 浮层壳：经 Portal 搬到落点，并带上列区的横向自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useCascaderContext()
     // 列区的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner。
@@ -379,6 +397,7 @@ export const XhCascaderPositioner = defineComponent({
 
 export const XhCascaderLoading = defineComponent({
   name: 'XhCascaderLoading',
+  // 在途占位：setup 里就登记，让自动补的那个占位让位；卸载时注销
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     const content = useCascaderContentContext()
@@ -396,6 +415,7 @@ export const XhCascaderLoading = defineComponent({
 /** 放在作者插槽之后挂载；隔着普通元素或业务组件的 Loading 已在 setup 阶段登记。 */
 const XhCascaderAutoLoading = defineComponent({
   name: 'XhCascaderAutoLoading',
+  // 自动补的在途占位：作者没写 Loading 时才渲
   setup() {
     const ctx = useCascaderContext()
     const content = useCascaderContentContext()
@@ -410,13 +430,16 @@ const XhCascaderAutoLoading = defineComponent({
 
 export const XhCascaderContent = defineComponent({
   name: 'XhCascaderContent',
+  // 浮层内容：收起时只隐藏不卸载，并统计作者写的 Loading 数，空态与自动占位排在各列之后
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     const authoredLoadingCount = ref(0)
+    // 登记一个作者写的 Loading，返回的注销函数只生效一次
     const registerLoading = (): (() => void) => {
       authoredLoadingCount.value += 1
       let active = true
       return () => {
+        // 已经注销过：不再重复减
         if (!active)
           return
         active = false
@@ -452,6 +475,7 @@ export const XhCascaderContent = defineComponent({
 
 export const XhCascaderInput = defineComponent({
   name: 'XhCascaderInput',
+  // 搜索框
   setup() {
     const ctx = useCascaderContext()
     // 搜索框放在 content 顶部；没开 searchable 时连接层给 hidden
@@ -471,6 +495,7 @@ export const XhCascaderSearchList = defineComponent({
   }>,
   // 根是片段（列表节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列表节点上
   inheritAttrs: false,
+  // 搜索结果列表：整组候选自动铺，条子贴在列表上
   setup(_, { slots, attrs }) {
     const ctx = useCascaderContext()
     const searchListRef = ref<HTMLElement | null>(null)
@@ -506,6 +531,7 @@ export const XhCascaderSearchList = defineComponent({
  */
 function renderBranchFeedback(ctx: CascaderContext, level: number): VNode[] {
   const api = ctx.api.value
+  // 这一列不属于懒分支：不铺三块状态
   if (api.columnLoadState(level) == null)
     return []
   return [
@@ -523,6 +549,7 @@ export const XhCascaderColumn = defineComponent({
   },
   // 根是片段（列节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列节点上
   inheritAttrs: false,
+  // 一列：展开路径变短时本列收起，列尾按需铺懒分支的三块状态
   setup(props, { slots, attrs }) {
     const ctx = useCascaderContext()
     const columnRef = ref<HTMLElement | null>(null)
@@ -555,6 +582,7 @@ export const XhCascaderGroup = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 分组容器：身份由 value 给，并下发给组内的标题
   setup(props, { slots }) {
     const ctx = useCascaderContext()
     const group = computed<CascaderGroupProps>(() => ({ value: props.value }))
@@ -566,6 +594,7 @@ export const XhCascaderGroup = defineComponent({
 
 export const XhCascaderGroupLabel = defineComponent({
   name: 'XhCascaderGroupLabel',
+  // 分组标题
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     const { group } = useCascaderGroupContext()
@@ -578,6 +607,7 @@ export const XhCascaderItem = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 条目：身份由 value 给，并在 value 变化与卸载时校正焦点锚点
   setup(props, { slots }) {
     const ctx = useCascaderContext()
     const item = computed<CascaderItemProps>(() => ({ value: props.value }))
@@ -594,6 +624,7 @@ export const XhCascaderItem = defineComponent({
 
 export const XhCascaderItemText = defineComponent({
   name: 'XhCascaderItemText',
+  // 条目文字
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     const { item } = useCascaderItemContext()
@@ -604,6 +635,7 @@ export const XhCascaderItemText = defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhCascaderItemDescription = defineComponent({
   name: 'XhCascaderItemDescription',
+  // 条目的第二行副文本
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     const { item } = useCascaderItemContext()
@@ -614,6 +646,7 @@ export const XhCascaderItemDescription = defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhCascaderItemSuffix = defineComponent({
   name: 'XhCascaderItemSuffix',
+  // 条目行尾的作者内容
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     const { item } = useCascaderItemContext()
@@ -623,6 +656,7 @@ export const XhCascaderItemSuffix = defineComponent({
 
 export const XhCascaderItemIndicator = defineComponent({
   name: 'XhCascaderItemIndicator',
+  // 条目的选中标记；多选下是行首勾选框
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     const { item } = useCascaderItemContext()
@@ -632,6 +666,7 @@ export const XhCascaderItemIndicator = defineComponent({
 
 export const XhCascaderFooter = defineComponent({
   name: 'XhCascaderFooter',
+  // 浮层底部的操作区
   setup(_, { slots }) {
     const ctx = useCascaderContext()
     // 浮层底部的操作区：写在 content 里、与列并列，横跨全部列；
@@ -665,10 +700,13 @@ const CASCADER_PARTS = {
 /** 浮层自己铺空态与在途，候选列表自己铺每条候选，列自己铺懒分支的三块状态：铺结构时去掉这些格子。 */
 const SELF_ASSEMBLED: ReadonlySet<string> = new Set(['empty', 'loading', 'search-item', 'branch-loading', 'branch-error', 'branch-retry-trigger'])
 
+/** 递归去掉由组件自己装配的格子（空态、在途、候选与懒分支状态）；纯文字节点没有 part，原样保留。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 纯文字节点没有 part，原样保留
     if (!('part' in node))
       return [node]
+    // 浮层或列自己会铺这个格子：这里去掉，免得铺两遍
     if (SELF_ASSEMBLED.has(node.part))
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]

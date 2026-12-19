@@ -112,6 +112,7 @@ export class XhVirtualizerElement extends XhElement {
     { scope: this.virtualizerScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性整理成机器 props，区间变化回调接到元素自己的事件派发。 */
   private machineProps(): Partial<VirtualizerSchema['props']> {
     return {
       count: this.count,
@@ -179,8 +180,10 @@ export class XhVirtualizerElement extends XhElement {
     this.api()?.measure()
   }
 
+  /** 把 connect 的属性铺到 root，窗口外的条目收起，再接视口、内容层与条目外壳。 */
   protected wire(): void {
     const api = this.api()
+    // 机器还没建起来：等下一次更新
     if (!api)
       return
 

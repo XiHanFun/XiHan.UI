@@ -25,6 +25,7 @@ function shiftDecimal(value: number, by: number): number {
  * 不直接用 Number#toFixed 取整：1.005 在二进制里略小于 1.005，toFixed(2) 会写成 1.00。非有限数原样返回。
  */
 export function roundToPrecision(value: number, digits: number): number {
+  // NaN / 无穷没法取整，原样交回
   if (!Number.isFinite(value))
     return value
   return Math.sign(value) * shiftDecimal(Math.round(shiftDecimal(Math.abs(value), digits)), -digits)

@@ -28,10 +28,13 @@ export function assertCollectionVirtualizer(
   count: number,
   hasCollection: boolean,
 ): void {
+  // 没接虚拟列表：不用校验
   if (!virtualizer)
     return
+  // 虚拟列表要靠完整的 collection 才知道有哪些条目
   if (!hasCollection)
     throw new Error(`[xh] ${component} 接入 CollectionVirtualizer 时必须提供 collection`)
+  // 虚拟列表报的总数与语义条目数不一致：报错
   if (virtualizer.count !== count)
     throw new RangeError(`[xh] ${component} 的 CollectionVirtualizer.count 必须等于 ${count}，实际为 ${virtualizer.count}`)
 }
@@ -48,6 +51,7 @@ export function virtualCollectionTarget<T>(
     loop: options.loop,
     skip: options.disabled ? i => options.disabled!(items[i]!) : undefined,
   })
+  // 没有可去的条目（全部禁用，或不回绕时已到头）
   if (index < 0)
     return null
   const item = items[index]!
@@ -61,11 +65,13 @@ export function virtualCollectionMatch<T>(
   query: string,
   options: VirtualCollectionOptions<T> & { text: (item: T) => string },
 ): VirtualCollectionTarget<T> | null {
+  // 没有条目或检索串为空：不命中
   if (!items.length || !query)
     return null
   const fromIndex = from == null ? -1 : items.findIndex(item => options.value(item) === from)
   const { disabled } = options
   const index = matchTypeaheadIndex(items.length, fromIndex, query, i => options.text(items[i]!), disabled && (i => disabled(items[i]!)))
+  // 没有命中的条目
   if (index < 0)
     return null
   const item = items[index]!

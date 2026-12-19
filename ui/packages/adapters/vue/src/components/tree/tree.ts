@@ -44,11 +44,14 @@ export type TreeRootSlotProps = Pick<
 /** 本节点持有焦点时，value 变更重新报告焦点节点，卸载时上报整树失焦 */
 function reportNodeFocus(ctx: TreeContext, el: Ref<HTMLElement | null>, value: () => string): void {
   watch(value, (next, prev) => {
+    // value 没变：不用重报
     if (next === prev)
       return
     const { service } = ctx
+    // 机器已停机（整棵树卸载中）：不再送事件
     if (service.getStatus() !== 'Started')
       return
+    // 本节点此刻持有焦点：把焦点锚点改报成新 value
     if (el.value && service.scope.getActiveElement() === el.value)
       service.send({ type: 'NODE.FOCUS', value: next })
   })
@@ -135,6 +138,8 @@ export const XhTreeRoot = defineComponent({
     /** 标准结构里标题的内容；手写结构时不用它。 */
     label?: () => VNode[]
   }>,
+  // setup 顺序：先包装展开 / 选中 / 搬家的通知（同时发 *-change 与 update:*），再接上禁用来源、建机器并提供上下文，
+  // 最后返回渲染函数：有默认插槽走插槽，没有就铺标准结构
   setup(props, { slots, emit }) {
     const onExpandedValueChange: TreeProps['onExpandedValueChange'] = (details) => {
       emit('expanded-value-change', details)
@@ -188,6 +193,7 @@ export const XhTreeRoot = defineComponent({
 
 export const XhTreeLabel = defineComponent({
   name: 'XhTreeLabel',
+  // 标题：渲染后向树登记，可聚焦部件的 aria-labelledby 才会指过来
   setup(_, { slots }) {
     const ctx = useTreeContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -198,6 +204,7 @@ export const XhTreeLabel = defineComponent({
 
 export const XhTreeTree = defineComponent({
   name: 'XhTreeTree',
+  // 树容器（role=tree）：键盘与焦点处理收口在这里
   setup(_, { slots }) {
     const ctx = useTreeContext()
     return () => h('div', ctx.api.value.getTreeProps(), slots.default?.())
@@ -206,6 +213,7 @@ export const XhTreeTree = defineComponent({
 
 export const XhTreeEmpty = defineComponent({
   name: 'XhTreeEmpty',
+  // 空态占位：渲染树的空态节点
   setup(_, { slots }) {
     const ctx = useTreeContext()
     // 空态占位：写在 root 里、tree 的兄弟，不进 role=tree 的拥有关系。
@@ -216,6 +224,7 @@ export const XhTreeEmpty = defineComponent({
 
 export const XhTreeLoading = defineComponent({
   name: 'XhTreeLoading',
+  // 在途占位：渲染树的加载占位节点
   setup(_, { slots }) {
     const ctx = useTreeContext()
     // 在途占位：与空态占位同一个位置，取数期间顶上来
@@ -231,6 +240,7 @@ export const XhTreeLoading = defineComponent({
  */
 export const XhTreeLiveRegion = defineComponent({
   name: 'XhTreeLiveRegion',
+  // 读屏播报区：把机器里最新的拖动播报文案作为文本放出来
   setup() {
     const ctx = useTreeContext()
     return () => h(
@@ -246,6 +256,7 @@ export const XhTreeItem = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 叶子节点：向下提供节点上下文，value 变更与卸载时向机器报告焦点
   setup(props, { slots }) {
     const ctx = useTreeContext()
     const node = computed<TreeNodeProps>(() => ({ value: props.value }))
@@ -262,6 +273,7 @@ export const XhTreeItem = defineComponent({
 
 export const XhTreeItemText = defineComponent({
   name: 'XhTreeItemText',
+  // 取所在节点，渲染叶子文字
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -272,6 +284,7 @@ export const XhTreeItemText = defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhTreeItemDescription = defineComponent({
   name: 'XhTreeItemDescription',
+  // 取所在节点，渲染叶子副文本
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -282,6 +295,7 @@ export const XhTreeItemDescription = defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhTreeItemSuffix = defineComponent({
   name: 'XhTreeItemSuffix',
+  // 取所在节点，渲染叶子行尾内容
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -296,6 +310,7 @@ export const XhTreeItemSuffix = defineComponent({
  */
 export const XhTreeNodeDragTrigger = defineComponent({
   name: 'XhTreeNodeDragTrigger',
+  // 取所在节点，渲染拖动把手
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -305,6 +320,7 @@ export const XhTreeNodeDragTrigger = defineComponent({
 
 export const XhTreeItemIndicator = defineComponent({
   name: 'XhTreeItemIndicator',
+  // 取所在节点，渲染叶子行尾的选中标记
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -317,6 +333,7 @@ export const XhTreeBranch = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 分支节点：向下提供节点上下文，渲染分支容器，末尾补上懒分支的取数反馈
   setup(props, { slots }) {
     const ctx = useTreeContext()
     const node = computed<TreeNodeProps>(() => ({ value: props.value }))
@@ -334,6 +351,7 @@ export const XhTreeBranch = defineComponent({
 
 export const XhTreeBranchControl = defineComponent({
   name: 'XhTreeBranchControl',
+  // 取所在节点，渲染分支控制行
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -343,6 +361,7 @@ export const XhTreeBranchControl = defineComponent({
 
 export const XhTreeBranchTrigger = defineComponent({
   name: 'XhTreeBranchTrigger',
+  // 取所在节点，渲染展开箭头的触发区
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -352,6 +371,7 @@ export const XhTreeBranchTrigger = defineComponent({
 
 export const XhTreeBranchIndicator = defineComponent({
   name: 'XhTreeBranchIndicator',
+  // 取所在节点，渲染展开箭头图标
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -361,6 +381,7 @@ export const XhTreeBranchIndicator = defineComponent({
 
 export const XhTreeBranchText = defineComponent({
   name: 'XhTreeBranchText',
+  // 取所在节点，渲染分支文字
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -371,6 +392,7 @@ export const XhTreeBranchText = defineComponent({
 /** 分支行的第 2 行副文本，与叶子的说明同一档 */
 export const XhTreeBranchDescription = defineComponent({
   name: 'XhTreeBranchDescription',
+  // 取所在节点，渲染分支副文本
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -380,6 +402,7 @@ export const XhTreeBranchDescription = defineComponent({
 
 export const XhTreeBranchContent = defineComponent({
   name: 'XhTreeBranchContent',
+  // 取所在节点，渲染分支子层
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -391,6 +414,7 @@ export const XhTreeBranchContent = defineComponent({
 /** 懒分支的四种取数反馈：分支自己补在控制行与子层之后，手写结构与标准结构都一样；不是懒分支时不补。 */
 function renderBranchFeedback(ctx: TreeContext, node: TreeNodeProps): VNode[] {
   const api = ctx.api.value
+  // 不是懒分支：不补取数反馈
   if (api.branchLoadState(node.value) == null)
     return []
   return [
@@ -403,6 +427,7 @@ function renderBranchFeedback(ctx: TreeContext, node: TreeNodeProps): VNode[] {
 
 export const XhTreeBranchLoading = defineComponent({
   name: 'XhTreeBranchLoading',
+  // 取所在节点，渲染取数中的提示
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -412,6 +437,7 @@ export const XhTreeBranchLoading = defineComponent({
 
 export const XhTreeBranchError = defineComponent({
   name: 'XhTreeBranchError',
+  // 取所在节点，渲染取数失败的提示
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -421,6 +447,7 @@ export const XhTreeBranchError = defineComponent({
 
 export const XhTreeBranchRetryTrigger = defineComponent({
   name: 'XhTreeBranchRetryTrigger',
+  // 取所在节点，渲染重试按钮
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()
@@ -430,6 +457,7 @@ export const XhTreeBranchRetryTrigger = defineComponent({
 
 export const XhTreeBranchEmpty = defineComponent({
   name: 'XhTreeBranchEmpty',
+  // 取所在节点，渲染取回后没有子项的提示
   setup(_, { slots }) {
     const ctx = useTreeContext()
     const { node } = useTreeNodeContext()

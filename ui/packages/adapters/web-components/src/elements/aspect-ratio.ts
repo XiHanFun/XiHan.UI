@@ -15,12 +15,16 @@ import { XhElement } from '../element-base'
  * 除以 0 是无穷，两者都交给 connect 按缺省处理。
  */
 const RATIO_CONVERTER = {
+  // 把 ratio 属性读成宽 ÷ 高的数：缺席或空串得 undefined，单个数照读，a/b 取商，其余为 NaN
   fromAttribute: (value: string | null): number | undefined => {
+    // 属性缺席或空串：交给 connect 取缺省
     if (value == null || value.trim() === '')
       return undefined
     const terms = value.split('/')
+    // 没有斜杠：当作单个数
     if (terms.length === 1)
       return Number(value)
+    // 斜杠多于一个：读不出比例
     if (terms.length !== 2)
       return Number.NaN
     return Number(terms[0]) / Number(terms[1])
@@ -52,8 +56,10 @@ export class XhAspectRatioElement extends XhElement {
   /** 宽高比：宽 ÷ 高，缺省 1。 */
   declare ratio?: number
 
+  /** 把 connect 算出的比例属性写回根部件。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写根部件：无处可写
     if (!root)
       return
 

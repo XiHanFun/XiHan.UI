@@ -58,6 +58,7 @@ const CANONICAL: DateSegmentSet = ['year', 'quarter', 'month', 'week', 'day', 'h
  */
 export function normalizeSegmentSet(set: DateSegmentSet): DateSegmentType[] {
   const has = new Set(set)
+  // 月与季度、日与周不能并存：同时出现时留细的那个
   if (has.has('month'))
     has.delete('quarter')
   if (has.has('day'))
@@ -110,6 +111,7 @@ export function blockRange(
   segments: DateSegments,
   options: BlockOptions,
 ): { min: number, max: number } | null {
+  // 季度 1-4；周 1 到当年的周数（52 或 53）；上下午 0 或 1
   if (type === 'quarter')
     return { min: 1, max: QUARTERS_IN_YEAR }
   if (type === 'week')
@@ -146,6 +148,7 @@ export function blocksFilled(segments: DateSegments, set: DateSegmentSet): boole
 export function blocksToDate(segments: DateSegments, set: DateSegmentSet, _locale: string): PlainDate | null {
   const normalized = normalizeSegmentSet(set)
   const year = segments.year
+  // 没有年就定不了是哪一天
   if (year == null)
     return null
   // 周单独走一路：它自己就定死了年月日三者
@@ -156,9 +159,11 @@ export function blocksToDate(segments: DateSegments, set: DateSegmentSet, _local
   const month = normalized.includes('month')
     ? segments.month
     : normalized.includes('quarter') ? (segments.quarter == null ? null : quarterToMonth(segments.quarter)) : 1
+  // 月（或季度折算的月）还没填：算不出日期
   if (month == null)
     return null
   const day = normalized.includes('day') ? segments.day : 1
+  // 日还没填：算不出日期
   if (day == null)
     return null
   // 越界的日号夹到当月末日（2 月 31 日 → 2 月 28/29 日）
@@ -171,6 +176,7 @@ export function blocksToDate(segments: DateSegments, set: DateSegmentSet, _local
  * 对 24 时制的小时也成立（21 点配下午仍是 21 点），因此重复施加不会漂。
  */
 export function applyDayPeriod(hour: number, period: number | undefined): number {
+  // 没有上下午段：小时按原样用
   if (period == null)
     return hour
   const base = ((hour % HOURS_IN_HALF_DAY) + HOURS_IN_HALF_DAY) % HOURS_IN_HALF_DAY
@@ -194,12 +200,15 @@ export function splitDayPeriod(hour: number): { hour: number, dayPeriod: number 
  */
 export function blocksToIso(segments: DateSegments, set: DateSegmentSet, locale: string): string | null {
   const normalized = normalizeSegmentSet(set)
+  // 还有段没填：给不出完整的值
   if (!blocksFilled(segments, normalized))
     return null
   const date = blocksToDate(segments, normalized, locale)
+  // 日期算不出来：给不出值
   if (!date)
     return null
   const day = date.toString()
+  // 段集里没有时刻段：只给日期串
   if (!hasTimeSegment(normalized))
     return day
   // 段集里没有上下午时小时就是 24 时制的，段位上留着的那个 dayPeriod 不作数
@@ -207,6 +216,7 @@ export function blocksToIso(segments: DateSegments, set: DateSegmentSet, locale:
     ? applyDayPeriod(segments.hour ?? 0, segments.dayPeriod)
     : (segments.hour ?? 0)
   const parts = [padInteger(hour)]
+  // 有分钟或秒段时都写出分钟，保证串里的时、分、秒连续
   if (normalized.includes('minute') || normalized.includes('second'))
     parts.push(padInteger(segments.minute ?? 0))
   if (normalized.includes('second'))
@@ -222,9 +232,11 @@ export function blocksToIso(segments: DateSegments, set: DateSegmentSet, locale:
  * 否则界面会一边显示 21 一边显示「下午」。
  */
 export function isoToBlocks(iso: string | null | undefined, set: DateSegmentSet, _locale: string): DateSegments {
+  // 空值：一段都没有
   if (!iso)
     return {}
   let dt: PlainDateTime
+  // 串写坏了：同空值，一段都没有
   try {
     dt = PlainDateTime.from(iso)
   }
@@ -236,6 +248,7 @@ export function isoToBlocks(iso: string | null | undefined, set: DateSegmentSet,
   const half = splitDayPeriod(dt.hour)
   const twelve = normalized.includes('dayPeriod')
   const out: Record<string, number> = {}
+  // 段集里的每一块各自取值：周模式下年取周所属年，带上下午时小时取 12 时制的数
   for (const type of normalized) {
     switch (type) {
       case 'year':
@@ -278,6 +291,7 @@ export function isoToBlocks(iso: string | null | undefined, set: DateSegmentSet,
  */
 export function pickBlocks(segments: DateSegments, set: DateSegmentSet): DateSegments {
   const out: Record<string, number> = {}
+  // 只留段集认的那几块，没填的不带
   for (const type of normalizeSegmentSet(set)) {
     const value = segments[type]
     if (value != null)
@@ -297,16 +311,19 @@ export function blocksReference(reference: DateSegments, set: DateSegmentSet, _l
   const { year, month, day, hour } = reference
   const out: Record<string, number | undefined> = { ...reference }
   let touched = false
+  // 要季度：由月推出
   if (normalized.includes('quarter') && month != null) {
     out.quarter = monthToQuarter(month)
     touched = true
   }
+  // 要周：由年月日推出周所属年与周序号
   if (normalized.includes('week') && year != null && month != null && day != null) {
     const date = PlainDate.from({ year, month, day })
     out.year = date.yearOfWeek
     out.week = date.weekOfYear
     touched = true
   }
+  // 要上下午：把 24 时制的小时拆成 12 时制小时与上下午
   if (normalized.includes('dayPeriod') && hour != null) {
     const half = splitDayPeriod(hour)
     out.hour = half.hour
@@ -324,6 +341,7 @@ export function blocksReference(reference: DateSegments, set: DateSegmentSet, _l
  */
 export function constrainBlocks(segments: DateSegments, set: DateSegmentSet, _locale: string): DateSegments {
   const { year, week } = segments
+  // 不是周模式或年、周还没填全：无需收敛
   if (week == null || year == null || !normalizeSegmentSet(set).includes('week'))
     return segments
   const max = isoWeeksInYear(year)

@@ -21,6 +21,7 @@ import { usePinInput } from './use-pin-input'
 
 type PinInputProps = PinInputSchema['props']
 
+/** 空函数：给带 value 的受控输入补一个必须有的 onChange 出口，不做任何事。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：逐格的值与拼接后的串、是否填满、格数与焦点所在格，以及修改值、清空的命令。 */
@@ -64,6 +65,7 @@ export interface XhPinInputRootProps extends RootElementProps {
   children?: SlotChildren<PinInputRootSlotProps>
 }
 
+/** 分格输入的根：属性并入表单字段与全局配置后交给机器，接上字段的标题与说明；作者给了 children 就由作者排布，没给则铺标准结构。 */
 export function XhPinInputRoot({
   ariaLabel,
   label,
@@ -113,6 +115,7 @@ export function XhPinInputRoot({
     onValueChange,
     onValueComplete,
   }
+  // 属性先并入所在表单字段的禁用、只读等状态，再并入全局配置缺省，最后交给机器建服务
   const ctx = usePinInput(withXhConfig('pin-input', useFormControlProps(machineProps)) as PinInputProps)
   const api = ctx.api
   // 放进表单字段时，字段的标题与说明接到整组上：读屏进组时念组名与说明，每格的名字仍是「第几格」

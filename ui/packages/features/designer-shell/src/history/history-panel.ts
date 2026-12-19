@@ -56,13 +56,16 @@ export function createHistoryPanel<Ctx>(adapter: DesignerHistoryAdapter<Ctx>, op
     position: 'end',
     defaultHidden: true,
     ...options.region,
+    // 标题读的时候现取，跟着语言变
     get title() {
       return historyTexts().title
     },
+    // 帮助同样读的时候现取
     get help() {
       return historyTexts().help
     },
   }
+  // 为一个设计器建一份面板：造无头的历史元素，接好播报与跳转，返回随上下文刷新的 update
   const create = (context: Ctx): DesignerPanelInstance<Ctx> => {
     defineDesignerShellElement('xh-designer-history', XhDesignerHistoryElement)
     const element = document.createElement('xh-designer-history')
@@ -71,10 +74,12 @@ export function createHistoryPanel<Ctx>(adapter: DesignerHistoryAdapter<Ctx>, op
     let snapshotKey: string | undefined
     element.announce = message => adapter.announce?.(current, message)
     element.addEventListener('history-go', event => adapter.goTo(current, (event as DesignerHistoryEventMap['history-go']).detail.position))
+    // 刷新：记下最新上下文，取快照，内容变了才赋给元素，并同步只读
     const update = (next: Ctx): void => {
       current = next
       const snapshot = adapter.snapshot(next)
       const nextKey = JSON.stringify(snapshot)
+      // 快照没变：不重设，免得列表重铺
       if (nextKey !== snapshotKey) {
         snapshotKey = nextKey
         element.snapshot = snapshot

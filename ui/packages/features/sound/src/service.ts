@@ -27,14 +27,18 @@ export function createSharedSoundPlayerController(
   let sharedIsOwn = false
 
   return {
+    // 取共享播放器：第一次用到才创建，并记为自有
     getPlayer() {
+      // 还没有：用 create 建一个
       if (!shared) {
         shared = create()
         sharedIsOwn = true
       }
       return shared
     },
+    // 换成外部给的播放器
     setPlayer(player) {
+      // 被替换的是自己建的就释放它；外部传入的归外部管
       if (shared && sharedIsOwn && shared !== player)
         shared.dispose()
       shared = player
@@ -68,8 +72,10 @@ export function createSoundServiceController<Key extends PropertyKey>(
     : options.attachUnlock?.(() => options.player.unlock()) ?? (() => undefined)
 
   return {
+    // 按语义键取声音并播放
     play(key) {
       const sound = sounds[key]
+      // 这个键没配置声音：不发
       if (sound)
         options.player.play(sound)
     },
@@ -130,13 +136,16 @@ const DIALOG_SOUND_DEFAULTS: Readonly<Record<DialogSoundKey, SoundChoice>> = {
 function decorate<Service extends object>(service: Service, methods: Partial<Service>): Service {
   const descriptors = Object.getOwnPropertyDescriptors(service)
   const rest: PropertyDescriptorMap = {}
+  // 遍历服务自有成员，被装饰覆盖的不搬
   for (const key of Reflect.ownKeys(descriptors)) {
+    // 没被覆盖的原样搬过来
     if (!Object.hasOwn(methods, key))
       rest[key] = descriptors[key as keyof typeof descriptors]
   }
   return Object.defineProperties({ ...methods }, rest) as Service
 }
 
+/** 以服务本身为 this 调用原方法 */
 function call<Method extends ServiceMethod>(
   service: object,
   method: Method,
@@ -145,6 +154,7 @@ function call<Method extends ServiceMethod>(
   return Reflect.apply(method, service, args) as ReturnType<Method>
 }
 
+/** 包一层：先按键发声，再调用原方法并返回它的结果 */
 function soundMethod<Service extends object, Key extends keyof Service>(
   controller: { play: (key: Key) => void },
   service: Service,
@@ -158,6 +168,7 @@ function soundMethod<Service extends object, Key extends keyof Service>(
 
 /** 一条入参对应哪把声：打开 loading 时压过语气，否则按 tone；两样都没写就没有声可发。 */
 function notificationSoundKeyOf(input: { tone?: Exclude<NotificationSoundKey, 'loading'>, loading?: boolean } | undefined): NotificationSoundKey | undefined {
+  // 打开了 loading：压过语气
   if (input?.loading)
     return 'loading'
   return input?.tone
@@ -181,9 +192,11 @@ export function withNotificationSoundService<Service extends NotificationSoundSe
       controller.play(notificationSoundKeyOf(args[0] as Parameters<typeof notificationSoundKeyOf>[0]) ?? 'info')
       return call(service, service.create, args)
     },
+    // 更新通知：按这次带的语气（或 loading）补发声，再转调原方法
     update: (...args: Parameters<Service['update']>) => {
       // 只改文案不响；loading 收尾成别的语气时那一刻才响
       const key = notificationSoundKeyOf(args[1] as Parameters<typeof notificationSoundKeyOf>[0])
+      // 有键才发声
       if (key)
         controller.play(key)
       return call(service, service.update, args)

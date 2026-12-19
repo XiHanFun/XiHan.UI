@@ -15,7 +15,9 @@ export const XH_FALLBACK_LOCALE = 'en-US'
  * 给了 scope 就问它所属的那个 window，没给才问全局。
  */
 export function hostLocale(scope?: Scope): string | undefined {
+  // 任何一步读不到都当作没有宿主语言
   try {
+    // 没给 scope 且在服务端：没有宿主语言
     if (!scope && isSSR())
       return undefined
     // 显式 Scope 读不到 Window 时不借 ambient realm；宿主语言本来就是可缺省输入。

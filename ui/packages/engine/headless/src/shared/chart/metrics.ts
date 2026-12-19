@@ -59,6 +59,7 @@ export function chartHitSize(metrics: ChartMetrics, pointerType?: string): numbe
  */
 function toPx(raw: string, rootSize: number, ownSize: number): number | null {
   const hit = /^(-?(?:\d+(?:\.\d+)?|\.\d+))(px|rem|em)?$/.exec(raw.trim())
+  // 不是「数字 + px / rem / em」：读不懂
   if (!hit)
     return null
   const value = Number(hit[1])
@@ -82,6 +83,7 @@ function fontSizeOf(style: CSSStyleDeclaration | null): number {
  */
 export function readChartMetrics(el: Element): ChartMetrics {
   const view = el.ownerDocument?.defaultView
+  // 没有 getComputedStyle（非浏览器环境）：用缺省度量
   if (typeof view?.getComputedStyle !== 'function')
     return CHART_METRICS
   const style = view.getComputedStyle(el)
@@ -93,6 +95,7 @@ export function readChartMetrics(el: Element): ChartMetrics {
     return raw ? toPx(raw, rootSize, ownSize) : null
   }
   const lengths = {} as Record<LengthKey, number>
+  // 每个长度槽读不到或读不懂，就取缺省值
   for (const key of LENGTH_KEYS)
     lengths[key] = read(CHART_METRIC_SLOTS[key]) ?? CHART_METRICS[key]
   const size = read(CHART_METRIC_SLOTS.fontSize) ?? CHART_METRICS.font.size
@@ -111,6 +114,7 @@ export function readChartMetrics(el: Element): ChartMetrics {
 
 /** 两份度量是否逐项相同；相同就不必重排。 */
 export function sameChartMetrics(a: ChartMetrics, b: ChartMetrics | undefined): boolean {
+  // 没有上一份：当作不同
   if (!b)
     return false
   return LENGTH_KEYS.every(key => a[key] === b[key])

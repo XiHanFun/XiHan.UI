@@ -44,8 +44,10 @@ export function useFieldset(props: FieldsetProps, fenced?: Readonly<Ref<boolean>
 /** 部件挂载期间登记在场，卸载时撤销；present 给出时每次渲染后现判（说明读不出一句话时不算在场）。 */
 export function useFieldsetPartPresence(ctx: FieldsetContext, part: FieldsetPartName, present: () => boolean = () => true): void {
   let counted = false
+  // 现在是否在场与已登记的状态不一致时，按差值增减该部件的计数
   const sync = (): void => {
     const next = present()
+    // 在场状态没变：不用动
     if (next === counted)
       return
     ctx.partCounts[part] += next ? 1 : -1
@@ -54,6 +56,7 @@ export function useFieldsetPartPresence(ctx: FieldsetContext, part: FieldsetPart
   onMounted(sync)
   onUpdated(sync)
   onBeforeUnmount(() => {
+    // 卸载时还登记着：撤销
     if (counted)
       ctx.partCounts[part]--
     counted = false

@@ -26,6 +26,7 @@ export interface CitationContext {
   positionerRef: RefObject<HTMLDivElement | null>
 }
 
+/** 建引用组件：给机器接上浮层消解层与位置引擎，返回 api、服务与两个节点引用。 */
 export function useCitation(props: CitationSchema['props']): CitationContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -40,6 +41,7 @@ export function useCitation(props: CitationSchema['props']): CitationContext {
 
   const onCreate = useCallback((service: Service<CitationSchema>): (() => void) => {
     service.refs.set('getFloatingEl', () => positionerRef.current)
+    // 没有 DOM（服务端渲染）：不接浮层，卡片本来就收着
     if (config === null)
       return () => {}
     // 只提供注册函数，入栈出栈由机器按卡片开合驱动

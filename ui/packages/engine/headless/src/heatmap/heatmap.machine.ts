@@ -58,8 +58,10 @@ export interface HeatmapActiveContext {
  * 内容与落点都由它挑，两者因此不会一个念 A 的数、一个摆在 B 的位置上。
  */
 export function heatmapActiveSource(context: HeatmapActiveContext): HeatmapActiveSource {
+  // 按 Escape 收起过：指针与键盘两路都不取
   if (context.dismissed)
     return null
+  // 指针停在某一格上：以指针为准
   if (context.hoveredCell != null)
     return 'hovered'
   return context.focusWithin && context.focusedCell != null ? 'focused' : null
@@ -68,6 +70,7 @@ export function heatmapActiveSource(context: HeatmapActiveContext): HeatmapActiv
 /** 详情该显示哪一格；不显示时给 null。 */
 export function heatmapActiveCell(context: HeatmapActiveContext): HeatmapCellRef | null {
   const source = heatmapActiveSource(context)
+  // 指针那一路取悬停格；键盘那一路取焦点格；都不取时不显示
   if (source === 'hovered')
     return context.hoveredCell
   return source === 'focused' ? context.focusedCell : null
@@ -78,6 +81,7 @@ export function heatmapActiveTip(
   context: HeatmapActiveContext & { hoverTip: HeatmapTipRect | null, focusTip: HeatmapTipRect | null },
 ): HeatmapTipRect | null {
   const source = heatmapActiveSource(context)
+  // 同上：量测也取与内容同一路的那一次
   if (source === 'hovered')
     return context.hoverTip
   return source === 'focused' ? context.focusTip : null
@@ -89,6 +93,7 @@ function heatmapDrawsData(options: HeatmapGridOptions): boolean {
   const cells = variant === 'matrix'
     ? buildHeatmapMatrixGrid(options).cells.values()
     : variant === 'month' ? buildHeatmapMonthGrid(options).cells.values() : buildHeatmapGrid(options).cells.values()
+  // 只要有一格的档位大于 0，就说明画得出颜色
   for (const cell of cells) {
     if (cell.level > 0)
       return true
@@ -114,6 +119,7 @@ function syncHeatmapTransition({ prop, context, refs, scope, send }: Params<Heat
   const drawn = heatmapDrawsData(heatmapGridOptions(prop, scope))
   const entry = !refs.get('drawn')
   refs.set('drawn', drawn)
+  // 作者关了动画，或首次出现却没有可画的格子：不播
   if (prop('animated') === false || (entry && !drawn)) {
     context.set('transition', null)
     return
@@ -122,6 +128,7 @@ function syncHeatmapTransition({ prop, context, refs, scope, send }: Params<Heat
   // 首次出现要等扫描走完、最后一格也填完；更新等换色走完
   const motion = readMotion(root)
   const hold = entry ? motion.duration('reveal') + motion.duration('enter') : motion.duration('morph')
+  // 时长为 0（如系统减弱动效）：没有过渡可播
   if (!(hold > 0)) {
     context.set('transition', null)
     return
@@ -190,6 +197,7 @@ export const heatmapMachine = createMachine({
     ], () => action(['syncTransition']))
   },
   states: {
+    // 机器只有 idle 一个状态：事件只改 context（焦点格、悬停格、详情是否被收起、过渡阶段），不引起状态流转
     idle: {
       on: {
         'CELL.FOCUS': { actions: ['setFocusedCell'] },
@@ -204,11 +212,13 @@ export const heatmapMachine = createMachine({
   },
   implementations: {
     actions: {
+      // 记下焦点所在的格子：CELL.FOCUS 是焦点真落上去了，还要打开详情并更新激活键；FOCUS.SET 只挪锚点
       setFocusedCell: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'CELL.FOCUS' && e.type !== 'FOCUS.SET')
           return
         const next = e.cell
+        // 同一格不重复写入
         if (!sameHeatmapCell(context.get('focusedCell'), next))
           context.set('focusedCell', next)
         // FOCUS.SET 只挪锚点、焦点没动，激活的键不跟着换
@@ -223,13 +233,16 @@ export const heatmapMachine = createMachine({
           context.set('activeKey', heatmapCellKey(e.cell))
       },
 
+      // 焦点离开网格：详情不再取焦点那一路
       clearFocusWithin: ({ context }) => {
         // 锚点留着：清掉就意味着 Tab 回来永远落回第一格
         context.set('focusWithin', false)
+        // 指针也不在格子上时才清掉激活键，指针那一格仍然算激活
         if (context.get('hoveredCell') == null)
           context.set('activeKey', null)
       },
 
+      // 指针进入一格：详情改取指针那一路，并重新打开被 Escape 收起的详情
       setHoveredCell: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'CELL.ENTER')
@@ -240,6 +253,7 @@ export const heatmapMachine = createMachine({
         context.set('activeKey', heatmapCellKey(e.cell))
       },
 
+      // 指针离开：清掉悬停身份与量测，激活键退回键盘所在的格子
       clearHoveredCell: ({ context }) => {
         context.set('hoveredCell', null)
         // 量测跟着身份一起清：留着它，指针离开后详情会退回聚焦的那一格，
@@ -252,6 +266,7 @@ export const heatmapMachine = createMachine({
 
       dismissDetail: ({ context }) => context.set('dismissed', true),
 
+      // 合成当前该显示的详情并通知；格子与数值都和上次通知的一样就不再派回调
       notifyActive: ({ context, prop }) => {
         const active = heatmapActiveCell({
           hoveredCell: context.get('hoveredCell'),
@@ -279,6 +294,7 @@ export const heatmapMachine = createMachine({
       },
     },
     effects: {
+      // 建立：机器启动时；清理：机器停止时撤掉尚在等待的过渡计时
       // 挂载这一刻根节点未必就位：推迟到宿主提交之后再核一遍，挂载时就带着数据的也播入场
       trackTransition: (params) => {
         params.flush(() => params.action(['syncTransition']))

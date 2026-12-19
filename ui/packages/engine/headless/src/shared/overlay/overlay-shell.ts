@@ -34,23 +34,29 @@ export interface OverlayKitGate {
  */
 export function createOverlayKitGate(doc?: Document | null): OverlayKitGate {
   const target = doc ?? (typeof document === 'undefined' ? null : document)
+  // 有文档才登记预取（SSR 与纯逻辑宿主没有）
   if (target)
     prefetchOverlayKit(target)
   let waiting: Cleanup | undefined
   let disposed = false
   return {
+    // 按需块到了返回 true；没到就登记等待，到了调 retry 重走一遍，并返回 false
     ready(retry) {
+      // 按需块已就绪
       if (overlayKit())
         return true
+      // 还没卸载：登记等待（只登记一次）
       if (!disposed) {
         waiting ??= whenOverlayKit(() => {
           waiting = undefined
+          // 等到的时候已卸载：不重走
           if (!disposed)
             retry()
         })
       }
       return false
     },
+    // 卸载：撤掉等待
     dispose() {
       disposed = true
       const stop = waiting
@@ -96,6 +102,7 @@ export interface OverlayPositionOptions {
 export function trackOverlayPosition(o: OverlayPositionOptions): Cleanup | undefined {
   o.clear?.()
   const { engine } = o
+  // 没有定位引擎：不挂
   if (!engine)
     return undefined
 
@@ -103,22 +110,28 @@ export function trackOverlayPosition(o: OverlayPositionOptions): Cleanup | undef
   let queued = false
   let disposed = false
 
+  // 挂定位：先撤旧订阅，再取浮层与锚点节点，两者都在才交给引擎跟随
   const attach = (): void => {
     queued = false
+    // 已卸载
     if (disposed)
       return
     stop?.()
     stop = undefined
     const floating = o.getFloating()
+    // 浮层节点还没就位
     if (!floating)
       return
     const anchor = o.getAnchor()
+    // 锚点还没就位
     if (!anchor)
       return
     stop = engine.attach(anchor, floating, o.options(), o.onResult)
   }
 
+  // 排一次挂载：同一拍里合并，等宿主提交后再执行
   const schedule = (): void => {
+    // 已排过队或已卸载：忽略
     if (queued || disposed)
       return
     queued = true
@@ -188,6 +201,7 @@ export interface NestedLayerWatch {
   subscribe: (retry: () => void) => Cleanup
 }
 
+/** 监视开在这一层里的层：pending 为真说明还有没退栈的，subscribe 在层栈变化时（微任务里）通知重试 */
 function watchNestedLayers(registry: LayerRegistry, layer: Layer): NestedLayerWatch {
   return {
     pending: () => (registry.nestedAbove?.(layer).length ?? 0) > 0,
@@ -226,14 +240,17 @@ export interface LayerReleaseGate {
  */
 export function createLayerReleaseGate(): LayerReleaseGate {
   let waiting: Cleanup | undefined
+  // 撤掉等待
   const cancel = (): void => {
     const stop = waiting
     waiting = undefined
     stop?.()
   }
   return {
+    // 释放前问一下：开在本层里的层都退栈了就返回 true；否则登记等待，层栈变化后调 retry 重试
     ready(release, retry) {
       const nested = release.nested
+      // 没有嵌套层，或都已退栈：放行
       if (!nested || !nested.pending()) {
         cancel()
         return true
@@ -286,6 +303,7 @@ const DATA_MODAL_UNDERLAY = 'data-xh-modal-underlay'
  * 内容节点、分支与遮罩，定位层不算本层，点在底板上照旧判为层外。
  */
 function mountModalUnderlay(layer: Layer): Cleanup {
+  // 有遮罩（遮罩本身铺满视口）：不再垫底板
   if (layer.surfaces().length)
     return () => {}
   const node = layer.node()
@@ -324,10 +342,12 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
 
   const hideBackground = (): void => {
     o.run(() => {
+      // 没有要失活的背景节点
       if (!o.targets().length)
         return
       const showOutside = requireOverlayKit().hideOutside(o.targets, o.config)
       let removeUnderlay: Cleanup
+      // 垫底板失败：先把已打的背景失活撤回，再抛错
       try {
         removeUnderlay = mountModalUnderlay(o.layer)
       }
@@ -337,7 +357,9 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
       }
       hidden = () => {
         const errors: unknown[] = []
+        // 撤销时逐个还原（底板与背景失活），一个失败不影响另一个，异常收集起来
         for (const restore of [removeUnderlay, showOutside]) {
+          // 逐个撤销，一个失败不影响另一个
           try {
             restore()
           }
@@ -345,6 +367,7 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
             errors.push(error)
           }
         }
+        // 一个异常原样抛，多个合并成一个抛
         if (errors.length === 1)
           throw errors[0]
         if (errors.length > 1)
@@ -353,15 +376,19 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
     })
   }
 
+  // 取得模态资源：加滚动锁、登记清理，并等宿主提交后给背景失活
   const acquire = (): void => {
     const lock = o.run(() => requireOverlayKit().acquireScrollLock({ config: o.config }))
     revealed = false
     let alive = true
+    // 释放：先撤背景失活再放滚动锁，收集异常统一抛
     const cleanup = (): void => {
+      // 已释放过
       if (!alive)
         return
       alive = false
       const errors: unknown[] = []
+      // 先撤背景失活
       try {
         const restore = hidden
         hidden = undefined
@@ -370,14 +397,17 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
       catch (error) {
         errors.push(error)
       }
+      // 再放滚动锁
       try {
         lock.dispose()
       }
       catch (error) {
         errors.push(error)
       }
+      // 一个异常原样抛
       if (errors.length === 1)
         throw errors[0]
+      // 多个异常合并成一个抛出
       if (errors.length > 1)
         throw new AggregateError(errors, '[xh] 模态浮层资源清理出现多个异常', { cause: errors[0] })
     }
@@ -385,16 +415,21 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
 
     // 等宿主把浮层节点提交到 DOM：targets 与定位层这时才在
     o.flush(() => {
+      // 已卸载、这份资源已换掉、模态已关闭，或背景失活已撤下 / 已在：不处理
       if (disposed || !alive || release !== cleanup || !o.enabled() || revealed || hidden)
         return
       hideBackground()
     })
   }
 
+  // 按模态是否生效同步资源：生效且还没取得就取得；关上后资源释放前又重开就补回背景失活；不生效就释放
   const sync = (): void => {
+    // 已卸载
     if (disposed)
       return
+    // 模态生效
     if (o.enabled()) {
+      // 还没取得资源：取得
       if (!release) {
         acquire()
       }
@@ -403,6 +438,7 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
         revealed = false
         const current = release
         o.flush(() => {
+          // 期间没卸载、没换资源、没再次撤下，背景失活还没补回且仍生效：补回
           if (!disposed && release === current && !revealed && !hidden && o.enabled())
             hideBackground()
         })
@@ -419,7 +455,9 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
 
   return {
     sync,
+    // 关闭那一刻先解除背景失活（资源仍留到退场播完），然后调 then
     reveal(then) {
+      // 已卸载、没有资源，或已解除过：不重复
       if (!disposed && release && !revealed) {
         revealed = true
         const restore = hidden
@@ -428,7 +466,9 @@ export function createModalLayerResources(o: ModalLayerResourcesOptions): ModalL
       }
       then?.()
     },
+    // 卸载：释放资源
     dispose() {
+      // 已卸载过
       if (disposed)
         return
       disposed = true
@@ -454,12 +494,16 @@ export function setupLayerTransaction(
   let accepting = true
   let disposed = false
 
+  // 逆序执行登记的清理，一个抛错不影响其余，异常收集起来统一抛
   const dispose = (): void => {
+    // 已释放过
     if (disposed)
       return
     disposed = true
     const errors: unknown[] = []
+    // 逆序弹出并执行
     while (cleanups.length) {
+      // 一个清理抛错不影响其余
       try {
         cleanups.pop()!()
       }
@@ -467,18 +511,22 @@ export function setupLayerTransaction(
         errors.push(error)
       }
     }
+    // 一个异常原样抛，多个合并成一个抛
     if (errors.length === 1)
       throw errors[0]
     if (errors.length > 1)
       throw new AggregateError(errors, '[xh] 浮层资源清理出现多个异常')
   }
 
+  // 登记一条清理；初始化完成之后不再接受
   const defer: DeferOverlayCleanup = (cleanup) => {
+    // 初始化已完成：不能再登记
     if (!accepting)
       throw new Error('[xh] 浮层初始化完成后不能再登记 cleanup')
     cleanups.push(cleanup)
   }
 
+  // 初始化失败：回滚已登记的资源再抛原错；回滚也失败就合并抛出
   const rollback = (setupError: unknown): never => {
     try {
       dispose()
@@ -489,7 +537,9 @@ export function setupLayerTransaction(
     throw setupError
   }
 
+  // 在事务里执行一项初始化任务；抛错立即回滚
   const run: RunOverlaySetup = (task) => {
+    // 已释放：不能再初始化
     if (disposed)
       throw new Error('[xh] 浮层资源已释放，不能继续初始化')
     try {
@@ -500,12 +550,14 @@ export function setupLayerTransaction(
     }
   }
 
+  // 给了 visual 就先把层的视觉 lane 绑上
   try {
     if (visual) {
       defer(bindLayerVisual({
         registry: visual.registry,
         layer: registration.layer,
         flush: task => visual.flush(() => {
+          // 等宿主提交时事务若已释放就不再执行
           if (!disposed)
             run(task)
         }),
@@ -578,13 +630,17 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
   const gate = typeof document === 'undefined' ? null : createOverlayKitGate(o.doc)
   const releaseGate = createLayerReleaseGate()
 
+  // 退场结束后尝试释放资源：仍展开、已卸载或没有资源则不做；暂不能释放或开在本层里的层还没退栈就登记等待，之后重试
   const finish = (): void => {
+    // 仍展开、已卸载或没有资源：不释放
     if (disposed || o.open() || !release)
       return
+    // 调用方说现在不能释放：登记等待就绪后再试
     if (o.canRelease && !o.canRelease()) {
       offReleaseReady ??= o.onReleaseReady?.(finish)
       return
     }
+    // 开在本层里的层还没退栈：等它们
     if (!releaseGate.ready(release, finish))
       return
     const stopWaiting = offReleaseReady
@@ -593,11 +649,14 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
     const cleanup = release
     release = undefined
     cleanup()
+    // 释放完且期间没有重开：通知已释放
     if (!disposed && !o.open() && !release)
       o.onReleased?.()
   }
+  // 取当前的 Presence 句柄；换了就重新订阅它的退场完成
   const syncPresence = (): PresenceHandle | null => {
     const next = typeof o.presence === 'function' ? o.presence() : o.presence
+    // 没换：沿用
     if (next === presence)
       return presence
     offExit?.()
@@ -608,15 +667,19 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
   // 退场中重开：焦点域失活着，等这一轮提交到 DOM 之后的下一帧再让它重新接管
   const scheduleReactivate = (): void => {
     const target = release
+    // 没有可重新激活的资源，或缺 flush / scope：不处理
     if (!target?.reactivate || !o.flush || !o.scope)
       return
     const win = o.scope.getWin()
     o.flush(() => win.requestAnimationFrame(() => {
+      // 一帧后仍是同一份资源且仍展开：重新激活焦点域
       if (!disposed && release === target && o.open())
         target.reactivate?.()
     }))
   }
+  // 按开合同步资源：展开时（必要时等按需块到位）取得或复用资源；收起时归还焦点，Presence 已不渲染则立即走释放流程
   const sync = (): void => {
+    // 已卸载
     if (disposed)
       return
     const open = Boolean(o.open())
@@ -624,6 +687,7 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
     let reopening = open && !lastOpen && release !== undefined
     const closing = !open && lastOpen
     lastOpen = open
+    // 展开：撤掉等待中的释放，必要时重建资源，取得资源；退场中重开则通知并重新激活焦点域
     if (open) {
       const stopWaiting = offReleaseReady
       offReleaseReady = undefined
@@ -637,9 +701,11 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
         reopening = false
       }
       currentPresence?.update(true)
+      // 按需块还没到：先不取，到了重走一遍
       if (!release && gate && !gate.ready(sync))
         return
       release ??= o.acquire()
+      // 退场途中重开：通知调用方恢复需重新激活的能力
       if (reopening) {
         o.onReopen?.()
         scheduleReactivate()
@@ -652,18 +718,23 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
     if (!currentPresence || !currentPresence.rendered)
       finish()
   }
+  // 卸载时释放资源：调用方暂不允许释放就等就绪再放（这条路径不等层栈）
   const disposeRelease = (): void => {
     const cleanup = release
     release = undefined
+    // 没有资源
     if (!cleanup)
       return
+    // 可以立即释放，或没提供就绪通知：直接放
     if (!o.canRelease || o.canRelease() || !o.onReleaseReady) {
       cleanup()
       return
     }
     let released = false
     let stop: Cleanup | undefined
+    // 就绪后释放，只放一次
     const retry = (): void => {
+      // 已经放过，或还不能放：等下次就绪
       if (released || !o.canRelease?.())
         return
       released = true
@@ -689,6 +760,7 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
   }
 
   return () => {
+    // 已卸载过：不重复
     if (disposed)
       return
     disposed = true
@@ -709,6 +781,7 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
  */
 export function trackOverlayLayer(o: OverlayLayerOptions): OverlayRelease | undefined {
   const { config, registerLayer } = o
+  // 缺配置或缺登记函数：不挂层
   if (!config || !registerLayer)
     return undefined
 
@@ -720,14 +793,17 @@ export function trackOverlayLayer(o: OverlayLayerOptions): OverlayRelease | unde
     const dismiss = kit.createDismissLayer({
       config,
       layer,
+      // Escape 消解：这一层不是活动层时拦住
       onEscapeKeyDown: (event) => {
         if (o.active && !o.active())
           event.preventDefault()
       },
+      // 层外交互：这一层不是活动层时拦住
       onInteractOutside: (event) => {
         if (o.active && !o.active())
           event.preventDefault()
       },
+      // 消解：没有活动层限制，或这一层是活动层，才通知组件收起
       onDismiss: (reason) => {
         if (!o.active || o.active())
           o.onDismiss(reason)
@@ -736,6 +812,7 @@ export function trackOverlayLayer(o: OverlayLayerOptions): OverlayRelease | unde
     defer(() => dismiss.dispose())
 
     const spec = o.focusScope
+    // 组件要求焦点域：创建并登记它，卸载时撤销
     if (spec) {
       const focus = kit.createFocusScope({
         config,
@@ -752,6 +829,7 @@ export function trackOverlayLayer(o: OverlayLayerOptions): OverlayRelease | unde
       focusScope = focus
       defer(() => {
         spec.onReactivate?.(null)
+        // 登记的还是这一份焦点域才清引用
         if (focusScope === focus)
           focusScope = null
         focus.dispose()

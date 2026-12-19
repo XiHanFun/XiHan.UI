@@ -27,25 +27,31 @@ export interface Typeahead {
 
 /** 单个可打印字符才参与检索。 */
 function isTypeaheadKey(key: string, hasBuffer: boolean): boolean {
+  // 不是单个字符的按键（Enter、方向键等）不参与；空格只在已经在连打时才算字符，开头的空格不进检索
   if (key.length !== 1)
     return false
   return key !== ' ' || hasBuffer
 }
 
+/** 创建连打检索缓冲：push 收字符并返回累积的查询串，距上次按键超过 timeout 就重新开始；clear 清空。 */
 export function createTypeahead(options: TypeaheadOptions = {}): Typeahead {
   const { timeout = RESET_AFTER, now = () => Date.now() } = options
   let buffer = ''
   let last = 0
 
   return {
+    // 收一个按键：返回累积的查询串，不参与检索的键返回 null
     push(key) {
+      // 不参与检索的键：返回 null
       if (!isTypeaheadKey(key, buffer.length > 0))
         return null
       const at = now()
+      // 距上次按键超时：丢掉旧缓冲，从这个字符重新开始
       buffer = at - last > timeout ? key : buffer + key
       last = at
       return buffer
     },
+    // 清空缓冲与计时
     clear() {
       buffer = ''
       last = 0
@@ -83,6 +89,7 @@ export function matchTypeaheadIndex(
   textAt: (index: number) => string,
   skip?: (index: number) => boolean,
 ): number {
+  // 没有条目或没有查询串：-1
   if (!count || !query)
     return -1
   const { needle, cycling } = normalize(query)
@@ -90,10 +97,13 @@ export function matchTypeaheadIndex(
 
   // 连打轮换从下一个起步，正常输入允许命中当前项
   const start = cycling || from < 0 ? from + 1 : from
+  // 从起点绕一圈，下标对 count 取模
   for (let i = 0; i < count; i++) {
     const index = (start + i + count) % count
+    // 被跳过的条目（如禁用项）不参与
     if (skip?.(index))
       continue
+    // 文本去掉首尾空白、不分大小写，以查询串开头就命中
     if (textAt(index).trim().toLowerCase().startsWith(target))
       return index
   }

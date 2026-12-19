@@ -26,6 +26,7 @@ export const XhColorSwatch = defineComponent({
     /** 读屏朗读该颜色的方式，例如「品牌红」；未提供时朗读颜色串。 */
     label: { type: String },
   },
+  // 配置只能在 setup 期合并，渲染时由 connect 算出根节点属性
   setup(props) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('color-swatch', props)

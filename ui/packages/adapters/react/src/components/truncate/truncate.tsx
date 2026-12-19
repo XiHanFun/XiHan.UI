@@ -86,6 +86,7 @@ export function XhTruncate({
       })}
     </div>
   )
+  // 不可展开：只有文字盒子，不铺展开按钮
   if (!expandable)
     return text
   const triggerContent = renderSlot(trigger, { open: ctx.api.open, triggerLabel: ctx.api.triggerLabel })

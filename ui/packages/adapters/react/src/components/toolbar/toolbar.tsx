@@ -75,6 +75,7 @@ export function XhToolbarRoot({
 }
 
 export interface XhToolbarGroupProps extends ComponentPropsWithRef<'div'> {}
+/** 分组：一组相关条目的容器。 */
 export function XhToolbarGroup({ children, ...rest }: XhToolbarGroupProps): ReactNode {
   const ctx = useToolbarContext()
   return <div {...mergeReactProps(ctx.api.getGroupProps(), rest)}>{children}</div>
@@ -95,8 +96,10 @@ export interface XhToolbarItemProps extends Omit<ComponentPropsWithRef<'button'>
   /** 条目渲染为哪个标签，默认 button；不自动补 type="button"，表单内需自行声明。 */
   as?: ElementType
 }
+/** 工具条条目：接 connect 的条目属性，并向机器上报焦点锚点的变化。 */
 export function XhToolbarItem({ value, disabled, iconOnly, as = 'button', children, ...rest }: XhToolbarItemProps): ReactNode {
   const ctx = useToolbarContext()
+  // 本节点引用与上一次的 value，用于判断持有焦点的条目是否换了名
   const itemEl = useRef<HTMLElement | null>(null)
   const previous = useRef(value)
   // 条目的聚焦上报不冒泡，改装成原生监听器
@@ -109,11 +112,14 @@ export function XhToolbarItem({ value, disabled, iconOnly, as = 'button', childr
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // value 没变：不用重报
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器已停机（宿主卸载中）：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 只有本条目正持有焦点才按新值重报锚点
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.FOCUS', value })
   }, [ctx.service, value])
@@ -121,12 +127,15 @@ export function XhToolbarItem({ value, disabled, iconOnly, as = 'button', childr
   // 卸载时上报工具条失焦：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已停机（整组一起卸载）：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 本条目正持有焦点：上报工具条失焦，容器据此重新认领 Tab 位
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'TOOLBAR.BLUR' })
   }, [ctx.service])
 
+  // 按 as 渲染成指定标签，合并机器属性、作者属性与两份 ref
   return createElement(
     as,
     mergeReactProps(

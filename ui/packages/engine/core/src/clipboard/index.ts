@@ -15,9 +15,11 @@ export type ClipboardWindowSource = Window | { readonly getWin: () => Window }
  * 窗口跨 iframe / shadow 时须是宿主文档的那个；给 getWin 时在写的那一刻再取，取不到也按失败处理。
  */
 export function writeToClipboard(source: ClipboardWindowSource, text: string): Promise<void> {
+  // 取窗口、检查剪贴板接口；任何同步异常都转成拒绝
   try {
     const win = 'getWin' in source ? source.getWin() : source
     const clipboard = win.navigator?.clipboard
+    // 没有 clipboard.writeText（如非安全上下文）：拒绝
     if (typeof clipboard?.writeText !== 'function')
       return Promise.reject(new Error('[xh] 当前环境不提供 navigator.clipboard.writeText（需要安全上下文）'))
     // 保留 this：拆出 writeText 再裸调会在部分实现上抛 Illegal invocation

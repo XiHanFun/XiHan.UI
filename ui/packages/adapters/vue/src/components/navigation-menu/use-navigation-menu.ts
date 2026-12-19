@@ -26,6 +26,7 @@ export interface NavigationMenuContext {
   config: RuntimeConfig | null
 }
 
+/** 建立导航菜单机器：自备 scope，把列表节点、定位引擎和浮层栈登记交给机器。 */
 export function useNavigationMenu(
   props: NavigationMenuSchema['props'],
   onValueChange?: NavigationMenuSchema['props']['onValueChange'],

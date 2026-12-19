@@ -28,6 +28,7 @@ export function normalizeLabel(label: string): string {
 /** 跳过空格与制表符，返回停下的下标。 */
 function skipSpaces(line: string, start: number): number {
   let i = start
+  // 只认空格与制表符，换行不算
   while (line[i] === ' ' || line[i] === '\t') i++
   return i
 }
@@ -39,6 +40,7 @@ function skipSpaces(line: string, start: number): number {
  */
 function skipSpacesOverOneBreak(src: string, start: number): number | null {
   const first = skipSpaces(src, start)
+  // 没遇到换行：就停在原地
   if (src[first] !== '\n')
     return first
   const second = skipSpaces(src, first + 1)
@@ -48,6 +50,7 @@ function skipSpacesOverOneBreak(src: string, start: number): number | null {
 /** 本行余下只剩空白时返回下一行的起点（到头则返回长度），否则返回 null。 */
 function endOfBlankRest(src: string, start: number): number | null {
   const i = skipSpaces(src, start)
+  // 本行已到末尾：下一行起点就是全串末尾
   if (i >= src.length)
     return src.length
   return src[i] === '\n' ? i + 1 : null
@@ -61,11 +64,14 @@ function hasBlankLine(text: string): boolean {
 /** 找标签的右方括号，反斜杠转义的方括号不算；找不到返回 -1。 */
 function closeLabel(line: string, open: number): number {
   let i = open + 1
+  // 往后找右方括号
   while (i < line.length) {
+    // 反斜杠转义下一个字符：连同它跳过
     if (line[i] === '\\') {
       i += 2
       continue
     }
+    // 找到未被转义的右方括号
     if (line[i] === ']')
       return i
     i++
@@ -75,22 +81,28 @@ function closeLabel(line: string, open: number): number {
 
 /** 取定义里的目标地址，尖括号写法与裸写都认。地址自身不许跨行。 */
 function scanDest(line: string, start: number): { value: string, end: number } | null {
+  // 尖括号写法
   if (line[start] === '<') {
     const close = line.indexOf('>', start + 1)
+    // 没有右尖括号：不成立
     if (close === -1)
       return null
     const inner = line.slice(start + 1, close)
+    // 尖括号里不许再出现 < 或换行
     if (inner.includes('<') || inner.includes('\n'))
       return null
     return { value: inner, end: close + 1 }
   }
   let i = start
+  // 裸写地址：读到空白或控制字符为止
   while (i < line.length) {
     const ch = line[i]!
+    // 反斜杠转义下一个字符：连同它跳过
     if (ch === '\\' && i + 1 < line.length) {
       i += 2
       continue
     }
+    // 碰到空白或控制字符：地址到此结束
     if (/\s/.test(ch) || ch.codePointAt(0)! < 0x20)
       break
     i++
@@ -104,15 +116,19 @@ function scanDest(line: string, start: number): { value: string, end: number } |
  */
 function scanTitle(line: string, start: number): { value: string, end: number } | null {
   const open = line[start]
+  // 不是引号也不是左圆括号：不是标题
   if (open !== '"' && open !== '\'' && open !== '(')
     return null
   const close = open === '(' ? ')' : open
   let i = start + 1
+  // 往后找收尾符
   while (i < line.length) {
+    // 反斜杠转义的收尾符不算
     if (line[i] === '\\') {
       i += 2
       continue
     }
+    // 找到收尾符：标题里不许有空行
     if (line[i] === close) {
       const value = line.slice(start + 1, i)
       return hasBlankLine(value) ? null : { value, end: i + 1 }
@@ -133,27 +149,34 @@ function scanTitle(line: string, start: number): { value: string, end: number } 
 function parseDefinitionAt(src: string, start: number): { entry: LinkDefEntry, end: number } | null {
   let i = start
   let indent = 0
+  // 行首最多缩进三个空格
   while (src[i] === ' ' && indent < 3) {
     i += 1
     indent += 1
   }
+  // 不是以方括号起头：不是定义
   if (src[i] !== '[')
     return null
 
   const close = closeLabel(src, i)
+  // 没有右方括号，或右方括号后面不是冒号
   if (close === -1 || src[close + 1] !== ':')
     return null
   const rawLabel = src.slice(i + 1, close)
+  // 标签里不许有空行
   if (hasBlankLine(rawLabel))
     return null
   const label = normalizeLabel(unescapeBackslash(rawLabel))
+  // 标签规整后是空的
   if (label === '')
     return null
 
   const destStart = skipSpacesOverOneBreak(src, close + 2)
+  // 标签后撞上空行：定义不成立
   if (destStart === null)
     return null
   const dest = scanDest(src, destStart)
+  // 没有地址：不成立
   if (dest === null)
     return null
   const def = { dest: unescapeBackslash(dest.value), title: '' }
@@ -163,6 +186,7 @@ function parseDefinitionAt(src: string, start: number): { entry: LinkDefEntry, e
   if (titleStart !== null && titleStart > dest.end) {
     const title = scanTitle(src, titleStart)
     const after = title === null ? null : endOfBlankRest(src, title.end)
+    // 标题合法且它所在行余下是空白：连标题一起收下
     if (title !== null && after !== null)
       return { entry: [label, { ...def, title: unescapeBackslash(title.value) }], end: after }
   }
@@ -175,8 +199,10 @@ function parseDefinitionAt(src: string, start: number): { entry: LinkDefEntry, e
 export function splitDefinitions(src: string): { defs: readonly LinkDefEntry[], rest: string } {
   const defs: LinkDefEntry[] = []
   let i = 0
+  // 从块首起连续解析定义，遇到第一条不是定义的就停
   while (i < src.length) {
     const parsed = parseDefinitionAt(src, i)
+    // 不是定义：剩下的都是正文
     if (parsed === null)
       break
     defs.push(parsed.entry)

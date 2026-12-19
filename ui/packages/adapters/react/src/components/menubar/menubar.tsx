@@ -195,6 +195,7 @@ export interface XhMenubarTriggerProps extends Omit<ComponentPropsWithRef<'butto
   /** 默认交给 connect 查询 collection，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 菜单栏入口：登记为所属菜单的定位锚点与焦点归还目标，接上聚焦与指针掠过的原生监听，卸载时若正持有焦点就上报菜单栏失焦。 */
 export function XhMenubarTrigger({ value, disabled, asChild, children, ...rest }: XhMenubarTriggerProps): ReactNode {
   const ctx = useMenubarContext()
   // trigger 同时作为定位锚点与焦点归还目标
@@ -238,6 +239,7 @@ export function XhMenubarPositioner({ value, container, children, ...rest }: XhM
   const setEl = useMenubarPart(ctx.registerPositioner, value)
   const getTrigger = ctx.getTrigger
   const source = useMemo<RefObject<HTMLElement | null>>(() => ({
+    // 每次读时现取这张菜单的入口节点，供 Portal 作为来源元素
     get current() {
       return getTrigger(value)
     },
@@ -273,10 +275,12 @@ export interface XhMenubarContentProps extends Omit<ComponentPropsWithRef<'div'>
   /** 默认时沿用外层 positioner 提供的身份，无 positioner 时必填。 */
   value?: string
 }
+/** 菜单内容：身份取自身 value 或外层 positioner，登记节点、向机器上报退场闸门的呈现状态，并把可见性回写给 positioner。 */
 export function XhMenubarContent({ value, children, ...rest }: XhMenubarContentProps): ReactNode {
   const ctx = useMenubarContext()
   const inherited = useMenubarMenuContext()
   const own = value ?? inherited?.value
+  // 既没写 value 又不在 positioner 里：不知道属于哪张菜单，报错
   if (own == null)
     throw new Error('[xh] XhMenubarContent 要放在 XhMenubarPositioner 里，或自带 value')
   const menu = useMemo<MenubarContentProps>(() => ({ value: own }), [own])
@@ -286,11 +290,15 @@ export function XhMenubarContent({ value, children, ...rest }: XhMenubarContentP
   const positioner = useMenubarPositionerContext()
   const presenceRef = useRef<PresenceHandle | null>(null)
   const presenceValueRef = useRef<string | null>(null)
+  // 上报退场闸门的呈现事件：机器已启动就当场送，否则排到微任务再送
   const sendPresence = (event: MenubarSchema['event']): void => {
+    // 微任务里再确认一次，机器仍未运行就丢弃
     const deliver = (): void => {
+      // 机器仍在运行才送；已停机就丢弃
       if (ctx.service.getStatus() === 'Started')
         ctx.service.send(event)
     }
+    // 机器已在运行：当场送；否则排到微任务
     if (ctx.service.getStatus() === 'Started')
       deliver()
     else
@@ -302,11 +310,13 @@ export function XhMenubarContent({ value, children, ...rest }: XhMenubarContentP
     config: ctx.config,
     isOpen: () => (ctx.api.getContentProps(menu)).hidden !== true,
     contentRef,
+    // 记下最近一次的呈现句柄与所属菜单，再按变化上报机器
     onPresence: (next) => {
       const previous = presenceRef.current
       const previousValue = presenceValueRef.current
       presenceRef.current = next
       presenceValueRef.current = next ? own : null
+      // 呈现中：登记当前菜单的句柄；呈现撤掉而之前登记过：按上一次的菜单 value 注销
       if (next)
         sendPresence({ type: 'PRESENCE.SET', value: own, presence: next, connected: true })
       else if (previous && previousValue != null)
@@ -315,6 +325,7 @@ export function XhMenubarContent({ value, children, ...rest }: XhMenubarContentP
   })
   // 布局阶段写回：positioner 在绘制前跟着重渲一次，按新值建桥或撤桥
   useIsomorphicLayoutEffect(() => {
+    // 菜单没放在 positioner 里：没有可回写的对象
     if (!positioner)
       return
     positioner.setPresent(visible)
@@ -333,8 +344,10 @@ export function XhMenubarContent({ value, children, ...rest }: XhMenubarContentP
           ref: setEl,
         },
         {
+          // 记下 content 节点，并回写给外层 positioner 配自绘条
           ref: (el: HTMLDivElement | null) => {
             contentRef.current = el
+            // 有外层 positioner 才回写
             if (positioner)
               positioner.contentRef.current = el
           },
@@ -349,6 +362,7 @@ export function XhMenubarContent({ value, children, ...rest }: XhMenubarContentP
 export interface XhMenubarGroupProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
+/** 分组容器：把组标识放进上下文，供组标题与单选条目认领。 */
 export function XhMenubarGroup({ value, children, ...rest }: XhMenubarGroupProps): ReactNode {
   const ctx = useMenubarContext()
   const group = useMemo<MenubarGroupProps>(() => ({ value }), [value])
@@ -362,6 +376,7 @@ export function XhMenubarGroup({ value, children, ...rest }: XhMenubarGroupProps
 export interface XhMenubarRadioGroupProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
+/** 单选分组：与普通分组一样提供组上下文，节点属性多带 data-value。 */
 export function XhMenubarRadioGroup({ value, children, ...rest }: XhMenubarRadioGroupProps): ReactNode {
   const ctx = useMenubarContext()
   const group = useMemo<MenubarGroupProps>(() => ({ value }), [value])
@@ -373,6 +388,7 @@ export function XhMenubarRadioGroup({ value, children, ...rest }: XhMenubarRadio
 }
 
 export interface XhMenubarGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 分组标题：id 由 headless 按组标识派生，分组节点靠 aria-labelledby 指向它。 */
 export function XhMenubarGroupLabel({ children, ...rest }: XhMenubarGroupLabelProps): ReactNode {
   const ctx = useMenubarContext()
   const group = useMenubarGroupContext()
@@ -387,6 +403,7 @@ export interface XhMenubarItemProps extends Omit<ComponentPropsWithRef<'div'>, '
 interface MenubarItemImplProps extends ComponentPropsWithRef<'div'> {
   item: MenubarAnyItemProps
 }
+/** 三种条目共用的实现：按 kind 取对应的 headless 属性，接上聚焦的原生监听，焦点条目换 value 或卸载时向机器上报。 */
 function MenubarItemImpl({ item, children, ...rest }: MenubarItemImplProps): ReactNode {
   const ctx = useMenubarContext()
   const itemEl = useRef<HTMLElement | null>(null)
@@ -406,11 +423,14 @@ function MenubarItemImpl({ item, children, ...rest }: MenubarItemImplProps): Rea
   useEffect(() => {
     const prev = previous.current
     previous.current = item.value
+    // value 没变：不用重报
     if (prev === item.value)
       return
     const svc = ctx.service
+    // 根机器已停机（整条栏一起卸载）：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 只有本节点此刻持有焦点才按新 value 重报，别的条目的焦点不受影响
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.FOCUS', value: item.value })
   }, [ctx.service, item.value])
@@ -418,8 +438,10 @@ function MenubarItemImpl({ item, children, ...rest }: MenubarItemImplProps): Rea
   // 卸载时上报焦点丢失：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 根机器已停机（整条栏一起卸载）：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 卸载的正是持有焦点的那个节点：通知机器锚点条目没了，让它重挑
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.LOST' })
   }, [ctx.service])
@@ -440,18 +462,21 @@ function MenubarItemImpl({ item, children, ...rest }: MenubarItemImplProps): Rea
   )
 }
 
+/** 普通条目：声明 kind 为 item。 */
 export function XhMenubarItem({ value, disabled, children, ...rest }: XhMenubarItemProps): ReactNode {
   const item = useMemo<MenubarAnyItemProps>(() => ({ value, disabled, kind: 'item' }), [value, disabled])
   return <MenubarItemImpl item={item} {...rest}>{children}</MenubarItemImpl>
 }
 
 export interface XhMenubarCheckboxItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, MenubarCheckboxItemProps {}
+/** 勾选条目：声明 kind 为 checkbox，可单独指定选中后是否收起菜单。 */
 export function XhMenubarCheckboxItem({ value, disabled, closeOnSelect, children, ...rest }: XhMenubarCheckboxItemProps): ReactNode {
   const item = useMemo<MenubarAnyItemProps>(() => ({ value, disabled, closeOnSelect, kind: 'checkbox' }), [value, disabled, closeOnSelect])
   return <MenubarItemImpl item={item} {...rest}>{children}</MenubarItemImpl>
 }
 
 export interface XhMenubarRadioItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, Omit<MenubarRadioItemProps, 'group'> {}
+/** 单选条目：声明 kind 为 radio，所属分组取自外层分组上下文。 */
 export function XhMenubarRadioItem({ value, disabled, closeOnSelect, children, ...rest }: XhMenubarRadioItemProps): ReactNode {
   const group = useMenubarGroupContext()
   const item = useMemo<MenubarAnyItemProps>(() => ({ value, disabled, closeOnSelect, kind: 'radio', group: group.value }), [value, disabled, closeOnSelect, group.value])
@@ -507,6 +532,7 @@ export function XhMenubarItemSuffix({ children, ...rest }: XhMenubarItemSuffixPr
 }
 
 export interface XhMenubarSeparatorProps extends ComponentPropsWithRef<'div'> {}
+/** 条目之间的分隔线。 */
 export function XhMenubarSeparator({ ...rest }: XhMenubarSeparatorProps): ReactNode {
   const ctx = useMenubarContext()
   return <div {...mergeReactProps(ctx.api.getSeparatorProps(), rest)} />
@@ -517,6 +543,7 @@ export interface XhMenubarArrowProps extends ComponentPropsWithRef<'div'> {}
 export function XhMenubarArrow({ ...rest }: XhMenubarArrowProps): ReactNode {
   const ctx = useMenubarContext()
   const menu = useMenubarMenuContext()
+  // 不在 positioner 里：不知道指向哪张菜单，报错
   if (!menu)
     throw new Error('[xh] XhMenubarArrow 要放在 XhMenubarPositioner 里')
   return <div {...mergeReactProps(ctx.api.getArrowProps(menu), rest)} />
@@ -564,6 +591,7 @@ export interface XhMenubarSubProps {
 export function XhMenubarSub({ value, label, icon, disabled, children, ...props }: XhMenubarSubProps): ReactNode {
   const parent = useMenubarContext()
   const owner = useMenubarMenuContext()
+  // 不在 positioner 里：不知道属于哪张菜单，报错
   if (!owner)
     throw new Error('[xh] XhMenubarSub 要放在 XhMenubarPositioner 里')
   const ownerValue = owner.value
@@ -584,6 +612,7 @@ export function XhMenubarSub({ value, label, icon, disabled, children, ...props 
   const ownerOpen = parent.api.isOpen(ownerValue)
   const setOpenRef = useLatest(sub.api.setOpen)
   useEffect(() => {
+    // 所属那张菜单已经收起：把本层也收掉
     if (!ownerOpen)
       setOpenRef.current(false)
   }, [ownerOpen])
@@ -613,6 +642,7 @@ export function XhMenubarSub({ value, label, icon, disabled, children, ...props 
 }
 
 export interface XhMenubarSubTriggerProps extends ComponentPropsWithRef<'div'> {}
+/** 菜单栏的子菜单触发条目：同一个节点既是所属菜单里的一条，又是子层的触发器，两份属性按子先父后合并，并作为子菜单的定位锚点。 */
 export function XhMenubarSubTrigger({ children, ...rest }: XhMenubarSubTriggerProps): ReactNode {
   const handle = useMenubarSubContext()
   const sub = useMenuContext()
@@ -653,8 +683,10 @@ function ownItems(api: MenubarApi, owner: MenubarContentProps | null): readonly 
 function MenubarStructureItem({ value, children }: { value: string, children?: ReactNode }): ReactNode {
   const ctx = useMenubarContext()
   const meta = ownItems(ctx.api, useMenubarMenuContext()).find(node => node.value === value)
+  // 按所属菜单里记的 kind 选部件：勾选、单选各用自己的，其余按普通条目
   if (meta?.kind === 'checkbox')
     return <XhMenubarCheckboxItem value={value} closeOnSelect={meta.closeOnSelect}>{children}</XhMenubarCheckboxItem>
+  // 单选条目同理
   if (meta?.kind === 'radio')
     return <XhMenubarRadioItem value={value} closeOnSelect={meta.closeOnSelect}>{children}</XhMenubarRadioItem>
   return <XhMenubarItem value={value}>{children}</XhMenubarItem>

@@ -36,21 +36,26 @@ export interface BreakpointObserver extends Disposable {
 export function observeBreakpoint(options: BreakpointObserverOptions = {}): BreakpointObserver {
   const doc = options.doc ?? globalThis.document
   const win = doc?.defaultView
+  // 没有带 Window 的文档（无 DOM 环境）：明确报错
   if (!doc || !win)
     throw new Error('[xh] observeBreakpoint 需要带 Window 的 Document')
+  // 窗口不支持 matchMedia：明确报错
   if (typeof win.matchMedia !== 'function')
     throw new Error('[xh] observeBreakpoint 需要 Window.matchMedia')
 
   const style = win.getComputedStyle(doc.documentElement)
   const queries = BREAKPOINT_TIERS.map((tier) => {
     const width = style.getPropertyValue(`--xh-breakpoint-${tier}`).trim()
+    // 断点令牌没引入：明确报错，不猜缺省宽度
     if (!width)
       throw new Error(`[xh] 缺少断点令牌 --xh-breakpoint-${tier}：先引入 @xihan-ui/tokens/tokens.css`)
     return { tier, query: win.matchMedia(`(min-width: ${width})`) }
   })
 
+  /** 读当前档位：按从窄到宽的顺序，取最后一个命中的档，一档都没命中就是 base。 */
   const read = (): Breakpoint => {
     let current: Breakpoint = 'base'
+    // 从窄到宽逐档看，命中的档会覆盖前面的，最后留下的是最宽的命中档
     for (const { tier, query } of queries) {
       if (query.matches)
         current = tier
@@ -60,26 +65,34 @@ export function observeBreakpoint(options: BreakpointObserverOptions = {}): Brea
 
   let current = read()
   let disposed = false
+  /** 任一媒体查询变化时调用：重新读档位，真变了才通知 onChange。 */
   const notify = (): void => {
+    // 已释放：忽略
     if (disposed)
       return
     const next = read()
+    // 档位没变（跨过的是同一档内的边界）：不通知
     if (next === current)
       return
     current = next
     options.onChange?.(next)
   }
+  // 每个断点的媒体查询各挂一个 change 监听
   for (const { query } of queries)
     query.addEventListener('change', notify)
 
   return {
+    /** 当前档位，随媒体查询变化更新。 */
     get current() {
       return current
     },
+    /** 释放：摘掉全部监听，重复调用无副作用。 */
     dispose() {
+      // 已释放：不重复摘
       if (disposed)
         return
       disposed = true
+      // 摘掉每个媒体查询上的监听
       for (const { query } of queries)
         query.removeEventListener('change', notify)
     },

@@ -56,6 +56,7 @@ export const XhColorSliderRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ColorSliderRootSlotProps) => VNode[]
   }>,
+  // 把机器回调转成 emit，建好颜色滑块并下发上下文；渲染时把当前颜色与通道数值交给默认插槽
   setup(props, { slots, emit }) {
     const notify: ColorSliderProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -83,6 +84,7 @@ export const XhColorSliderRoot = defineComponent({
 
 export const XhColorSliderLabel = defineComponent({
   name: 'XhColorSliderLabel',
+  // 标题：渲出来才登记，可聚焦部件的 aria-labelledby 才会指向它
   setup(_, { slots }) {
     const ctx = useColorSliderContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -93,6 +95,7 @@ export const XhColorSliderLabel = defineComponent({
 
 export const XhColorSliderControl = defineComponent({
   name: 'XhColorSliderControl',
+  // 滑块的整条控件，指针按下由它接手
   setup(_, { slots }) {
     const ctx = useColorSliderContext()
     return () => h('div', ctx.api.value.getControlProps(), slots.default?.())
@@ -101,6 +104,7 @@ export const XhColorSliderControl = defineComponent({
 
 export const XhColorSliderTrack = defineComponent({
   name: 'XhColorSliderTrack',
+  // 轨道：节点交给内嵌滑杆
   setup(_, { slots }) {
     const ctx = useColorSliderContext()
     // 轨道节点交给内嵌滑杆，矩形在指针事件里现量
@@ -113,6 +117,7 @@ export const XhColorSliderTrack = defineComponent({
 
 export const XhColorSliderThumb = defineComponent({
   name: 'XhColorSliderThumb',
+  // 拇指：键盘与聚焦记账由内嵌滑杆给
   setup(_, { slots }) {
     const ctx = useColorSliderContext()
     return () => h('div', ctx.api.value.getThumbProps(), slots.default?.())
@@ -121,6 +126,7 @@ export const XhColorSliderThumb = defineComponent({
 
 export const XhColorSliderValueText = defineComponent({
   name: 'XhColorSliderValueText',
+  // 值气泡
   setup(_, { slots }) {
     const ctx = useColorSliderContext()
     // 值气泡：没给内容就填本通道的当前数值
@@ -134,6 +140,7 @@ export const XhColorSliderValueText = defineComponent({
 
 export const XhColorSliderHiddenInput = defineComponent({
   name: 'XhColorSliderHiddenInput',
+  // 表单影子输入：颜色串随它提交
   setup() {
     const ctx = useColorSliderContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

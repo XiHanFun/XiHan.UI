@@ -65,6 +65,7 @@ export interface XhCarouselRootProps extends RootElementProps {
   children?: SlotChildren<CarouselRootSlotProps>
 }
 
+/** 根部件：建立轮播机器并经上下文分发，把悬停与焦点接给自动播放，再把状态与操作方法交给 children。 */
 export function XhCarouselRoot({
   page,
   defaultPage,
@@ -152,6 +153,7 @@ export function XhCarouselViewport({ children, ...rest }: XhCarouselViewportProp
 }
 
 export interface XhCarouselListProps extends ComponentPropsWithRef<'div'> {}
+/** 轨道部件：套用 connect 给的轨道属性（位移、过渡开关随页码与拖拽更新），幻灯片放在它里面。 */
 export function XhCarouselList({ children, ...rest }: XhCarouselListProps): ReactNode {
   const ctx = useCarouselContext()
   return (
@@ -165,6 +167,7 @@ export interface XhCarouselItemProps extends ComponentPropsWithRef<'div'> {
   /** 该张的下标，0 基；兼收字符串。 */
   index: number | string
 }
+/** 单张幻灯片：按 index 取条目属性（是否在可见页、无障碍名、占位宽度）。 */
 export function XhCarouselItem({ index, children, ...rest }: XhCarouselItemProps): ReactNode {
   const ctx = useCarouselContext()
   return (
@@ -180,6 +183,7 @@ export function XhCarouselItem({ index, children, ...rest }: XhCarouselItemProps
 }
 
 export interface XhCarouselPrevTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 上一页按钮：到首页且不循环时由 connect 标成禁用。 */
 export function XhCarouselPrevTrigger({ children, ...rest }: XhCarouselPrevTriggerProps): ReactNode {
   const ctx = useCarouselContext()
   return (
@@ -190,6 +194,7 @@ export function XhCarouselPrevTrigger({ children, ...rest }: XhCarouselPrevTrigg
 }
 
 export interface XhCarouselNextTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 下一页按钮：到末页且不循环时由 connect 标成禁用。 */
 export function XhCarouselNextTrigger({ children, ...rest }: XhCarouselNextTriggerProps): ReactNode {
   const ctx = useCarouselContext()
   return (
@@ -227,6 +232,7 @@ export function XhCarouselAutoplayTrigger({ children, ...rest }: XhCarouselAutop
 }
 
 export interface XhCarouselIndicatorGroupProps extends ComponentPropsWithRef<'div'> {}
+/** 分页点容器：给所有指示点一个分组名。 */
 export function XhCarouselIndicatorGroup({ children, ...rest }: XhCarouselIndicatorGroupProps): ReactNode {
   const ctx = useCarouselContext()
   return (
@@ -240,6 +246,7 @@ export interface XhCarouselIndicatorProps extends ComponentPropsWithRef<'button'
   /** 指示点对应的页码，0 基；兼收字符串。 */
   index: number | string
 }
+/** 单个分页点：index 是页码（从 0 起），当前页会标 aria-current。 */
 export function XhCarouselIndicator({ index, children, ...rest }: XhCarouselIndicatorProps): ReactNode {
   const ctx = useCarouselContext()
   return (

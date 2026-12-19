@@ -16,6 +16,7 @@ import { calendarPickerMaxSelected } from './calendar-picker.machine'
 
 const parts = calendarPickerAnatomy.build()
 
+/** 把日历选择器的机器状态与共享日历骨架投影成各部件属性：选中与聚焦日、翻页与钻层、网格键盘、格子状态与按压通道。 */
 export function connectCalendarPicker<T extends PropTypes>(
   service: Service<CalendarPickerSchema>,
   normalize: NormalizeProps<T>,
@@ -47,6 +48,7 @@ export function connectCalendarPicker<T extends PropTypes>(
 
   /** 一格可不可选：界外或作者判定不可用。禁用的日历下恒不可选。选没选满与它无关，另由 blockedByLimit 管。 */
   const isUnavailable = (v: string): boolean => {
+    // 整张禁用：所有格子都不可选
     if (calendarDisabled)
       return true
     const period = periodAt(v)
@@ -55,6 +57,7 @@ export function connectCalendarPicker<T extends PropTypes>(
 
   /** 选满之后没选中的格子加不进去；点掉选中的那一下照常。 */
   const blockedByLimit = (v: string): boolean => {
+    // 没选满：谁都不挡
     if (!full)
       return false
     const period = periodAt(v)
@@ -98,6 +101,7 @@ export function connectCalendarPicker<T extends PropTypes>(
 
   /** 确认键：选中聚焦日。只读与不可用的日子不认，禁用的日历整条不进来。 */
   const commit = (): void => {
+    // 只读，或聚焦日选不了：确认键无效
     if (readOnly || cannotPick(focusedValue))
       return
     frame.selectAt(focusedValue)
@@ -252,7 +256,9 @@ export function connectCalendarPicker<T extends PropTypes>(
       'disabled': !frame.nativeNav.canZoomOutYear || undefined,
       'data-disabled': dataAttr(!frame.canZoomOutYear),
       ...press(`heading-year:${frame.panelOf(panel).index}`, !frame.canZoomOutYear),
+      // 点标题里的年份：钻到年层
       'onClick': () => {
+        // 已经到顶（不能再往上钻）时点了不动
         if (frame.canZoomOutYear)
           frame.zoomTo('year')
       },
@@ -274,7 +280,9 @@ export function connectCalendarPicker<T extends PropTypes>(
       'disabled': !frame.nativeNav.canZoomOutMonth || undefined,
       'data-disabled': dataAttr(!frame.canZoomOutMonth),
       ...press(`heading-month:${frame.panelOf(panel).index}`, !frame.canZoomOutMonth),
+      // 点标题里的月份：钻到月层
       'onClick': () => {
+        // 当前层级不以月为容器、不能再往上钻时点了不动
         if (frame.canZoomOutMonth)
           frame.zoomTo('month')
       },
@@ -349,10 +357,12 @@ export function connectCalendarPicker<T extends PropTypes>(
       })
     },
 
+    // 格子的可交互层：补读屏用的完整日期（今天另加前缀），点击按当前层级选中或往下钻，聚焦时记下聚焦日
     getCellTriggerProps: (item) => {
       const state = cellState(item)
       // 补一句完整日期给读屏；解析不出日期时不写
       let label = frame.dateLabel(state.date, state.period)
+      // 今天的格子：读屏标签带上「今天」的说法
       if (label != null && state.isToday)
         label = translations.todayDate(label)
       return normalize.element({

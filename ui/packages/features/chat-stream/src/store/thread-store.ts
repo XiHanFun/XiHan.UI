@@ -107,9 +107,11 @@ interface RunPlan {
 /** 用户消息允许的内容块：正文、附件与结构化数据。 */
 const USER_PART_TYPES: ReadonlySet<UIMessagePart['type']> = new Set(['text', 'file', 'data'])
 
+/** 把用户消息内容统一成块数组：字符串变成单个正文块；块数组只许 text / file / data，否则抛错。 */
 function toParts(content: MessageContent): readonly UIMessagePart[] {
   if (typeof content === 'string')
     return [{ type: 'text', text: content }]
+  // 用户消息不能带助手才有的块（推理、工具调用等）
   for (const part of content) {
     if (!USER_PART_TYPES.has(part.type))
       throw new Error(`[xh] chat-stream: 用户消息只能包含 text / file / data 块，收到 ${part.type}`)
@@ -117,6 +119,7 @@ function toParts(content: MessageContent): readonly UIMessagePart[] {
   return content
 }
 
+/** 建一个对话线程存储：消息按父子关系组成树，每个分叉记着当前选中的分支，当前对话就是沿选中分支从根走到叶的路径；提供发送、重新生成、重试、编辑、续写、切分支与停止，状态变化以快照形式推给订阅者。 */
 export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
   /** 全部消息，Map 的插入顺序即创建顺序。 */
   let nodes = new Map<string, UIMessage>()
@@ -145,6 +148,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
   const attach = (message: UIMessage & { readonly parentId: string | null }): void => {
     nodes.set(message.id, message)
     const list = children.get(message.parentId)
+    // 该父消息下还没有孩子：新建列表，否则追加
     if (list === undefined)
       children.set(message.parentId, [message.id])
     else
@@ -157,10 +161,12 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     const parentId = parentOf(id)
     nodes.delete(id)
     const list = siblingsOf(parentId).filter(sibling => sibling !== id)
+    // 没有兄弟了：把空列表也摘掉
     if (list.length === 0)
       children.delete(parentId)
     else
       children.set(parentId, list)
+    // 被摘的正是选中的分支：清掉选中，回到“最后创建的一支”
     if (selected.get(parentId) === id)
       selected.delete(parentId)
     children.delete(id)
@@ -169,18 +175,22 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
 
   /** 服务端的 message-start 换了本地 id：树上各处引用一并改名。新 id 不在树上由调用方保证。 */
   const rename = (from: string, to: string): void => {
+    // 名字没变：不用处理
     if (from === to)
       return
     const message = nodes.get(from)
+    // 找不到这条消息
     if (message === undefined)
       return
     // 保住插入顺序：按原顺序重建一遍
     nodes = new Map([...nodes].map(([id, value]) => (id === from ? [to, { ...value, id: to }] : [id, value])))
     const parentId = message.parentId ?? null
     children.set(parentId, siblingsOf(parentId).map(id => (id === from ? to : id)))
+    // 它是兄弟里被选中的那支：选中记录跟着改名
     if (selected.get(parentId) === from)
       selected.set(parentId, to)
     const own = children.get(from)
+    // 它自己有子消息：子表搬到新 id 下，并让每个孩子的 parentId 指向新 id
     if (own !== undefined) {
       children.delete(from)
       children.set(to, own)
@@ -191,6 +201,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
       }
     }
     const pick = selected.get(from)
+    // 它作为父消息时选中的那一支，选中记录也搬到新 id 下
     if (pick !== undefined) {
       selected.delete(from)
       selected.set(to, pick)
@@ -201,13 +212,16 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
   const activePath = (): UIMessage[] => {
     const path: UIMessage[] = []
     let parentId: string | null = null
+    // 沿选中的分支从根往下走，直到某一层没有子消息
     while (true) {
       const list = siblingsOf(parentId)
+      // 这一层没有子消息：路径到头
       if (list.length === 0)
         return path
       const pick = selected.get(parentId)
       const id = pick !== undefined && list.includes(pick) ? pick : list[list.length - 1]!
       const message = nodes.get(id)
+      // 子表里有这个 id 却取不到消息（树不一致）：保险起见到此为止
       if (message === undefined)
         return path
       path.push(message)
@@ -217,6 +231,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
 
   /** 当前路径上到 id 为止（含）的那一段；id 不在路径上返回 null。 */
   const pathTo = (id: string | null): UIMessage[] | null => {
+    // 根之前没有消息：空路径
     if (id === null)
       return []
     const path = activePath()
@@ -224,6 +239,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     return at === -1 ? null : path.slice(0, at + 1)
   }
 
+  /** 路径上每条消息在它那一层兄弟里的序号与总数，供“第 n / m 支”切换使用。 */
   const branchesOf = (path: readonly UIMessage[]): Record<string, ThreadBranch> => {
     const out: Record<string, ThreadBranch> = {}
     for (const message of path) {
@@ -233,6 +249,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     return out
   }
 
+  /** 汇总当前路径、状态、错误与各层分支信息，生成一份快照。 */
   const snapshotOf = (): ThreadSnapshot => {
     const messages = activePath()
     return { messages, status, error, branches: branchesOf(messages) }
@@ -241,7 +258,9 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
   // 快照对象在两次发布之间保持同一引用，供宿主做引用比对
   let current: ThreadSnapshot
 
+  // 把最新快照发给所有订阅者；已销毁则不发
   const publish = (): void => {
+    // 已销毁：不再发布
     if (disposed)
       return
     current = snapshotOf()
@@ -251,18 +270,23 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
 
   const batcher = createFrameBatcher(publish, options.frame)
 
+  // 落到新状态：先取消排着的合帧，再立即发布一次
   const settle = (next: ThreadStatus): void => {
     status = next
     batcher.cancel()
     publish()
   }
 
+  // 用初始消息建树：没写 parentId 的接在前一条后面（线性历史），写了的必须指向在它之前出现过的消息
   const hydrate = (initial: readonly UIMessage[]): void => {
     let previous: string | null = null
+    // 逐条挂到树上并记下上一条
     for (const message of initial) {
       const parentId = message.parentId === undefined ? previous : message.parentId
+      // id 重复
       if (nodes.has(message.id))
         throw new Error(`[xh] chat-stream: 起始消息里的 id ${message.id} 重复`)
+      // 父消息还没出现（顺序不对或不存在）
       if (parentId !== null && !nodes.has(parentId))
         throw new Error(`[xh] chat-stream: 起始消息 ${message.id} 的 parentId ${parentId} 不在它之前`)
       attach({ ...message, parentId })
@@ -270,22 +294,27 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     }
   }
 
+  // 传了初始消息就建树，之后再生成首个快照
   if (options.messages !== undefined)
     hydrate(options.messages)
   current = snapshotOf()
 
+  // 停止当前一轮：中止传输，当场把在途消息收尾为 aborted，没有进行中的运行就什么都不做
   const stop = (): void => {
     const running = controller
+    // 没有进行中的一轮
     if (running === null)
       return
     controller = null
     running.abort()
     // 截断的消息当场记为 aborted：紧接着的 continue 不必等传输那头真的关流
     closers.get(running)?.()
+    // 还在等首帧或流式中才回到 idle；error 状态保持不变，留给重试判断
     if (status === 'submitted' || status === 'streaming')
       settle('idle')
   }
 
+  // 跑一轮：消费传输层的事件流，归约成助手消息写回树上；既能新建一条助手消息，也能在被截断的消息上续写
   const run = async (plan: RunPlan, ac: AbortController): Promise<void> => {
     let pending: ReduceState | null = null
     let pendingId: string | null = null
@@ -298,7 +327,9 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     /** 把归约出的消息写回树上；服务端改了 id 时先改名，改不了就留在原 id 上并记下冲突。 */
     const store = (state: ReduceState): void => {
       let message = state.message
+      // 服务端 message-start 带来了不同的 id
       if (pendingId !== null && pendingId !== message.id) {
+        // 新 id 与树上另一条消息冲突：这条留在本地 id 上，并记下冲突，稍后按失败处理
         if (nodes.has(message.id)) {
           clash ??= message.id
           message = { ...message, id: pendingId }
@@ -308,12 +339,14 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
         }
       }
       pendingId = message.id
+      // 消息还在树上才写回（中途被清空或摘掉就不再写）
       if (nodes.has(message.id))
         nodes.set(message.id, { ...message, parentId: plan.parentId })
     }
 
     /** 收尾在途的消息，只做一次。 */
     const close = (): void => {
+      // 没有在途消息（还没收到首个事件或已收尾）
       if (pending === null)
         return
       let closed = reduceEvent(pending, { kind: 'abort', receivedTime: lastReceivedTime })
@@ -332,6 +365,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
       messageId: plan.messageId,
     }
 
+    // 消费传输层的事件流：每个事件归约进在途消息，写回树上，再合帧发布
     try {
       for await (const ev of options.transport.stream(request, ac.signal)) {
         lastReceivedTime = ev.receivedTime
@@ -339,6 +373,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
         if (controller !== ac)
           return
 
+        // 瞬态数据不进消息，直接交给宿主回调
         if (ev.kind === 'data' && ev.transient) {
           options.onData?.(ev.name, ev.data)
           continue
@@ -347,13 +382,16 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
         if (ev.kind === 'message-start' && plan.resume !== undefined)
           continue
 
+        // 首个事件到达：状态转 streaming，并建（或接上）在途的助手消息
         if (pending === null) {
           status = 'streaming'
+          // 新一轮：建一条新的助手消息，挂在这一轮的父消息下
           if (plan.resume === undefined) {
             pending = createReduceState(nextId(), 'assistant')
             attach({ ...pending.message, parentId: plan.parentId })
           }
           else {
+            // 续写：在被截断的那条消息上接着归约
             pending = createReduceState(plan.resume.id, 'assistant', plan.resume)
           }
           pendingId = pending.message.id
@@ -361,6 +399,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
 
         pending = reduceEvent(pending, ev)
         store(pending)
+        // 服务端下发的 id 与别的消息重复：本轮按失败处理
         if (clash !== null)
           throw new Error(`[xh] chat-stream: 服务端下发的消息 id ${clash} 与会话里已有的消息重复`)
 
@@ -385,6 +424,7 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
       // 无论本轮是否被顶掉都补一次收尾，并按 id 回写（此时消息未必在当前路径的末尾）
       close()
       closers.delete(ac)
+      // 仍是当前这一轮：落到终态（出错保持 error，否则回到 idle）
       if (controller === ac) {
         controller = null
         settle(status === 'error' ? 'error' : 'idle')
@@ -415,14 +455,18 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     const target = messageId === undefined
       ? activePath().reverse().find(message => message.role === 'assistant')
       : nodes.get(messageId)
+    // 找不到目标
     if (target === undefined)
       throw new Error(`[xh] chat-stream: ${action}找不到目标助手消息${messageId === undefined ? '' : ` ${messageId}`}`)
+    // 目标不是助手消息
     if (target.role !== 'assistant')
       throw new Error(`[xh] chat-stream: ${action}只针对助手消息，${target.id} 是 ${target.role}`)
     return target
   }
 
+  // 提问：先停掉进行中的一轮，把用户消息接在当前路径末尾并选中它，再以整条路径为历史发起请求
   const submit = (content: MessageContent, extra?: ThreadRunExtra): void => {
+    // 已销毁：忽略
     if (disposed)
       return
     const parts = toParts(content)
@@ -433,23 +477,29 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     start({ history: pathTo(message.id)!, parentId: message.id, trigger: 'submit', body: extra?.body })
   }
 
+  // 重新生成：目标助手消息缺省取路径上最后一条；以它的父消息为止的路径为历史，作为新的兄弟分支重跑
   const regenerate = (messageId?: string, extra?: ThreadRunExtra): void => {
+    // 已销毁：忽略
     if (disposed)
       return
     stop()
     const target = assistantAt(messageId, '重新生成')
     const parentId = target.parentId ?? null
     const history = pathTo(parentId)
+    // 目标不在当前路径上，历史不确定
     if (history === null)
       throw new Error(`[xh] chat-stream: 重新生成的消息 ${target.id} 不在当前路径上`)
     start({ history, parentId, trigger: 'regenerate', messageId: target.id, body: extra?.body })
   }
 
+  // 重试：最后一条是出错的助手消息就摘掉它重跑；首帧前就失败（还没有助手消息）则从最后一条提问重发；其余情况报错
   const retry = (extra?: ThreadRunExtra): void => {
+    // 已销毁：忽略
     if (disposed)
       return
     stop()
     const last = lastOfPath()
+    // 最后一条是出错的助手消息：摘掉后用同样的历史重新发起
     if (last?.role === 'assistant' && last.status === 'error') {
       const parentId = last.parentId ?? null
       detach(last.id)
@@ -464,17 +514,22 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     throw new Error('[xh] chat-stream: 当前没有可以重试的失败运行')
   }
 
+  // 编辑：用新内容建一条用户消息，作为被编辑那条的兄弟分支，再以它为末端重新发起；只能编辑当前路径上的用户消息
   const edit = (messageId: string, content: MessageContent, extra?: ThreadRunExtra): void => {
+    // 已销毁：忽略
     if (disposed)
       return
     const target = nodes.get(messageId)
+    // 找不到这条消息
     if (target === undefined)
       throw new Error(`[xh] chat-stream: 编辑找不到消息 ${messageId}`)
+    // 不是用户消息
     if (target.role !== 'user')
       throw new Error(`[xh] chat-stream: 编辑只针对用户消息，${messageId} 是 ${target.role}`)
     const parts = toParts(content)
     stop()
     const parentId = target.parentId ?? null
+    // 被编辑的消息不在当前路径上
     if (pathTo(parentId) === null)
       throw new Error(`[xh] chat-stream: 编辑的消息 ${messageId} 不在当前路径上`)
     const message = { id: nextId(), role: 'user' as const, parts, parentId }
@@ -482,14 +537,18 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     start({ history: pathTo(message.id)!, parentId: message.id, trigger: 'edit', messageId, body: extra?.body })
   }
 
+  // 续写：只能续当前路径最后一条被截断（被中止或因长度到顶）的助手消息，在原消息上接着生成
   const resume = (messageId?: string, extra?: ThreadRunExtra): void => {
+    // 已销毁：忽略
     if (disposed)
       return
     stop()
     const target = assistantAt(messageId ?? lastOfPath()?.id, '续写')
+    // 不是路径上的最后一条
     if (lastOfPath()?.id !== target.id)
       throw new Error(`[xh] chat-stream: 只能续写当前路径的最后一条，${target.id} 不是`)
     const truncated = target.status === 'aborted' || target.metadata?.finishReason === 'length'
+    // 没有被截断，没有可续写的内容
     if (!truncated)
       throw new Error(`[xh] chat-stream: 消息 ${target.id} 没有被截断，不能续写`)
     start({
@@ -502,16 +561,21 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     })
   }
 
+  // 切换某一层的当前分支：按目标消息所在层的兄弟序号选中，并立即发布
   const selectBranch = (messageId: string, index: number): void => {
+    // 已销毁：忽略
     if (disposed)
       return
     const target = nodes.get(messageId)
+    // 找不到这条消息
     if (target === undefined)
       throw new Error(`[xh] chat-stream: 切换分支找不到消息 ${messageId}`)
     const parentId = target.parentId ?? null
     const list = siblingsOf(parentId)
+    // 序号不是合法整数或超出这一层的分支数
     if (!Number.isInteger(index) || index < 0 || index >= list.length)
       throw new Error(`[xh] chat-stream: 分支下标 ${index} 越界，这一处共 ${list.length} 支`)
+    // 已经选着这一支：无需发布
     if (selected.get(parentId) === list[index])
       return
     selected.set(parentId, list[index]!)
@@ -519,7 +583,9 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     publish()
   }
 
+  // 清空整棵树：先停掉进行中的一轮，状态回到 idle
   const clear = (): void => {
+    // 已销毁：忽略
     if (disposed)
       return
     stop()
@@ -530,7 +596,9 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     settle('idle')
   }
 
+  // 销毁：中止进行中的一轮、取消合帧并清掉所有订阅，之后的操作一律忽略
   const dispose = (): void => {
+    // 已销毁过：不重复处理
     if (disposed)
       return
     // 先置位再 stop，让 stop 内部的 publish 短路

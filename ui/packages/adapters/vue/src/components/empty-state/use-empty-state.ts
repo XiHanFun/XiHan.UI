@@ -17,6 +17,7 @@ export interface EmptyStateContext {
   rootRef: ShallowRef<HTMLElement | null>
 }
 
+/** 建空状态机：把根节点取值器和「是否接管服务端直出的节点」交给机器，用来决定开幕动画播不播。 */
 export function useEmptyState(props: EmptyStateProps): EmptyStateContext {
   const rootRef = shallowRef<HTMLElement | null>(null)
   const service = useMachine(emptyStateMachine, () => props)

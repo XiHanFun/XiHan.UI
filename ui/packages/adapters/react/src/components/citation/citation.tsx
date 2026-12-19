@@ -48,6 +48,7 @@ export interface XhCitationRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: ReactNode
 }
 
+/** 引用根：并入全局配置里的缺省后建机器，向后代提供上下文，渲出根容器。 */
 export function XhCitationRoot({
   sources,
   activeSourceId,
@@ -102,6 +103,7 @@ export function XhCitationRoot({
 XhCitationRoot.xhEvents = ['active-source-change', 'open-change', 'source-open'] as const
 
 export interface XhCitationTextProps extends ComponentPropsWithRef<'span'> {}
+/** 正文里的引用文字。 */
 export function XhCitationText({ children, ...rest }: XhCitationTextProps): ReactNode {
   const { api } = useCitationContext()
   return <span {...mergeReactProps(api.getTextProps(), rest)}>{children}</span>
@@ -115,6 +117,7 @@ export interface XhCitationTriggerProps extends ComponentPropsWithRef<'button'> 
   citationId?: string
   anchorIndex?: number
 }
+/** 行内引用钮：单来源写 sourceId，一处多源写 sourceIds，其余交给 connect 处理。 */
 export function XhCitationTrigger({ sourceId, sourceIds, citationId, anchorIndex, disabled, children, ...rest }: XhCitationTriggerProps): ReactNode {
   const { api } = useCitationContext()
   // hover 档的指针进出与聚焦装成原生监听器：这三个事件不冒泡，委派在根容器上的合成事件收不到
@@ -147,6 +150,7 @@ export function XhCitationPositioner({ container, children, ...rest }: XhCitatio
       {children}
     </div>
   )
+  // inline 档不搬家：定位壳留在正文流里
   if (ctx.api.previewMode !== 'hover')
     return shell
   // 卡片没渲染（没展开，退场也播完）时定位壳是 hidden，不建视觉桥：正文里引用多，每处一台
@@ -157,6 +161,7 @@ export interface XhCitationPreviewProps extends ComponentPropsWithRef<'section'>
   sourceId: string
   anchorIndex?: number
 }
+/** 预览卡片：作者写了内容就用作者的，没写就铺默认的标题、来源、引文与打开链接。 */
 export function XhCitationPreview({ sourceId, anchorIndex, children, ...rest }: XhCitationPreviewProps): ReactNode {
   const { api } = useCitationContext()
   const item = { sourceId, anchorIndex }
@@ -168,6 +173,7 @@ export function XhCitationPreview({ sourceId, anchorIndex, children, ...rest }: 
 }
 
 export interface XhCitationListProps extends ComponentPropsWithRef<'ol'> {}
+/** 来源列表：作者没写内容时按 sources 逐条铺出；焦点落到列表本身时由 connect 转交给具体一行。 */
 export function XhCitationList({ children, ...rest }: XhCitationListProps): ReactNode {
   const { api } = useCitationContext()
   const bind = useNativeEvents(api.getListProps(), ['onFocus'])
@@ -182,6 +188,7 @@ export interface XhCitationSourceProps extends Omit<ComponentPropsWithRef<'li'>,
   sourceId: string
   disabled?: boolean
 }
+/** 来源列表的一行：向后代提供当前来源，作者没写内容时铺默认的序号、标题与出处。 */
 export function XhCitationSource({ sourceId, disabled, children, ...rest }: XhCitationSourceProps): ReactNode {
   const { api } = useCitationContext()
   const item = useMemo(() => ({ sourceId, disabled }), [sourceId, disabled])
@@ -203,6 +210,7 @@ export function XhCitationSource({ sourceId, disabled, children, ...rest }: XhCi
 }
 
 export interface XhCitationSourceLinkProps extends ComponentPropsWithRef<'button'> {}
+/** 来源列表里的一行按钮。 */
 export function XhCitationSourceLink({ children, ...rest }: XhCitationSourceLinkProps): ReactNode {
   const { api } = useCitationContext()
   const item = useCitationSource()
@@ -216,6 +224,7 @@ export type XhCitationSourceIndexProps = CitationSourcePartProps
 export type XhCitationSourceTitleProps = CitationSourcePartProps
 export type XhCitationSourceMetaProps = CitationSourcePartProps
 
+/** 来源序号：作者没写内容时显示它在 sources 里的位置（从 1 起）。 */
 export function XhCitationSourceIndex({ children, ...rest }: XhCitationSourceIndexProps): ReactNode {
   const { api } = useCitationContext()
   const item = useCitationSource()
@@ -223,6 +232,7 @@ export function XhCitationSourceIndex({ children, ...rest }: XhCitationSourceInd
   return <span {...mergeReactProps(api.getSourceIndexProps(item), rest)}>{children ?? index}</span>
 }
 
+/** 来源标题：作者没写内容时取来源的标题。 */
 export function XhCitationSourceTitle({ children, ...rest }: XhCitationSourceTitleProps): ReactNode {
   const { api } = useCitationContext()
   const item = useCitationSource()
@@ -230,6 +240,7 @@ export function XhCitationSourceTitle({ children, ...rest }: XhCitationSourceTit
   return <span {...mergeReactProps(api.getSourceTitleProps(item), rest)}>{children ?? citationSourceTitle(current)}</span>
 }
 
+/** 来源出处：作者没写内容时取来源的出处文字。 */
 export function XhCitationSourceMeta({ children, ...rest }: XhCitationSourceMetaProps): ReactNode {
   const { api } = useCitationContext()
   const item = useCitationSource()
@@ -237,11 +248,14 @@ export function XhCitationSourceMeta({ children, ...rest }: XhCitationSourceMeta
   return <span {...mergeReactProps(api.getSourceMetaProps(item), rest)}>{children ?? api.sourceMetaText(current)}</span>
 }
 
+/** 默认预览卡片：标题与出处、一处多源的翻页、引文、打开链接；来源已不在 sources 里时不渲。 */
 function DefaultPreview({ item }: { item: CitationPreviewProps }): ReactNode {
   const { api } = useCitationContext()
   const current = api.sources.find(source => source.sourceId === item.sourceId)
+  // 预览对应的来源已不存在：不渲任何内容
   if (!current)
     return null
+  // 取引文的锚点：预览的就是当前来源时以机器记下的锚点为准，否则用传入的，都没有取第一个
   const anchorIndex = api.activeSourceId === item.sourceId ? api.activeAnchorIndex ?? item.anchorIndex ?? 0 : item.anchorIndex ?? 0
   const quote = current.anchors?.[anchorIndex]?.quote
   const linkProps = api.getPreviewLinkProps(item)

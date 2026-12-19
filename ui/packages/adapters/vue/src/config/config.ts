@@ -108,6 +108,7 @@ export function useXhConfig(): ComputedRef<XhConfig> {
  */
 export function withXhConfig<T extends object>(component: keyof XhTranslationOverrides | (string & {}), props: T): T {
   const injected = inject(KEY, undefined)
+  // 没注入全局配置：原样返回 props
   if (!injected)
     return props
   const instance = getCurrentInstance()
@@ -115,17 +116,23 @@ export function withXhConfig<T extends object>(component: keyof XhTranslationOve
   // 裸 Boolean 没传是 false、声明了 default 的没传是那个缺省值，都算没给
   const isSet = usePropIsSet()
   return new Proxy(props, {
+    // 读一个 prop：没写的先取组件级缺省，再取全局的 translations / locale / size / 禁用
     get(target, key, receiver) {
       const value = Reflect.get(target, key, receiver)
+      // 作者没写这个 prop（按声明判断，不看值）：先取组件级缺省
       if (typeof key === 'string' && (instance ? !isSet(key) : value === undefined)) {
         const preset = componentDefault(component, key, toValue(injected) ?? {})
+        // 组件级缺省登记了值：直接用它
         if (preset !== undefined)
           return preset
       }
+      // translations 按组件名分桶合并
       if (key === 'translations')
         return componentTranslations(component, value as object | undefined, toValue(injected) ?? {})
+      // locale 实例没给时取全局
       if (key === 'locale')
         return value ?? toValue(injected)?.locale
+      // size 只在它是尺寸轴的组件上取全局
       if (key === 'size' && !SIZE_IS_NOT_AXIS.has(component))
         return value ?? toValue(injected)?.size
       // 作用域禁用（字段集）压过实例自己的值

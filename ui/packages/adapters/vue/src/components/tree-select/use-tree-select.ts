@@ -36,6 +36,7 @@ export interface TreeSelectContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 树选择的组合式入口：建 DOM 引用、作用域与机器，再接上浮层的退场闸门。 */
 export function useTreeSelect(
   props: TreeSelectSchema['props'],
   handlers: Pick<TreeSelectSchema['props'], 'onValueChange' | 'onExpandedValueChange' | 'onOpenChange' | 'onBranchLoadStart' | 'onBranchLoad' | 'onBranchLoadError'> = {},
@@ -66,6 +67,7 @@ export function useTreeSelect(
       branches: () => [triggerRef.value, positionerRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 注入浮层要用的定位引擎与各部件的取节点函数，机器只经这些引用读 DOM
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取 trigger
       service.refs.set('position', createDeferredPositionEngine())

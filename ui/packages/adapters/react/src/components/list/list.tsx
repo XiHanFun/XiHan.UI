@@ -52,6 +52,7 @@ export interface XhListItemProps extends ComponentPropsWithRef<'li'> {
   as?: ElementType
 }
 
+/** 列表条目：默认渲染为 li，as 可以换成别的标签。 */
 export function XhListItem({ as = 'li', children, ...rest }: XhListItemProps): ReactNode {
   const ctx = useListContext()
   const Tag = as as 'li'
@@ -70,6 +71,7 @@ export function XhListItemMedia({ children, ...rest }: XhListItemMediaProps): Re
 }
 
 export interface XhListItemContentProps extends ComponentPropsWithRef<'div'> {}
+/** 条目的内容区：放标题与说明。 */
 export function XhListItemContent({ children, ...rest }: XhListItemContentProps): ReactNode {
   const ctx = useListContext()
   return <div {...mergeReactProps(ctx.api.getItemContentProps(), rest)}>{children}</div>
@@ -83,6 +85,7 @@ export function XhListItemTitle({ children, ...rest }: XhListItemTitleProps): Re
 }
 
 export interface XhListItemDescriptionProps extends ComponentPropsWithRef<'div'> {}
+/** 条目的说明文字位。 */
 export function XhListItemDescription({ children, ...rest }: XhListItemDescriptionProps): ReactNode {
   const ctx = useListContext()
   return <div {...mergeReactProps(ctx.api.getItemDescriptionProps(), rest)}>{children}</div>

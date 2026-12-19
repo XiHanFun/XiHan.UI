@@ -15,6 +15,7 @@ interface GuardState {
 
 const registry = createPageSharedRegistry<GuardState>('focus-guards@1', () => ({ count: 0 }))
 
+/** 造一个哨兵：可用 Tab 到达、对屏幕阅读器隐藏的不可见 span，带标记属性。 */
 function createGuard(doc: Document): HTMLSpanElement {
   const el = doc.createElement('span')
   el.setAttribute(DATA_FOCUS_GUARD, '')
@@ -31,6 +32,7 @@ function createGuard(doc: Document): HTMLSpanElement {
  */
 export function acquireFocusGuards(doc: Document): Cleanup {
   const state = registry.get(doc)
+  // 第一个使用者：建好首尾两个哨兵，插进 body 的头与尾
   if (state.count === 0) {
     state.start = createGuard(doc)
     state.end = createGuard(doc)
@@ -38,18 +40,22 @@ export function acquireFocusGuards(doc: Document): Cleanup {
     doc.body.insertAdjacentElement('beforeend', state.end)
   }
   else {
+    // 已有哨兵：被别人挤离了 body 的首位就挪回去
     if (state.start && doc.body.firstElementChild !== state.start)
       doc.body.insertAdjacentElement('afterbegin', state.start)
+    // 末位同理
     if (state.end && doc.body.lastElementChild !== state.end)
       doc.body.insertAdjacentElement('beforeend', state.end)
   }
   state.count += 1
   let released = false
   return () => {
+    // 已释放过：不重复减计数
     if (released)
       return
     released = true
     state.count -= 1
+    // 最后一个使用者走了：移除两个哨兵
     if (state.count === 0) {
       state.start?.remove()
       state.end?.remove()

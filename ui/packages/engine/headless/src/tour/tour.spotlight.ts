@@ -14,6 +14,7 @@ export const TOUR_DEFAULT_SPOTLIGHT_PADDING = 8
  * 因此进算术前先收成非负整数。
  */
 function normalizePadding(padding: number | undefined): number {
+  // 没给或不是有限数：用缺省留白
   if (padding == null || !Number.isFinite(padding))
     return TOUR_DEFAULT_SPOTLIGHT_PADDING
   return Math.max(0, padding)
@@ -44,6 +45,7 @@ export function tourSpotlightBox(
  * 每次量都产出新对象，默认的 Object.is 会把量到同一个结果判成变了。
  */
 export function sameTourSpotlight(a: TourSpotlightRect | null, b: TourSpotlightRect | null | undefined): boolean {
+  // 任一为 null：只有两者都为 null 才相等
   if (a == null || b == null)
     return a == null && b == null
   return a.x === b.x

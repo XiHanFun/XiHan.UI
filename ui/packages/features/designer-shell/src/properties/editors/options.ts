@@ -60,8 +60,10 @@ export const OPTION_TEXT_MIN_WIDTH = '5rem'
  * 长一些的数、整个日期与时刻都放得下；禁用那一列按内容取宽，列头一行放得下。
  */
 function optionColumnWidth(column: OptionColumn, valueType: PropertyOptionValueType): { width?: string, minWidth: string } {
+  // 禁用那一列按内容取宽
   if (column === 'disabled')
     return { width: 'auto', minWidth: 'max-content' }
+  // 数字、日期、日期时间的值格不窄过字段的压缩底线
   if (column === 'value' && valueType !== 'string' && valueType !== 'boolean')
     return { minWidth: 'var(--xh-control-min-w)' }
   return { minWidth: OPTION_TEXT_MIN_WIDTH }
@@ -78,6 +80,7 @@ export function optionText(item: JsonValue | undefined, key: 'value' | 'label'):
 /** 改一项的一个键：value 清空、label 为空、disabled 为 false 时去掉这个键；这一项不是对象时换成只有这个键的对象。 */
 export function withOptionKey(item: JsonValue | undefined, key: OptionColumn, value: string | number | boolean | undefined): JsonObject {
   const next: Record<string, JsonValue> = isPlainObject(item) ? { ...item } : {}
+  // 清空的 value、空的 label、没勾的 disabled 都不写这个键
   if (value === undefined || (key === 'label' && value === '') || (key === 'disabled' && value === false))
     delete next[key]
   else
@@ -132,8 +135,10 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
   const rows = new Map<object, OptionRow>()
   /** 删掉的行已放进格子的内容：离场的替身克隆完、回到字段数组下面后再摘掉。 */
   const departing = new Set<HTMLElement>()
+  // 字段数组每次增删子节点时，摘掉已回到它下面的离场格子
   new MutationObserver(() => {
     for (const node of departing) {
+      // 还没回到字段数组下面（离场替身还在克隆）：留着等下一次变动
       if (node.parentElement !== array)
         continue
       node.remove()
@@ -145,6 +150,7 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
     options = next
     context.setValue(next.length === 0 ? undefined : [...next])
   }
+  // 按令牌找到是第几项，改它的一个键并写回；令牌已不在（行刚被删）就忽略
   const edit = (token: object, key: OptionColumn, value: string | number | boolean | undefined): void => {
     const index = tokens.indexOf(token)
     if (index >= 0)
@@ -153,12 +159,14 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
 
   /** 值格的控件：按值类型换，布尔是只读的文本框。 */
   const valueControl = (token: object): ControlElement => {
+    // 数字值：数字框，写回数值
     if (valueType === 'number') {
       const control: ControlElement = createAuthoredElement(doc, 'xh-number-field', { slot: 'control', size: 'sm' })
       control.addEventListener('value-change', (event) => {
         event.stopPropagation()
         const { value, valueAsNumber } = (event as CustomEvent<{ value: string, valueAsNumber: number }>).detail
         control.value = value
+        // 清空即去掉 value；输入到一半还算不出数时不写
         if (value.trim() === '')
           edit(token, 'value', undefined)
         else if (Number.isFinite(valueAsNumber))
@@ -167,6 +175,7 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
       control.addEventListener('focusout', () => context.commit())
       return control
     }
+    // 日期 / 日期时间值：日期框，写回 ISO 文本，清空即去掉 value
     if (valueType === 'date' || valueType === 'datetime') {
       const control: ControlElement = createAuthoredElement(doc, 'xh-date-field', { slot: 'control', size: 'sm', granularity: valueType === 'date' ? 'day' : 'minute' })
       control.addEventListener('value-change', (event) => {
@@ -179,6 +188,7 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
       return control
     }
     const control: ControlElement = createAuthoredElement(doc, 'xh-text-field', { 'slot': 'control', 'size': 'sm', 'read-only': fixed })
+    // 文字值：文本框，写回字符串；布尔值是只读的，不接输入事件
     if (!fixed) {
       control.addEventListener('value-change', (event) => {
         event.stopPropagation()
@@ -191,10 +201,12 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
     return control
   }
 
+  // 建一格：值格按值类型换控件，禁用列是勾选框，其余是文本框；格子先隐藏，对上字段数组的项后再显示
   const createCell = (token: object, column: OptionColumn): { field: FieldHost, control: ControlElement } => {
     const control: ControlElement = column === 'value' ? valueControl(token) : createAuthoredElement(doc, column === 'disabled' ? 'xh-checkbox' : 'xh-text-field', { slot: 'control', size: 'sm' })
     const field: FieldHost = createAuthoredElement(doc, 'xh-field', { slot: PENDING_SLOT, hidden: true }, [control])
     field.errorText = ''
+    // 禁用勾选：写入后立即封口
     if (column === 'disabled') {
       control.addEventListener('checked-change', (event) => {
         event.stopPropagation()
@@ -228,15 +240,19 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
   /** 按令牌对上字段数组的 items，给还没写上 slot 的行写上；对不上时等它更新完再对一次。 */
   const place = (deferred: boolean): void => {
     const items = array.items ?? []
+    // 令牌与字段数组里的项还没对上（它更新有延迟）
     if (items.length !== tokens.length || items.some((item, index) => item.value !== tokens[index])) {
+      // 第一次对不上就等它更新完再来一次；再对不上就放弃，下次 reconcile 会重来
       if (!deferred)
         void array.updateComplete?.then(() => place(true))
       return
     }
     tokens.forEach((token, index) => {
       const row = rows.get(token)
+      // 没有这行，或已经放好
       if (row === undefined || row.placed)
         return
+      // 按「项 key + 列」写 slot，把格子放进字段数组对应的单元并显示
       for (const column of columns) {
         row.fields[column]!.setAttribute('slot', `item-cell:${items[index]!.key}:${column}`)
         row.fields[column]!.hidden = false
@@ -250,12 +266,14 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
     const item = options[index]
     const t = context.translations
     const issues = context.issues.filter(issue => issue.path[0] === index)
+    // 刷新这一行的每一格：名字、只读、落在这一格的问题
     for (const column of columns) {
       const control = row.controls[column]!
       setAttributes(control, { 'aria-label': t.optionCell(t.optionColumns[column], index + 1) })
       control.toggleAttribute('read-only', context.readonly || (fixed && column === 'value'))
       const message = issues.find(issue => optionColumnOf(issue.path, columns) === column)?.message
       const field = row.fields[column]!
+      // 错误文案与无效状态变了才写
       if (field.errorText !== (message ?? ''))
         field.errorText = message ?? ''
       if (field.invalid !== (message !== undefined))
@@ -263,9 +281,11 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
     }
     const checkbox = row.controls.disabled
     const checked = isPlainObject(item) && item.disabled === true
+    // 勾选状态不同才写
     if (checkbox && checkbox.checked !== checked)
       checkbox.checked = checked
     const label = optionText(item, 'label')
+    // 文字不同才写，避免打断正在输入
     if (row.controls.label!.value !== label)
       row.controls.label!.value = label
     const valueField = row.controls.value!
@@ -277,11 +297,13 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
     }
     else if (valueType === 'date' || valueType === 'datetime') {
       const iso = typeof value === 'string' && value !== '' ? value : null
+      // 日期与框里不同才写
       if (valueField.value !== iso)
         valueField.value = iso
     }
     else {
       const text = fixed ? (typeof value === 'boolean' ? t.optionBoolean[value ? 'true' : 'false'] : '') : optionText(item, 'value')
+      // 文字与框里不同才写
       if (valueField.value !== text)
         valueField.value = text
     }
@@ -289,13 +311,16 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
 
   /** 按显示着的选项对行：令牌按位置截短或补齐，删掉的行连格子一起摘掉，新的行建好格子，再交给字段数组。 */
   const reconcile = (): void => {
+    // 项数变了：令牌按位置截短，或补上新令牌
     if (tokens.length !== options.length)
       tokens = [...tokens.slice(0, options.length), ...Array.from({ length: Math.max(0, options.length - tokens.length) }, () => ({}))]
     const alive = new Set(tokens)
+    // 令牌已不在的行：摘掉它的格子
     for (const [token, row] of rows) {
       if (alive.has(token))
         continue
       for (const field of Object.values(row.fields)) {
+        // 行已放进字段数组且还连着文档：交给离场替身，观察器之后再摘；否则直接摘
         if (row.placed && array.isConnected)
           departing.add(field)
         else
@@ -305,22 +330,26 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
     }
     tokens.forEach((token, index) => {
       let row = rows.get(token)
+      // 新令牌：建行
       if (row === undefined) {
         row = createRow(token)
         rows.set(token, row)
       }
       paint(row, index)
     })
+    // 令牌数组换了才交给字段数组
     if (array.value !== tokens)
       array.value = tokens
     place(false)
   }
 
   array.addEventListener('value-change', (event) => {
+    // 只处理字段数组自己的变更，格子里控件冒上来的同名事件不算
     if (event.target !== array)
       return
     event.stopPropagation()
     const { value, mutation } = (event as CustomEvent<{ value: object[], mutation?: FieldArrayMutation }>).detail
+    // 没有变更说明或只是整体替换：不是用户的增删换序，不处理
     if (mutation === undefined || mutation.type === 'replace')
       return
     const next = [...options]
@@ -331,24 +360,29 @@ export function optionsEditor(initial: FieldContext): FieldInstance {
       next.splice(mutation.index, 1)
     else
       next.splice(mutation.to, 0, ...next.splice(mutation.from, 1))
+    // 令牌沿用字段数组给的新次序
     tokens = value
     write(next)
     reconcile()
     context.commit()
+    // 新增的一项：行建好后把焦点放进它的值控件
     if (mutation.type === 'insert') {
       const row = rows.get(tokens[mutation.index]!)
       void array.updateComplete?.then(() => row?.controls.value!.querySelector<HTMLElement>('input, [role="spinbutton"]')?.focus())
     }
   })
 
+  // 每轮刷新：列定义、只读、选项行
   const update = (next: FieldContext): void => {
     context = next
     const t = next.translations
+    // 列标题（随语言变）与现有的不同才重建列定义
     if (array.columns === undefined || array.columns.some(column => column.label !== t.optionColumns[column.id as OptionColumn]))
       array.columns = columns.map(id => ({ id, label: t.optionColumns[id], ...optionColumnWidth(id, valueType) }))
     // 布尔的两行不能增删：新增与删除把手按只读铺成按不动
     array.readOnly = next.readonly || fixed
     const value = shownOf(next.mixed ? undefined : next.value)
+    // 取值变了：重新对行；没变只刷新各行内容
     if (!jsonEquals(value, options)) {
       options = value
       reconcile()

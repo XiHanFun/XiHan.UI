@@ -54,6 +54,7 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 export function signaturePadStructure(model: SignaturePadStructureModel, options: SignaturePadStructureOptions = {}): SignaturePadNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: SignaturePadNode[] = []
+  // 作者在 label 插槽放了内容就用插槽；否则给了 label 文字才铺标题
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -71,6 +72,7 @@ export function signaturePadStructure(model: SignaturePadStructureModel, options
     { key: 'clear-trigger', tag: 'button', part: 'clear-trigger', text: model.translations.clearTrigger },
     { key: 'status', tag: 'span', part: 'status', text: model.statusText },
   )
+  // 需要随表单提交时才带上影子输入
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

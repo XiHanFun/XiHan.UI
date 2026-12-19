@@ -35,6 +35,7 @@ export function closeReasonOf(
   extra?: CloseReasonExtra,
 ): OverlayCloseReason {
   const fromExtra = extra?.(event)
+  // 组件自己认得的专有出口优先
   if (fromExtra)
     return fromExtra
 
@@ -43,6 +44,7 @@ export function closeReasonOf(
     return 'esc'
 
   const src = event.src
+  // 消解层、关闭钮、Tab 等带来的 src 直接作为原因
   if (src && PASS_THROUGH.has(src))
     return src as OverlayCloseReason
 

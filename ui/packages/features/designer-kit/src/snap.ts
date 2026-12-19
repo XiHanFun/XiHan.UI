@@ -49,6 +49,7 @@ export interface SnapResult {
 
 const EPSILON = 1e-6
 
+/** 一条轴上的三条对齐线：起点、中点、终点。 */
 function lines(start: number, length: number): readonly number[] {
   return [start, start + length / 2, start + length]
 }
@@ -58,37 +59,48 @@ export function snapRect(moving: Rect, options: SnapOptions): SnapResult {
   const { threshold, grid } = options
   const rect = rotatedBounds(moving)
   const targets = options.targets.map(rotatedBounds)
+  // 参数检查：阈值必须非负有限，网格必须为正有限，固定参考线必须是有限数
   if (!(threshold >= 0) || !Number.isFinite(threshold))
     throw new RangeError(`[designer-kit] snap threshold must be a non-negative finite number, got ${threshold}`)
   if (grid !== undefined && !(grid > 0 && Number.isFinite(grid)))
     throw new RangeError(`[designer-kit] snap grid must be a positive finite number, got ${grid}`)
   const fixed = { x: options.lines?.x ?? [], y: options.lines?.y ?? [] }
+  // 逐条检查固定参考线的位置
   for (const position of [...fixed.x, ...fixed.y]) {
     if (!Number.isFinite(position))
       throw new RangeError(`[designer-kit] snap line must be a finite number, got ${position}`)
   }
 
+  // 求某条轴上的吸附位移：自己的三条线与每个目标的三条线、固定参考线两两比较，取阈值内最近的；没吸到线就退回网格，再没有就不动
   const solve = (axis: 'x' | 'y'): number => {
     const own = axis === 'x' ? lines(rect.x, rect.width) : lines(rect.y, rect.height)
     let best: number | undefined
+    // 候选：距离不超过阈值，且比当前最优近出 EPSILON 以上才替换，近似相同时保留先发现的
     const consider = (line: number, mine: number): void => {
       const delta = line - mine
+      // 在阈值内，且明显比当前最优更近才采纳
       if (Math.abs(delta) <= threshold && (best === undefined || Math.abs(delta) < Math.abs(best) - EPSILON))
         best = delta
     }
+    // 与其它矩形的线比较
     for (const target of targets) {
       const theirs = axis === 'x' ? lines(target.x, target.width) : lines(target.y, target.height)
+      // 自己的每条线与对方的每条线两两比较
       for (const mine of own) {
         for (const line of theirs)
           consider(line, mine)
       }
     }
+    // 与固定参考线比较
     for (const mine of own) {
+      // 自己的每条线与每条固定参考线比较
       for (const line of fixed[axis])
         consider(line, mine)
     }
+    // 吸到了线：位移就是它
     if (best !== undefined)
       return best
+    // 没吸到线但给了网格：把起点对到最近的网格线
     if (grid !== undefined) {
       const start = axis === 'x' ? rect.x : rect.y
       return Math.round(start / grid) * grid - start
@@ -96,10 +108,12 @@ export function snapRect(moving: Rect, options: SnapOptions): SnapResult {
     return 0
   }
 
+  // 某条轴被关闭（x 或 y 为 false）时，这条轴不动、也不画参考线
   const dx = options.x === false ? 0 : solve('x')
   const dy = options.y === false ? 0 : solve('y')
   const moved: Rect = { x: rect.x + dx, y: rect.y + dy, width: rect.width, height: rect.height }
   const guides: SnapGuide[] = []
+  // 只为没关闭的轴生成参考线
   if (options.x !== false)
     guides.push(...guidesOn('x', moved, targets, fixed.x))
   if (options.y !== false)
@@ -107,10 +121,12 @@ export function snapRect(moving: Rect, options: SnapOptions): SnapResult {
   return { dx, dy, guides }
 }
 
+/** 吸附之后在一条轴上与谁对齐就画谁的参考线：同一位置合并成一条，延伸范围覆盖所有相关矩形。 */
 function guidesOn(axis: 'x' | 'y', moved: Rect, targets: readonly Rect[], fixedLines: readonly number[]): SnapGuide[] {
   const own = axis === 'x' ? lines(moved.x, moved.width) : lines(moved.y, moved.height)
   const span = (rect: Rect): [number, number] => (axis === 'x' ? [rect.y, rect.y + rect.height] : [rect.x, rect.x + rect.width])
   const found = new Map<number, { position: number, from: number, to: number }>()
+  // 按位置合并（四舍五入到 EPSILON 精度），范围取并集
   const add = (position: number, from: number, to: number): void => {
     const key = Math.round(position / EPSILON)
     const current = found.get(key)
@@ -121,15 +137,19 @@ function guidesOn(axis: 'x' | 'y', moved: Rect, targets: readonly Rect[], fixedL
     })
   }
   const [a0, a1] = span(moved)
+  // 与每个目标矩形比较
   for (const target of targets) {
     const theirs = axis === 'x' ? lines(target.x, target.width) : lines(target.y, target.height)
+    // 移动矩形自己的每条线
     for (const mine of own) {
+      // 目标的三条线里没有一条与这条线重合：不画
       if (!theirs.some(line => Math.abs(line - mine) <= EPSILON))
         continue
       const [b0, b1] = span(target)
       add(mine, Math.min(a0, b0), Math.max(a1, b1))
     }
   }
+  // 固定参考线：重合就画，范围只取移动矩形自己的跨度
   for (const mine of own) {
     if (fixedLines.some(line => Math.abs(line - mine) <= EPSILON))
       add(mine, a0, a1)
@@ -141,6 +161,7 @@ function guidesOn(axis: 'x' | 'y', moved: Rect, targets: readonly Rect[], fixedL
 
 /** 把数值落到最近的网格线上。 */
 export function snapToGrid(value: number, grid: number): number {
+  // 网格必须是正的有限数
   if (!(grid > 0 && Number.isFinite(grid)))
     throw new RangeError(`[designer-kit] snap grid must be a positive finite number, got ${grid}`)
   return Math.round(value / grid) * grid

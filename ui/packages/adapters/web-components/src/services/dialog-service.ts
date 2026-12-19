@@ -37,6 +37,7 @@ interface Spec extends DialogServiceControllerSpec {
   initialFocus?: string
 }
 
+/** 创建命令式对话框服务：用 xh-dialog 元素搭出对话框，命令经控制器排队，结果以 Promise 交回。 */
 export function createDialogService(options: DialogServiceOptions = {}): DialogService {
   if (typeof document === 'undefined')
     throw new Error('[xh] createDialogService 需要 document；SSR 里请等到客户端再创建')
@@ -44,15 +45,19 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   // 没给的那几句在渲染时按宿主所在处的全局配置取语言包
   const defaults = { okText: options.okText, cancelText: options.cancelText }
   const holder = options.target ?? document.createElement('div')
+  // 自建的容器才由本服务摘除；外部传入的 target 归调用方
   const release = (): void => {
     if (!options.target)
       holder.remove()
   }
   let hostFailure: { cause: unknown } | null = null
+  // 先注册反馈类元素并把宿主容器挂进文档；失败不抛给调用方，记下原因后交给控制器标记失败
   try {
     defineFeedbackElements()
+    // 没指定 target：自建容器挂到公共 Portal 根下
     if (!options.target)
       ensurePortalRoot(document).appendChild(holder)
+    // 指定的 target 必须是当前文档里已连接的元素
     if (holder.nodeType !== 1 || holder.ownerDocument !== document || !holder.isConnected)
       throw new Error('[xh] DialogService target 必须是当前文档中已连接的元素')
   }
@@ -107,6 +112,7 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
 
   const controller = createDialogServiceController<Spec>({ onStateChange: () => paint() })
 
+  // 宿主校验没失败才把对话框元素挂进容器；挂不上就记下原因并释放自建容器
   if (!hostFailure) {
     try {
       holder.appendChild(dialog)
@@ -116,19 +122,23 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
       release()
     }
   }
+  // 按控制器当前请求把标题、徽记、正文、表单与按钮画到元素上
   function paintContent(): void {
     const serviceState = controller.state
     const spec = serviceState.current?.spec
+    // 当前没有请求：不画
     if (!spec)
       return
     title.textContent = spec.title
     indicator.hidden = spec.badge == null
+    // 有徽记：写语气；没有则撤掉语气
     if (spec.badge)
       indicator.setAttribute('data-tone', dialogServiceBadgeTone(spec.badge))
     else
       indicator.removeAttribute('data-tone')
     // 串走 description 部件（读屏的 aria-describedby 接在它上面），
     // 渲染函数拿到正文节点自己往里写
+    // 正文是渲染函数：清空后交给它自己往里写；否则当文本
     if (typeof spec.content === 'function') {
       description.replaceChildren()
       spec.content(description)
@@ -139,6 +149,7 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
     // 表单只在换了请求时铺一次：忙闲切换与一次不放行都会走到这里重画按钮，
     // 每次都重铺的话输到一半的内容就被清掉了
     const request = serviceState.current
+    // 换了请求才重铺表单
     if (request !== formOwner) {
       formOwner = request
       form.replaceChildren()
@@ -161,24 +172,30 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
     dialog.closeOnEscape = !serviceState.busy
   }
 
+  // 渲染出错时交给控制器结清
   function failHost(cause: unknown): void {
     controller.fail(cause)
   }
 
   let exitRequest: DialogServiceRequest<Spec> | null = null
   let exitListener: (() => void) | null = null
+  // 退场请求变了：换掉退场完成的一次性监听，完成后通知控制器收尾
   function syncExitListener(): void {
     const request = controller.state.exiting
+    // 退场请求没变：不动
     if (request === exitRequest)
       return
+    // 摘掉上一份监听
     if (exitListener)
       dialog.removeEventListener('exit-complete', exitListener)
     exitRequest = request
     exitListener = request ? () => void controller.finishExit(request) : null
+    // 有退场请求才装新的
     if (exitListener)
       dialog.addEventListener('exit-complete', exitListener, { once: true })
   }
 
+  // 画一帧：内容、退场监听与开合状态；出错交给 failHost
   function paint(): void {
     try {
       paintContent()
@@ -189,18 +206,21 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
       failHost(cause)
     }
   }
+  // 宿主校验失败：把原因交给控制器
   if (hostFailure)
     controller.fail(hostFailure.cause)
 
   // 元素侧的关闭（Esc 等）从这里回来：未定的一律按取消结
   const onOpenChange = (event: Event): void => {
     const detail = (event as CustomEvent<{ open: boolean }>).detail
+    // 打开时不用处理；收起（Esc 等）时未定的请求按取消结算
     if (detail?.open)
       return
     controller.close(false)
   }
   dialog.addEventListener('open-change', onOpenChange)
 
+  // 取消钮：提交中不响应，否则按取消结算
   const onCancel = (): void => {
     if (!controller.state.busy)
       controller.close(false)
@@ -212,6 +232,7 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   okRoot.addEventListener('click', onOk)
 
   return {
+    // 确认动作失败时的错误；没出错为空
     get actionError() { return controller.state.actionError },
     ...dialogServiceCommands(controller, defaults),
     prompt: <T extends object>(opts: PromptOptions<T>): Promise<T | null> => {
@@ -225,9 +246,11 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
         onOk: opts.onOk ? () => opts.onOk!(value) : undefined,
       }).then(ok => (ok ? { ...value } : null))
     },
+    // 销毁：停掉控制器，摘掉监听，移除元素，释放自建容器
     dispose: () => {
       controller.dispose()
       dialog.removeEventListener('open-change', onOpenChange)
+      // 退场监听还在就摘掉
       if (exitListener)
         dialog.removeEventListener('exit-complete', exitListener)
       cancelRoot.removeEventListener('click', onCancel)

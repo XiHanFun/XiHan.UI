@@ -24,10 +24,13 @@ const parts = tableAnatomy.build()
 function measureColumns(header: HTMLElement): Record<string, number> {
   const row = header.closest<HTMLElement>('[data-scope="table"][data-part="row"]') ?? header.parentElement
   const out: Record<string, number> = {}
+  // 找不到所在的表头行：量不出来，返回空
   if (!row)
     return out
+  // 取这一行里每个列头此刻的宽度（边框盒宽）
   for (const el of row.querySelectorAll<HTMLElement>('[data-scope="table"][data-part="column-header"]')) {
     const id = el.getAttribute(ITEM_VALUE_ATTR)
+    // 没有列 id 的列头跳过
     if (id)
       out[id] = el.getBoundingClientRect().width
   }
@@ -36,6 +39,7 @@ function measureColumns(header: HTMLElement): Record<string, number> {
 
 /** 改宽把手上的方向键：往行尾侧推是加宽。rtl 下左右两键对调，语义恒是「加宽 / 收窄」。 */
 function resizeStepFromKey(key: string, rtl: boolean): number | null {
+  // 往行尾侧推是加宽，rtl 下反过来
   if (key === 'ArrowRight')
     return rtl ? -1 : 1
   if (key === 'ArrowLeft')
@@ -95,6 +99,7 @@ export function tableHeaderGetters<T extends PropTypes>(
       'data-section': 'header',
     }),
 
+    // 列头有三种形态：被上层叶子列纵向跨过的占位（对读屏隐藏）、分组格（横跨它的叶子列，不排序）、叶子列（带排序、改宽、冻结与拖动落点状态）
     getColumnHeaderProps: (column) => {
       const cell = column.level != null
         ? headerCells.get(`${column.value}\u0000${column.level}`)
@@ -172,6 +177,7 @@ export function tableHeaderGetters<T extends PropTypes>(
       ...parts['column-label'].attrs,
     }),
 
+    // 排序钮：点击或 Enter / Space 切换排序，按住 Shift 是追加到排序链；不可排序的列退出 Tab 序列
     getSortTriggerProps: (column) => {
       const def = columnOf(column.value)
       const sortable = !!def?.sortable
@@ -200,11 +206,14 @@ export function tableHeaderGetters<T extends PropTypes>(
         'data-disabled': dataAttr(!sortable),
         // 按住 Shift 点是"追加到排序链"，裸点是"整条链换成这一列"
         'onClick': (event: MouseEvent) => {
+          // 不可排序的列：忽略点击
           if (sortable)
             toggleSortOf(column.value, event.shiftKey)
         },
+        // 先记按压态，再把 Enter / Space 当作一次点击
         'onKeyDown': (event: KeyboardEvent) => {
           pressing.onKeyDown(event)
+          // 不是确认键，或这一列不可排序：不处理
           if (!isCommitKey(event) || !sortable)
             return
           event.preventDefault()
@@ -213,6 +222,7 @@ export function tableHeaderGetters<T extends PropTypes>(
       })
     },
 
+    // 列宽把手：指针按下开始拖动改宽，方向键按步长调整；算不出 px 宽度的列不可改宽
     getColumnResizeTriggerProps: (column) => {
       const def = columnOf(column.value)
       // 可聚焦的 separator 是个 widget，读屏要一个数值。算不出 px 宽度（列宽写成
@@ -239,6 +249,7 @@ export function tableHeaderGetters<T extends PropTypes>(
         'data-resizing': dataAttr(active),
         // 不关掉这一轴的默认手势，触屏上手指一划就被系统收走（pointercancel）
         'style': { touchAction: resizable ? 'none' : undefined },
+        // 按下即起拖：量出此刻的真实列宽与各列宽度快照，再进入改宽状态
         'onPointerDown': (event: PointerEvent) => {
           // 只认主键：右键要弹上下文菜单，中键是自动滚动
           if (!resizable || event.button !== 0)
@@ -247,6 +258,7 @@ export function tableHeaderGetters<T extends PropTypes>(
           // 事件处理器里碰 DOM 是允许的，渲染期才不许
           const trigger = event.currentTarget as HTMLElement | null
           const header = trigger?.closest<HTMLElement>('[data-scope="table"][data-part="column-header"]')
+          // 找不到所在的列头：不拖
           if (!header)
             return
           event.preventDefault()
@@ -258,7 +270,9 @@ export function tableHeaderGetters<T extends PropTypes>(
             snapshot: measureColumns(header),
           })
         },
+        // 方向键调宽，按住 Shift 用大步长
         'onKeyDown': (event: KeyboardEvent) => {
+          // 不可改宽的列：不处理
           if (!resizable)
             return
           // 带 Ctrl/Cmd/Alt 的组合一律不归改宽管（Alt+方向键之类归浏览器与读屏）。
@@ -266,6 +280,7 @@ export function tableHeaderGetters<T extends PropTypes>(
           if (hasCommandModifier(event))
             return
           const step = resizeStepFromKey(event.key, dir === 'rtl')
+          // 不是左右方向键：放行
           if (step == null)
             return
           event.preventDefault()

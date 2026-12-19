@@ -45,23 +45,29 @@ export interface StackOptions<Row> {
 
 /** 峰值出现得越早越靠前。 */
 function appearance(values: readonly Float64Array[]): number[] {
+  // 每个系列取峰值（最大值）出现的位置
   const peaks = values.map((column) => {
     let at = 0
+    // 严格大于才更新，所以并列最大值取最先出现的那个
     for (let j = 1; j < column.length; j++) {
       if ((column[j] as number) > (column[at] as number))
         at = j
     }
     return at
   })
+  // 按峰值位置从早到晚排；位置相同按原下标，保证次序稳定
   return values.map((_, i) => i).sort((a, b) => (peaks[a] as number) - (peaks[b] as number) || a - b)
 }
 
+/** 每个系列的值之和。 */
 function sums(values: readonly Float64Array[]): number[] {
   return values.map(series => series.reduce((a, b) => a + b, 0))
 }
 
+/** 把堆叠次序换成系列下标的排列：下标靠前的贴近基线。 */
 function orderOf(kind: StackOrder, values: readonly Float64Array[]): number[] {
   const indices = values.map((_, i) => i)
+  // none 按 keys 原样，reverse 倒过来，appearance 按峰值先后，ascending / descending 按总量，insideOut 把峰值早的放在中间
   switch (kind) {
     case 'none':
       return indices
@@ -69,10 +75,12 @@ function orderOf(kind: StackOrder, values: readonly Float64Array[]): number[] {
       return indices.reverse()
     case 'appearance':
       return appearance(values)
+    // 总量小的在前；相同按原下标
     case 'ascending': {
       const total = sums(values)
       return indices.sort((a, b) => (total[a] as number) - (total[b] as number) || a - b)
     }
+    // 总量大的在前；相同按原下标
     case 'descending': {
       const total = sums(values)
       return indices.sort((a, b) => (total[b] as number) - (total[a] as number) || a - b)
@@ -84,16 +92,20 @@ function orderOf(kind: StackOrder, values: readonly Float64Array[]): number[] {
       const bottoms: number[] = []
       let top = 0
       let bottom = 0
+      // 按峰值先后逐个放：哪一侧目前更轻就放进哪一侧
       for (const i of appearance(values)) {
         if (top < bottom) {
+          // 上侧更轻：放上侧
           top += total[i] as number
           tops.push(i)
         }
         else {
+          // 否则放下侧
           bottom += total[i] as number
           bottoms.push(i)
         }
       }
+      // 下侧先倒过来再接上侧，这样峰值早的落在中间，晚的落在两端
       return bottoms.reverse().concat(tops)
     }
     default:
@@ -102,9 +114,11 @@ function orderOf(kind: StackOrder, values: readonly Float64Array[]): number[] {
 }
 
 /** 堆叠布局。expand 遇到负值抛 `XH_VIZ_NEGATIVE_SHARE`：百分比堆叠不能表达负数。 */
+// 先检查键不重复，再逐系列读值，按次序与偏移算出每段的 y0、y1，最后标出每列最外层的段
 export function stack<Row>(rows: readonly Row[], options: StackOptions<Row>): StackSeries<Row>[] {
   const { keys, order = 'none', offset = 'none' } = options
   const seen = new Set<string>()
+  // 键重复会让输出的系列无法区分，直接报错
   for (const key of keys) {
     if (seen.has(key))
       throw new VizError('XH_VIZ_DUPLICATE_KEY', '堆叠的键重复', { key })
@@ -115,13 +129,16 @@ export function stack<Row>(rows: readonly Row[], options: StackOptions<Row>): St
   // 逐系列的值与存在标记放进类型化数组：一万行、十个系列时逐段建对象是主要开销，这里只建最终输出
   const values: Float64Array[] = []
   const defined: Uint8Array[] = []
+  // 逐系列取值：缺失或不是有限数的值记为 0、标记为未定义；有值的才标为已定义
   for (let i = 0; i < n; i++) {
     const key = keys[i] as string
     const column = new Float64Array(m)
     const flags = new Uint8Array(m)
     for (let j = 0; j < m; j++) {
       const v = options.value(rows[j] as Row, key)
+      // 值存在且有限才算数
       if (isPresent(v) && Number.isFinite(v)) {
+        // 百分比堆叠无法表达负数，遇到就报错
         if (offset === 'expand' && v < 0)
           throw new VizError('XH_VIZ_NEGATIVE_SHARE', '百分比堆叠的值不能为负', { key, row: j, value: v })
         column[j] = v
@@ -138,6 +155,7 @@ export function stack<Row>(rows: readonly Row[], options: StackOptions<Row>): St
 
   // 每列的基线
   const baseline = new Float64Array(m)
+  // silhouette：每列以 0 为中线居中，基线 = −总高 / 2
   if (offset === 'silhouette') {
     for (let j = 0; j < m; j++) {
       let total = 0
@@ -146,8 +164,11 @@ export function stack<Row>(rows: readonly Row[], options: StackOptions<Row>): St
       baseline[j] = -total / 2
     }
   }
+  // wiggle：基线逐列推进，每一列的变化量是各层「斜率 × 厚度」加权平均的相反数，让整体摆动最小
   else if (offset === 'wiggle' && n > 0) {
+    // 各量含义：now 是本层这一列的厚度，change 是本层相对上一列的厚度变化，below 是本层下方各层厚度变化之和，
     // 基线的变化量取各层斜率按厚度加权后的平均的相反数，使整体的加权摆动最小
+    // weighted 累加本层的「厚度 × 本层中线的移动量」，thickness 是这一列的总厚度
     let g = 0
     for (let j = 1; j < m; j++) {
       let weighted = 0
@@ -161,19 +182,23 @@ export function stack<Row>(rows: readonly Row[], options: StackOptions<Row>): St
         thickness += now
         below += change
       }
+      // 这一列没有厚度就保持基线不动
       if (thickness > 0)
         g -= weighted / thickness
       baseline[j] = g
     }
   }
 
+  // 逐列、按堆叠次序从基线起一段一段往上累加
   for (let j = 0; j < m; j++) {
     let total = 1
+    // 百分比堆叠：先求这一列的总和，每段按占比折算
     if (offset === 'expand') {
       total = 0
       for (let i = 0; i < n; i++)
         total += (values[i] as Float64Array)[j] as number
     }
+    // up 是向上累加的当前位置，down 是向下累加的当前位置（只有 diverging 才用得到，其余偏移负值也并入 up）
     let up = baseline[j] as number
     let down = up
     // 同时记下这一列朝上、朝下各自最外层的非零段
@@ -183,36 +208,44 @@ export function stack<Row>(rows: readonly Row[], options: StackOptions<Row>): St
     let bottomEnd = 0
     for (const i of sequence) {
       let v = (values[i] as Float64Array)[j] as number
+      // 总和为 0 的列没有占比，全部记 0
       if (offset === 'expand')
         v = total > 0 ? v / total : 0
+      // diverging 下负值从 down 往下接，其余都从 up 接
       const from = offset === 'diverging' && v < 0 ? down : up
       const to = from + v
       ;(y0[i] as Float64Array)[j] = from
       ;(y1[i] as Float64Array)[j] = to
+      // 推进对应方向的累加位置
       if (offset === 'diverging' && v < 0)
         down = to
       else
         up = to
+      // 朝上最远的非零段（并列取次序靠后者）是这一列朝上的最外层
       if (to > from && (top < 0 || to >= topEnd)) {
         top = i
         topEnd = to
       }
+      // 朝下最远的非零段是这一列朝下的最外层
       if (to < from && (bottom < 0 || to <= bottomEnd)) {
         bottom = i
         bottomEnd = to
       }
     }
+    // 把每列朝上、朝下的最外层段标出来
     if (top >= 0)
       (outermost[top] as Uint8Array)[j] = 1
     if (bottom >= 0)
       (outermost[bottom] as Uint8Array)[j] = 1
   }
 
+  // rank 是系列在堆叠次序里的位置
   const rank = new Int32Array(n)
   sequence.forEach((i, position) => {
     rank[i] = position
   })
   const out: StackSeries<Row>[] = []
+  // 按 keys 的原顺序输出每个系列的全部段
   for (let i = 0; i < n; i++) {
     const a = y0[i] as Float64Array
     const b = y1[i] as Float64Array

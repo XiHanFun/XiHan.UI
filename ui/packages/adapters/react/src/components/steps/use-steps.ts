@@ -21,6 +21,7 @@ export interface StepsContext {
   registerContent: () => () => void
 }
 
+/** 建步骤条机器；面板在自己的布局效应里登记，登记数决定机器是否认为有面板。 */
 export function useSteps(props: StepsSchema['props']): StepsContext {
   const scope = useReactScope()
   const [contents, setContents] = useState(0)

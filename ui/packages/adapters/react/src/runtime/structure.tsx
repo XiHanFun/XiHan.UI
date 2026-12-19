@@ -32,22 +32,28 @@ export function renderStructure(
   outlet?: StructureOutletContent,
 ): ReactNode[] {
   return nodes.map((node) => {
+    // 字面量文本节点：渲成 span
     if (isStructureLiteral(node))
       return createElement('span', { key: node.key }, node.literal)
+    // 出口节点：作者经 outlet 提供了内容就渲染它，没提供则不渲染
     if (isStructureOutlet(node)) {
       const authored = outlet?.(node)
       return authored === undefined ? null : createElement(Fragment, { key: node.key }, authored)
     }
+    // 组合进来的组件：渲染对应的根组件，并包进字段边界
     if (isStructureInstance(node)) {
       const root = instances[node.instance]
+      // 结构里引用了未登记的组合组件：属于结构缺陷，直接报错
       if (!root)
         throw new Error(`[xh] 标准结构里的组合节点 ${node.instance} 没有对应的组件`)
       return createElement(XhFieldBoundary, { key: node.key }, createElement(root as (props: Record<string, unknown>) => ReactNode, node.props))
     }
     const name = node.component === undefined ? node.part : `${node.component}/${node.part}`
     const component = components[name]
+    // 结构里的部件没有对应组件：直接报错
     if (!component)
       throw new Error(`[xh] 标准结构里的部件 ${name} 没有对应的组件`)
+    // 子内容优先级：作者覆盖的内容 > 子节点递归渲染 > 节点自带文本
     const override = content?.(node)
     const children = override !== undefined
       ? override

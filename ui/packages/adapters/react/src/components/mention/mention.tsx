@@ -84,6 +84,7 @@ export interface XhMentionRootProps extends RootElementProps {
   children?: SlotChildren<MentionRootSlotProps>
 }
 
+/** 提及根：把 props 与表单、全局配置并起来交给机器，首帧结算候选条数；写了 children 就交给作者，否则按 collection 铺标准结构。 */
 export function XhMentionRoot({
   ariaLabel,
   triggerPrefix,
@@ -242,6 +243,7 @@ export function XhMentionPositioner({ children, container, ...rest }: XhMentionP
 }
 
 export interface XhMentionContentProps extends ComponentPropsWithRef<'div'> {}
+/** 候选面板：接上 content 属性与 ref，收起跟着退场闸门走。 */
 export function XhMentionContent({ children, ...rest }: XhMentionContentProps): ReactNode {
   const ctx = useMentionContext()
   return (
@@ -282,6 +284,7 @@ export interface XhMentionItemProps extends Omit<ComponentPropsWithRef<'div'>, '
   /** 默认交给 connect 查询 collection，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 候选条目：登记自己的 value 与禁用，进出时通知机器重算候选条数，渲染为 option。 */
 export function XhMentionItem({ value, disabled, children, ...rest }: XhMentionItemProps): ReactNode {
   const ctx = useMentionContext()
   const item = useMemo(() => ({ value, disabled }), [value, disabled])
@@ -304,6 +307,7 @@ export function XhMentionItem({ value, disabled, children, ...rest }: XhMentionI
 }
 
 export interface XhMentionItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字：落在候选条目里，读屏读它作为这条候选的名字。 */
 export function XhMentionItemText({ children, ...rest }: XhMentionItemTextProps): ReactNode {
   const ctx = useMentionContext()
   const item = useMentionItemContext()
@@ -312,6 +316,7 @@ export function XhMentionItemText({ children, ...rest }: XhMentionItemTextProps)
 
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏。 */
 export interface XhMentionItemPrefixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行首：放图标、色块、头像等作者内容，对读屏隐藏。 */
 export function XhMentionItemPrefix({ children, ...rest }: XhMentionItemPrefixProps): ReactNode {
   const ctx = useMentionContext()
   const item = useMentionItemContext()
@@ -320,6 +325,7 @@ export function XhMentionItemPrefix({ children, ...rest }: XhMentionItemPrefixPr
 
 /** 条目行尾的作者内容（计数、徽标）。 */
 export interface XhMentionItemSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行尾：放计数、徽标等作者内容。 */
 export function XhMentionItemSuffix({ children, ...rest }: XhMentionItemSuffixProps): ReactNode {
   const ctx = useMentionContext()
   const item = useMentionItemContext()
@@ -328,6 +334,7 @@ export function XhMentionItemSuffix({ children, ...rest }: XhMentionItemSuffixPr
 
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档。 */
 export interface XhMentionItemDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 条目的第 2 行副文本，走 muted 档。 */
 export function XhMentionItemDescription({ children, ...rest }: XhMentionItemDescriptionProps): ReactNode {
   const ctx = useMentionContext()
   const item = useMentionItemContext()
@@ -387,6 +394,7 @@ function renderDefaultStructure(api: MentionApi, content: MentionStructureConten
   const parts = content.multiline ? { ...MENTION_PARTS, input: MentionTextarea } : MENTION_PARTS
   return renderStructure(nodes, parts, (node) => {
     const meta = node.data as MentionNodeMeta
+    // 按槽名取作者给的内容；没写 item 时用候选自己的 label 当文字
     switch (node.slot?.name) {
       case 'label':
         return label

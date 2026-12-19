@@ -9,6 +9,7 @@ import { registerDismissLayer, registerEscapeFallback } from './hub'
 
 export type { DismissLayerOptions, DismissReason, EscapeFallbackOptions } from './types'
 
+/** 创建消解层：registerDismissLayer 的公开入口，返回释放函数。 */
 export function createDismissLayer(options: DismissLayerOptions): Disposable {
   return registerDismissLayer(options)
 }

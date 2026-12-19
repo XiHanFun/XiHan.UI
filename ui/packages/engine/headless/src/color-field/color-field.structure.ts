@@ -43,6 +43,7 @@ export interface ColorFieldStructureOptions {
  */
 export function colorFieldStructure(model: Pick<ColorFieldApi, 'clearable'>, options: ColorFieldStructureOptions = {}): ColorFieldNode[] {
   const nodes: ColorFieldNode[] = []
+  // 标题：作者放了标题插槽就留成插槽格；否则有标题文字就直接铺文字；都没有就不铺
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -51,9 +52,11 @@ export function colorFieldStructure(model: Pick<ColorFieldApi, 'clearable'>, opt
     { key: 'swatch', tag: 'span', part: 'swatch' },
     { key: 'input', tag: 'input', part: 'input' },
   ]
+  // 开了 clearable 才铺清空按钮
   if (model.clearable)
     control.push({ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' })
   nodes.push({ key: 'control', tag: 'div', part: 'control', children: control })
+  // 给了 name 才铺表单影子
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

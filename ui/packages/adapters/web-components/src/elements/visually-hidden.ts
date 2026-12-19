@@ -32,8 +32,10 @@ export class XhVisuallyHiddenElement extends XhElement {
 
   declare focusable?: boolean
 
+  /** 把 connect 的属性铺到作者写的 root 节点上。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 没写 root 部件：跳过
     if (!root)
       return
 

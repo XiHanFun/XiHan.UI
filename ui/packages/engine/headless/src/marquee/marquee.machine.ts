@@ -43,6 +43,7 @@ export const marqueeMachine = createMachine({
   states: { idle: {} },
   implementations: {
     actions: {
+      // 写入暂停状态：受控时由 cell 只发通知、不自改
       setPaused: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PAUSED.SET')
@@ -50,6 +51,7 @@ export const marqueeMachine = createMachine({
       },
       togglePaused: ({ context }) => context.set('paused', !context.get('paused')),
       ...pressChannelActions,
+      // 记下一份内容的长度，皮肤据此换算一圈的时长
       setSpan: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'SPAN.MEASURE')
@@ -67,11 +69,14 @@ export const marqueeMachine = createMachine({
         flush(() => {
           const content = scope.getById(scope.partId('marquee', 'content'))
           const Observer = content?.ownerDocument.defaultView?.ResizeObserver
+          // 没有轨道节点，或宿主没有 ResizeObserver：不量
           if (!content || typeof Observer !== 'function')
             return
+          // 量轨道在滚动轴上的长度，上报一份内容的长度
           const measure = (): void => {
             const vertical = VERTICAL.includes(prop('direction') ?? 'left')
             const size = vertical ? content.offsetHeight : content.offsetWidth
+            // 还没排版（长度为 0）：不上报，皮肤用槽里的缺省值；autoFill 铺了两份，取一半
             if (size > 0)
               send({ type: 'SPAN.MEASURE', span: size / (prop('autoFill') === true ? 2 : 1) })
           }

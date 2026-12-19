@@ -45,6 +45,7 @@ export class XhCollapsibleElement extends XhElement {
 
   // 退场闸门要一份运行期配置来问减弱动效偏好；本组件不入层栈，所以只建这一样
   private ensureConfig(): void {
+    // 已建过就不重建
     if (this.config)
       return
     this.config = createRuntimeConfig({ scope: this.collapsibleScope, idGenerator: this.idGen })
@@ -86,6 +87,7 @@ export class XhCollapsibleElement extends XhElement {
     () => this.machineProps(),
   )
 
+  /** 机器的 props：元素上的各项声明。 */
   private machineProps(): Partial<CollapsibleSchema['props']> {
     return {
       open: this.open,
@@ -100,6 +102,7 @@ export class XhCollapsibleElement extends XhElement {
     }
   }
 
+  /** 把机器状态接到作者的节点上：先写各部件属性，再让退场闸门接管内容区的显隐与懒挂载。 */
   protected wire(): void {
     const svc = this.ctrl.service
     const api = connectCollapsible(svc, wcNormalize)

@@ -39,19 +39,24 @@ export function shortcutSettingsSource<Ctx>(commands: DesignerCommandTable<Ctx>,
   const edit = new Set(DESIGNER_EDIT_COMMANDS)
   const extensions = new Set(options.extensionCommands ?? [])
   const rows: Record<DesignerShortcutGroupId, DesignerShortcutRow[]> = { common: [], edit: [], designer: [], extensions: [] }
+  // 按命令表的次序分到各组，没有快捷键或当前上下文里不可见的不列
   for (const command of commands.values()) {
     const keys = commandShortcuts(command)
+    // 没有快捷键，或当前上下文里不可见：不列
     if (keys.length === 0 || !commandVisible(command, context))
       continue
+    // 分组：扩展命令，内置通用命令，共有的编辑命令，其余归本设计器
     const group: DesignerShortcutGroupId = extensions.has(command.id) ? 'extensions' : shell.has(command.id) ? 'common' : edit.has(command.id) ? 'edit' : 'designer'
     rows[group].push({ label: commandShortLabel(command, context), keys })
   }
   rows.designer.push(...options.keys ?? [])
   const groups = (['common', 'edit', 'designer', 'extensions'] as const).filter(id => rows[id].length > 0).map(id => ({ id, rows: rows[id] }))
   const commonKeys = options.commonKeys
+  // 没换通用按键表：用内置的
   if (commonKeys === undefined)
     return { groups }
   const unnamed = commonKeys.find(key => key.label === undefined && !BUILTIN_COMMON_KEYS.has(key.id))
+  // 换进来的按键行没有文字又不是内置按键：无从显示，抛错
   if (unnamed)
     throw new TypeError(`[xh] shortcutSettingsSource: common key "${unnamed.id}" is not one of DESIGNER_COMMON_KEYS and needs a label`)
   return { groups, commonKeys }
@@ -60,9 +65,11 @@ export function shortcutSettingsSource<Ctx>(commands: DesignerCommandTable<Ctx>,
 /** 一条只显示条目铺成的节点；action 的钮点了调 run。 */
 export function createDisplayContent(doc: Document, control: DesignerDisplayControl, run: (command: string) => void): HTMLElement {
   const SCOPE = 'designer-settings'
+  // 只读说明：几段文字
   if (control.kind === 'note') {
     return createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'note' }, control.paragraphs.map(text => createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'note-paragraph' }, [text])))
   }
+  // 跑命令的钮：点击通过 run 派发命令
   if (control.kind === 'action') {
     const text = createAuthoredElement(doc, 'span', {})
     setText(text, control.text)
@@ -70,17 +77,20 @@ export function createDisplayContent(doc: Document, control: DesignerDisplayCont
       createAuthoredElement(doc, 'button', { 'data-xh-part': 'root', 'type': 'button' }, [text]),
     ])
     button.addEventListener('click', () => {
+      // 宿主锁定时钮被置为禁用：不派发
       if (!(button as HTMLElement & { disabled?: boolean }).disabled)
         run(control.command)
     })
     return button
   }
+  // 一组「名称：值」的信息行
   if (control.kind === 'info') {
     return createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'info' }, control.rows.map(row => createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'info-row' }, [
       createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'info-label' }, [row.label]),
       createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'info-value' }, [row.value]),
     ])))
   }
+  // 其余是快捷键页：每组一块，一行一条命令，键位用 xh-kbd 显示
   return createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'shortcuts' }, control.groups.map(group => createAuthoredElement(doc, 'div', { 'role': 'group', 'aria-label': group.label, 'data-scope': SCOPE, 'data-part': 'shortcut-group' }, [
     createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'shortcut-group-title', 'aria-hidden': 'true' }, [group.label]),
     ...group.rows.map(row => createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'shortcut-row' }, [

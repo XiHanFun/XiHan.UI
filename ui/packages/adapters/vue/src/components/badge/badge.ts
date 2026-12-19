@@ -44,6 +44,7 @@ const badgeProps = {
 export const XhBadgeRoot = defineComponent({
   name: 'XhBadgeRoot',
   props: badgeProps,
+  // 合并全局配置后起机器并提供上下文，根渲染为包住被标记元素的 span
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('badge', props)
@@ -57,6 +58,7 @@ export const XhBadgeRoot = defineComponent({
 
 /** 计数逐位排出：数字各位排进 value，「+」排在它后面；换数时变了的那几位由皮肤滚过去。 */
 function renderCount(api: BadgeApi): VNode[] {
+  // 没有可排的位，也没有「+」：不渲染计数
   if (!api.glyphs.length && !api.suffix)
     return []
   const value = h('span', api.getValueProps(), api.glyphs.map(glyph => h('span', { key: glyph.key, ...api.getGlyphProps(glyph) }, glyph.char)))
@@ -67,6 +69,7 @@ function renderCount(api: BadgeApi): VNode[] {
 export const XhBadgeIndicator = defineComponent({
   name: 'XhBadgeIndicator',
   slots: Object as SlotsType<{ default?: (props: { text: string }) => VNode[] }>,
+  // 角标：默认插槽有内容就用它，否则逐位写出计算出的计数
   setup(_, { slots }) {
     const ctx = useBadgeContext()
     return () => h(
@@ -86,6 +89,7 @@ export const XhBadge = defineComponent({
   name: 'XhBadge',
   props: badgeProps,
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
+  // 组合写法：被标记元素放进根，末尾自动跟一个角标
   setup(props, { slots }) {
     return () => h(XhBadgeRoot, props, () => [slots.default?.(), h(XhBadgeIndicator)])
   },

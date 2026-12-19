@@ -22,8 +22,10 @@ const { createMachine } = setup<PopoverSchema>()
 
 // 选择器写错时不让异常穿出焦点域的重试回调，回 null 走 Tab 序列
 function queryInContent(content: HTMLElement | null, selector: string): HTMLElement | null {
+  // content 还没挂上：没有可查的
   if (!content)
     return null
+  // 按作者给的选择器在 content 里找；选择器写错会抛异常，报告警并当作没找到
   try {
     return content.querySelector<HTMLElement>(selector)
   }
@@ -33,6 +35,7 @@ function queryInContent(content: HTMLElement | null, selector: string): HTMLElem
   }
 }
 
+/** 气泡机器：closed 与 open 两个状态；受控时用户操作只发意图回调，位置、层与焦点域由 effects 持有。 */
 export const popoverMachine = createMachine({
   name: 'popover',
   context: ({ cell, prop }) => ({
@@ -78,6 +81,7 @@ export const popoverMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 收起态：OPEN 与 TOGGLE 的候选依次为「禁用则不动」「受控则只发意图」「否则转到 open 并通知」
     closed: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
@@ -88,6 +92,7 @@ export const popoverMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setReturnFocus', 'invokeOnOpen'] },
         ],
+        // TOGGLE 与 OPEN 候选相同：禁用不动；受控只发打开意图；否则转到 open 并通知
         'TOGGLE': [
           { guard: 'isDisabled' },
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnOpen'] },
@@ -96,6 +101,7 @@ export const popoverMachine = createMachine({
         'CONTROLLED.OPEN': { target: 'open' },
       },
     },
+    // 展开态：进入时记下已打开过，定位随之开始，退出时松开按压
     open: {
       entry: ['markOpened'],
       // 定位只服务于逻辑展开；行为层另由顶层效应保留到真实退场结束。
@@ -103,10 +109,12 @@ export const popoverMachine = createMachine({
       // 收起即松开：按住 Enter 关掉浮层，里面那颗按钮随内容一起藏起，不会再来 keyup 或 blur
       exit: ['releasePress'],
       on: {
+        // 收起请求：受控只发关闭意图，等宿主写回 open；非受控转到 closed 并通知
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
         ],
+        // 与 CLOSE 同样的两条候选：受控只发意图，否则转到 closed
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
@@ -122,6 +130,7 @@ export const popoverMachine = createMachine({
     },
     actions: {
       ...controlledOpenActions<PopoverSchema>({ reason: true }),
+      // 记下正被按住的按钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -144,6 +153,7 @@ export const popoverMachine = createMachine({
       },
       syncModalResources: ({ refs }) => refs.get('syncModalResources')?.(),
       reanchor: ({ refs }) => refs.get('reanchor')?.(),
+      // 展开途中被禁用：请求收起（受控时只发意图）
       closeWhenDisabled: ({ prop, state, send }) => {
         if (prop('disabled') && state.get() === 'open')
           send({ type: 'CLOSE' })
@@ -161,8 +171,10 @@ export const popoverMachine = createMachine({
         clear: () => context.set('position', null),
         // anchor 变了由 watch 调这个句柄重挂一轮
         onSchedule: schedule => refs.set('reanchor', schedule),
+        // 锚点优先取 anchor 属性，没有再取 trigger 部件；两者都没有时报警告并返回 null
         getAnchor: () => {
           const anchor = prop('anchor') ?? refs.get('getAnchorEl')()
+          // 既没给 anchor 也找不到 trigger：浮层无处可锚，报一条警告
           if (!anchor) {
             reportDiagnostic({
               code: DIAGNOSTIC_CODES.overlayMissingAnchor,
@@ -215,10 +227,13 @@ export const popoverMachine = createMachine({
             layer,
             // 退场期间层仍在栈里充当屏障，但不再重复发关闭意图。
             onEscapeKeyDown: (event) => {
+              // 已进入退场，或作者关了 Escape 收起：拦下这次消解
               if (state.get() !== 'open' || !(prop('closeOnEscape') ?? true))
                 event.preventDefault()
             },
+            // 层外交互：已进入退场，或作者关了层外收起时拦下，否则交给 onDismiss 请求收起
             onInteractOutside: (event) => {
+              // 条件同上：退场中或作者关闭了层外收起就拦下
               if (state.get() !== 'open' || !(prop('closeOnInteractOutside') ?? true))
                 event.preventDefault()
             },
@@ -253,8 +268,10 @@ export const popoverMachine = createMachine({
           reactivateFocus = focus.reactivate
           returnFocusNow = focus.returnFocus
           defer(() => {
+            // 句柄仍是本轮登记的才清，免得误清新一轮登记的
             if (reactivateFocus === focus.reactivate)
               reactivateFocus = undefined
+            // 同上，只清本轮登记的
             if (returnFocusNow === focus.returnFocus)
               returnFocusNow = undefined
             focus.dispose()
@@ -276,9 +293,11 @@ export const popoverMachine = createMachine({
           defer(modalResources.dispose)
           revealBackgroundNow = modalResources.reveal
           defer(() => {
+            // 同上，只清本轮登记的
             if (revealBackgroundNow === modalResources.reveal)
               revealBackgroundNow = undefined
           })
+          // 按当前 modal 属性同步模态资源（背景失活、滚动锁）；只在展开态执行
           const syncModalResources = (): void => {
             // 退场期间冻结关闭那一刻的模态策略；重开或展开中变更时再同步。
             if (state.get() === 'open')
@@ -286,6 +305,7 @@ export const popoverMachine = createMachine({
           }
           refs.set('syncModalResources', syncModalResources)
           defer(() => {
+            // 同上，只清本轮登记的
             if (refs.get('syncModalResources') === syncModalResources)
               refs.set('syncModalResources', null)
           })
@@ -303,6 +323,7 @@ export const popoverMachine = createMachine({
               // 关闭时交接焦点：内容随即 inert，资源要留到退场播完，焦点不能跟着等。先撤下背景失活再归还，
               // 焦点不落进还对读屏藏着的背景（见 createModalLayerResources.reveal）
               returnFocus: () => {
+                // 有模态背景要先撤下失活再归还焦点，没有就直接归还
                 if (revealBackgroundNow)
                   revealBackgroundNow(returnFocusNow)
                 else

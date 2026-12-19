@@ -18,6 +18,7 @@ export const XhSkeletonRoot = defineComponent({
     shape: { type: String as PropType<SkeletonShape> },
     animation: { type: String as PropType<SkeletonAnimation> },
   },
+  // 建机器并提供上下文，渲染骨架容器
   setup(props, { slots }) {
     const ctx = useSkeleton(props as SkeletonProps)
     provideSkeleton(ctx)
@@ -31,6 +32,7 @@ export const XhSkeletonItem = defineComponent({
   props: {
     shape: { type: String as PropType<SkeletonShape> },
   },
+  // 条目的形状：自己指定的优先，没指定则由连接层按容器的形状
   setup(props) {
     const ctx = useSkeletonContext()
     return () => h(

@@ -54,8 +54,10 @@ export function placeStructure(parent: Element, nodes: readonly StructureChild[]
   const doc = parent.ownerDocument
   const generated = nodes.filter((node): node is Exclude<StructureChild, StructureOutletNode> => !isStructureOutlet(node))
   reconcile(parent, generated, keys, node => node.key, (node, reuse) => {
+    // 组合节点：交给 placeInstance
     if (isStructureInstance(node))
       return placeInstance(doc, node, reuse)
+    // 字面量文本节点：复用不带角色标记的 span，文字变了才写
     if (isStructureLiteral(node)) {
       const el = reuse instanceof HTMLElement && reuse.localName === 'span' && !reuse.hasAttribute('data-xh-part')
         ? reuse
@@ -64,12 +66,14 @@ export function placeStructure(parent: Element, nodes: readonly StructureChild[]
         el.textContent = node.literal
       return el
     }
+    // 普通部件节点：标签对得上就复用，否则新建；再写上角色名与属性，最后按节点形态放子节点或文本
     const el = reuse !== undefined && reuse.localName === node.tag
       ? reuse
       : createStructureElement(doc, node.tag)
     setAttr(el, 'data-xh-part', node.part)
     const attrs = node.attrs ?? {}
     const names = Object.keys(attrs)
+    // 上一轮写过、这一轮不再有的属性删掉
     for (const name of writtenAttrs.get(el) ?? []) {
       if (!(name in attrs))
         el.removeAttribute(name)
@@ -77,6 +81,7 @@ export function placeStructure(parent: Element, nodes: readonly StructureChild[]
     for (const name of names)
       setAttr(el, name, attrs[name]!)
     writtenAttrs.set(el, names)
+    // 带 slot 的节点：内容归作者，只记进 slots，由调用方把作者节点搬进来；否则放子节点；再不然写文本
     if (node.slot)
       slots?.set(slotAttrOf(node.slot), el)
     else if (node.children)
@@ -85,6 +90,7 @@ export function placeStructure(parent: Element, nodes: readonly StructureChild[]
       el.textContent = node.text
     return el
   }, STRUCTURE_MARK)
+  // 结构里有出口节点：再把作者节点挪到出口处
   if (outlets && generated.length !== nodes.length)
     placeOutlets(parent, nodes, keys, outlets)
 }
@@ -96,6 +102,7 @@ export function placeStructure(parent: Element, nodes: readonly StructureChild[]
 function placeOutlets(parent: Element, nodes: readonly StructureChild[], keys: KeyedChildren, outlets: StructureOutlets): void {
   const placed = keys.get(parent)
   let previous: Element | null = null
+  // 按次序走：结构节点记为「前一个」，出口节点的作者节点紧跟在它后面
   for (const node of nodes) {
     if (!isStructureOutlet(node)) {
       // 跟着浮层搬去 portal 落点的节点不在父节点里，不拿它定位
@@ -105,9 +112,11 @@ function placeOutlets(parent: Element, nodes: readonly StructureChild[], keys: K
       continue
     }
     const authored = outlets.find(slotAttrOf(node.slot))
+    // 作者没给这个出口：跳过
     if (!authored)
       continue
     const anchor = previous ? previous.nextElementSibling : parent.firstElementChild
+    // 不在位才挪
     if (authored !== anchor)
       parent.insertBefore(authored, anchor)
     outlets.adopt(authored, parent)
@@ -120,12 +129,14 @@ function placeOutlets(parent: Element, nodes: readonly StructureChild[], keys: K
  * 结构里组合进来的库内元素还没注册时，开发期告警：它不会升级，那一块是空的。
  */
 function createStructureElement(doc: Document, tag: StructureTag | `xh-${string}`): Element {
+  // SVG 图元要用 SVG 命名空间建
   if (SVG_TAGS.has(tag)) {
     const svg = doc.createElementNS(SVG_NS, tag)
     svg.setAttribute(GEN_ATTR, STRUCTURE_MARK)
     return svg
   }
   const el = createGeneratedElement(doc, tag, { [GEN_ATTR]: STRUCTURE_MARK })
+  // 开发期：结构里用到的库内元素还没注册，告警
   if (tag.startsWith('xh-') && isDev() && typeof customElements !== 'undefined' && !customElements.get(tag)) {
     reportDiagnostic({
       code: DIAGNOSTIC_CODES.wcUnregisteredElement,
@@ -152,6 +163,7 @@ function eventOf(key: string): string | undefined {
   return /^on[A-Z]/.test(key) ? key.slice(2).replace(/[A-Z]/g, c => `-${c.toLowerCase()}`).slice(1) : undefined
 }
 
+/** 是否是普通对象（原型是 Object.prototype 或 null）。 */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== 'object')
     return false
@@ -161,10 +173,13 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 /** 属性值相等：函数比引用，数组与普通对象逐项比，其余比引用。 */
 function sameProp(a: unknown, b: unknown): boolean {
+  // 引用相同
   if (Object.is(a, b))
     return true
+  // 数组逐项比
   if (Array.isArray(a))
     return Array.isArray(b) && a.length === b.length && a.every((item, index) => sameProp(item, b[index]))
+  // 普通对象逐键比
   if (isPlainObject(a) && isPlainObject(b)) {
     const keys = Object.keys(a)
     return keys.length === Object.keys(b).length && keys.every(key => key in b && sameProp(a[key], b[key]))
@@ -181,6 +196,7 @@ function placeInstance(doc: Document, node: StructureInstanceNode, reuse: Elemen
   const tag = `xh-${node.instance}` as const
   const el = reuse instanceof HTMLElement && reuse.localName === tag ? reuse : createStructureElement(doc, tag)
   let state = instanceStates.get(el)
+  // 第一次放这个元素：建它的 props、处理器与已装监听的记账
   if (!state) {
     state = { props: {}, handlers: new Map(), listening: new Set() }
     instanceStates.set(el, state)
@@ -188,21 +204,26 @@ function placeInstance(doc: Document, node: StructureInstanceNode, reuse: Elemen
   const target = el as unknown as Record<string, unknown>
   const data: Record<string, unknown> = {}
   const events = new Set<string>()
+  // 把 props 分成数据与 onXxx 回调
   for (const [key, value] of Object.entries(node.props ?? {})) {
     const event = eventOf(key)
+    // 不是事件：当数据
     if (event === undefined) {
       data[key] = value
       continue
     }
+    // 是事件但值不是函数：忽略
     if (typeof value !== 'function')
       continue
     events.add(event)
     state.handlers.set(event, value as (detail: unknown) => void)
+    // 每个事件只装一个监听，监听里取最新的回调
     if (!state.listening.has(event)) {
       state.listening.add(event)
       const handlers = state.handlers
       el.addEventListener(event, (e) => {
         const handler = handlers.get(event)
+        // 这一轮没有对应回调：不处理
         if (!handler)
           return
         e.stopPropagation()
@@ -210,14 +231,17 @@ function placeInstance(doc: Document, node: StructureInstanceNode, reuse: Elemen
       })
     }
   }
+  // 删掉这一轮不再给的回调
   for (const event of [...state.handlers.keys()]) {
     if (!events.has(event))
       state.handlers.delete(event)
   }
+  // 上一轮有、这一轮没了的数据设回 undefined
   for (const key of Object.keys(state.props)) {
     if (!(key in data))
       target[key] = undefined
   }
+  // 新给的或与上一轮不相等的数据才赋值
   for (const [key, value] of Object.entries(data)) {
     if (!(key in state.props) || !sameProp(state.props[key], value))
       target[key] = value
@@ -233,6 +257,7 @@ function placeInstance(doc: Document, node: StructureInstanceNode, reuse: Elemen
  */
 export function authoredParts(host: Element, external: readonly Element[] = []): Map<string, Element[]> {
   const out = new Map<string, Element[]>()
+  // 往下遍历：跳过生成的节点与待搬的 slot 节点；有角色名的记入部件表；嵌套的库内元素不钻进去
   const walk = (parent: Element, top: boolean): void => {
     for (const child of Array.from(parent.children)) {
       if (child.hasAttribute(GEN_ATTR) || (top && child.hasAttribute('slot')))
@@ -250,6 +275,7 @@ export function authoredParts(host: Element, external: readonly Element[] = []):
     }
   }
   walk(host, true)
+  // 跟着浮层搬出宿主的根：作者写的算，生成的不算
   for (const root of external) {
     if (root.hasAttribute(GEN_ATTR))
       continue
@@ -276,19 +302,23 @@ export interface StructureSpec {
  * 作者节点与生成节点的先后会和缺省结构不一致，DOM 序与 Tab 序跟着错。经 portal 的部件不受限。
  */
 function checkTakeoverOrder(host: Element, nodes: readonly StructureChild[], takeover: ReadonlyMap<string, StructureTakeoverPosition>): void {
+  // 没有可接管部件，或不是开发期：不核
   if (takeover.size === 0 || !isDev())
     return
   const order = [...takeover].filter(([, position]) => position === 'trailing').map(([part]) => part)
   let rank = -1
   let last: string | undefined
+  // 按次序检查：末尾部件之后又出现普通部件，或末尾部件先后不对，都报错
   for (const node of nodes) {
     const part = isStructureInstance(node) || isStructureLiteral(node) || isStructureOutlet(node) ? undefined : node.part
     const position = part === undefined ? undefined : takeover.get(part)
+    // 经 portal 的部件不受限
     if (position === 'portal')
       continue
     const next = position === 'trailing' ? order.indexOf(part!) : -1
     // 末尾部件后面又出现了普通部件，错的是那个末尾部件；末尾部件之间先后不对，错的是排到前面的这一个
     const misplaced = position === undefined ? (rank >= 0 ? last : undefined) : (next < rank ? part : undefined)
+    // 发现错位：报 error 并停止检查
     if (misplaced !== undefined) {
       reportDiagnostic({
         code: DIAGNOSTIC_CODES.wcStructureTakeoverOrder,
@@ -300,6 +330,7 @@ function checkTakeoverOrder(host: Element, nodes: readonly StructureChild[], tak
       })
       return
     }
+    // 记下最近的末尾部件及其登记序
     if (position === 'trailing') {
       rank = next
       last = part
@@ -310,6 +341,7 @@ function checkTakeoverOrder(host: Element, nodes: readonly StructureChild[], tak
 /** 作者接管了末尾部件时，把末尾那一段按登记的先后排好：接管的用作者节点，其余用生成节点；已在位的不动。 */
 function placeTrailing(root: Element, takeover: ReadonlyMap<string, StructureTakeoverPosition>, taken: ReadonlySet<string>, authored: ReadonlyMap<string, Element[]>): void {
   const tail: Element[] = []
+  // 按登记序收集末尾那一段：接管的取作者节点，其余取生成节点
   for (const [part, position] of takeover) {
     if (position !== 'trailing')
       continue
@@ -320,6 +352,7 @@ function placeTrailing(root: Element, takeover: ReadonlyMap<string, StructureTak
   }
   const children = Array.from(root.children)
   const start = children.length - tail.length
+  // 末尾已经按序排好就不动，否则整段重新追加到 root 末尾
   if (!tail.every((node, index) => children[start + index] === node)) {
     for (const node of tail)
       root.append(node)
@@ -333,9 +366,11 @@ function placeTrailing(root: Element, takeover: ReadonlyMap<string, StructureTak
  */
 export function unwrapDelegated(nodes: readonly StructureChild[], component: string): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 出口、字面量与组合节点原样保留
     if (isStructureInstance(node) || isStructureLiteral(node) || isStructureOutlet(node))
       return [node]
     const children = node.children ? unwrapDelegated(node.children, component) : undefined
+    // 属于被委派组件的部件：拆成它自己的子节点
     if (node.component === component)
       return children ?? []
     return [children ? { ...node, children } : node]
@@ -354,9 +389,11 @@ export function placeAfterRoot(host: Element, root: Element | null, nodes: reado
     el.setAttribute(GEN_ATTR, AFTER_ROOT_MARK)
     return el
   }, AFTER_ROOT_MARK)
+  // 没有 root：撤掉后返回
   if (!root)
     return
   let anchor: Element = root
+  // 依次排在 root 之后，已在位的不动
   for (const el of generatedChildren(host, AFTER_ROOT_MARK)) {
     if (anchor.nextElementSibling !== el)
       anchor.after(el)
@@ -370,6 +407,7 @@ export interface StructureState {
   readonly adopted: Map<Element, Element>
 }
 
+/** 建结构同步的记账：生成节点的 key 表，以及搬进结构的作者节点（节点 → 目标部件）。 */
 export function createStructureState(): StructureState {
   return { keys: new WeakMap(), adopted: new Map() }
 }
@@ -387,10 +425,12 @@ export function isStructureGenerated(host: Element): boolean {
 
 /** 作者有没有给这个插槽（slot 属性值）写内容：宿主直接子节点里待搬的，或已经搬进结构、还在原处的。 */
 export function hasSlotContent(host: Element, state: StructureState, slot: string): boolean {
+  // 宿主直接子节点里待搬的
   for (const child of Array.from(host.children)) {
     if (child.getAttribute('slot') === slot && !child.hasAttribute(GEN_ATTR))
       return true
   }
+  // 或已搬进结构、还在原处的
   for (const [node, target] of state.adopted) {
     if (node.parentElement === target && node.getAttribute('slot') === slot)
       return true
@@ -422,6 +462,7 @@ export function syncStructure(
   const takeover = new Map(Object.entries(spec.takeover ?? {}))
   const taken = new Set<string>()
   let owned = false
+  // 分拣作者写的部件：可接管的且都写在 root 里的记为「接管」，其余说明作者全写
   for (const [part, nodes] of authored) {
     if (part === 'root')
       continue
@@ -433,6 +474,7 @@ export function syncStructure(
 
   const slots = new Map<string, Element>()
   const outlets: StructureOutlets = {
+    // 找 slot 对应的作者节点：宿主直接子节点里待搬的，或已搬进结构的
     find: (slot) => {
       for (const child of Array.from(host.children)) {
         if (child.getAttribute('slot') === slot && !child.hasAttribute(GEN_ATTR))
@@ -448,24 +490,29 @@ export function syncStructure(
       state.adopted.set(node, parent)
     },
   }
+  // 作者全写：撤掉生成过的节点
   if (owned) {
     generatedHosts.delete(host)
     placeStructure(host, [], state.keys)
+    // root 里生成的也一并撤掉
     if (root)
       placeStructure(root, [], state.keys)
   }
   else {
     const nodes = build(taken)
+    // build 算不出（状态还没到）：这一轮不动
     if (!nodes)
       return
     generatedHosts.add(host)
     checkTakeoverOrder(host, nodes, takeover)
+    // 没有 root 的组件：直接生成在宿主里
     if (spec.rootless) {
       placeStructure(host, nodes, state.keys, slots, outlets)
     }
     else if (root) {
       placeStructure(host, [], state.keys)
       placeStructure(root, nodes, state.keys, slots, outlets)
+      // 作者接管了末尾部件：把末尾一段按登记的先后放回
       if (taken.size > 0)
         placeTrailing(root, takeover, taken, authored)
     }
@@ -479,17 +526,20 @@ export function syncStructure(
   // 同一插槽这一轮另有落点时当场挪过去；没有时排到微任务里再放回宿主：列表动效在删行那一刻入队的观察器回调
   // 先克隆离场的行，替身里还带着作者内容
   for (const [node, target] of state.adopted) {
+    // 作者节点已不在原部件里（自己挪走了）：不再管
     if (node.parentElement !== target) {
       state.adopted.delete(node)
     }
     else if (!target.isConnected) {
       state.adopted.delete(node)
       const name = node.getAttribute('slot')
+      // 同一插槽这一轮另有落点：当场挪过去
       if (name !== null && slots.has(name)) {
         host.append(node)
       }
       else {
         queueMicrotask(() => {
+          // 排到微任务里再放回宿主：仍在原处且部件已不在文档时才放
           if (node.parentElement === target && !target.isConnected)
             host.append(node)
         })
@@ -498,15 +548,18 @@ export function syncStructure(
   }
   for (const child of Array.from(host.children)) {
     const name = child.getAttribute('slot')
+    // 没有 slot 或是生成节点：跳过
     if (name === null || child.hasAttribute(GEN_ATTR))
       continue
     const target = slots.get(name)
+    // 没有对应部件：留在宿主里
     if (!target)
       continue
     target.append(child)
     state.adopted.set(child, target)
   }
 
+  // 搬动节点后焦点丢了：把焦点还给原来的节点（不滚动）
   if (active instanceof HTMLElement && active !== doc.activeElement && active.isConnected)
     active.focus({ preventScroll: true })
 }

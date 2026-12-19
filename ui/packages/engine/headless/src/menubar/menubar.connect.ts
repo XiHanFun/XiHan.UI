@@ -32,6 +32,7 @@ import { MENUBAR_DEFAULT_PLACEMENT } from './menubar.machine'
 
 const parts = menubarAnatomy.build()
 
+/** 把菜单栏机器的状态投影成各部件的属性与事件处理器，并给出命令式 API（开合、勾选值与单选值）。 */
 export function connectMenubar<T extends PropTypes>(
   service: Service<MenubarSchema>,
   normalize: NormalizeProps<T>,
@@ -85,7 +86,9 @@ export function connectMenubar<T extends PropTypes>(
   const menuMetaOf = new Map(collection.map(meta => [meta.value, meta]))
   // 条目跨菜单摊平成一张表，条目部件只报自己那一个 value；重名的以先出现的为准
   const itemMetaOf = new Map<string, MenubarNodeMeta>()
+  // 各菜单的条目依次并入摊平表
   for (const item of collection.flatMap(meta => meta.items)) {
+    // 同名条目已经收录：保留先出现的
     if (!itemMetaOf.has(item.value))
       itemMetaOf.set(item.value, item)
   }
@@ -142,29 +145,34 @@ export function connectMenubar<T extends PropTypes>(
   })
 
   /**
-   * 这个节点算不算还在这套菜单栏里。
-   * 浮层搬去了 portal 落点、不再是 root 的后代，光问 root 会把「焦点走进菜单」当成离场。
-   */
-  /**
    * 顺着 aria-controls 往下找：条目开出来的子菜单也被搬去了浮层落点，
    * 它既不是 root 的后代、也不是本菜单栏那一张浮层的后代。子菜单还能再套子菜单，
    * 所以逐层展开找，深度设上限免得作者把 aria-controls 写成环。
    */
   const withinControlled = (scope: ParentNode | null, node: Node | null, depth: number): boolean => {
+    // 没有可查的范围或节点，或层数超限（防 aria-controls 写成环）：认为不在里面
     if (!scope || !node || depth > 4)
       return false
     const doc = (scope as Element).ownerDocument ?? (scope as Document)
+    // 范围里每个带 aria-controls 的元素，看它控制的面板
     for (const owner of scope.querySelectorAll('[aria-controls]')) {
       const panel = doc.getElementById(owner.getAttribute('aria-controls') ?? '')
+      // aria-controls 指向的面板不存在：跳过
       if (!panel)
         continue
+      // 节点就在这块面板里，或在面板里更深一层控制的子面板里
       if (contains(panel, node) || withinControlled(panel, node, depth + 1))
         return true
     }
     return false
   }
 
+  /**
+   * 节点算不算还在这套菜单栏里：在 root、当前展开的浮层，或它们经 aria-controls 引出的子菜单里都算。
+   * 浮层搬去了 portal 落点、不再是 root 的后代，光问 root 会把「焦点走进菜单」当成离场。
+   */
   const withinMenubar = (root: HTMLElement | null, node: Node | null): boolean => {
+    // 就在 root 或当前浮层里：直接算在内
     if (contains(root, node) || contains(refs.get('getFloatingEl')(), node))
       return true
     // 焦点走进子菜单不算离场，否则一进去整条菜单栏就收起
@@ -184,8 +192,10 @@ export function connectMenubar<T extends PropTypes>(
    */
   const leaveIfOutside = (event: FocusEvent, owns: (target: Element) => boolean): void => {
     const target = event.target as Element | null
+    // 事件目标不是本部件负责的那一类节点：交给别的部件上报
     if (!target || !owns(target))
       return
+    // 落点还在菜单栏里（trigger 之间、浮层、子菜单）：不算离场
     if (withinMenubar(refs.get('getRootEl')(), event.relatedTarget as Node | null))
       return
     send({ type: 'MENUBAR.BLUR' })
@@ -195,6 +205,7 @@ export function connectMenubar<T extends PropTypes>(
   const focusTrigger = (from: string | null, intent: NavIntent): void => {
     const target = navigateItems(queryItems(refs.get('getRootEl')(), menubarTriggerQuery), from, intent, { loop })
     const next = itemValue(target)
+    // 没找到可停留的入口：不动
     if (next == null)
       return
     focusItem(target)
@@ -206,12 +217,14 @@ export function connectMenubar<T extends PropTypes>(
   const focusEdgeItem = (intent: 'first' | 'last'): void => {
     const target = navigateItems(queryItems(refs.get('getContentEl')(), menubarItemQuery), null, intent)
     const next = itemValue(target)
+    // 菜单里没有可停留的条目：不动
     if (next == null)
       return
     focusItem(target)
     send({ type: 'ITEM.FOCUS', value: next })
   }
 
+  // 菜单栏浮层里普通、勾选、单选三种条目共用的属性：role、选中态、禁用、高亮、按压与各类事件都在这里给
   const getChoiceItemProps = (item: MenubarAnyItemProps, kind: 'item' | 'checkbox' | 'radio', group?: string): T['element'] => {
     const handlers = press('item', item.value, itemDisabled(item))
     const checked = choiceChecked(item, kind, group)
@@ -278,6 +291,7 @@ export function connectMenubar<T extends PropTypes>(
       'dir': prop('dir'),
       // roving tabindex：判据只能用 focusedValue，展开项可能是程序化设的或指向已删的 trigger，那时没有 trigger 认领 tabindex=0
       'tabindex': focusedValue == null ? 0 : -1,
+      // 根节点得焦：把焦点转交给某个入口
       'onFocus': (event: FocusEvent) => {
         const root = event.currentTarget as HTMLElement
         // 只接管从菜单栏外进来的焦点
@@ -329,6 +343,7 @@ export function connectMenubar<T extends PropTypes>(
         'tabindex': focusedValue === item.value ? 0 : -1,
         /** 已有菜单展开时掠过即切换，并把焦点搬到被掠过的 trigger 上。 */
         'onPointerEnter': (event: PointerEvent) => {
+          // 入口禁用，或此刻没有菜单展开：掠过不换菜单
           if (disabled || !open)
             return
           focusItem(event.currentTarget as HTMLElement)
@@ -336,7 +351,9 @@ export function connectMenubar<T extends PropTypes>(
         },
         // 禁用项被聚焦也记锚点作为方向键起点，禁用声明一并带上
         'onFocus': () => send({ type: 'TRIGGER.FOCUS', value: item.value, disabled }),
+        // 点击入口：切换它的菜单开合
         'onClick': () => {
+          // 入口禁用：点击无效
           if (!disabled)
             send({ type: 'TRIGGER.TOGGLE', value: item.value })
         },
@@ -345,24 +362,30 @@ export function connectMenubar<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 入口上的键盘：主轴方向键与 Home/End 在入口之间移动，交叉轴方向键展开菜单，Enter 与空格切换开合
         'onKeyDown': (event: KeyboardEvent) => {
           handlers.onKeyDown(event)
+          // 整条菜单栏禁用：不响应导航与开合
           if (menubarDisabled)
             return
           // 主轴：在 trigger 之间移动，Home/End 跳首尾项
           const move = navIntentFromKey(event, { axis: orientation, dir })
+          // 是主轴方向键或 Home/End：焦点移到相邻（或首尾）入口，展开项随之切换
           if (move) {
             event.preventDefault()
             focusTrigger(item.value, move)
             return
           }
+          // 入口自己被禁用：不能展开
           if (triggerDisabled(item))
             return
           // 交叉轴：展开本项并落到菜单首/末项；已展开则直接把焦点送进去
           const cross = navIntentFromKey(event, { axis: crossAxis, dir, home: false })
+          // 是交叉轴方向键：展开本项并把焦点落到菜单首项或末项
           if (cross) {
             event.preventDefault()
             const edge = cross === 'prev' ? 'last' : 'first'
+            // 本项已展开：直接把焦点送进菜单；否则发展开事件，落点随事件带上
             if (isOpen)
               focusEdgeItem(edge)
             else
@@ -381,6 +404,7 @@ export function connectMenubar<T extends PropTypes>(
       })
     },
 
+    // 每张菜单各有一个定位层，开合与落位都只看它自己的那份状态
     getPositionerProps: (item) => {
       const isOpen = item.value === value
       // 坐标取本菜单名下的那份，不取共享份：换菜单时共享份立刻归新菜单所有，
@@ -443,6 +467,7 @@ export function connectMenubar<T extends PropTypes>(
           // 左右键把焦点移到相邻 trigger，展开项随之切换
           crossKey: (key) => {
             const across = navIntentFromKey(key, { axis: 'horizontal', dir, home: false })
+            // 不是横向方向键：不处理，交回通用键盘处理
             if (!across)
               return false
             key.preventDefault()
@@ -491,8 +516,8 @@ export function connectMenubar<T extends PropTypes>(
       'data-xh-collection-slot': 'description',
     }),
 
-    // 快捷键提示落家族的 shortcut 列（行尾、suffix 之前）。纯装饰：可及名由条目文字承担，
-    // 条目文字之前的图标格：装饰态，读屏只念条目文字；勾选与单选的勾在 item-indicator，两格互不相让
+    // 条目文字之前的图标格：装饰态，读屏只念条目文字；
+    // 勾选与单选的勾在 item-indicator，两格互不相让
     getItemIconProps: item => normalize.element({
       ...parts['item-icon'].attrs,
       ...itemStateAttrs(item),
@@ -500,7 +525,7 @@ export function connectMenubar<T extends PropTypes>(
       'aria-hidden': true,
     }),
 
-    // 连打检索也只取 item-text，这串按键记号不进检索串
+    // 快捷键提示落家族的 shortcut 列（行尾、suffix 之前）。纯装饰：读屏念到的是命令本身，连打检索也只取 item-text，按键记号不进检索串
     getItemShortcutProps: item => normalize.element({
       ...parts['item-shortcut'].attrs,
       ...itemStateAttrs(item),

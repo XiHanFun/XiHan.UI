@@ -16,7 +16,9 @@ import { MachineController } from '../runtime/machine-controller'
 // 空串也当缺席：`value=""` 经 Number() 会变成 0，那是一个货真价实的进度值，不是"没写"
 // 厚度两用：`height="3"` 按像素，`height="0.25rem"` 按 CSS 长度原样交给 connect
 const HEIGHT_CONVERTER = {
+  // 属性转成值：缺席或空串当没写；能转成有限数字按像素，否则原样当 CSS 长度
   fromAttribute: (v: string | null): string | number | undefined => {
+    // 没写或空串：交给机器与 connect 取缺省
     if (v == null || v === '')
       return undefined
     const px = Number(v)
@@ -87,6 +89,7 @@ export class XhLoadingBarElement extends XhElement {
   // loading-bar 机器的副作用只有两个计时器（自身自足）：不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<LoadingBarSchema>(this, loadingBarMachine, () => this.machineProps())
 
+  /** 把元素上的 property 整理成状态机属性。 */
   private machineProps(): Partial<LoadingBarSchema['props']> {
     return {
       value: this.value,
@@ -104,6 +107,7 @@ export class XhLoadingBarElement extends XhElement {
     }
   }
 
+  /** 每次刷新：连接 api，把各部件属性写到作者节点上，并按是否可见收放根节点。 */
   protected wire(): void {
     const api = connectLoadingBar(this.ctrl.service, wcNormalize)
 

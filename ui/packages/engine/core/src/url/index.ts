@@ -20,8 +20,10 @@ const LINK_SCHEMES: readonly string[] = ['http', 'https', 'mailto', 'tel']
 function trimC0(value: string): string {
   let start = 0
   let end = value.length
+  // 去掉开头所有码位不超过空格的字符
   while (start < end && value.charCodeAt(start) <= 0x20)
     start++
+  // 去掉末尾所有码位不超过空格的字符
   while (end > start && value.charCodeAt(end - 1) <= 0x20)
     end--
   return value.slice(start, end)
@@ -38,14 +40,18 @@ function trimC0(value: string): string {
  * toSafeImageSource('java\nscript:alert(1)') // undefined
  */
 export function toSafeImageSource(value: unknown): string | undefined {
+  // 不是字符串
   if (typeof value !== 'string')
     return undefined
   const src = trimC0(value).replace(TAB_OR_NEWLINE, '')
+  // 去空白后什么都没有
   if (src === '')
     return undefined
   const scheme = SCHEME.exec(src)?.[1]?.toLowerCase()
+  // 没有协议：相对地址，原样放行
   if (scheme === undefined)
     return src
+  // data 只放行内联图片，其余 data 都拒绝
   if (scheme === 'data')
     return src.slice(0, INLINE_IMAGE_PREFIX.length).toLowerCase() === INLINE_IMAGE_PREFIX ? src : undefined
   return ADDRESS_SCHEMES.includes(scheme) ? src : undefined
@@ -62,12 +68,15 @@ export function toSafeImageSource(value: unknown): string | undefined {
  * toSafeLinkHref('data:text/html,<script>alert(1)</script>') // undefined
  */
 export function toSafeLinkHref(value: unknown): string | undefined {
+  // 不是字符串
   if (typeof value !== 'string')
     return undefined
   const href = trimC0(value).replace(TAB_OR_NEWLINE, '')
+  // 去空白后什么都没有
   if (href === '')
     return undefined
   const scheme = SCHEME.exec(href)?.[1]?.toLowerCase()
+  // 没有协议：相对地址（含锚点与查询），原样放行
   if (scheme === undefined)
     return href
   return LINK_SCHEMES.includes(scheme) ? href : undefined

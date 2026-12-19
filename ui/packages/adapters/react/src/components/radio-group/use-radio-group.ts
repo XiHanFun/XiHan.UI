@@ -29,6 +29,7 @@ export interface RadioGroupContext {
   registerLabel: () => () => void
 }
 
+/** 建立单选组机器，接入 fieldset 禁用与表单重置；返回 api、service、根 ref 与标题登记函数。 */
 export function useRadioGroup(props: RadioGroupSchema['props']): RadioGroupContext {
   // connect 要按 scope 派生 label 的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()

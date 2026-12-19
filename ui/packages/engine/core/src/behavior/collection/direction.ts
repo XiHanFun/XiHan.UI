@@ -17,6 +17,7 @@ import type { Direction } from '../../kernel'
  */
 export function readDirection(el: Element | null | undefined): Direction {
   const win = el?.ownerDocument?.defaultView
+  // 节点不在带 Window 的文档里：当作 ltr
   if (!win)
     return 'ltr'
   // 计算样式是首选：dir 属性与 CSS 的 direction 都算进它，继承也已经解出来

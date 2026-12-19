@@ -23,6 +23,7 @@ interface FormatControl extends HTMLElement {
 export function formatEditor(initial: FieldContext): FieldInstance {
   const control = controlOf<'format'>(initial)
   const field: FormatControl = createAuthoredElement(initial.ownerDocument, 'xh-format-input', { 'data-xh-part': 'control', 'size': 'sm' })
+  // 描述限定了可选的格式种类才下发
   if (control.kinds !== undefined)
     field.kinds = control.kinds
   field.clearable = initial.descriptor.required !== true
@@ -34,11 +35,14 @@ export function formatEditor(initial: FieldContext): FieldInstance {
     context.setValue(value ?? undefined)
   })
   field.addEventListener('focusout', () => context.commit())
+  // 每轮刷新：同步「多个值」状态与格式值
   const update = (next: FieldContext): void => {
     context = next
+    // 多个对象取值不同：控件显示种类为「多个值」
     if (field.mixed !== next.mixed)
       field.mixed = next.mixed
     const value = !next.mixed && isPlainObject(next.value) ? next.value : null
+    // 取值与控件里的不同才写；对象取值不是格式对象时当作未设格式
     if (field.value === undefined || !jsonEquals(field.value, value))
       field.value = value
   }

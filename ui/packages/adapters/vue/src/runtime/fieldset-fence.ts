@@ -14,6 +14,7 @@ const fences = new WeakMap<ComponentInternalInstance, Readonly<Ref<boolean>>>()
 /** 登记这个组件实例的 fieldset 判定；同一个实例登记过就沿用那一份。 */
 export function registerFieldsetFence(instance: ComponentInternalInstance, create: () => Readonly<Ref<boolean>>): Readonly<Ref<boolean>> {
   let fence = fences.get(instance)
+  // 这个实例还没登记：现建一份并记下
   if (!fence) {
     fence = create()
     fences.set(instance, fence)

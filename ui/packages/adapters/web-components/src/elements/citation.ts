@@ -153,6 +153,7 @@ export class XhCitationElement extends XhPortalHostElement {
     { scope: this.citationScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 搬到 portal 落点的节点也算本元素的部件：查部件时要把它们一并找进来。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -164,6 +165,7 @@ export class XhCitationElement extends XhPortalHostElement {
     svc.refs.set('getFloatingEl', () => this.getPart('positioner'))
   }
 
+  /** 机器的 props：元素上的各项声明并上全局配置里的缺省。 */
   private machineProps(): Partial<CitationSchema['props']> {
     return this.configured('citation', {
       sources: this.sources,
@@ -188,9 +190,12 @@ export class XhCitationElement extends XhPortalHostElement {
     })
   }
 
+  /** 把机器状态接到作者的节点上：根、文字、定位壳、每处引用、预览及其部件、来源列表与各行部件。 */
   protected wire(): void {
     const api = connectCitation(this.ctrl.service, wcNormalize)
+    // 给同名的每个部件节点写同一份属性
     const spread = (name: string, props: Record<string, unknown>): void => {
+      // 同名部件可能有多个：逐个写
       for (const element of this.getParts(name))
         this.spreader.spread(element, props)
     }
@@ -200,6 +205,7 @@ export class XhCitationElement extends XhPortalHostElement {
     // positioner 的 style 是坐标对象，spreader 会逐条写成内联样式
     spread('positioner', api.getPositionerProps())
 
+    // 每处引用逐个接线：来源 id 取自 value 属性，一处引多个来源时用空白分隔
     for (const trigger of this.getParts('trigger')) {
       // value 写来源 id，一处引多个来源时写成空白分隔的几个
       const ids = (trigger.getAttribute('value') ?? '').split(/\s+/).filter(Boolean)
@@ -213,17 +219,21 @@ export class XhCitationElement extends XhPortalHostElement {
       this.declaredDisabled.commit(trigger)
     }
 
+    // 每张预览卡片逐个接线，来源取自它自己的 value 属性
     for (const preview of this.getParts('preview')) {
       const item = previewProps(preview)
       this.spreader.spread(preview, api.getPreviewProps(item))
     }
 
+    // 预览里的部件：先找到它所在的预览，按那张预览的来源取属性
     const previewPart = (
       name: string,
       getter: (item: CitationPreviewProps) => Record<string, unknown>,
     ): void => {
+      // 同名部件逐个找它所在的预览
       for (const element of this.getParts(name)) {
         const preview = element.closest<HTMLElement>(citationAnatomy.build().preview.selector)
+        // 不在任何预览里的游离节点：不接
         if (preview)
           this.spreader.spread(element, getter(previewProps(preview)))
       }
@@ -242,21 +252,26 @@ export class XhCitationElement extends XhPortalHostElement {
       const preview = element.closest<HTMLElement>(citationAnatomy.build().preview.selector)
       const at = preview ? api.getPreviewPosition(previewProps(preview)) : null
       const text = at ? `${at.index} / ${at.total}` : ''
+      // 文字没变就不写，免得无谓触发观察者
       if (element.textContent !== text)
         element.textContent = text
     }
 
     spread('list', api.getListProps())
+    // 每个来源行逐个接线
     for (const source of this.getParts('source')) {
       const item = sourceItem(source)
       this.spreader.spread(source, api.getSourceProps(item))
     }
+    // 来源行里的部件：先找到它所在的来源行，按那一行的来源取属性
     const sourcePart = (
       name: string,
       getter: (item: CitationSourceItemProps) => Record<string, unknown>,
     ): void => {
+      // 同名部件逐个找它所在的来源行
       for (const element of this.getParts(name)) {
         const source = element.closest<HTMLElement>(citationAnatomy.build().source.selector)
+        // 不在任何来源行里的游离节点：不接
         if (source)
           this.spreader.spread(element, getter(sourceItem(source)))
       }
@@ -280,6 +295,7 @@ export class XhCitationElement extends XhPortalHostElement {
     super.connectedCallback()
   }
 
+  /** 断开时先把搬走的节点收回、再走基类清理，最后释放浮层配置。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
@@ -288,14 +304,17 @@ export class XhCitationElement extends XhPortalHostElement {
   }
 }
 
+/** 读非负整数属性；没写或不是非负整数返回 undefined。 */
 function numberAttr(element: Element, name: string): number | undefined {
   const raw = element.getAttribute(name)
+  // 没写这个属性
   if (raw == null)
     return undefined
   const value = Number(raw)
   return Number.isInteger(value) && value >= 0 ? value : undefined
 }
 
+/** 预览卡片的 props：来源取 value 属性，锚点取 data-anchor-index。 */
 function previewProps(preview: HTMLElement): CitationPreviewProps {
   return {
     sourceId: preview.getAttribute('value') ?? '',
@@ -303,6 +322,7 @@ function previewProps(preview: HTMLElement): CitationPreviewProps {
   }
 }
 
+/** 来源行的 props：来源取 value 属性，禁用取 disabled 属性或 aria-disabled。 */
 function sourceItem(source: HTMLElement): CitationSourceItemProps {
   return {
     sourceId: source.getAttribute('value') ?? '',

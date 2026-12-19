@@ -21,6 +21,7 @@ export const MAX_RASTER_SIZE = 1024
 export function fitSize(width: number, height: number, limit: number): [number, number] {
   const cap = Math.min(limit, MAX_RASTER_SIZE)
   const longest = Math.max(width, height)
+  // 尺寸无效：给 1×1 兜底
   if (longest <= 0)
     return [1, 1]
   const scale = longest > cap ? cap / longest : 1
@@ -36,15 +37,18 @@ export function rasterize(
   height: number,
   draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void,
 ): RasterResult | null {
+  // 服务端没有画布
   if (isSSR())
     return null
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  // 拿不到 2d 上下文
   if (ctx === null)
     return null
   draw(ctx, width, height)
+  // 跨源图污染画布时 getImageData 会抛：返回 null
   try {
     const image = ctx.getImageData(0, 0, width, height)
     return { data: image.data, width, height }

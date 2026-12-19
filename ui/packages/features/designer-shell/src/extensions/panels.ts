@@ -98,29 +98,36 @@ export function createPanelActions<Ctx>(doc: Document, panel: string): DesignerP
   bar.element.hidden = true
   return {
     element: bar.element,
+    // 刷新面板头的命令条：只显示命令表里有的命令；一个都没有就藏起整条、关掉它开着的弹层、拿掉工具栏，有了再放回
     update: (ids, commands, context, label) => {
       const shown = ids.filter(id => commands.has(id))
       bar.element.hidden = shown.length === 0
+      // 没有可显示的命令
       if (shown.length === 0) {
         bar.close()
         bar.toolbar.remove()
         return
       }
       bar.update([shown], commands, context, label)
+      // 工具栏被拿掉过就放回触发区
       if (bar.toolbar.parentElement !== trigger)
         trigger.prepend(bar.toolbar)
     },
   }
 }
 
+/** 建面板宿主：把扩展登记的面板装进外框，随上下文刷新，销毁时还原。 */
 export function createPanelHost<Ctx>(frame: XhDesignerFrameElement, options: DesignerPanelHostOptions<Ctx> = {}): DesignerPanelHost<Ctx> {
   const builtins = options.regions ?? DESIGNER_FRAME_REGIONS
   const mounted = new Map<DesignerPanel<Ctx>, DesignerPanelInstance<Ctx>>()
   const actions = new Map<DesignerPanel<Ctx>, DesignerPanelActions<Ctx>>()
+  // 画面板头的命令条：面板没声明 headerCommands 或宿主没给命令表就不画；命令 id 可以是函数，随上下文算
   const paintActions = (panel: DesignerPanel<Ctx>, context: Ctx): void => {
+    // 面板没有头命令，或宿主没提供命令表
     if (panel.headerCommands === undefined || options.commands === undefined)
       return
     let bar = actions.get(panel)
+    // 命令条还没建：建好并挂到外框里
     if (!bar) {
       bar = createPanelActions<Ctx>(frame.ownerDocument, panel.region.name)
       actions.set(panel, bar)
@@ -130,6 +137,7 @@ export function createPanelHost<Ctx>(frame: XhDesignerFrameElement, options: Des
     const title = panel.region.title ?? panel.region.name
     bar.update(ids, options.commands(context), context, options.actionsLabel?.(context, title) ?? title)
   }
+  // 卸载一个面板：销毁实例、移出 DOM，并拿掉它的命令条
   const unmount = (panel: DesignerPanel<Ctx>): void => {
     const instance = mounted.get(panel)
     mounted.delete(panel)
@@ -139,12 +147,16 @@ export function createPanelHost<Ctx>(frame: XhDesignerFrameElement, options: Des
     actions.delete(panel)
   }
   return {
+    // 按当前的扩展列表装配面板：先收集全部面板并检查区域名，再卸载不再登记的，更新外框的区域表，最后创建新登记的面板
     assign(extensions, context) {
       const owners = new Map<string, string>(builtins.map(region => [region.name, 'builtin']))
       const panels: DesignerPanel<Ctx>[] = []
+      // 逐个扩展收集它登记的面板
       for (const extension of extensions) {
+        // 逐个面板登记区域名
         for (const panel of extension.panels ?? []) {
           const previous = owners.get(panel.region.name)
+          // 区域名已被内置区域或别的扩展占用：报错
           if (previous !== undefined)
             throw new DesignerExtensionError('panel', panel.region.name, [previous, extension.id])
           owners.set(panel.region.name, extension.id)
@@ -152,12 +164,16 @@ export function createPanelHost<Ctx>(frame: XhDesignerFrameElement, options: Des
         }
       }
       const kept = new Set(panels)
+      // 上一轮装着、这一轮不再登记的面板
       for (const panel of [...mounted.keys()]) {
+        // 不在新列表里：卸载
         if (!kept.has(panel))
           unmount(panel)
       }
       frame.regions = [...builtins, ...panels.map(panel => panel.region)]
+      // 逐个面板：已装载的保留，不重建
       for (const panel of panels) {
+        // 已经装载过的面板跳过
         if (mounted.has(panel))
           continue
         const instance = panel.create(context)
@@ -167,13 +183,17 @@ export function createPanelHost<Ctx>(frame: XhDesignerFrameElement, options: Des
         paintActions(panel, context)
       }
     },
+    // 上下文变化时：让每个已装载面板刷新，并重画它的命令条
     update(context) {
+      // 逐个已装载的面板
       for (const [panel, instance] of mounted) {
         instance.update?.(context)
         paintActions(panel, context)
       }
     },
+    // 销毁：逆序卸载全部面板，外框区域还原为内置的
     dispose() {
+      // 按装载的相反顺序卸载
       for (const panel of [...mounted.keys()].reverse())
         unmount(panel)
       frame.regions = builtins

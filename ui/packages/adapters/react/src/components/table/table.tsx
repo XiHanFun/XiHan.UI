@@ -72,10 +72,13 @@ function useRowFocusReport(
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // 行 id 没变：没有要补报的
     if (prev === value)
       return
+    // 机器已经停机（整表正在卸载）：不再送事件
     if (service.getStatus() !== 'Started')
       return
+    // 本行此刻正持有焦点才重报，让焦点锚点跟上新的行 id
     if (el.current && service.scope.getActiveElement() === el.current)
       service.send({ type: 'ROW.FOCUS', value })
   }, [service, el, value])
@@ -273,6 +276,7 @@ export interface XhTableRootProps<TRow extends object = TableRecord> extends Roo
 /** 标准结构开虚拟化时数据行的预估高度（px），与 md 档的行高相当；还没量到的行按已量到的平均高度估。 */
 const TABLE_VIRTUAL_ESTIMATE = 40
 
+/** 表格根部件：按 props 建机器并提供上下文。没写 children 时按标准结构铺出表头、表体、空态与分页；写了就渲染作者自己的结构。 */
 export function XhTableRoot<TRow extends object = TableRecord>({
   columns,
   rows,
@@ -400,7 +404,9 @@ export function XhTableRoot<TRow extends object = TableRecord>({
     onAction,
   }) as TableProps)
   const api = ctx.api
+  // 没写 children：由库按标准结构铺，作者只提供列与数据
   const structured = children == null
+  // 只有数据驱动且（开了分页，或有列给了筛选选项）时，才需要加载菜单与分页部件
   const instances = useTableInstances(structured && api.dataDriven && (api.paginated || api.columns.some(column => column.filterOptions?.length)))
   // 条数经数据管线现算、不经表格的 api（见 StructureVirtualSlot.count）；滚的是表格根节点
   const virtualSlot: StructureVirtualSlot | null = virtual
@@ -417,6 +423,7 @@ export function XhTableRoot<TRow extends object = TableRecord>({
         renderEmpty,
       })
     : null
+  // 渲染顺序：工具条 → 表格根 → 数据驱动的分页 → 播报区
   return (
     <TableProvider value={ctx}>
       {/* 工具条排在表前且在 root 之外：root 是 role=grid，子节点只能是 row 与 rowgroup。
@@ -539,6 +546,7 @@ export function XhTableColumnVisibilityTrigger({ value, children, ...rest }: XhT
 }
 
 export interface XhTableCaptionProps extends ComponentPropsWithRef<'div'> {}
+/** 标题部件：渲出后登记到根，根的 aria-labelledby 才会指向它。 */
 export function XhTableCaption({ children, ...rest }: XhTableCaptionProps): ReactNode {
   const ctx = useTableContext()
   // 渲出来了才登记：根的 aria-labelledby 只在这个节点真在场时才指过来
@@ -547,6 +555,7 @@ export function XhTableCaption({ children, ...rest }: XhTableCaptionProps): Reac
 }
 
 export interface XhTableHeaderProps extends ComponentPropsWithRef<'div'> {}
+/** 表头区：向后代声明「表头」区段，里面的行与格子按表头处理。 */
 export function XhTableHeader({ children, ...rest }: XhTableHeaderProps): ReactNode {
   const ctx = useTableContext()
   return (
@@ -557,6 +566,7 @@ export function XhTableHeader({ children, ...rest }: XhTableHeaderProps): ReactN
 }
 
 export interface XhTableBodyProps extends ComponentPropsWithRef<'div'> {}
+/** 表体区：向后代声明「表体」区段，键盘导航与兜底 Tab 位收口在这里。 */
 export function XhTableBody({ children, ...rest }: XhTableBodyProps): ReactNode {
   const ctx = useTableContext()
   // 键盘与 roving 的兜底 Tab 位落在表体上，不在 root 上。
@@ -571,6 +581,7 @@ export function XhTableBody({ children, ...rest }: XhTableBodyProps): ReactNode 
 }
 
 export interface XhTableFooterProps extends ComponentPropsWithRef<'div'> {}
+/** 表尾区：向后代声明「表尾」区段，里面的行与格子按表尾处理。 */
 export function XhTableFooter({ children, ...rest }: XhTableFooterProps): ReactNode {
   const ctx = useTableContext()
   return (
@@ -640,6 +651,7 @@ export interface XhTableColumnHeaderProps extends Omit<ComponentPropsWithRef<'di
   /** 多级表头里这一格所在的表头行；省略时取所在表头行写明的层号。 */
   level?: number | string
 }
+/** 列头格：身份取 value（列 id）与层号，层号缺省取所在表头行写明的层号；并向后代提供列上下文。 */
 export function XhTableColumnHeader({ value, level, children, ...rest }: XhTableColumnHeaderProps): ReactNode {
   const ctx = useTableContext()
   const rowLevel = useOptionalTableHeaderLevel()
@@ -670,6 +682,7 @@ export interface XhTableCellProps extends Omit<ComponentPropsWithRef<'div'>, 'va
   /** 跨列数，从 value 所在列向后计算。 */
   colspan?: number | string
 }
+/** 单元格：按列 id 定位。在表体里跟随所在数据行；在表尾里没有数据行，改按所在表尾行的层号定位；colspan 是作者写明的跨列数。 */
 export function XhTableCell({ value, colspan, children, ...rest }: XhTableCellProps): ReactNode {
   const ctx = useTableContext()
   // 行上下文可选：脚注单元格不属于任何数据行，改按所在表尾行的层号定位
@@ -688,12 +701,14 @@ export function XhTableCell({ value, colspan, children, ...rest }: XhTableCellPr
 }
 
 export interface XhTableSelectAllTriggerProps extends ComponentPropsWithRef<'span'> {}
+/** 全选把手：表头里的三态复选，点击或 Space / Enter 切换全选，只在复选模式下可用。 */
 export function XhTableSelectAllTrigger({ children, ...rest }: XhTableSelectAllTriggerProps): ReactNode {
   const ctx = useTableContext()
   return <span {...mergeReactProps(ctx.api.getSelectAllTriggerProps(), rest)}>{children}</span>
 }
 
 export interface XhTableRowSelectTriggerProps extends ComponentPropsWithRef<'span'> {}
+/** 行选择把手：行首的勾选框，点击选中或取消本行，按住 Shift 点击是连选。 */
 export function XhTableRowSelectTrigger({ children, ...rest }: XhTableRowSelectTriggerProps): ReactNode {
   const ctx = useTableContext()
   const row = useTableRowContext()
@@ -741,6 +756,7 @@ export function XhTableRowDragTrigger({ children, ...rest }: XhTableRowDragTrigg
 }
 
 export interface XhTableExpandTriggerProps extends ComponentPropsWithRef<'span'> {}
+/** 展开把手：切换本行的展开与收起，行不可展开或被禁用时不响应。 */
 export function XhTableExpandTrigger({ children, ...rest }: XhTableExpandTriggerProps): ReactNode {
   const ctx = useTableContext()
   const row = useTableRowContext()
@@ -763,12 +779,14 @@ export function XhTableExpandedRow({ value, children, ...rest }: XhTableExpanded
 }
 
 export interface XhTableEmptyProps extends ComponentPropsWithRef<'div'> {}
+/** 空态占位：表体没有行且不在加载时显形。 */
 export function XhTableEmpty({ children, ...rest }: XhTableEmptyProps): ReactNode {
   const ctx = useTableContext()
   return <div {...mergeReactProps(ctx.api.getEmptyProps(), rest)}>{children}</div>
 }
 
 export interface XhTableLoadingProps extends ComponentPropsWithRef<'div'> {}
+/** 加载占位：表体没有行且正在加载时显形。 */
 export function XhTableLoading({ children, ...rest }: XhTableLoadingProps): ReactNode {
   const ctx = useTableContext()
   return <div {...mergeReactProps(ctx.api.getLoadingProps(), rest)}>{children}</div>
@@ -808,10 +826,12 @@ type TableExtrasModule = typeof import('./table-extras')
 function useTableInstances(needed: boolean): Readonly<Record<string, StructurePart>> {
   const [module, setModule] = useState<TableExtrasModule | null>(null)
   useEffect(() => {
+    // 不需要这些部件，或已经加载过：不重复加载
     if (!needed || module)
       return
     let alive = true
     void import('./table-extras').then((loaded) => {
+      // 加载回来时组件已卸载或需求已变：丢弃迟到的结果
       if (alive)
         setModule(loaded)
     })
@@ -862,6 +882,7 @@ function renderDefaultStructure<TRow extends object>(api: TableApi, content: Tab
   })
   const parts = content.virtualParts ? { ...TABLE_PARTS, ...content.virtualParts } : TABLE_PARTS
   return renderStructure(nodes, parts, (node) => {
+    // 按插槽名取作者写的内容：格子与空态由 renderCell / renderEmpty 接管，其余交回默认渲染
     switch (node.slot?.name) {
       case 'cell':
         // 结构按擦掉行类型的记录给参数，记录本身就是作者交进 data 的那几条

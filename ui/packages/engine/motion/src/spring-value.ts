@@ -56,19 +56,25 @@ interface Segment {
 
 const CRITICAL_EPSILON = 1e-9
 
+/** 抛带模块前缀的用法错误。 */
 function fail(message: string): never {
   throw new TypeError(`[createSpringValue] ${message}`)
 }
 
+/** 要求值是有限数字，否则按用法错误抛出。 */
 function finite(value: unknown, name: string): number {
+  // 不是数字或不是有限数
   if (typeof value !== 'number' || !Number.isFinite(value))
     fail(`${name} 必须是有限数值，拿到的是 ${String(value)}`)
   return value
 }
 
+/** 把弹簧参数统一成物理参数：预设名查表，物理参数校验后取用。 */
 function physicalOf(spring: SpringPresetName | SpringPhysical): SpringPhysical {
+  // 传的是预设名
   if (typeof spring === 'string') {
     const preset = springPresets[spring]
+    // 预设名不存在
     if (!preset)
       fail(`未知的弹簧预设 ${spring}，可用的有 ${Object.keys(springPresets).join('、')}`)
     return preset
@@ -76,6 +82,7 @@ function physicalOf(spring: SpringPresetName | SpringPhysical): SpringPhysical {
   const stiffness = finite(spring.stiffness, 'spring.stiffness')
   const damping = finite(spring.damping, 'spring.damping')
   const mass = finite(spring.mass, 'spring.mass')
+  // 刚度、阻尼、质量都必须为正
   if (stiffness <= 0 || damping <= 0 || mass <= 0)
     fail(`刚度、阻尼与质量都必须大于 0，拿到的是 ${stiffness} / ${damping} / ${mass}`)
   return { stiffness, damping, mass }
@@ -89,6 +96,7 @@ export function solveSpring({ stiffness, damping, mass }: SpringPhysical, d0: nu
   const omega = Math.sqrt(stiffness / mass)
   const zeta = damping / (2 * Math.sqrt(stiffness * mass))
 
+  // 临界阻尼（阻尼比≈1）：公式含 (d0 + b·t) 的多项式项
   if (Math.abs(zeta - 1) < CRITICAL_EPSILON) {
     const b = v0 + omega * d0
     return {
@@ -96,6 +104,7 @@ export function solveSpring({ stiffness, damping, mass }: SpringPhysical, d0: nu
       velocity: t => Math.exp(-omega * t) * (b - omega * (d0 + b * t)),
     }
   }
+  // 欠阻尼：衰减的振荡
   if (zeta < 1) {
     const damped = omega * Math.sqrt(1 - zeta * zeta)
     const decay = zeta * omega
@@ -107,6 +116,7 @@ export function solveSpring({ stiffness, damping, mass }: SpringPhysical, d0: nu
         * ((damped * b - decay * a) * Math.cos(damped * t) - (damped * a + decay * b) * Math.sin(damped * t)),
     }
   }
+  // 过阻尼：两个负实根的指数和
   const root = omega * Math.sqrt(zeta * zeta - 1)
   const r1 = -zeta * omega + root
   const r2 = -zeta * omega - root
@@ -122,15 +132,19 @@ export function solveSpring({ stiffness, damping, mass }: SpringPhysical, d0: nu
 export function createSpringValue(options: SpringValueOptions): SpringValue {
   const physical = physicalOf(options.spring)
   const precision = options.precision === undefined ? 0.01 : finite(options.precision, 'precision')
+  // 精度必须为正
   if (precision <= 0)
     fail(`precision 必须大于 0，拿到的是 ${precision}`)
+  // onUpdate 必须是函数
   if (typeof options.onUpdate !== 'function')
     fail('onUpdate 必须是函数')
   const host = options.target
   const win = host?.ownerDocument?.defaultView
+  // 取不到窗口（元素没挂在文档里）：没法驱动帧循环
   if (!win)
     fail('target 必须是挂在文档里的元素，用来取窗口驱动帧循环')
 
+  // 状态：当前值与速度、目标、进行中的运动（null 表示静止）、运动起点时刻、帧循环的停止函数、当前 to() 的结算函数
   let value = finite(options.value, 'value')
   let velocity = 0
   let goal = value
@@ -141,6 +155,7 @@ export function createSpringValue(options: SpringValueOptions): SpringValue {
 
   const emit = (): void => options.onUpdate(value, velocity)
 
+  // 结束当前运动：停掉帧循环、清掉运动，并以 `result` 结算尚未完成的 to()。
   const finish = (result: SpringValueSettle): void => {
     stopLoop?.()
     stopLoop = null
@@ -152,6 +167,7 @@ export function createSpringValue(options: SpringValueOptions): SpringValue {
 
   /** 按当前时刻把进行中的这段运动采样到 value / velocity。 */
   const sample = (): void => {
+    // 没有进行中的运动：值与速度保持不变
     if (!segment)
       return
     const t = (frameNow(win) - startedAt) / 1000
@@ -159,10 +175,13 @@ export function createSpringValue(options: SpringValueOptions): SpringValue {
     velocity = segment.velocity(t)
   }
 
+  // 落定判据：离目标的距离与速度都小于精度（速度按 10 倍精度算）
   const rested = (): boolean => Math.abs(value - goal) < precision && Math.abs(velocity) < precision * 10
 
+  // 每帧：采样并发出更新，落定后吸附到目标、速度归零并以 `rest` 结算
   const tick = (): void => {
     sample()
+    // 已落定：吸附到目标，发出最后一次更新，结算
     if (rested()) {
       value = goal
       velocity = 0
@@ -174,32 +193,40 @@ export function createSpringValue(options: SpringValueOptions): SpringValue {
   }
 
   return {
+    // 最近一次写出的值
     get value() {
       return value
     },
+    // 最近一次写出的速度
     get velocity() {
       return velocity
     },
+    // 当前目标
     get target() {
       return goal
     },
+    // 是否在运动中
     get animating() {
       return segment !== null
     },
 
+    // 朝新目标运动：以当前位移与速度为初值重新求解，所以位置与速度都不跳变
     to(target, toOptions) {
       const next = finite(target, 'target')
       const startVelocity = toOptions?.velocity === undefined ? undefined : finite(toOptions.velocity, 'velocity')
       sample()
+      // 上一次 to() 还没结算：以被打断结算它
       if (settle) {
         const resolve = settle
         settle = null
         resolve('interrupted')
       }
       goal = next
+      // 调用方给了起始速度（如手势松手速度）：覆盖当前速度
       if (startVelocity !== undefined)
         velocity = startVelocity
 
+      // 减弱动效，或本来就已落在目标上：直接到终态，不进帧循环
       if (resolveMotionPreference(host) === 'reduce' || rested()) {
         stopLoop?.()
         stopLoop = null
@@ -210,14 +237,17 @@ export function createSpringValue(options: SpringValueOptions): SpringValue {
         return Promise.resolve('rest')
       }
 
+      // 求新的一段运动：初始位移是相对目标的偏移，初速度沿用当前速度
       segment = solveSpring(physical, value - goal, velocity)
       startedAt = frameNow(win)
+      // 帧循环没起才起；已在跑就复用
       stopLoop ??= frameLoop(win, tick)
       return new Promise((resolve) => {
         settle = resolve
       })
     },
 
+    // 立即落到指定值：速度归零，打断进行中的运动
     set(next) {
       value = finite(next, 'value')
       velocity = 0
@@ -226,6 +256,7 @@ export function createSpringValue(options: SpringValueOptions): SpringValue {
       emit()
     },
 
+    // 停在当前位置：先采样到此刻，速度归零，打断进行中的运动
     stop() {
       sample()
       velocity = 0

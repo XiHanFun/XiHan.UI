@@ -23,6 +23,7 @@ export interface DrawerContext extends OverlayWiring {
 /** 页脚确定与取消两颗钮的回调；pending 与 actionError 两个状态由这里持有。 */
 export type DrawerActionNotifiers = Pick<DrawerActionIntents, 'onConfirm' | 'onConfirmError' | 'onCancelPress'>
 
+/** 用共用的模态浮层接线建抽屉：机器与 connect 用抽屉自己的，并支持挂进局部容器。 */
 export function useDrawer(
   props: DrawerSchema['props'],
   container?: () => Element | null,

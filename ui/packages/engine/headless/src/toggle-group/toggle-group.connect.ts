@@ -37,6 +37,7 @@ export function connectToggleGroup<T extends PropTypes, V = string>(
   } as ToggleGroupApi<T, V>
 }
 
+/** 把成组切换的状态翻成 api：选中集合、roving 焦点锚点、按压通道、各部件的属性，以及方向键导航。 */
 function connectToggleGroupKeys<T extends PropTypes>(
   service: Service<ToggleGroupSchema>,
   normalize: NormalizeProps<T>,
@@ -89,6 +90,7 @@ function connectToggleGroupKeys<T extends PropTypes>(
 
   /** 条目的 Tab 停靠位。关掉 roving 后每个条目都自成一个停靠点。 */
   const itemTabIndex = (item: ToggleGroupItemProps): number => {
+    // 关掉 roving：每个条目各占一个 Tab 位
     if (!rovingFocus)
       return 0
     return anchor === item.value ? 0 : -1
@@ -102,8 +104,10 @@ function connectToggleGroupKeys<T extends PropTypes>(
    * 整组禁用时同样不占位：方向键一概不响应，留着就是个什么都不通的 Tab 停靠点。
    */
   const rootTabIndex = (): number | undefined => {
+    // 整组禁用：容器不占 Tab 位
     if (groupDisabled)
       return undefined
+    // 关掉 roving：条目自己都在 Tab 序列里，容器只能被程序聚焦
     if (!rovingFocus)
       return -1
     return focusedValue == null ? 0 : -1
@@ -120,6 +124,7 @@ function connectToggleGroupKeys<T extends PropTypes>(
     event.preventDefault()
     const target = navigateItems(queryItems(container, ITEM_QUERY), anchor, intent, { loop })
     const next = itemValue(target)
+    // 算不出落点（没有可停的条目）：不动
     if (next == null)
       return
     // 方向键只搬焦点、不改选中，切换要靠确认键
@@ -166,10 +171,12 @@ function connectToggleGroupKeys<T extends PropTypes>(
       'tabindex': rootTabIndex(),
       // 键盘全在容器上收口：条目只管声明自己，一次冒泡一个处理器
       'onKeyDown': (event: KeyboardEvent) => {
+        // 整组禁用，或没开 roving：方向键不管
         if (groupDisabled || !rovingFocus)
           return
         navigate(event.currentTarget as HTMLElement, event)
       },
+      // 容器自己得焦：把焦点转投给锚点条目
       'onFocus': (event: FocusEvent) => {
         if (!rovingFocus)
           return
@@ -184,6 +191,7 @@ function connectToggleGroupKeys<T extends PropTypes>(
           ?? navigateItems(items, null, 'first', { loop })
         focusItem(target)
       },
+      // 焦点离开：真的出了组才上报整组失焦
       'onFocusOut': (event: FocusEvent) => {
         const container = event.currentTarget as HTMLElement
         if (contains(container, event.relatedTarget as Node | null))
@@ -192,6 +200,7 @@ function connectToggleGroupKeys<T extends PropTypes>(
       },
     }),
 
+    // 一个条目：单选是 radio，多选是带 aria-pressed 的按钮；选中、禁用与按压状态各自投影
     getItemProps: (item) => {
       const selected = isSelected(item.value)
       const disabled = isDisabled(item)
@@ -223,6 +232,7 @@ function connectToggleGroupKeys<T extends PropTypes>(
         'data-xh-action-variant': prop('variant') ?? 'subtle',
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；与开关态互相独立
         'data-pressed': dataAttr(pressedValue === item.value),
+        // 点击：禁用的条目不切换
         'onClick': () => {
           if (!disabled)
             send({ type: 'ITEM.TOGGLE', value: item.value })

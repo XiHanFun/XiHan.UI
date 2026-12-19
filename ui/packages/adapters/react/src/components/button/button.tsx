@@ -20,8 +20,10 @@ type ReactButtonApi = ReturnType<typeof connectButton<PropTypes>>
 
 const ButtonCtx = createContext<ReactButtonApi | undefined>(undefined)
 
+/** 子部件取按钮上下文；放在 XhButton 之外会抛错。 */
 function useButtonApi(): ReactButtonApi {
   const api = useContext(ButtonCtx)
+  // 没有上层按钮：用法错误，直接抛出
   if (!api)
     throw new Error('[xh] XhButton 的子部件必须放在 XhButton 里')
   return api
@@ -45,6 +47,7 @@ export interface XhButtonProps extends Omit<ComponentPropsWithRef<'button'>, 'ty
   download?: ComponentPropsWithRef<'a'>['download']
 }
 
+/** 按钮：合并按钮组下发的禁用与形态，建只管按压通道的机器，渲染成 button 或 a。 */
 export function XhButton({
   type = 'button',
   disabled,
@@ -97,18 +100,21 @@ export function XhButton({
 }
 
 export interface XhButtonLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 文字部件：渲染为 span。 */
 export function XhButtonLabel({ children, ...rest }: XhButtonLabelProps): ReactNode {
   const api = useButtonApi()
   return <span {...mergeReactProps(api.getLabelProps(), rest)}>{children}</span>
 }
 
 export interface XhButtonPrefixProps extends ComponentPropsWithRef<'span'> {}
+/** 前缀部件（如图标）：渲染为 span，对读屏隐藏。 */
 export function XhButtonPrefix({ children, ...rest }: XhButtonPrefixProps): ReactNode {
   const api = useButtonApi()
   return <span {...mergeReactProps(api.getPrefixProps(), rest)}>{children}</span>
 }
 
 export interface XhButtonSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 后缀部件（如图标）：渲染为 span，对读屏隐藏。 */
 export function XhButtonSuffix({ children, ...rest }: XhButtonSuffixProps): ReactNode {
   const api = useButtonApi()
   return <span {...mergeReactProps(api.getSuffixProps(), rest)}>{children}</span>

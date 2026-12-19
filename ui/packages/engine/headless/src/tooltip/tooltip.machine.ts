@@ -126,6 +126,7 @@ export const tooltipMachine = createMachine({
         'CONTROLLED.OPEN': { target: 'visible.open' },
       },
     },
+    // 等待展开：悬停后到点（openDelay，热窗口内几乎立刻）才展开；期间离开、按下、Escape 都只是撤销等待
     opening: {
       effects: ['waitForOpenDelay'],
       on: {
@@ -154,6 +155,7 @@ export const tooltipMachine = createMachine({
         'CONTROLLED.CLOSE': { target: 'closed' },
       },
       states: {
+        // 展开中：指针移出进入 closing 等待收起；失焦、Escape、按下、命令关闭则直接收起
         open: {
           on: {
             // 委托模式下指针或焦点挪到另一个锚点：提示直接换过去，不等延时、不重播进场
@@ -171,6 +173,7 @@ export const tooltipMachine = createMachine({
             'CLOSE': CLOSE_FROM_OPEN,
           },
         },
+        // 收起等待：到点收起；期间回到锚点或重新聚焦就撤销收起
         closing: {
           effects: ['waitForCloseDelay'],
           on: {
@@ -202,6 +205,7 @@ export const tooltipMachine = createMachine({
       // 悬停型浮层的专有出口：指针移开等到点算 hover，失焦与消解层的层外聚焦同属层外交互，按下触发器是用户亲手收的
       ...controlledOpenActions<TooltipSchema>({
         reason: true,
+        // 补充关闭来源：计时到点记为 hover，失焦记为层外交互，按下触发器记为 close-trigger
         extra: (event) => {
           if (event.type === 'after.closeDelay')
             return 'hover'
@@ -229,14 +233,17 @@ export const tooltipMachine = createMachine({
           return
         const previous = context.get('anchor')
         context.set('anchor', e.anchor)
+        // 换了锚点元素：按新锚点重挂一轮定位
         if (previous?.el !== e.anchor.el)
           refs.get('reanchor')?.()
       },
       // 只记指针的落点：触屏没有悬停落点，锚回 trigger；没带落点的进入（指针移进浮层）不动已记的那一点
       trackCursor: ({ refs, prop, event }) => {
         const e = event.current()
+        // 只有开了跟随鼠标才记指针落点
         if ((e.type !== 'POINTER.ENTER' && e.type !== 'POINTER.MOVE') || !prop('followCursor'))
           return
+        // 触屏没有悬停落点：清掉，锚回 trigger；有坐标就记下；都没有就不动
         if (e.pointerType === 'touch')
           refs.set('cursor', null)
         else if (e.point)
@@ -266,6 +273,7 @@ export const tooltipMachine = createMachine({
         clear: () => context.set('position', null),
         // 跟随鼠标时指针每挪一下就按新落点重挂一轮
         onSchedule: schedule => refs.set('reanchor', schedule),
+        // 解析定位锚点：跟随鼠标（指针打开）时是钉在指针上的虚拟点，委托模式是当前锚点，否则是 trigger
         getAnchor: () => {
           // 跟随鼠标只跟指针打开的那一次：聚焦打开没有指针落点、触屏落点已清空，这两种锚回 trigger
           if (prop('followCursor') && !context.get('focusOpened') && refs.get('cursor')) {
@@ -302,9 +310,11 @@ export const tooltipMachine = createMachine({
       trackDescription: ({ context, prop, scope, track }) => {
         const { text: id } = scope.ids('tooltip', 'text')
         let linked: Element | null = null
+        // 对齐 aria-describedby：只有文字与名字不同的锚点才引用 text，换了锚点就挪过去
         const sync = (): void => {
           const anchor = prop('delegate') ? context.get('anchor') : null
           const next = anchor?.described ? anchor.el : null
+          // 引用对象没变就不动；变了先撤旧的、再挂新的
           if (next === linked)
             return
           if (linked)
@@ -316,6 +326,7 @@ export const tooltipMachine = createMachine({
         sync()
         track([context.dep('anchor')], sync)
         return () => {
+          // 清理：撤掉当前引用
           if (linked)
             unlinkDescription(linked, id)
         }
@@ -327,6 +338,7 @@ export const tooltipMachine = createMachine({
         presence: () => refs.get('presence'),
         open: () => state.matches('visible'),
         track,
+        // 展开时建层与消解层，释放时一并撤掉
         acquire: () => {
           const config = refs.get('config')
           const registerLayer = refs.get('registerLayer')
@@ -339,14 +351,17 @@ export const tooltipMachine = createMachine({
             const dismiss = requireOverlayKit().createDismissLayer({
               config,
               layer,
+              // 已进入退场（不在 visible）：不再响应 Escape
               onEscapeKeyDown: (event) => {
                 if (!state.matches('visible'))
                   event.preventDefault()
               },
+              // 已进入退场：不再响应层外交互
               onInteractOutside: (event) => {
                 if (!state.matches('visible'))
                   event.preventDefault()
               },
+              // 消解请求：仍在展开才转成 ESCAPE 或层外交互的 CLOSE
               onDismiss: (reason) => {
                 if (state.matches('visible'))
                   send(reason === 'escape-key' ? { type: 'ESCAPE' } : { type: 'CLOSE', src: 'interact-outside' })

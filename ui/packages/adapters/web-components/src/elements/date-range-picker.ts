@@ -47,6 +47,7 @@ import { OverlayScrollbarsController } from '../runtime/overlay-scrollbars-contr
 /** 时间组自报的端号；缺席或写错时按文档序（第二组是终点）。 */
 function declaredEndIndex(el: HTMLElement, position: number): DateRangePickerEndIndex {
   const raw = el.getAttribute('index')?.trim()
+  // 作者写了合法端号就照写的；缺席或写错时按文档序，第二组是终点
   if (raw === '0' || raw === '1')
     return raw === '1' ? 1 : 0
   return position === 1 ? 1 : 0
@@ -417,6 +418,7 @@ export class XhDateRangePickerElement extends XhDatePickerBaseElement<DateRangeP
     props: () => ({ dir: this.direction, size: 'sm' }),
   })
 
+  /** 把四个控制器各自持有的机器服务聚成一份，供 connect 使用。 */
   private services(): DateRangePickerServices {
     return {
       root: this.rootCtrl.service,
@@ -426,6 +428,7 @@ export class XhDateRangePickerElement extends XhDatePickerBaseElement<DateRangeP
     }
   }
 
+  /** 把元素属性收成编排机的 props：禁用、只读、校验、必填先与外层继承来的状态合并，label 是否在场由作者有没有写 label 节点决定。 */
   private machineProps(): Partial<DateRangePickerSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -571,6 +574,7 @@ export class XhDateRangePickerElement extends XhDatePickerBaseElement<DateRangeP
     return groups
   }
 
+  /** 连接：用四台机器算出 api，把各部件的属性铺到作者写的节点上，最后同步退场闸门与三套滚动条。 */
   protected wire(): void {
     const api = connectDateRangePicker(this.services(), wcNormalize)
 
@@ -596,13 +600,16 @@ export class XhDateRangePickerElement extends XhDatePickerBaseElement<DateRangeP
     this.getParts('column-group').forEach((groupEl, position) => {
       const index = declaredEndIndex(groupEl, position)
       this.spreader.spread(groupEl, api.getColumnGroupProps({ index }))
+      // 组内的小标题：按端号写属性，文字取这一端的名字
       for (const labelEl of this.partsIn(groupEl, 'column-group-label')) {
         this.spreader.spread(labelEl, api.getColumnGroupLabelProps({ index }))
         this.ownsText.fill(labelEl, api.timeColumnGroups[index].label)
       }
+      // 组内的每一列：列自报 unit，列里的格自报 value
       for (const columnEl of this.partsIn(groupEl, 'time-column')) {
         const unit = declaredTimeUnit(columnEl)
         this.spreader.spread(columnEl, api.getTimeColumnProps({ index, unit }))
+        // 列里的每一格：上下午那样的格按 locale 现译文字
         for (const itemEl of this.partsIn(columnEl, 'time-item')) {
           const value = itemEl.getAttribute('value') ?? ''
           this.spreader.spread(itemEl, api.getTimeItemProps({ index, unit, value }))
@@ -617,14 +624,18 @@ export class XhDateRangePickerElement extends XhDatePickerBaseElement<DateRangeP
     const segmentGroups = this.getParts('segment-group')
     const owners = [segmentGroups[0] ?? (this as unknown as HTMLElement), segmentGroups[1]]
     const hiddenInputs = this.hiddenInputGroups(segmentGroups)
+    // 起点、终点两组依次接线
     for (const index of [0, 1] as const) {
       const field = dateRangePickerFieldAt(api, index)
       const segmentGroup = segmentGroups[index]
+      // 作者写了这一组的分段容器才铺容器属性
       if (segmentGroup)
         this.spreader.spread(segmentGroup, api.getSegmentGroupProps({ index }))
       const owner = owners[index]
+      // 有归组容器（没写容器时起点组用宿主自身）才接这一组的段位
       if (owner)
         this.wireSegments(owner, field, resolveDateRangePickerPanelIndex)
+      // 这一组的隐藏表单输入
       for (const el of hiddenInputs[index] ?? [])
         this.spreader.spread(el, field.getHiddenInputProps())
     }

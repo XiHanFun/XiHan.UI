@@ -26,6 +26,7 @@ export interface TagsInputContext {
   controlRef: Ref<HTMLElement | null>
 }
 
+/** 创建标签输入框状态机，并返回 connect 接口（响应式）、服务、标题登记计数与控件节点引用。 */
 export function useTagsInput(
   props: TagsInputSchema['props'],
   handlers: Pick<TagsInputSchema['props'], 'onValueChange' | 'onInputValueChange' | 'onTagReject'> = {},

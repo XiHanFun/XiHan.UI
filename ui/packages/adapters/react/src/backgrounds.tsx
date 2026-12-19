@@ -80,6 +80,7 @@ export function useBackground(options: UseBackgroundOptions): UseBackgroundRetur
     // 画面于是每渲染一次就销毁重建一次
     const attach = (element: Element | null): void => {
       const el = element instanceof HTMLElement ? element : null
+      // 同一个元素又交进来：保持现有画面，不销毁重建
       if (el === attached.current)
         return
       attached.current = el
@@ -87,6 +88,7 @@ export function useBackground(options: UseBackgroundOptions): UseBackgroundRetur
       surface.current = el === null ? null : createBackgroundSurface(el, latest.current)
     }
 
+    // 主动销毁画面并清掉元素记录；之后再交入元素会重新建立
     const destroy = (): void => {
       attached.current = null
       surface.current?.destroy()
@@ -166,6 +168,7 @@ export function XhBackground({
   // 跟着依赖走的话，调用方原地改参数对象里的某一项收不到；参数对象每渲染都新建同样收不到。
   useEffect(() => {
     const surface = api.surface.current
+    // 画面还没建（元素没挂上或已销毁）：清掉已推送的记录，等下一次提交再推
     if (surface === null) {
       applied.current = null
       return
@@ -175,14 +178,17 @@ export function XhBackground({
       applied.current = { surface, effect, quality, cloud: null, autoplay }
 
     const state = applied.current
+    // effect 变了才切换
     if (effect !== state.effect) {
       surface.setEffect(effect)
       state.effect = effect
     }
+    // 给了 quality 且与上次不同才更新
     if (quality !== undefined && quality !== state.quality) {
       surface.setQuality(quality)
       state.quality = quality
     }
+    // params 每次提交都推：原地改动参数对象也要收到
     if (params !== undefined)
       surface.setParams(params)
     if (cloud && cloud !== state.cloud) {
@@ -190,6 +196,7 @@ export function XhBackground({
       surface.setCloud(cloud, { duration: state.cloud === null ? 0 : morphDuration })
       state.cloud = cloud
     }
+    // autoplay 切换：开则播放，关则暂停
     if (autoplay !== state.autoplay) {
       if (autoplay)
         surface.play()

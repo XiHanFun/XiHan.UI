@@ -34,6 +34,7 @@ const SIDES: readonly TransferSide[] = ['source', 'target']
  * 这两条在原生 disabled 下根本无从成立。摘掉之后禁用态由 connect 写回的 aria-disabled 承接。
  */
 function stripNativeDisabled(el: HTMLElement): void {
+  // 作者写了原生 disabled：摘掉，禁用态改由 aria-disabled 承接
   if (el.hasAttribute('disabled'))
     el.removeAttribute('disabled')
 }
@@ -164,7 +165,9 @@ export class XhTransferElement extends XhElement {
 
   private readonly formInputs: HTMLInputElement[] = []
 
+  /** 元素从文档摘下时，先撤掉自己补的隐藏输入，再交给基类收尾。 */
   override disconnectedCallback(): void {
+    // 隐藏输入是元素自己建的，不撤会遗留在原位
     for (const input of this.formInputs) {
       this.spreader.release(input)
       input.remove()
@@ -185,6 +188,7 @@ export class XhTransferElement extends XhElement {
   // 不需要 config / 定位引擎，故 controller 只带 props。
   private readonly ctrl = new MachineController<TransferSchema>(this, transferMachine, () => this.machineProps())
 
+  /** 虚拟化时条目由 Virtualizer 渲染在宿主之外，把这些根登记给基类，一并接线与观察。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return [
       ...(this.virtualizers?.source?.getRenderedItemRoots() ?? []),
@@ -208,6 +212,7 @@ export class XhTransferElement extends XhElement {
     props: () => ({ dir: this.direction }),
   })
 
+  /** 汇总元素上的各属性成机器 props；禁用、只读、校验、必填先经字段 / 表单继承解析。 */
   private machineProps(): Partial<TransferSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -256,14 +261,17 @@ export class XhTransferElement extends XhElement {
       return
     for (const side of SIDES) {
       const focused = context.get(transferFocusKey(side))
+      // 这一侧没有焦点锚点：无需上报
       if (focused == null)
         continue
+      // 虚拟化的一侧条目会被回收，离场不代表焦点离开：不上报
       if (this.virtualizers?.[side])
         continue
       // data-value 只写在 item 上，条目内的文本与勾选标记离场不会误判；
       // 再比一次 data-side，另一侧那份同值节点离场才不会把本侧的锚点清掉
       const gone = nodes.some(el =>
         el.getAttribute(ITEM_VALUE_ATTR) === focused && el.getAttribute('data-side') === side)
+      // 离场的正是持有锚点的条目：如实上报本侧列表失焦
       if (gone)
         send({ type: 'LIST.BLUR', side })
     }
@@ -294,31 +302,38 @@ export class XhTransferElement extends XhElement {
 
   /** 翻到某一侧的第 page 页（从 1 起，夹回页数之内）。 */
   setPage(side: TransferSide, page: number): void {
+    // 状态机尚未建立时不做任何事
     if (this.ctrl.service)
       connectTransfer(this.ctrl.service, wcNormalize).setPage(side, page)
   }
 
+  /** 每次更新把 connect 的属性铺到各角色节点：先管隐藏输入、根与搬运按钮，再逐侧铺面板、搜索、列表、占位、分组与条目。 */
   protected wire(): void {
     const api = connectTransfer(this.ctrl.service, wcNormalize)
 
     // 原生出口由宿主管理，零值不产生空字符串字段，必填时补一条空值占位（原生 required 才拦得住）；
     // 不带 data-xh-part 以免重复接管。
     const inputCount = api.value.length || (api.required ? 1 : 0)
+    // 值减少了：撤掉多出来的隐藏输入
     while (this.formInputs.length > inputCount) {
       const input = this.formInputs.pop()!
       this.spreader.release(input)
       input.remove()
     }
+    // 每个值对应一个隐藏输入，缺了就新建；零值且必填时是一个空值占位
     for (let index = 0; index < inputCount; index++) {
       const input = this.formInputs[index] ?? this.ownerDocument.createElement('input')
       this.formInputs[index] = input
       const value = api.value[index]
       this.spreader.spread(input, api.getHiddenInputProps(value === undefined ? undefined : { value }))
+      // 还没挂进宿主：补上
       if (input.parentElement !== this)
         this.append(input)
     }
 
+    // 把属性铺到一个角色节点上
     const put = (el: HTMLElement | null, props: Record<string, unknown>): void => {
+      // 作者没写这个角色节点：跳过
       if (el)
         this.spreader.spread(el, props)
     }
@@ -326,12 +341,15 @@ export class XhTransferElement extends XhElement {
     put(this.getPart('to-target-trigger'), api.getToTargetTriggerProps())
     put(this.getPart('to-source-trigger'), api.getToSourceTriggerProps())
 
+    // 逐侧铺：面板里的头部、搜索、列表、占位、分组与条目，都按本侧 side 取属性
     for (const side of SIDES) {
       const panel = this.getPart(`${side}-panel`)
+      // 作者没写这一侧的面板：整侧跳过
       if (!panel)
         continue
       const props = { side }
       this.spreader.spread(panel, api.getPanelProps(props))
+      // 头部、标题、计数、全选按钮在面板里可有零个或多个，各自铺同一份属性
       for (const el of this.partsIn(panel, 'panel-header'))
         this.spreader.spread(el, api.getPanelHeaderProps(props))
       for (const el of this.partsIn(panel, 'panel-title'))
@@ -350,15 +368,18 @@ export class XhTransferElement extends XhElement {
         this.setPartHidden(el, search.hidden === true)
       }
 
+      // 列表容器：键盘与焦点处理都在它身上
       for (const el of this.partsIn(panel, 'list'))
         this.spreader.spread(el, api.getListProps(props))
 
+      // 空态占位：本侧没有可见条目且不在取数时才露面（hidden 由 connect 给出）
       for (const el of this.partsIn(panel, 'empty')) {
         const empty = api.getEmptyProps(props)
         this.spreader.spread(el, empty)
         this.setPartHidden(el, empty.hidden === true)
       }
 
+      // 在途占位：只在本侧首次加载（取数中且没有可见条目）时露面
       for (const el of this.partsIn(panel, 'loading')) {
         const pending = api.getLoadingProps(props)
         this.spreader.spread(el, pending)
@@ -369,8 +390,10 @@ export class XhTransferElement extends XhElement {
       for (const el of this.partsIn(panel, 'group')) {
         const group = { value: el.getAttribute('value') ?? '', side }
         this.spreader.spread(el, api.getGroupProps(group))
+        // 分组内的标题，跟着同一份分组身份
         for (const label of this.partsIn(el, 'group-label'))
           this.spreader.spread(label, api.getGroupLabelProps(group))
+        // 分组内的全选按钮，跟着同一份分组身份
         for (const trigger of this.partsIn(el, 'group-select-all-trigger'))
           this.spreader.spread(trigger, api.getGroupSelectAllTriggerProps(group))
       }

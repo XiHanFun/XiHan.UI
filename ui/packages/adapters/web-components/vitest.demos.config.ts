@@ -19,6 +19,7 @@ const packagesRoot = join(packageRoot, '..', '..')
  */
 function demoWorkspacePackages(): Plugin {
   const dirs = new Map<string, string>()
+  // 收集工作区里每个包的名字与目录（packages 下两层）
   for (const group of readdirSync(packagesRoot, { withFileTypes: true })) {
     if (!group.isDirectory())
       continue
@@ -32,15 +33,19 @@ function demoWorkspacePackages(): Plugin {
   return {
     name: 'xihan-demo-workspace-packages',
     enforce: 'pre',
+    // 只处理示例里对 @xihan-ui/* 的 import：本包指到源码，其余按各包 exports 指到 dist
     resolveId(source, importer) {
+      // 不是示例文件发出的 import：不处理
       if (!importer?.replaceAll('\\', '/').includes('/docs/.vitepress/demos/'))
         return null
       const matched = /^(@xihan-ui\/[^/]+)(?:\/(.+))?$/.exec(source)
+      // 不是 @xihan-ui 包：不处理
       if (!matched)
         return null
       // 包名一组不带量词，匹配上就一定有值；子路径一组可缺
       const name = matched[1]!
       const subpath = matched[2]
+      // 本包：指到 src 下对应的源码入口，没有就报错
       if (name === '@xihan-ui/web-components') {
         const file = join(packageRoot, 'src', `${subpath ?? 'index'}.ts`)
         if (!existsSync(file))
@@ -48,11 +53,13 @@ function demoWorkspacePackages(): Plugin {
         return file
       }
       const dir = dirs.get(name)
+      // 工作区里没有这个包：报错
       if (!dir)
         throw new Error(`示例引了 ${source}，工作区里没有 ${name} 这个包`)
       const exports = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).exports ?? {}
       const entry = exports[subpath ? `./${subpath}` : '.']
       const target = typeof entry === 'string' ? entry : entry?.import ?? entry?.default
+      // exports 里没有这个入口：报错
       if (typeof target !== 'string')
         throw new Error(`示例引了 ${source}，${name} 的 exports 里没有这个入口`)
       return join(dir, target)

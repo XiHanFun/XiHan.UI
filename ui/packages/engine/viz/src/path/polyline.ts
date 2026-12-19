@@ -34,14 +34,18 @@ export interface ArrowHeadPathOptions extends ArrowHeadOptions {
   readonly digits?: number
 }
 
+/** 折线的点坐标必须是有限数，否则报错。 */
 function checkPoints(points: readonly PolylinePoint[]): void {
   points.forEach((point, index) => {
+    // 坐标不是有限数
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y))
       throw invalidArgument('折线的点必须是有限数', { index, point })
   })
 }
 
+/** 校验非负有限数，返回原值。 */
 function nonNegative(name: string, value: number): number {
+  // 负数、NaN 或无穷
   if (!(Number.isFinite(value) && value >= 0))
     throw invalidArgument(`${name} 必须是非负有限数`, { [name]: value })
   return value
@@ -51,6 +55,7 @@ function nonNegative(name: string, value: number): number {
 export function polylineLength(points: readonly PolylinePoint[]): number {
   checkPoints(points)
   let total = 0
+  // 逐段累加相邻两点的距离
   for (let i = 1; i < points.length; i++)
     total += Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y)
   return total
@@ -58,8 +63,10 @@ export function polylineLength(points: readonly PolylinePoint[]): number {
 
 /** 折线上按总长比例 fraction（0–1）取的点：0 为起点，1 为终点，0.5 为总长一半处。折线总长为 0 时返回起点。 */
 export function polylinePointAt(points: readonly PolylinePoint[], fraction: number): PolylinePoint {
+  // 没有点：无处可取
   if (points.length === 0)
     throw invalidArgument('折线至少要有一个点', { points })
+  // 比例必须是 0 到 1 的有限数
   if (!(Number.isFinite(fraction) && fraction >= 0 && fraction <= 1))
     throw invalidArgument('比例必须在 0 到 1 之间', { fraction })
   return pointAtDistance(points, polylineLength(points) * fraction)
@@ -73,16 +80,20 @@ export function shortenPolyline(points: readonly PolylinePoint[], options: Short
   const start = nonNegative('start', options.start ?? 0)
   const end = nonNegative('end', options.end ?? 0)
   const total = polylineLength(points)
+  // 不足两个点：没有线段可收，原样复制
   if (points.length < 2)
     return points.map(point => ({ x: point.x, y: point.y }))
+  // 两端收回之和不小于总长：折线缩成一点，两端按各自收回的长度分配相遇的位置
   if (start + end >= total) {
     const meet = start + end === 0 ? 0 : total * start / (start + end)
     const point = pointAtDistance(points, meet)
     return [point, { x: point.x, y: point.y }]
   }
   let out = points.map(point => ({ x: point.x, y: point.y }))
+  // 先从末端收回
   if (end > 0)
     out = trimTail(out, end)
+  // 再收起点：反转后当末端收，收完再反转回来
   if (start > 0)
     out = trimTail(out.reverse(), start).reverse()
   return out
@@ -106,6 +117,7 @@ export function arrowHead(from: PolylinePoint, tip: PolylinePoint, options: Arro
 /** 箭头三角形的 SVG 路径（M L L Z），几何同 arrowHead；from 与 tip 重合或长度为 0 时为空串。 */
 export function arrowHeadPath(from: PolylinePoint, tip: PolylinePoint, options: ArrowHeadPathOptions): string {
   const [head, left, right] = arrowHead(from, tip, options).points
+  // 长度为 0、或起点与尖端重合：方向不定，不画箭头
   if (options.length === 0 || (from.x === tip.x && from.y === tip.y))
     return ''
   const path = createSvgPath(options.digits)
@@ -123,13 +135,16 @@ export function arrowHeadPath(from: PolylinePoint, tip: PolylinePoint, options: 
 export function roundedPolylinePath(points: readonly PolylinePoint[], radius: number, digits?: number): string {
   checkPoints(points)
   nonNegative('radius', radius)
+  // 没有点：空路径
   if (points.length === 0)
     return ''
   const path = createSvgPath(digits)
   path.moveTo(points[0]!.x, points[0]!.y)
+  // 逐个拐点处理：后面还有点才需要圆角
   for (let i = 1; i < points.length; i++) {
     const corner = points[i]!
     const next = points[i + 1]
+    // 有下一个点且 radius > 0：用圆角绕过拐点；最后一个点或 radius 为 0 直接连线
     if (next && radius > 0)
       path.arcTo(corner.x, corner.y, next.x, next.y, cornerRadius(points[i - 1]!, corner, next, radius))
     else
@@ -146,6 +161,7 @@ function cornerRadius(previous: PolylinePoint, corner: PolylinePoint, next: Poly
   const outY = next.y - corner.y
   const inLength = Math.hypot(inX, inY)
   const outLength = Math.hypot(outX, outY)
+  // 相邻点重合：没有拐角可言
   if (inLength === 0 || outLength === 0)
     return 0
   const cos = Math.max(-1, Math.min(1, (inX * outX + inY * outY) / (inLength * outLength)))
@@ -156,10 +172,12 @@ function cornerRadius(previous: PolylinePoint, corner: PolylinePoint, next: Poly
 /** 自起点量 distance 处的点；超出总长时取终点。 */
 function pointAtDistance(points: readonly PolylinePoint[], distance: number): PolylinePoint {
   let remaining = distance
+  // 逐段消耗剩余距离，落在哪一段就在那一段上按比例取点
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]!
     const b = points[i]!
     const length = Math.hypot(b.x - a.x, b.y - a.y)
+    // 这一段不是零长、且剩余距离落在它里面
     if (length > 0 && remaining <= length) {
       const t = remaining / length
       return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
@@ -174,12 +192,14 @@ function pointAtDistance(points: readonly PolylinePoint[], distance: number): Po
 function trimTail(points: PolylinePoint[], amount: number): PolylinePoint[] {
   let remaining = amount
   const out = points.slice()
+  // 从末端往回逐段收
   while (out.length >= 2) {
     const tip = out[out.length - 1]!
     const prev = out[out.length - 2]!
     const dx = tip.x - prev.x
     const dy = tip.y - prev.y
     const d = Math.hypot(dx, dy)
+    // 收回量没超过末段长度：末点沿本段往回移，收完
     if (remaining < d) {
       out[out.length - 1] = { x: tip.x - (dx / d) * remaining, y: tip.y - (dy / d) * remaining }
       return out

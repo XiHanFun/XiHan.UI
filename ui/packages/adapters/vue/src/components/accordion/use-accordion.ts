@@ -20,6 +20,7 @@ export interface AccordionContext {
   config: RuntimeConfig | null
 }
 
+/** 起手风琴状态机，返回响应式 api 与各内容区退场闸门共用的运行配置。 */
 export function useAccordion(
   props: AccordionSchema['props'],
   onValueChange?: AccordionSchema['props']['onValueChange'],
@@ -31,6 +32,7 @@ export function useAccordion(
   const api = computed(() => connectAccordion(service, vueNormalize))
 
   let config: RuntimeConfig | null = null
+  // 服务端渲染没有 document：不建运行配置
   if (typeof document !== 'undefined')
     config = createRuntimeConfig({ scope, idGenerator: idGen })
 

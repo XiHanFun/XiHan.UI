@@ -148,22 +148,27 @@ export function menuMachineGuards<S extends MenuMachineSchema>(): Record<'keepsM
 /** 三台机器逐字相同的 action：选中写值、宿主命令式写值、清连打缓冲与重挂定位。 */
 export function menuMachineActions<S extends MenuMachineSchema>(): Record<'selectChoice' | 'setCheckboxValue' | 'setRadioValue' | 'clearTypeahead' | 'reanchor', ActionFn<S>> {
   return {
+    // 选中条目（ITEM.SELECT）：复选翻转，单选写入所在组的值，普通条目不改值
     selectChoice: ({ context, event }) => {
       const e = event.current() as MenuBaseEvent
       if (e.type !== 'ITEM.SELECT')
         return
+      // 复选条目：翻转勾选
       if (e.kind === 'checkbox') {
         context.set('checkboxValue', toggleMenuCheckboxValue(context.get('checkboxValue'), e.value))
         return
       }
+      // 单选条目：写入所在组的值
       if (e.kind === 'radio')
         context.set('radioValue', setMenuRadioValue(context.get('radioValue'), e.group ?? '', e.value))
     },
+    // 宿主命令式写入复选值（CHECKBOX.VALUE.SET）
     setCheckboxValue: ({ context, event }) => {
       const e = event.current() as MenuBaseEvent
       if (e.type === 'CHECKBOX.VALUE.SET')
         context.set('checkboxValue', [...e.value])
     },
+    // 宿主命令式写入单选值（RADIO.VALUE.SET）
     setRadioValue: ({ context, event }) => {
       const e = event.current() as MenuBaseEvent
       if (e.type === 'RADIO.VALUE.SET')
@@ -185,9 +190,11 @@ export function menuPopupActions<S extends MenuPopupMachineSchema>(): Record<
     // 普通条目一律发；勾选与单选条目只在这一下会收起菜单时发
     invokeOnItemSelect: ({ prop, event }) => {
       const e = event.current() as MenuBaseEvent
+      // 普通条目一律回调；复选 / 单选条目只在这一下会收起菜单时才回调
       if (e.type === 'ITEM.SELECT' && (e.kind === 'item' || e.close))
         prop('onItemSelect')?.({ value: e.value })
     },
+    // 记下条目焦点锚点（ITEM.FOCUS）
     setFocusedValue: ({ context, event }) => {
       const e = event.current() as MenuBaseEvent
       if (e.type === 'ITEM.FOCUS')
@@ -205,8 +212,10 @@ export function menuItemPress<S extends MenuPopupMachineSchema>(
   events: { start: S['event']['type'], end: S['event']['type'] },
 ): Record<'start' | 'end' | 'release', ActionFn<S>> {
   return {
+    // 按下条目：记住是哪一条
     start: ({ context, event }) => {
       const e = event.current() as { type: string, value: string }
+      // 只收对应的开始事件
       if (e.type === events.start)
         context.set('pressedValue', e.value)
     },

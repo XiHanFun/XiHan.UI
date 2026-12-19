@@ -20,11 +20,13 @@ export interface AccordionContext {
   config: RuntimeConfig | null
 }
 
+/** 起手风琴状态机，并建好各内容区退场闸门共用的运行配置；返回 connect 出的 api、机器服务与配置。 */
 export function useAccordion(props: AccordionSchema['props']): AccordionContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
   const service = useMachine(accordionMachine, () => props, { fieldset: useFieldsetDisabled, scope })
 
+  // 服务端渲染没有 document：不建运行配置，退场闸门也就不工作
   const config = useMemo(
     () => (typeof document === 'undefined' ? null : createRuntimeConfig({ scope, idGenerator })),
     [scope, idGenerator],

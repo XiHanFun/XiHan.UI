@@ -22,9 +22,11 @@ export function expandableBranches<N extends LazyTreeNode>(
   loadedChildren: Readonly<Record<string, N[]>> = {},
 ): string[] {
   const out: string[] = []
+  // 深度优先走一层；ancestors 是当前这条祖先链
   const walk = (level: readonly N[], ancestors: ReadonlySet<string>): void => {
     for (const node of level) {
       const children = (node.children as N[] | undefined) ?? (isLazyBranch(node) ? loadedChildren[node.value] : undefined)
+      // 叶子（没有子项，懒分支也还没取回）或成环：不展开、不下潜
       if (!children || ancestors.has(node.value))
         continue
       out.push(node.value)

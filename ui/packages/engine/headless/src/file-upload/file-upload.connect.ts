@@ -29,6 +29,7 @@ function filesFromTransfer(transfer: DataTransfer | null): File[] {
   return transfer ? Array.from(transfer.files ?? []) : []
 }
 
+/** 把文件上传的状态机投影成 api：根、标题、投放区、选择钮、隐藏输入、列表与条目各部件的属性与处理器，以及命令式方法。 */
 export function connectFileUpload<T extends PropTypes>(
   service: Service<FileUploadSchema>,
   normalize: NormalizeProps<T>,
@@ -101,8 +102,10 @@ export function connectFileUpload<T extends PropTypes>(
 
   /** 本地文件的传输快照；远程附件恒 done。 */
   const uploadOf = (file: FileUploadFile): FileUploadSnapshot | null => {
+    // 远程附件已在服务端，恒视作传完
     if (isRemote(file))
       return { status: 'done', progress: 100, url: file.url }
+    // 没配 upload：本地文件不走传输，没有快照
     if (!hasUploader)
       return null
     // 快照按内部 id 记；还没进过传输引擎的就是 idle
@@ -147,6 +150,7 @@ export function connectFileUpload<T extends PropTypes>(
       // 粘贴冒泡到这里：焦点在投放区、选择钮或删除钮上时 Ctrl / Cmd+V 都收得到。
       // 剪贴板里没有文件时不拦截，文字照常粘贴
       'onPaste': (event: ClipboardEvent) => {
+        // 禁用、只读或关了 allowPaste：不接管粘贴
         if (!canPaste)
           return
         const files = filesFromTransfer(event.clipboardData)
@@ -194,6 +198,7 @@ export function connectFileUpload<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
       'data-invalid': dataAttr(invalid),
       'data-readonly': dataAttr(readOnly),
+      // 点投放区打开选择框；只读与禁用不响应，点在区内自带行为的节点（如删除钮）上时也不打开
       'onClick': (event: MouseEvent) => {
         if (!editable)
           return
@@ -201,6 +206,7 @@ export function connectFileUpload<T extends PropTypes>(
           return
         send({ type: 'PICKER.OPEN' })
       },
+      // Enter 与空格打开选择框；只读与禁用不响应
       'onKeyDown': (event: KeyboardEvent) => {
         if (!editable)
           return
@@ -210,6 +216,7 @@ export function connectFileUpload<T extends PropTypes>(
         event.preventDefault()
         send({ type: 'PICKER.OPEN' })
       },
+      // 拖着文件悬在投放区上：进入拖入态
       'onDragOver': (event: DragEvent) => {
         if (!canDrop)
           return
@@ -217,6 +224,7 @@ export function connectFileUpload<T extends PropTypes>(
         event.preventDefault()
         send({ type: 'DRAG.OVER' })
       },
+      // 拖离投放区：回到静息态
       'onDragLeave': (event: DragEvent) => {
         if (!canDrop)
           return
@@ -225,6 +233,7 @@ export function connectFileUpload<T extends PropTypes>(
           return
         send({ type: 'DRAG.LEAVE' })
       },
+      // 在投放区松手：把拖来的文件交给机器收下
       'onDrop': (event: DragEvent) => {
         if (!canDrop)
           return
@@ -281,6 +290,7 @@ export function connectFileUpload<T extends PropTypes>(
         // 打开选择框调的就是本节点 click()，冒到投放区会被当成再次打开
         event.stopPropagation()
       },
+      // 系统文件框选完：把选中的文件交给机器收下
       'onChange': (event: Event) => {
         const el = event.currentTarget as HTMLInputElement
         send({ type: 'FILES.ADD', files: Array.from(el.files ?? []) })
@@ -336,6 +346,7 @@ export function connectFileUpload<T extends PropTypes>(
         'tabindex': disabled ? -1 : undefined,
         'aria-disabled': disabled ? 'true' : undefined,
         'data-disabled': dataAttr(disabled),
+        // 禁用时拦下链接的默认跳转
         'onClick': (event: MouseEvent) => {
           if (disabled)
             event.preventDefault()
@@ -400,6 +411,7 @@ export function connectFileUpload<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       // Enter 在 keydown 即删掉这一条，按钮随文件离开列表后由机器松开
       ...press(fileUploadPressKey(service.refs, file)),
+      // 删除这一条：远程附件按 id 删，本地文件按引用删；删之前焦点就在本钮上时，删完把焦点交给投放区
       'onClick': (event: MouseEvent) => {
         if (!editable)
           return
@@ -407,6 +419,7 @@ export function connectFileUpload<T extends PropTypes>(
         // 判据是本节点当下正持有焦点：删完按钮就没了，焦点会掉到 body 上。
         // 落点必须在送事件之前算好——那之后这棵子树可能已经离开文档，再也 closest 不到 root
         const restore = holdsFocus(el) ? focusAfterDelete(el) : null
+        // 远程附件走 REMOTE.DELETE，本地文件走 FILE.DELETE
         if (isRemote(file))
           send({ type: 'REMOTE.DELETE', id: file.id })
         else send({ type: 'FILE.DELETE', file })
@@ -433,6 +446,7 @@ export function connectFileUpload<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       // 空列表时按钮照常在位、可按（激活是空操作），按压面也照常
       ...press('clear'),
+      // 清空整份列表；列表本来不空时才通知 onClear
       'onClick': () => {
         if (!editable)
           return

@@ -26,8 +26,8 @@ const NO_PARTS: Record<FieldPartName, number> = { label: 0, description: 0, erro
 /**
  * Field 没有状态机：一份实例级 scope 派生部件 id，属性每帧由 connect 现算。
  * 部件在 layout effect 里登记，子部件先于根；根的 layout effect 跑过之前（首帧、服务端直出）按都在场处理。
+ * fenced 是字段落没落在作者写的禁用原生 fieldset 里：落在里面时标题与说明随组内控件一起变淡。
  */
-/** fenced 是字段落没落在作者写的禁用原生 fieldset 里：落在里面时标题与说明随组内控件一起变淡。 */
 export function useField(props: FieldProps, fenced = false): FieldContext {
   const scope = useReactScope()
   const [counts, setCounts] = useState(NO_PARTS)
@@ -52,6 +52,7 @@ export function useFieldPartPresence(ctx: FieldContext, part: FieldPartName, pre
   const { registerPart } = ctx
   useIsomorphicLayoutEffect(() => {
     const next = present()
+    // 该在场而还没登记：登记；不该在场却已登记：撤销
     if (next && !release.current) {
       release.current = registerPart(part)
     }

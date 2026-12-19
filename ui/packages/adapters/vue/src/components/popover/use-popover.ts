@@ -35,6 +35,7 @@ export interface PopoverContext {
   presence: TitleDescriptionPresence
 }
 
+/** 建立气泡：创建 popover 机器，登记层与定位引擎，返回响应式的 api、机器与各节点 ref。 */
 export function usePopover(
   props: PopoverSchema['props'],
   onOpenChange?: PopoverSchema['props']['onOpenChange'],

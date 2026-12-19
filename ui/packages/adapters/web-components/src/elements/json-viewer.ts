@@ -15,9 +15,12 @@ import { MachineController } from '../runtime/machine-controller'
 // 属性缺席翻成 undefined，缺省值由 connect 决定；Lit 自带转换器会把缺席落成 null/false，表达不了「未指定」。
 // 属性里写的是一段 JSON 文本；解析不了就当作一个字符串值展示，而不是整个视图空掉
 const JSON_CONVERTER = {
+  // 属性里的 JSON 文本转成值
   fromAttribute: (v: string | null): unknown => {
+    // 属性缺席：未指定
     if (v == null)
       return undefined
+    // 能解析就用解析结果，解析不了就当字符串值展示
     try {
       return JSON.parse(v)
     }
@@ -32,12 +35,16 @@ const JSON_CONVERTER = {
  * 其余按空白或逗号切成工具名列表（未知的名字由连接层抛错）。
  */
 const TOOLS_CONVERTER = {
+  // 属性文本转 tools 设置
   fromAttribute: (v: string | null): boolean | JsonViewerTool[] | undefined => {
+    // 属性缺席：未指定
     if (v == null)
       return undefined
     const raw = v.trim()
+    // 在场（空串或 true）：全部工具
     if (raw === '' || raw === 'true')
       return true
+    // 写 false：不要工具条
     if (raw === 'false')
       return false
     return raw.split(/[\s,]+/).filter(Boolean) as JsonViewerTool[]
@@ -62,13 +69,16 @@ interface JsonRow {
 /** 顺序已经对上的节点一个都不碰：移动一个节点等于把它摘下来再插回去，焦点会跟着掉。 */
 function reconcile(container: HTMLElement, wanted: readonly HTMLElement[]): void {
   let cursor = container.firstChild
+  // 游标跟着期望次序走：对上的跳过，对不上的把期望节点插到游标前
   for (const el of wanted) {
+    // 已在原位：不动
     if (cursor === el) {
       cursor = el.nextSibling
       continue
     }
     container.insertBefore(el, cursor)
   }
+  // 期望列表之外多出来的节点：全部摘掉
   while (cursor) {
     const next = cursor.nextSibling
     container.removeChild(cursor)
@@ -76,7 +86,9 @@ function reconcile(container: HTMLElement, wanted: readonly HTMLElement[]): void
   }
 }
 
+/** 文字变了才写。 */
 function setText(el: HTMLElement, text: string): void {
+  // 文字没变：不碰 DOM
   if (el.textContent !== text)
     el.textContent = text
 }
@@ -93,18 +105,23 @@ function setSegments(
   segments: readonly HighlightSegment[],
   mark: (node: HTMLElement) => void,
 ): void {
+  // 一段都没命中：退回纯文本
   if (!segments.some(segment => segment.matched)) {
     painted.delete(el)
+    // 上次铺过 mark 的话先清空子节点
     if (el.children.length)
       el.textContent = ''
     setText(el, segments.map(segment => segment.text).join(''))
     return
   }
   const signature = segments.map(segment => `${segment.matched ? 1 : 0}:${segment.text}`).join('|')
+  // 片段与上次一样：一个节点都不碰
   if (painted.get(el) === signature)
     return
   el.textContent = ''
+  // 命中的包进 mark，其余当纯文本追加
   for (const segment of segments) {
+    // 没命中：纯文本
     if (!segment.matched) {
       el.append(segment.text)
       continue
@@ -242,6 +259,7 @@ export class XhJsonViewerElement extends XhElement {
   // json-viewer 机器不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<JsonViewerSchema>(this, jsonViewerMachine, () => this.machineProps())
 
+  /** 把元素上的属性收成机器的 props，变更事件回送给作者。 */
   private machineProps(): Partial<JsonViewerSchema['props']> {
     return {
       value: this.value,
@@ -294,12 +312,15 @@ export class XhJsonViewerElement extends XhElement {
     if (!context.get('focusWithin'))
       return
     const tree = this.treeEl
+    // 失焦的是承载树的节点（树被移出了 root）：上报焦点离场
     if (tree && nodes.some(el => el === tree || el.contains(tree)))
       send({ type: 'VIEWER.BLUR' })
   }
 
+  /** 按行的形态建节点：分支行是控制行加子层容器，标量行是键名加值。 */
   private makeRow(node: JsonViewerNode, shape: string): JsonRow {
     const doc = this.ownerDocument
+    // 分支行
     if (node.branch) {
       const host = doc.createElement('div')
       const control = doc.createElement('div')
@@ -323,6 +344,7 @@ export class XhJsonViewerElement extends XhElement {
     }
     const host = doc.createElement('div')
     let itemKey: HTMLElement | undefined
+    // 有键名才建键名节点
     if (node.key != null) {
       itemKey = doc.createElement('span')
       host.appendChild(itemKey)
@@ -332,6 +354,7 @@ export class XhJsonViewerElement extends XhElement {
     return { shape, host, itemKey, itemValue }
   }
 
+  /** 把一层节点铺进 container：复用缓存的行，形态变了才重建，铺完把 DOM 次序对齐到期望次序。 */
   private paint(
     container: HTMLElement,
     nodes: readonly JsonViewerNode[],
@@ -341,20 +364,24 @@ export class XhJsonViewerElement extends XhElement {
   ): void {
     const wanted: HTMLElement[] = []
     const mark = (el: HTMLElement): void => this.spreader.spread(el, api.getMarkProps())
+    // 进子层或回父层就搬焦点，否则展开 / 收起这一行
     for (const node of nodes) {
       alive.add(node.value)
       const shape = `${node.branch}|${node.key != null}`
       let row = this.rows.get(node.value)
+      // 没有缓存行，或形态（分支 / 标量、有无键名）变了：重建
       if (!row || row.shape !== shape) {
         row = this.makeRow(node, shape)
         this.rows.set(node.value, row)
       }
       const ref = { value: node.value }
+      // 分支行：铺控制行与摘要
       if (node.branch) {
         this.spreader.spread(row.host, api.getBranchProps(ref))
         this.spreader.spread(row.control!, api.getBranchControlProps(ref))
         this.spreader.spread(row.trigger!, api.getBranchTriggerProps(ref))
         this.spreader.spread(row.indicator!, api.getBranchIndicatorProps(ref))
+        // 有键名才铺键名
         if (row.text) {
           this.spreader.spread(row.text, api.getBranchTextProps(ref))
           setSegments(row.text, api.keySegments(node), mark)
@@ -363,6 +390,7 @@ export class XhJsonViewerElement extends XhElement {
         setText(row.preview!, api.previewText(node))
         this.spreader.spread(row.summary!, api.getBranchSummaryProps(ref))
         setText(row.summary!, api.branchSummary(node))
+        // 展开：铺子层并递归；收起：摘掉子层
         if (api.isExpanded(node.value)) {
           this.spreader.spread(row.content!, api.getBranchContentProps(ref))
           // 已经挂着就别再 appendChild：那是一次真的移除再插入，焦点若在子层里会掉回 body
@@ -376,6 +404,7 @@ export class XhJsonViewerElement extends XhElement {
       }
       else {
         this.spreader.spread(row.host, api.getItemProps(ref))
+        // 标量行：有键名才铺键名
         if (row.itemKey) {
           this.spreader.spread(row.itemKey, api.getItemKeyProps(ref))
           setSegments(row.itemKey, api.keySegments(node), mark)
@@ -413,8 +442,10 @@ export class XhJsonViewerElement extends XhElement {
     return this.ctrl.service ? connectJsonViewer(this.ctrl.service, wcNormalize) : null
   }
 
+  /** 接线：铺根、空态与工具条，再按 view 铺原文档或树的行。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 根节点还没挂上：不接线
     if (!root)
       return
 
@@ -444,6 +475,7 @@ export class XhJsonViewerElement extends XhElement {
     this.paint(tree, children.get(null) ?? [], children, api, alive)
     // 收起或换了数据之后不再出现的行，缓存里也不留
     for (const key of this.rows.keys()) {
+      // 不再出现的行从缓存里清掉
       if (!alive.has(key))
         this.rows.delete(key)
     }
@@ -455,6 +487,7 @@ export class XhJsonViewerElement extends XhElement {
    */
   private paintEmpty(root: HTMLElement, api: JsonViewerApi): void {
     const empty = this.emptyEl ?? (this.emptyEl = this.ownerDocument.createElement('div'))
+    // 空态节点不在根里：挂到末尾
     if (empty.parentNode !== root)
       root.appendChild(empty)
     this.spreader.spread(empty, api.getEmptyProps())
@@ -466,9 +499,11 @@ export class XhJsonViewerElement extends XhElement {
    * 原文没变就一个节点都不碰：框选着的文字不会因为一次无关的重绘（按住工具钮、复制回执）被冲掉。
    */
   private paintText(pre: HTMLElement, api: JsonViewerApi): void {
+    // 原文没变：不动
     if (painted.get(pre) === api.text)
       return
     pre.textContent = ''
+    // 有类别的段包进 token 部件着色，其余当纯文本
     for (const segment of api.textSegments) {
       if (!segment.kind) {
         pre.append(segment.text)
@@ -487,6 +522,7 @@ export class XhJsonViewerElement extends XhElement {
    * 播报区跟着复制钮常驻，成功那一刻才有文字。关掉 tools 时整条摘掉。
    */
   private paintToolbar(root: HTMLElement, api: JsonViewerApi): void {
+    // 没有启用任何工具：摘掉整条工具条
     if (!api.tools.length) {
       this.toolbarEl?.remove()
       return
@@ -495,8 +531,10 @@ export class XhJsonViewerElement extends XhElement {
     const bar = this.toolbarEl ?? (this.toolbarEl = doc.createElement('div'))
     this.spreader.spread(bar, api.getToolbarProps())
     const wanted: HTMLElement[] = []
+    // 取（或新建）一个工具节点，铺好属性并记入期望列表
     const place = (part: JsonViewerToolTrigger | 'status', tag: 'button' | 'span', props: unknown): HTMLElement => {
       let el = this.toolEls.get(part)
+      // 首次出现才新建并缓存
       if (!el) {
         el = doc.createElement(tag)
         this.toolEls.set(part, el)
@@ -505,6 +543,7 @@ export class XhJsonViewerElement extends XhElement {
       wanted.push(el)
       return el
     }
+    // 按固定次序放：展开、换行、复制（带播报区）、视图切换
     if (api.tools.includes('expand'))
       place('expand-trigger', 'button', api.getExpandTriggerProps())
     if (api.tools.includes('wrap'))
@@ -516,6 +555,7 @@ export class XhJsonViewerElement extends XhElement {
     if (api.tools.includes('view'))
       place('view-trigger', 'button', api.getViewTriggerProps())
     reconcile(bar, wanted)
+    // 工具条不是根的第一个孩子：挪到最前
     if (root.firstChild !== bar)
       root.insertBefore(bar, root.firstChild)
   }
@@ -528,11 +568,13 @@ export class XhJsonViewerElement extends XhElement {
     drop?.remove()
     // children 是活集合，边删边走会跳项；:scope > * 取的是静态列表
     for (const child of root.querySelectorAll(':scope > *')) {
+      // 保留本档容器、空态与工具条，其余（含作者写进来的）移除
       if (child !== keep && child !== this.emptyEl && child !== this.toolbarEl)
         child.remove()
     }
     const toolbar = this.toolbarEl?.parentNode === root ? this.toolbarEl : null
     const slot = toolbar ? toolbar.nextSibling : root.firstChild
+    // 不在期望位置才插入，免得无谓移动节点
     if (slot !== keep)
       root.insertBefore(keep, slot)
   }

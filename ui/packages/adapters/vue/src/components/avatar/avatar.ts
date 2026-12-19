@@ -29,6 +29,7 @@ export const XhAvatarRoot = defineComponent({
   emits: {
     'status-change': (_details: PayloadOf<AvatarProps, 'onStatusChange'>) => true,
   },
+  // 把状态变化发成 status-change 事件，起机器并提供上下文，根渲染为 span
   setup(props, { slots, emit }) {
     const notify: AvatarProps['onStatusChange'] = details => emit('status-change', details)
     const ctx = useAvatar(props as AvatarProps, notify)
@@ -39,6 +40,7 @@ export const XhAvatarRoot = defineComponent({
 
 export const XhAvatarImage = defineComponent({
   name: 'XhAvatarImage',
+  // 图片：进入 loading 时为已就绪的图补报加载完成
   setup() {
     const ctx = useAvatarContext()
     const imageEl = ref<HTMLImageElement | null>(null)
@@ -46,9 +48,11 @@ export const XhAvatarImage = defineComponent({
     // 进入 loading 时为已就绪的图（如注水前就加载完的 SSR 图）补报一次加载完成
     watch(() => ctx.api.value.status, (status) => {
       const { service } = ctx
+      // 只在载入中、且机器已启动时才补报
       if (status !== 'loading' || service.getStatus() !== 'Started')
         return
       const img = imageEl.value
+      // 图已加载完且没被换成别的来源：补发加载完成（load 事件可能早于接线）
       if (img?.complete && img.naturalWidth > 0 && img.currentSrc === img.src)
         service.send({ type: 'IMAGE.LOAD' })
     }, { immediate: true, flush: 'post' })
@@ -63,6 +67,7 @@ export const XhAvatarImage = defineComponent({
 
 export const XhAvatarFallback = defineComponent({
   name: 'XhAvatarFallback',
+  // 回退内容：图片没载好时显示的占位
   setup(_, { slots }) {
     const ctx = useAvatarContext()
     // 节点常挂，靠 hidden 显隐

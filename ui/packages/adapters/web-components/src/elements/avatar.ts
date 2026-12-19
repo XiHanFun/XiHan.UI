@@ -50,6 +50,7 @@ export class XhAvatarElement extends XhElement {
 
   private readonly ctrl = new MachineController<AvatarSchema>(this, avatarMachine, () => this.machineProps())
 
+  /** 把元素上的属性整理成机器的 props。 */
   private machineProps(): Partial<AvatarSchema['props']> {
     return {
       src: this.src,
@@ -77,6 +78,7 @@ export class XhAvatarElement extends XhElement {
       send({ type: 'IMAGE.LOAD' })
   }
 
+  /** 每次更新后把 connect 算出的属性写回根、图片与回退部件，并按 hidden 收起未露面的那个。 */
   protected wire(): void {
     const api = connectAvatar(this.ctrl.service, wcNormalize)
 

@@ -23,11 +23,14 @@ export type DistributeSpacing = 'gap' | 'center'
 /** 按选区包围盒对齐；不到两个矩形时原样返回各自的位置。 */
 export function alignRects(rects: readonly Rect[], mode: AlignMode): Point[] {
   const bounds = unionRects(rects)
+  // 没有选区或只有一个矩形：没有可对齐的参照，各自保持原位
   if (!bounds || rects.length < 2)
     return rects.map(rect => ({ x: rect.x, y: rect.y }))
   return rects.map((rect) => {
+    // 对齐按旋转后的包围盒算；moveTo 把包围盒的目标左上角换算回矩形自己的 x / y
     const box = rotatedBounds(rect)
     const moveTo = (x: number, y: number): Point => ({ x: rect.x + x - box.x, y: rect.y + y - box.y })
+    // 左 / 右 / 上 / 下贴选区包围盒的对应边；center-vertical 对到包围盒的垂直中线（只动 x），center-horizontal 对到水平中线（只动 y）
     switch (mode) {
       case 'left':
         return moveTo(bounds.x, box.y)
@@ -53,9 +56,11 @@ export function alignRects(rects: readonly Rect[], mode: AlignMode): Point[] {
  */
 export function distributeRects(rects: readonly Rect[], axis: DistributeAxis, spacing: DistributeSpacing = 'gap'): Point[] {
   const result = rects.map(rect => ({ x: rect.x, y: rect.y }))
+  // 少于三个矩形没有「中间项」可分布，原样返回
   if (rects.length < 3)
     return result
   const horizontal = axis === 'horizontal'
+  // 轴名只认 horizontal / vertical
   if (!horizontal && axis !== 'vertical')
     throw new RangeError(`[designer-kit] unknown distribute axis "${String(axis)}"`)
   const start = (rect: Rect): number => (horizontal ? rect.x : rect.y)
@@ -68,6 +73,7 @@ export function distributeRects(rects: readonly Rect[], axis: DistributeAxis, sp
     .sort((a, b) => a.center - b.center || a.index - b.index)
   const first = order[0]!
   const last = order[order.length - 1]!
+  // 把第 index 个矩形沿分布轴挪到 value（旋转包围盒的起点），扣掉包围盒与矩形原点的偏差；另一轴不动
   const place = (index: number, value: number): void => {
     const original = rects[index]!
     const box = rotatedBounds(original)
@@ -75,18 +81,22 @@ export function distributeRects(rects: readonly Rect[], axis: DistributeAxis, sp
       ? { x: original.x + value - box.x, y: original.y }
       : { x: original.x, y: original.y + value - box.y }
   }
+  // center 口径：首尾中心不动，中间项的中心按等间隔排开
   if (spacing === 'center') {
     const step = (last.center - first.center) / (order.length - 1)
     order.slice(1, -1).forEach((item, i) => place(item.index, first.center + step * (i + 1) - length(item.rect) / 2))
     return result
   }
+  // 间距口径只认 gap / center
   if (spacing !== 'gap')
     throw new RangeError(`[designer-kit] unknown distribute spacing "${String(spacing)}"`)
+  // gap 口径：首尾之间扣掉中间项的总长，剩下的空间平分成 (项数 - 1) 个空隙；空隙为负时中间项会互相重叠
   const inner = order.slice(1, -1)
   const occupied = inner.reduce((sum, item) => sum + length(item.rect), 0)
   const span = start(last.rect) - (start(first.rect) + length(first.rect))
   const gap = (span - occupied) / (order.length - 1)
   let cursor = start(first.rect) + length(first.rect) + gap
+  // 从首项末端起依次摆放中间项，每放一项后面留一个空隙
   for (const item of inner) {
     place(item.index, cursor)
     cursor += length(item.rect) + gap

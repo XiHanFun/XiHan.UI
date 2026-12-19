@@ -148,6 +148,11 @@ export interface CalendarFrame {
   cellClick: (item: CalendarCellProps, state: CalendarCellBaseState, options: CalendarCellClickOptions) => void
 }
 
+/**
+ * 日历连接层的公共骨架：日历选择器与日历区间选择器的 connect 每次渲染都调用一次。
+ * 一次算出聚焦日、视窗、各面板网格、翻页边界与格子公共状态，
+ * 并提供翻页、钻层、键盘与点击的统一处理，返回 CalendarFrame 供各组件拼属性。
+ */
 export function createCalendarFrame<S extends CalendarBaseSchema>(service: Service<S>, scopeName: string): CalendarFrame {
   const { context, prop, send, scope } = service
 
@@ -198,6 +203,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
     const align = (d: PlainDate): PlainDate => (view === 'day' ? startOfMonth(d) : calendarPeriodStart(d, view))
     const target = align(anchor)
     const stored = parseCalendarDate(context.get('visibleStart'))
+    // 机器还没记下视窗起点：直接取按聚焦日对齐出的起点
     if (!stored)
       return target
     const first = align(stored)
@@ -208,7 +214,9 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
     // 周视图：聚焦那一周只要列在窗内任一页的名单上就照用——跨月的首尾周按周首日归月会判成走出去，
     // 点 9 月那一页的首周（周首日在 8 月）整窗就翻回 8 月
     if (view === 'week') {
+      // 窗里有几页就逐页核对，任一页的周名单里列着聚焦那一周就沿用原起点
       for (let offset = 0; offset <= (visibleCount - 1) * pageMonths; offset += pageMonths) {
+        // 这一页的周名单里列着聚焦那一周：沿用原起点
         if (calendarWeekListedIn(anchor, first.add({ months: offset })))
           return first
       }
@@ -225,6 +233,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
     // 一页跨多少个月由视图定：日视图一个月，月/季度一年，年视图十年
     const start = visibleStart.add({ months: index * pageMonths })
     const pieces = calendarHeadingPieces(start, locale)
+    // 日视图：铺一个月的日期矩阵（含邻月补位格）并算每行的周序号
     if (view === 'day') {
       const g = buildMonthGrid(start.toString(), { locale, firstDayOfWeek, fixedWeeks: !!prop('fixedWeeks') })
       return {
@@ -242,6 +251,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
         headingMonth: pieces.month,
       }
     }
+    // 周 / 月 / 季度 / 年视图：铺一页周期格，没有周序号
     const g = buildPeriodGrid(start.toString(), view, { locale })
     const first = parseCalendarDate(g.startValue)!
     return {
@@ -281,6 +291,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
   const boundsBlocked = (period: CalendarPeriod): boolean => {
     const start = parseCalendarDate(period.start)!
     const end = parseCalendarDate(period.end)!
+    // 周期起点早于下限、或终点晚于上限：只要有一部分越界就整个不可选
     if (min && PlainDate.compare(start, min) < 0)
       return true
     if (max && PlainDate.compare(end, max) > 0)
@@ -307,22 +318,29 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
    * 认领不到的那一张只把它当页外的格子显示，区间与选中都不画，读屏也只念一次。
    */
   const ownerOf = new Map<string, number>()
+  // 登记每一天归哪张面板：邻月补位格（outside）不认领，只认领落在本页里的格子
   for (const panel of panels) {
+    // 日视图：按周行逐日认领
     if (panel.weeks.length > 0) {
       for (const row of panel.weeks) {
         for (const day of row) {
+          // 邻月补位格不认领
           if (!day.outside)
             ownerOf.set(day.start, panel.index)
         }
       }
       continue
     }
+    // 周 / 月 / 季度 / 年视图：按周期格认领
     for (const cell of panel.periods) {
+      // 页外的格不认领
       if (!cell.outside)
         ownerOf.set(cell.start, panel.index)
     }
   }
 
+  // 算出一格的公共状态：日期、周期、所属面板、是否被别的面板认领、是否页外 / 今天 / 聚焦。
+  // disabled 由调用方按各组件自己的规则算好传进来。
   const cellBaseState = (item: CalendarCellProps, disabled: boolean): CalendarCellBaseState => {
     const date = parseCalendarDate(item.value)
     const period = periodAt(item.value, view)
@@ -391,6 +409,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
    * 本就是按 props 算出来的聚焦日，记不记都一样。
    */
   const focusAt = (next: string, options?: { keepVisible?: boolean }): void => {
+    // 机器还没启动：这次聚焦不记，落点本就是按 props 算出来的
     if (service.getStatus() === 'NotStarted')
       return
     send({ type: 'FOCUS.SET', value: next, keepVisible: options?.keepVisible || undefined } as S['event'])
@@ -430,6 +449,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
   /** 选中一格：五种粒度都只把周期首日交给同一台选择状态机。 */
   const selectAt = (v: string): void => {
     const period = periodAt(v)
+    // 值解析不出周期（脏值）就不发选中
     if (period)
       send({ type: 'CELL.SELECT', value: period.start } as S['event'])
   }
@@ -480,17 +500,22 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
     selectAt,
     cellBaseState,
 
+    // 网格上的键盘处理：方向 / 翻页键移动聚焦格，Enter / 空格选中（还没到作者要的粒度则先往下钻），
+    // 其余键交给 options.onKeyDown
     gridKeyDown: (event, options) => {
+      // 整个日历禁用：键盘不响应
       if (calendarDisabled)
         return
       // 返回 null 表示这个键不归日历管，此时不得 preventDefault
       const intent = calendarNavFromKey(event)
+      // 命中导航键：拦下默认行为，把聚焦移到目标格
       if (intent) {
         event.preventDefault()
         // 粗粒度视图走的是格子：一格一格、一行一行，不是一天一天
         focusInGrid(calendarNavTarget(focusedValue, intent, weekStart, view))
         return
       }
+      // 确认键：要么往下钻一层，要么交给调用方提交选中
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
         // 还没钻到作者要的那一档：确认键的意思是「进这一格看看」，不是选中它
@@ -504,7 +529,9 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
       options.onKeyDown?.(event)
     },
 
+    // 点格子：先看是不是在下钻，再把聚焦日挪到这一格，可选且非只读时才交给调用方选中
     cellClick: (item, state, options) => {
+      // 整个日历禁用：点击不响应
       if (calendarDisabled)
         return
       // 指针那一路已在按下 / 松开时落定，click 只剩键盘与读屏合成的那一下
@@ -519,6 +546,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
       }
       // 焦点锚点无条件跟着点击走（点了邻月的日子就翻到那个月），选中另过只读与可用性两道
       focusInGrid(item.value)
+      // 只读或这一格不可用：只移动聚焦，不选中
       if (readOnly || state.disabled)
         return
       options.onSelect()

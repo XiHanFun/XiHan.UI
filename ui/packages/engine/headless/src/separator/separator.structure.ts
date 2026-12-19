@@ -30,6 +30,7 @@ export interface SeparatorStructureOptions {
 
 /** 分隔在 root 里的标准结构：content 插槽有内容时铺线、文字、线三段，否则什么都不铺，root 即是那条线。 */
 export function separatorStructure(options: SeparatorStructureOptions = {}): SeparatorNode[] {
+  // 没有分节文字：什么都不铺，根自己就是线
   if (!options.slotted?.('content'))
     return []
   return [

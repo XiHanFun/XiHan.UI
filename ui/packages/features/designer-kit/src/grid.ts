@@ -33,12 +33,14 @@ export interface GridPlacement {
   readonly y?: number
 }
 
+/** 取整；不是有限数就抛错 */
 function integer(value: number, name: string): number {
   if (!Number.isFinite(value))
     throw new RangeError(`[designer-kit] grid ${name} must be a finite number, got ${value}`)
   return Math.round(value)
 }
 
+/** 列数至少为 1 */
 function columnCount(columns: number): number {
   return Math.max(1, integer(columns, 'columns'))
 }
@@ -61,6 +63,7 @@ export function gridCollides(a: GridRect, b: GridRect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 }
 
+/** 把 item 往下推到不与已放项碰撞的位置：撞上谁就挪到谁的底边之下，重复到不再碰撞为止 */
 function lowestFree<T extends GridRect>(item: T, placed: readonly GridRect[]): T {
   let y = item.y
   let colliders = placed.filter(other => gridCollides({ ...item, y }, other))
@@ -71,6 +74,7 @@ function lowestFree<T extends GridRect>(item: T, placed: readonly GridRect[]): T
   return y === item.y ? item : { ...item, y }
 }
 
+/** 把 item 往上提，直到顶到 y=0，或再上移一格就会碰到已放项 */
 function rise<T extends GridRect>(item: T, placed: readonly GridRect[]): T {
   let y = item.y
   while (y > 0 && !placed.some(other => gridCollides({ ...item, y: y - 1 }, other)))
@@ -89,6 +93,7 @@ function order(items: readonly GridRect[], first = -1): number[] {
     })
 }
 
+/** 压实一份已夹好的布局：按 order 的次序逐项先上提、再避让下推；first 在同位置时优先 */
 function compactClamped<T extends GridRect>(items: readonly T[], first = -1): T[] {
   const result = items.slice()
   const placed: T[] = []
@@ -108,6 +113,7 @@ export function compactLayout<T extends GridRect>(items: readonly T[], columns: 
   return compactClamped(items.map(item => clampToGrid(item, columns)))
 }
 
+/** 按 id 找下标，找不到就抛错 */
 function indexOf(items: readonly GridItem[], id: string): number {
   const index = items.findIndex(item => item.id === id)
   if (index < 0)
@@ -119,13 +125,16 @@ function indexOf(items: readonly GridItem[], id: string): number {
 function settle<T extends GridItem>(items: readonly T[], anchor: number, options: GridOptions): T[] {
   const result = items.slice()
   const placed: T[] = [items[anchor]!]
+  // 其余项按自上而下的次序放，避开锚点和已放好的项
   for (const index of order(items)) {
+    // 锚点本身不动（已在 placed 里）
     if (index === anchor)
       continue
     const item = lowestFree(items[index]!, placed)
     placed.push(item)
     result[index] = item
   }
+  // compact 为 false 时只推开不压实，否则压实，同位置时锚点优先
   return options.compact === false ? result : compactClamped(result, anchor)
 }
 
@@ -139,9 +148,11 @@ export function setGridItemRect<T extends GridItem>(items: readonly T[], id: str
   const origin = clampToGrid(items[index]!, columns)
   const moved = clampToGrid({ ...items[index]!, ...target }, columns)
   const clamped = items.map((item, i) => {
+    // 被拖动 / 改大小的项取新位置
     if (i === index)
       return moved
     const other = clampToGrid(item, columns)
+    // 向下拖且压到了别的项，该项顶边不低于新顶边：先把它挪到被拖项上方，压实后两者对调
     if (moved.y > origin.y && other.y <= moved.y && gridCollides(other, moved))
       return { ...other, y: Math.max(0, moved.y - other.h) }
     return other
@@ -154,15 +165,19 @@ export function setGridItemRect<T extends GridItem>(items: readonly T[], id: str
  * 新项排在数组末尾；id 已存在时抛 `RangeError`。
  */
 export function placeGridItem(items: readonly GridItem[], placement: GridPlacement, columns: number, options: GridOptions = {}): GridItem[] {
+  // id 已存在，不能重复放入
   if (items.some(item => item.id === placement.id))
     throw new RangeError(`[designer-kit] grid item ${JSON.stringify(placement.id)} already exists`)
   const clamped = items.map(item => clampToGrid(item, columns))
+  // 写了 x、y：放在那里，以新项为锚点把碰撞的项推开
   if (placement.x !== undefined && placement.y !== undefined) {
     const item = clampToGrid({ id: placement.id, x: placement.x, y: placement.y, w: placement.w, h: placement.h }, columns)
     return settle([...clamped, item], clamped.length, options)
   }
   const size = clampToGrid({ id: placement.id, x: 0, y: 0, w: placement.w, h: placement.h }, columns)
+  // 没写位置：自上而下、自左而右找第一个放得下的空位（y 没有上界，一定能找到）
   const total = columnCount(columns)
+  // 逐行逐列试，第一个不与现有项碰撞的候选就是结果
   for (let y = 0; ; y++) {
     for (let x = 0; x + size.w <= total; x++) {
       const candidate = { ...size, x, y }

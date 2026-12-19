@@ -17,6 +17,7 @@ import { playSpec } from './engine/voice'
 import { clampSpec, specPeriod } from './spec'
 import { defaultSoundTheme } from './themes/default'
 
+/** 钳到 0 到 1，非有限数按 0。 */
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0))
 }
@@ -35,6 +36,7 @@ interface LoopRun {
   stop: () => void
 }
 
+/** 创建播放器：懒建音频上下文，支持开关、音量、主题、同名节流与循环；环境不支持发声时各方法静默无效。 */
 export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer {
   let theme: SoundTheme = options.theme ?? defaultSoundTheme
   let volume = clamp01(options.volume ?? 0.5)
@@ -53,12 +55,16 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
     pending = null
   }
 
+  // 取可用的音频上下文，没有就懒建；环境不支持或创建失败返回 null
   const ensureContext = (): SoundContext | null => {
+    // 已有且没关闭：直接用
     if (sound && sound.ctx.state !== 'closed')
       return sound
+    // 环境不支持 Web Audio
     if (!isAudioSupported())
       return null
     let created: SoundContext
+    // 创建可能失败
     try {
       created = createSoundContext(volume)
     }
@@ -67,9 +73,11 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
       return null
     }
     created.ctx.addEventListener('statechange', () => {
+      // 不是当前上下文，或还没恢复到运行态：不处理
       if (sound?.ctx !== created.ctx || created.ctx.state !== 'running')
         return
       // 恢复得太晚，那一声已经对不上任何事件；关掉开关的也一并丢掉
+      // 恢复时待发的那一声已过期或开关已关：停掉丢弃；否则它已排好，只是忘掉引用
       if (!enabled || Date.now() - pendingAt > PENDING_MAX_AGE)
         dropPending()
       else
@@ -81,8 +89,10 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
 
   /** 语义名查主题，配方对象原样返回；主题里没有的名字出一条诊断。 */
   const resolve = (input: string | SoundSpec): SoundSpec | null => {
+    // 传名字：查主题
     if (typeof input === 'string') {
       const found = theme[input]
+      // 主题里没有这个名字：出诊断并不发声
       if (!found) {
         reportDiagnostic({
           code: DIAGNOSTIC_WARN,
@@ -96,24 +106,31 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
     return input && typeof input === 'object' ? input : null
   }
 
+  // 播一次：关闭时不发；字符串名字同名节流；上下文挂起时只保留最近一声待发
   const play = (input: string | SoundSpec, playOptions?: PlayOptions): void => {
+    // 总开关关着：不发声
     if (!enabled)
       return
     const spec = resolve(input)
+    // 解析不出配方：不发声
     if (!spec)
       return
+    // 只有按名字播放才节流，直接传配方不节流
     if (typeof input === 'string') {
       const now = Date.now()
       const last = lastPlayed.get(input)
+      // 距上次同名播放不足节流间隔：丢掉
       if (last !== undefined && now - last < throttle)
         return
       lastPlayed.set(input, now)
     }
     const target = ensureContext()
+    // 上下文建不出来：不发声
     if (!target)
       return
     const clamped = clampSpec(spec)
     const level = clamp01(playOptions?.volume ?? 1)
+    // 上下文已运行：立刻发
     if (target.ctx.state === 'running') {
       playSpec(target, clamped, level)
       return
@@ -125,8 +142,10 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
     pendingAt = Date.now()
   }
 
+  // 循环播放：按周期滚动排程，返回停止句柄
   const loop = (input: string | SoundSpec, playOptions?: PlayOptions): SoundLoop => {
     const spec = enabled ? resolve(input) : null
+    // 总开关关着或配方解析不出：返回一个什么都不做的句柄
     if (!spec)
       return { stop: () => undefined }
     const clamped = clampSpec(spec)
@@ -139,18 +158,23 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
     let waiting = false
 
     const run: LoopRun = {
+      // 停止这段循环：只生效一次，清计时器并打断已排的声音
       stop: () => {
+        // 已经停过
         if (!loops.delete(run))
           return
+        // 有计时器就清掉
         if (timer !== null)
           clearTimeout(timer)
         timer = null
+        // 打断所有还没响完的声音
         for (const voice of voices)
           voice.stop()
         voices = []
       },
     }
 
+    // 每个 LOOP_TICK 滚动排程一次：把提前量 LOOP_AHEAD 内的各遍排好
     const tick = (): void => {
       timer = null
       const target = ensureContext()
@@ -187,15 +211,20 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
     return { stop: run.stop }
   }
 
+  // 停掉所有循环
   const stopLoops = (): void => {
+    // 复制一份再遍历，stop 会改动集合
     for (const run of [...loops])
       run.stop()
   }
 
+  // 在用户手势里调用，解开浏览器对自动播放的限制
   const unlock = (): void => {
+    // 总开关关着：不动
     if (!enabled)
       return
     const target = ensureContext()
+    // 上下文存在但没在运行：请求恢复
     if (target && target.ctx.state !== 'running')
       void target.ctx.resume().catch(() => undefined)
   }
@@ -204,16 +233,20 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
     play,
     loop,
     unlock,
+    // 开关：关掉时同时丢弃待发声音并停掉所有循环
     setEnabled: (next: boolean) => {
       enabled = next
+      // 关闭
       if (!next) {
         dropPending()
         stopLoops()
       }
     },
     isEnabled: () => enabled,
+    // 设音量：已建上下文就让主增益平滑过渡到新音量，避免咔哒
     setVolume: (next: number) => {
       volume = clamp01(next)
+      // 上下文还活着才调主增益；没建时下次创建会用新音量
       if (sound && sound.ctx.state !== 'closed') {
         const { gain } = sound.master
         const now = sound.ctx.currentTime
@@ -224,10 +257,12 @@ export function createSoundPlayer(options: SoundPlayerOptions = {}): SoundPlayer
     setTheme: (next: SoundTheme) => {
       theme = next
     },
+    // 销毁：丢待发、停循环、清节流记录、关闭上下文
     dispose: () => {
       dropPending()
       stopLoops()
       lastPlayed.clear()
+      // 有上下文才需要关
       if (sound) {
         void sound.ctx.close().catch(() => undefined)
         sound = null

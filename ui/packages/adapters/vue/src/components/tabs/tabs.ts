@@ -67,6 +67,7 @@ export const XhTabsRoot = defineComponent({
     /** 每个标签对应面板的内容。 */
     panel?: (node: TabsNodeMeta) => VNode[]
   }>,
+  // 把三个通知事件接成监听器交给 useTabs，提供上下文；渲染时作者写了内容就照用，否则按数据铺标准结构
   setup(props, { slots, emit }) {
     const notify: TabsProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -97,6 +98,7 @@ export const XhTabsRoot = defineComponent({
 
 export const XhTabsList = defineComponent({
   name: 'XhTabsList',
+  // 渲染标签带 div，节点引用交给上下文供机器量指示条与溢出
   setup(_, { slots }) {
     const ctx = useTabsContext()
     return () => h('div', {
@@ -109,6 +111,7 @@ export const XhTabsList = defineComponent({
 /** 选中标签下的滑条：位置由状态机测量后写入内联样式；位于 list 中，以 list 为定位参照系 */
 export const XhTabsIndicator = defineComponent({
   name: 'XhTabsIndicator',
+  // 渲染选中标签下的指示条，位置全由机器量好写进属性
   setup() {
     const ctx = useTabsContext()
     return () => h('div', ctx.api.value.getIndicatorProps())
@@ -118,6 +121,7 @@ export const XhTabsIndicator = defineComponent({
 /** 标签之间的细分隔线，纯装饰 */
 export const XhTabsSeparator = defineComponent({
   name: 'XhTabsSeparator',
+  // 渲染标签之间的分隔线
   setup() {
     const ctx = useTabsContext()
     return () => h('div', ctx.api.value.getSeparatorProps())
@@ -130,6 +134,7 @@ export const XhTabsSeparator = defineComponent({
  */
 export const XhTabsPrevTrigger = defineComponent({
   name: 'XhTabsPrevTrigger',
+  // 渲染往前翻页钮
   setup(_, { slots }) {
     const ctx = useTabsContext()
     return () => h('button', ctx.api.value.getPrevTriggerProps(), slots.default?.())
@@ -139,6 +144,7 @@ export const XhTabsPrevTrigger = defineComponent({
 /** 标签带的往后翻页钮：与 XhTabsPrevTrigger 成对，贴在结束端。 */
 export const XhTabsNextTrigger = defineComponent({
   name: 'XhTabsNextTrigger',
+  // 渲染往后翻页钮
   setup(_, { slots }) {
     const ctx = useTabsContext()
     return () => h('button', ctx.api.value.getNextTriggerProps(), slots.default?.())
@@ -155,6 +161,7 @@ export const XhTabsOverflowTrigger = defineComponent({
   name: 'XhTabsOverflowTrigger',
   // 直通属性合到钮上，而不是落到菜单的根组件上
   inheritAttrs: false,
+  // 把「更多」钮包进一张菜单：条目与落位由标签页机器提供，钮按菜单触发器接线
   setup(_, { slots, attrs }) {
     const ctx = useTabsContext()
     return () => h(XhMenuRoot, { ...tabsOverflowMenuProps(ctx.service), triggerAsChild: true }, {
@@ -170,6 +177,7 @@ export const XhTabsOverflowTrigger = defineComponent({
  */
 export const XhTabsAddTrigger = defineComponent({
   name: 'XhTabsAddTrigger',
+  // 渲染新增钮
   setup(_, { slots }) {
     const ctx = useTabsContext()
     return () => h('button', ctx.api.value.getAddTriggerProps(), slots.default?.())
@@ -184,6 +192,7 @@ export const XhTabsAddTrigger = defineComponent({
  */
 export const XhTabsLiveRegion = defineComponent({
   name: 'XhTabsLiveRegion',
+  // 渲染读屏播报区，文案取机器里的 announcement
   setup() {
     const ctx = useTabsContext()
     return () => h(
@@ -201,20 +210,25 @@ export const XhTabsTrigger = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 渲染标签按钮；本节点持有焦点时，value 变更重报焦点，卸载时通知列表失焦
   setup(props, { slots }) {
     const ctx = useTabsContext()
     // 本节点持有焦点时，value 变更重报焦点标签，卸载时上报列表失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const svc = ctx.service
+      // 机器还没启动或已停机：不发事件
       if (svc.getStatus() !== 'Started')
         return
+      // 只有本标签正持有焦点才重报，免得把焦点标签错记成别的
       if (itemEl.value && svc.scope.getActiveElement() === itemEl.value)
         svc.send({ type: 'TRIGGER.FOCUS', value: next })
     })
     onBeforeUnmount(() => {
+      // 机器还没启动或已停机：不发事件
       if (ctx.service.getStatus() !== 'Started')
         return
       // 按「本节点当下正持有焦点」判定，不按 value 比对
@@ -241,6 +255,7 @@ export const XhTabsCloseTrigger = defineComponent({
     // 缺省交给 connect 回 collection 里查，与所属标签同一条来路
     disabled: { type: Boolean, default: undefined },
   },
+  // 渲染标签的关闭钮
   setup(props, { slots }) {
     const ctx = useTabsContext()
     return () => h(
@@ -262,6 +277,7 @@ export const XhTabsTabDragTrigger = defineComponent({
     /** 所属标签的 value。 */
     value: { type: String, required: true },
   },
+  // 渲染标签里的拖拽把手
   setup(props, { slots }) {
     const ctx = useTabsContext()
     return () => h(
@@ -277,6 +293,7 @@ export const XhTabsContent = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 渲染面板节点，内容按 connect 判定渲不渲染
   setup(props, { slots }) {
     const ctx = useTabsContext()
     // 面板节点常在；里面的内容按 lazyMount / unmountOnExit 由 connect 判定渲不渲染

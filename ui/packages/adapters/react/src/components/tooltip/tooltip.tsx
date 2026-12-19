@@ -88,6 +88,7 @@ export interface XhTooltipRootProps {
   children?: SlotChildren<TooltipRootSlotProps>
 }
 
+/** 提示根：合并全局配置建机器并提供上下文；写了 children 就交出开合载荷，否则按标准结构铺 trigger 与 content。 */
 export function XhTooltipRoot({ children, trigger, content, ...props }: XhTooltipRootProps): ReactNode {
   // disabled 写成自有键：作者没写时，字段集压下来的作用域禁用也要落得进来
   const ctx = useTooltip(withXhConfig('tooltip', { ...props, disabled: props.disabled }) as TooltipProps)
@@ -104,6 +105,7 @@ XhTooltipRoot.xhEvents = ['open-change'] as const
 
 export interface XhTooltipTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
 
+/** 触发器：把 connect 的触发器属性装成原生监听器并合并 ref；委托模式下渲染成装锚点的容器 div，否则是按钮。 */
 export function XhTooltipTrigger({ children, asChild, ...rest }: XhTooltipTriggerProps): ReactNode {
   const ctx = useTooltipContext()
   const part = ctx.api.getTriggerProps()
@@ -159,6 +161,7 @@ export function XhTooltipShortcut({ children, ...rest }: XhTooltipShortcutProps)
 }
 
 export interface XhTooltipContentProps extends ComponentPropsWithRef<'div'> {}
+/** 提示内容：属性装成原生监听器；收起跟着退场闸门走，里面的内容挂不挂由 headless 判定。 */
 export function XhTooltipContent({ children, ...rest }: XhTooltipContentProps): ReactNode {
   const ctx = useTooltipContext()
   // 指针进出装成原生监听器，与 trigger 同一条理由：移入浮层要能撤销收起等待
@@ -195,6 +198,7 @@ export function XhTooltipContent({ children, ...rest }: XhTooltipContentProps): 
 }
 
 export interface XhTooltipArrowProps extends ComponentPropsWithRef<'div'> {}
+/** 箭头：只接 connect 给的属性。 */
 export function XhTooltipArrow({ children, ...rest }: XhTooltipArrowProps): ReactNode {
   const ctx = useTooltipContext()
   return <div {...mergeReactProps(ctx.api.getArrowProps(), rest)}>{children}</div>

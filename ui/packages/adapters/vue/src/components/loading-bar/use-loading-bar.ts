@@ -16,6 +16,7 @@ export interface LoadingBarContext {
   api: ComputedRef<LoadingBarApi>
 }
 
+/** 建加载条状态机并连接：进度变化回调并进 props，返回响应式 api。 */
 export function useLoadingBar(
   props: LoadingBarSchema['props'],
   onValueChange?: LoadingBarSchema['props']['onValueChange'],

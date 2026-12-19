@@ -82,6 +82,7 @@ export class XhTruncateElement extends XhElement {
     { scope: this.truncateScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素属性整理成机器的 props。 */
   private machineProps(): Partial<TruncateSchema['props']> {
     return this.configured('truncate', {
       lines: this.lines,
@@ -102,18 +103,23 @@ export class XhTruncateElement extends XhElement {
     svc.refs.set('getRootEl', () => this.getPart('root'))
   }
 
+  /** 把机器状态投影到作者的节点上：文字盒子写属性，展开按钮写属性并在作者没写内容时填文案。 */
   protected wire(): void {
     const api = connectTruncate(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者写了 root 角色节点才处理
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
     const trigger = this.getPart('trigger')
+    // 作者写了展开按钮才处理
     if (trigger) {
       this.spreader.spread(trigger, api.getTriggerProps())
+      // 第一次见到这颗按钮：记下作者是不是自己写了内容（有文字或子节点）
       if (!this.authoredTrigger.has(trigger))
         this.authoredTrigger.set(trigger, (trigger.textContent ?? '').trim() !== '' || trigger.children.length > 0)
+      // 作者没写内容才由元素写入展开 / 收起文案，写了的归作者
       if (!this.authoredTrigger.get(trigger) && trigger.textContent !== api.triggerLabel)
         trigger.textContent = api.triggerLabel
     }

@@ -34,6 +34,7 @@ export interface CascaderContext extends OverlayWiring {
   contentRef: RefObject<HTMLElement | null>
 }
 
+/** 起 Cascader 的机器与浮层：准备各部件的 ref、定位引擎与层登记，返回给各部件共用的上下文。 */
 export function useCascader(props: CascaderSchema['props']): CascaderContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -61,6 +62,7 @@ export function useCascader(props: CascaderSchema['props']): CascaderContext {
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 机器不碰 DOM 引用，要用的元素都经 refs 现取
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

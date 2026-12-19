@@ -15,6 +15,7 @@ export interface CheckboxContext {
   service: Service<CheckboxSchema>
 }
 
+/** 起复选框的机器并投影出 api；认原生 fieldset 的禁用。 */
 export function useCheckbox(props: CheckboxSchema['props']): CheckboxContext {
   const service = useMachine(checkboxMachine, () => props, { fieldset: useFieldsetDisabled })
   return { api: connectCheckbox(service, reactNormalize), service }

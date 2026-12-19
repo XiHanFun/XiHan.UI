@@ -56,13 +56,16 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 /** 一条候选：行首、文字、副文本、行尾；带 slot 的格子的 data 是这一条的元信息。 */
 function itemStructure(node: MentionNodeMeta, slotted: StructureSlotted): MentionStructureNode {
   const children: MentionStructureNode[] = []
+  // 作者在行首槽放了内容才生成这一格
   if (slotted('item-prefix', node.value))
     children.push({ key: 'prefix', tag: 'span', part: 'item-prefix', slot: { name: 'item-prefix', key: node.value }, data: node })
   children.push(slotted('item', node.value)
     ? { key: 'text', tag: 'span', part: 'item-text', slot: { name: 'item', key: node.value }, data: node }
     : { key: 'text', tag: 'span', part: 'item-text', text: node.label })
+  // 数据里有副文本才生成第 2 行
   if (node.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: node.description })
+  // 作者在行尾槽放了内容才生成这一格
   if (slotted('item-suffix', node.value))
     children.push({ key: 'suffix', tag: 'span', part: 'item-suffix', slot: { name: 'item-suffix', key: node.value }, data: node })
   return { key: `item:${node.value}`, tag: 'div', part: 'item', attrs: { value: node.value }, children }
@@ -75,6 +78,7 @@ function itemStructure(node: MentionNodeMeta, slotted: StructureSlotted): Mentio
 export function mentionStructure(model: MentionStructureModel, options: MentionStructureOptions = {}): MentionStructureNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: MentionStructureNode[] = []
+  // 标题：作者占了 label 槽就留给作者填；否则只在传入 label 文字时才生成，不传就没有标题节点
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

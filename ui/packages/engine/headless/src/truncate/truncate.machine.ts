@@ -18,6 +18,7 @@ const EDGE_TOLERANCE = 1
 
 /** 行数归一：向下取整、至少 1；给不出有限数就退回缺省。 */
 export function resolveTruncateLines(lines: number | undefined): number {
+  // 没给行数或不是有限数：退回缺省
   if (lines == null || !Number.isFinite(lines))
     return TRUNCATE_DEFAULT_LINES
   return Math.max(1, Math.floor(lines))
@@ -38,10 +39,10 @@ function readText(el: HTMLElement): string {
 /** 量测用得上的那几件。 */
 type MeasureParams = Pick<Params<TruncateSchema>, 'refs' | 'prop' | 'context' | 'state'>
 
-/** 量一次，结论有变才写回并通知。 */
 /** 收回补间里整段保持的排法：与铺开态一致，播完才换回夹紧与省略。 */
 const COLLAPSE_HOLD: Keyframe = { display: 'block', whiteSpace: 'normal', textOverflow: 'clip' }
 
+/** 量一次文字是否被裁：结果翻面才写入并通知 onOverflowChange；铺开态、没有布局环境、收回补间未播完时都不量。 */
 function runMeasure(p: MeasureParams): void {
   // 铺开态量不出东西：裁剪已经撤掉，两个尺寸恒相等。「会不会被裁」问的是夹住的那一版，
   // 所以这里原地留住上一次的结论，等收回去再量
@@ -56,6 +57,7 @@ function runMeasure(p: MeasureParams): void {
     return
   p.context.set('text', readText(el))
   const next = isTruncateOverflowing(el, resolveTruncateLines(p.prop('lines')) > 1)
+  // 结论没变：不写也不通知
   if (next === p.context.get('overflowing'))
     return
   p.context.set('overflowing', next)
@@ -90,6 +92,7 @@ export const truncateMachine = createMachine({
     MEASURE: { actions: ['measure'] },
   },
   states: {
+    // closed：文字被夹住（单行省略或按行数裁剪）；TOGGLE 展开，受控时只发意图
     closed: {
       on: {
         // 受控命中 → 只发意图；非受控 → 落 target 并一并通知
@@ -100,6 +103,7 @@ export const truncateMachine = createMachine({
         'CONTROLLED.OPEN': { target: 'open', actions: ['tweenOpen'] },
       },
     },
+    // open：文字铺开；TOGGLE 收回并重新测量，受控时只发意图
     open: {
       on: {
         // 收回去要重量：夹住的那一版才是判据，而它这会儿才刚刚回来
@@ -128,6 +132,7 @@ export const truncateMachine = createMachine({
        */
       tweenOpen: ({ refs, flush, state, send }) => {
         const el = refs.get('getRootEl')()
+        // 还没挂上根节点（没有布局环境）：不补间
         if (!el)
           return
         const start = tweenBlockSize(el)
@@ -148,15 +153,18 @@ export const truncateMachine = createMachine({
       trackOverflow: ({ refs, scope, send, flush }) => {
         let disposed = false
         let stop: VoidFunction | undefined
+        // 请求重量一次；效应已清理后不再发
         const requestMeasure = (): void => {
           if (!disposed)
             send({ type: 'MEASURE' })
         }
 
         flush(() => {
+          // 等挂载的这一拍里效应已被清理：不再挂观察器
           if (disposed)
             return
           const el = refs.get('getRootEl')()
+          // 根节点还没就位：不观察
           if (!el)
             return
           const win = scope.getWin()

@@ -30,10 +30,12 @@ export function sideNavTooltipProps(service: Service<SideNavSchema>): TooltipSch
 
 /** 名称提示的锚点：对着的那一行（分支按钮按 id、链接按 data-value 在侧栏根下现查）；找不到为 null。 */
 export function findSideNavRowEl(service: Service<SideNavSchema>, value: string | null): HTMLElement | null {
+  // 提示没有对着哪一行
   if (value == null)
     return null
   const { scope } = service
   const trigger = scope.getById(scope.partId('side-nav', `trigger-${value}`))
+  // 分支行有触发按钮，按 id 直接取到
   if (trigger)
     return trigger
   const root = scope.getById(scope.partId('side-nav', 'root'))

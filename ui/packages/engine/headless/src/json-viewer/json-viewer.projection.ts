@@ -14,8 +14,10 @@ export type JsonViewerNodesByParent = Map<string | null, JsonViewerNode[]>
  */
 export function groupJsonViewerNodesByParent(nodes: readonly JsonViewerNode[]): JsonViewerNodesByParent {
   const out: JsonViewerNodesByParent = new Map()
+  // 每个节点按它声明的父路径归组
   for (const node of nodes) {
     const list = out.get(node.parent)
+    // 这个父路径已有分组就追加，否则新建一组
     if (list)
       list.push(node)
     else

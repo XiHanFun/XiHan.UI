@@ -35,6 +35,7 @@ export const XhBreadcrumbRoot = defineComponent({
     /** 折叠处的内容；载荷是被折叠的那几层。 */
     ellipsis?: (nodes: readonly BreadcrumbNodeMeta[]) => VNode[]
   }>,
+  // 建机器并 provide 给子部件，渲染 nav：写了默认插槽就用作者的结构，否则按标准结构铺开
   setup(props, { slots }) {
     const ctx = useBreadcrumb(withXhConfig('breadcrumb', props) as BreadcrumbProps)
     provideBreadcrumb(ctx)
@@ -51,6 +52,7 @@ export const XhBreadcrumbRoot = defineComponent({
 // 渲染为 ol，把层级路径表达成有序列表
 export const XhBreadcrumbList = defineComponent({
   name: 'XhBreadcrumbList',
+  // 取上下文，渲染有序列表 ol
   setup(_, { slots }) {
     const ctx = useBreadcrumbContext()
     return () => h('ol', ctx.api.value.getListProps(), slots.default?.())
@@ -59,6 +61,7 @@ export const XhBreadcrumbList = defineComponent({
 
 export const XhBreadcrumbItem = defineComponent({
   name: 'XhBreadcrumbItem',
+  // 取上下文，渲染层级项 li
   setup(_, { slots }) {
     const ctx = useBreadcrumbContext()
     return () => h('li', ctx.api.value.getItemProps(), slots.default?.())
@@ -79,6 +82,7 @@ export const XhBreadcrumbLink = defineComponent({
     /** 借用作者的子节点（如路由链接）作为链接，不再渲染自己的 `<a>`；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 合并链接属性（value 缺省取实例内稳定的键，作者直通的属性一并并入），当前页同样渲染为 a
   setup(props, { slots, attrs }) {
     const ctx = useBreadcrumbContext()
     const fallbackValue = useId()
@@ -88,6 +92,7 @@ export const XhBreadcrumbLink = defineComponent({
         attrs,
       )
       const children = slots.default?.()
+      // asChild：属性落到作者给的子节点上（如路由链接），不再自己渲染 a
       if (props.asChild)
         return mergeIntoChild(children, part, 'breadcrumb', { applyAnatomy: true })
       return h('a', part, children)
@@ -98,6 +103,7 @@ export const XhBreadcrumbLink = defineComponent({
 /** 链接中的图标位，与文字并排；纯装饰 */
 export const XhBreadcrumbLinkIcon = defineComponent({
   name: 'XhBreadcrumbLinkIcon',
+  // 取上下文，渲染链接里的图标位
   setup(_, { slots }) {
     const ctx = useBreadcrumbContext()
     return () => h('span', ctx.api.value.getLinkIconProps(), slots.default?.())
@@ -107,6 +113,7 @@ export const XhBreadcrumbLinkIcon = defineComponent({
 // 分隔符是 ol 的直接子节点，渲染为 li 并对读屏隐藏
 export const XhBreadcrumbSeparator = defineComponent({
   name: 'XhBreadcrumbSeparator',
+  // 取上下文，渲染分隔符 li
   setup(_, { slots }) {
     const ctx = useBreadcrumbContext()
     return () => h('li', ctx.api.value.getSeparatorProps(), slots.default?.())
@@ -116,6 +123,7 @@ export const XhBreadcrumbSeparator = defineComponent({
 /** 折叠位：路径里的一个列表项，装着展开完整路径的触发器；展开后收起。 */
 export const XhBreadcrumbEllipsis = defineComponent({
   name: 'XhBreadcrumbEllipsis',
+  // 取上下文，渲染折叠位 li
   setup(_, { slots }) {
     const ctx = useBreadcrumbContext()
     return () => h('li', ctx.api.value.getEllipsisProps(), slots.default?.())
@@ -125,6 +133,7 @@ export const XhBreadcrumbEllipsis = defineComponent({
 /** 折叠位里的触发器：按下展开完整路径，焦点落到第一条展开出来的链接上；不写内容时由皮肤画一枚省略号字形。 */
 export const XhBreadcrumbEllipsisTrigger = defineComponent({
   name: 'XhBreadcrumbEllipsisTrigger',
+  // 取上下文，渲染折叠位里的触发器
   setup(_, { slots }) {
     const ctx = useBreadcrumbContext()
     return () => h('button', ctx.api.value.getEllipsisTriggerProps(), slots.default?.())
@@ -153,8 +162,10 @@ function renderDefaultStructure(
 ): VNode[] {
   const nodes = breadcrumbStructure(api, { slotted: name => (name === 'separator' ? separator : name === 'ellipsis' ? ellipsis : undefined) != null })
   return renderStructure(nodes, BREADCRUMB_PARTS, (node: StructureNode) => {
+    // 作者给了分隔符内容：由它填进分隔符部件
     if (node.slot?.name === 'separator')
       return separator?.()
+    // 作者给了折叠位按钮的内容：把被折叠的层级交给它
     if (node.slot?.name === 'ellipsis')
       return ellipsis?.(node.data as readonly BreadcrumbNodeMeta[])
     return undefined

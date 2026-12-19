@@ -21,6 +21,7 @@ export const XhVisuallyHidden = defineComponent({
     /** 获得焦点时显出来：给「跳到正文」这类跳转链接用。缺省一直藏着。 */
     focusable: Boolean,
   },
+  // 依次做：并入全局配置的组件级缺省、用 focusable 生成根属性、渲染 span
   setup(props, { slots }) {
     // 没有状态机，全局配置（组件级缺省）在这里并进来
     const configured = withXhConfig('visually-hidden', props)

@@ -80,6 +80,7 @@ const COMPACT_TRIGGER_SELECTOR = '[data-scope="designer-menubar"][data-part="men
 
 /** root 下按 selector 找到、attribute 等于 value 的第一个节点；值不拼进选择器，名字里有什么字符都行。 */
 function byAttribute<T extends Element>(root: ParentNode | null | undefined, selector: string, attribute: string, value: string): T | null {
+  // 在候选节点里找属性值恰好相等的第一个，找不到返回 null
   for (const node of root?.querySelectorAll<T>(selector) ?? []) {
     if (node.getAttribute(attribute) === value)
       return node
@@ -156,21 +157,26 @@ export class XhDesignerTourElement extends XhReactiveElement {
    */
   start(options: { readonly force?: boolean } = {}): boolean {
     const other = RUNNING.get(this.ownerDocument)
+    // 同一页里另有别的引导开着：缺省不抢（自动开始用）；force 时先把那个收起
     if (other !== undefined && other !== this && other.running) {
+      // 不强制：不开始
       if (!options.force)
         return false
       other.stop()
     }
     const steps = this.plannedSteps()
+    // 没有能走的步骤
     if (steps.length === 0)
       return false
     const parts = this.#ensureParts()
+    // 首次开始（不是中途重启）：记下外框抽屉原状与焦点原处，结束时还原
     if (!this.#running) {
       this.#drawer = this.frame?.openDrawer
       this.#returnTo = (this.getRootNode() as Document | ShadowRoot).activeElement
     }
     this.#run = steps
     this.#reason = undefined
+    // 交给引导元素的步骤：目标是函数，每次用到时才去外框里找节点（目标可能后出现）
     parts.tour.steps = steps.map(step => ({
       id: step.id,
       target: step.target === undefined ? null : () => this.#resolve(step.target!),
@@ -179,6 +185,7 @@ export class XhDesignerTourElement extends XhReactiveElement {
       ...(step.placement ? { placement: step.placement } : {}),
     }))
     parts.dots.replaceChildren(...steps.map((_, index) => createAuthoredElement(this.ownerDocument, 'div', { 'data-xh-part': 'progress-dot', 'index': index })))
+    // 先亮出第一步的目标，再打开引导，并登记为本页正在跑的那一个
     this.#reveal(0)
     parts.tour.value = 0
     parts.tour.open = true
@@ -190,25 +197,30 @@ export class XhDesignerTourElement extends XhReactiveElement {
 
   /** 收起引导；派发 tour-end，reason 为 close。 */
   stop(): void {
+    // 引导在跑才收，原因记为 close
     if (this.#running && this.#parts)
       this.#finish('close')
   }
 
+  /** 断开时收起正在跑的引导。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.stop()
   }
 
+  /** 渲染：确保结构已建好，再刷新按钮文案。 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     this.#ensureParts()
     this.#paint()
   }
 
+  /** 当前语言的文案：缺省文案，再压配置与 translations。 */
   #translations(): DesignerTourTranslations {
     return this.#config.translations<DesignerTourTranslations>(TAG, DEFAULT_TRANSLATIONS, this.translations)
   }
 
+  /** 内部结构已建好且还挂在本元素下就复用，否则建出 xh-tour 及其按钮，并接上步骤切换、完成、跳过与开合事件。 */
   #ensureParts(): Parts {
     if (this.#parts?.tour.parentElement === this)
       return this.#parts
@@ -237,6 +249,7 @@ export class XhDesignerTourElement extends XhReactiveElement {
     ])
     tour.open = false
     tour.boundary = () => this.frame ?? null
+    // 切到另一步：亮出这一步的目标、记下序号并刷新按钮文案；只认引导自己的事件，里层冒上来的不算
     tour.addEventListener('value-change', (event) => {
       if (event.target !== tour)
         return
@@ -246,14 +259,17 @@ export class XhDesignerTourElement extends XhReactiveElement {
       tour.value = value
       this.#paint()
     })
+    // 走完最后一步：先记下收起原因，随后引导收起时带给 tour-end
     tour.addEventListener('complete', (event) => {
       if (event.target === tour)
         this.#reason = 'complete'
     })
+    // 点了跳过：同样先记下原因
     tour.addEventListener('skip', (event) => {
       if (event.target === tour)
         this.#reason = 'skip'
     })
+    // 引导收起（用户关闭、走完或跳过）：按记下的原因收尾，没有记下就当作 close
     tour.addEventListener('open-change', (event) => {
       if (event.target !== tour)
         return
@@ -266,19 +282,23 @@ export class XhDesignerTourElement extends XhReactiveElement {
     return this.#parts
   }
 
+  /** 收尾：关掉引导，还原抽屉与焦点，派发 tour-end（带原因与收起时所在的步骤）；已经收尾过就不重复。 */
   #finish(reason: 'complete' | 'skip' | 'close'): void {
     const parts = this.#parts!
     const step = this.#run[parts.tour.value ?? 0]?.id
     parts.tour.open = false
+    // 已经收尾过：不重复派发
     if (!this.#running)
       return
     this.#running = false
     this.#reason = undefined
+    // 登记的正是自己才注销
     if (RUNNING.get(this.ownerDocument) === this)
       RUNNING.delete(this.ownerDocument)
     this.#restoreDrawer()
     const back = this.#returnTo
     this.#returnTo = null
+    // 焦点原处没了（或本来就没有）：交给外框里能聚焦的第一个
     if (back === null || !back.isConnected)
       void this.#focusFrame()
     emitEvent(this, 'tour-end', { reason, step })
@@ -290,6 +310,7 @@ export class XhDesignerTourElement extends XhReactiveElement {
     await new Promise(resolve => requestAnimationFrame(resolve))
     const frame = this.frame
     const active = (this.getRootNode() as Document | ShadowRoot).activeElement
+    // 引导又开始了、外框没了，或焦点已落在某个元素上（不是页面本身）：不抢焦点
     if (this.#running || !frame?.isConnected || (active !== null && active !== this.ownerDocument.body))
       return
     const center = frame.querySelector<HTMLElement>('[data-scope="designer-frame"][data-part="region"][data-position="center"]')
@@ -300,12 +321,15 @@ export class XhDesignerTourElement extends XhReactiveElement {
   /** 外框窄屏抽屉还原成开始引导时的样子。 */
   #restoreDrawer(): void {
     const frame = this.frame
+    // 抽屉状态与开始引导时不同才还原
     if (frame && frame.openDrawer !== this.#drawer)
       frame.openDrawer = this.#drawer
   }
 
+  /** 刷新文案：引导自带的几个词，以及上一步、下一步、跳过钮；最后一步时「下一步」写成「完成」。 */
   #paint(): void {
     const parts = this.#parts
+    // 结构还没建好
     if (!parts)
       return
     const t = this.#translations()
@@ -322,11 +346,13 @@ export class XhDesignerTourElement extends XhReactiveElement {
    */
   #reveal(index: number): void {
     const target = this.#run[index]?.target
+    // 目标不是面板（命令、菜单等）：把引导打开的抽屉收回去，面板目标才让外框亮出它
     if (!target || !('panel' in target)) {
       this.#restoreDrawer()
       return
     }
     this.frame?.revealPanel(target.panel)
+    // 面板不在抽屉里：收回引导打开的抽屉
     if (!this.#inDrawer(target.panel))
       this.#restoreDrawer()
     void this.#remeasure(index)
@@ -347,6 +373,7 @@ export class XhDesignerTourElement extends XhReactiveElement {
     const current = (): boolean => this.#running && tour !== undefined && (tour.value ?? 0) === index
     const target = this.#run[index]?.target
     const node = target ? this.#resolve(target) : null
+    // 已经离开这一步，或找不到目标节点：不量
     if (!current() || node === null)
       return
     tour!.remeasure?.()
@@ -355,37 +382,47 @@ export class XhDesignerTourElement extends XhReactiveElement {
       const owner = effect instanceof KeyframeEffect ? effect.target : null
       return owner !== null && owner.contains(node) && effect!.getComputedTiming().endTime !== Infinity
     })
+    // 没有还在播的动画：量一次就够
     if (moving.length === 0)
       return
     await Promise.all(moving.map(animation => animation.finished.catch(() => {})))
+    // 动画播完后仍停在这一步才再量一次
     if (current())
       tour!.remeasure?.()
   }
 
   /** 这一步此刻能不能走：面板与区要在外框里且显示着，命令要有它的按钮，菜单要在显示着的菜单栏上。 */
   #available(target: DesignerTourTarget | undefined): boolean {
+    // 没有目标（居中的说明）：总能走
     if (target === undefined)
       return true
     const frame = this.frame
+    // 面板：外框里显示着才算
     if ('panel' in target)
       return frame?.showsPanel(target.panel) ?? false
+    // 区：同面板
     if ('region' in target)
       return frame?.showsPanel(target.region) ?? false
+    // 命令：工具栏上有它的按钮
     if ('command' in target)
       return this.#commandButton(target.command) !== null
+    // 菜单：菜单栏显示着，且上面有这个菜单的触发钮
     if ('menubar' in target)
       return (frame?.showsPanel('menubar') ?? false) && this.#menuTrigger(target.menubar) !== null
     return true
   }
 
+  /** 外框里的菜单栏区。 */
   #menubarRegion(): HTMLElement | null {
     return byAttribute<HTMLElement>(this.frame, REGION_SELECTOR, 'data-region', 'menubar')
   }
 
+  /** 菜单栏里某个菜单的触发钮。 */
   #menuTrigger(menu: string): HTMLElement | null {
     return byAttribute<HTMLElement>(this.#menubarRegion(), MENU_TRIGGER_SELECTOR, 'value', menu)
   }
 
+  /** 工具栏里某条命令的按钮（被收进「更多」而隐藏的也算）。 */
   #commandButton(command: string): HTMLButtonElement | null {
     return byAttribute<HTMLButtonElement>(this.frame ?? this.parentElement, 'xh-toolbar button[value]', 'value', command)
   }
@@ -393,22 +430,28 @@ export class XhDesignerTourElement extends XhReactiveElement {
   /** 目标此刻的节点：工具栏上收进「更多」的命令指向「更多」钮，窄屏时菜单栏上的菜单指向「菜单」钮。 */
   #resolve(target: DesignerTourTarget): HTMLElement | null {
     const frame = this.frame
+    // 面板：取面板所在的区，指定了部件再往里找那个部件
     if ('panel' in target) {
       const region = byAttribute<HTMLElement>(frame, REGION_SELECTOR, 'data-region', target.panel)
       return target.part === undefined ? region : byAttribute<HTMLElement>(region, '[data-part]', 'data-part', target.part)
     }
+    // 区：直接取区
     if ('region' in target)
       return byAttribute<HTMLElement>(frame, REGION_SELECTOR, 'data-region', target.region)
+    // 命令：工具栏上的按钮；按钮被收进「更多」（隐藏）时指向「更多」钮
     if ('command' in target) {
       const button = this.#commandButton(target.command)
+      // 按钮被收进「更多」
       if (button?.hidden)
         return button.closest('xh-toolbar')?.querySelector<HTMLElement>('[data-part="overflow-trigger"], [data-xh-part="overflow-trigger"]') ?? null
       return button
     }
+    // 菜单：窄屏时菜单栏收成「菜单」钮，指向它；否则指向那个菜单的触发钮
     if ('menubar' in target) {
       const compact = frame?.narrow ? this.#menubarRegion()?.querySelector<HTMLElement>(COMPACT_TRIGGER_SELECTOR) : null
       return compact ?? this.#menuTrigger(target.menubar)
     }
+    // 自定义选择器：在引导的父元素（没有则整份文档）里找
     return (this.parentElement ?? this.ownerDocument).querySelector<HTMLElement>(target.selector)
   }
 }

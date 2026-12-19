@@ -33,8 +33,10 @@ const PIN_PATTERNS: Record<PinInputType, RegExp> = {
  */
 export function pinCharPattern(type: PinInputType = 'numeric', pattern?: string): RegExp {
   const fallback = PIN_PATTERNS[type] ?? PIN_PATTERNS.numeric
+  // 没给 pattern：只按 type 的准入表
   if (!pattern)
     return fallback
+  // 给了 pattern：编成整格匹配的正则；写坏了编不出来就落到下面的回退
   try {
     // u 标志：sanitizePin 按码点切分，一个"字符"可能是代理对，不带 u 匹不上
     return new RegExp(`^(?:${pattern})$`, 'u')
@@ -52,6 +54,7 @@ export function sanitizePin(raw: string, type: PinInputType = 'numeric', pattern
 
 /** 格数归一：非正数与非整数都退回默认值。 */
 export function pinLength(length: number | undefined): number {
+  // 没给、不是有限数或小于 1：用默认格数
   if (length == null || !Number.isFinite(length) || length < 1)
     return PIN_INPUT_LENGTH
   return Math.floor(length)
@@ -63,6 +66,7 @@ export function pinLength(length: number | undefined): number {
  */
 export function padPinValue(value: readonly string[] | undefined, length: number): string[] {
   const out: string[] = []
+  // 取满 length 格：缺的补空串，每格只留首字符
   for (let i = 0; i < length; i++)
     out.push((value?.[i] ?? '').slice(0, 1))
   return out
@@ -87,6 +91,7 @@ export function firstEmptyPinIndex(value: readonly string[]): number {
  * 结果自身再算一次仍是它自己（min(x, 空格) 里 x 已不大于空格），所以按裁定搬焦点不会来回弹。
  */
 export function pinFocusTarget(value: readonly string[], index: number): number {
+  // 没有任何格子：落点只能是 0
   if (value.length === 0)
     return 0
   const clamped = clampIndex(index, value.length)
@@ -99,6 +104,7 @@ export function samePinValue(a: readonly string[], b: readonly string[] | undefi
   return sameArray(a, b)
 }
 
+/** 把格值数组包成 onValueChange 与 onValueComplete 的载荷：数组本身加拼接后的字符串。 */
 function detailsOf(value: string[]): { value: string[], valueAsString: string } {
   return { value, valueAsString: value.join('') }
 }
@@ -112,9 +118,11 @@ function commitValue(params: Params<PinInputSchema>, next: string[]): void {
   const { context, prop } = params
   const length = pinLength(prop('length'))
   const prev = padPinValue(context.get('value'), length)
+  // 与旧值逐格相同：不写也不通知
   if (samePinValue(prev, next))
     return
   context.set('value', next)
+  // 新值刚好填满：通知完成（相同的值已在上面拦掉，走到这里说明这次才填满）
   if (isPinComplete(next))
     prop('onValueComplete')?.(detailsOf(next))
 }
@@ -126,6 +134,7 @@ function commitValue(params: Params<PinInputSchema>, next: string[]): void {
  */
 function anchorAfterWrite(params: Params<PinInputSchema>, next: string[], index: number): void {
   const { context, prop } = params
+  // 开了 blurOnComplete 且已填满：锚点置 -1，焦点交出去
   if (prop('blurOnComplete') && isPinComplete(next)) {
     context.set('focusedIndex', -1)
     return
@@ -139,6 +148,7 @@ function anchorAfterWrite(params: Params<PinInputSchema>, next: string[], index:
  */
 function focusRuling(params: Params<PinInputSchema>, index: number): number {
   const { context, prop } = params
+  // 禁用与只读：点哪格就是哪格，不按顺序拦
   if (prop('disabled') || prop('readOnly'))
     return index
   return pinFocusTarget(padPinValue(context.get('value'), pinLength(prop('length'))), index)
@@ -172,6 +182,7 @@ export const pinInputMachine = createMachine({
     'FORM.RESET': { actions: ['resetToDefault'] },
   },
   states: {
+    // 唯一的状态：编辑逻辑全在 context 与 actions 里，各事件只改值与焦点锚点
     idle: {
       // 省略 target：只跑 actions，不换状态
       on: {
@@ -192,6 +203,7 @@ export const pinInputMachine = createMachine({
     actions: {
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 整份替换值：来自宿主或 api.setValue，按准入表过滤后写入
       setValue: (params) => {
         const e = params.event.current()
         if (e.type !== 'VALUE.SET')
@@ -203,6 +215,7 @@ export const pinInputMachine = createMachine({
         const next = padPinValue(e.value, length).map(char => sanitizePin(char, type, pattern))
         commitValue(params, next)
       },
+      // 把一段字符从落点格起逐格铺开，写完把锚点移到紧接着的下一格
       fillValue: (params) => {
         const e = params.event.current()
         if (e.type !== 'VALUE.FILL')
@@ -212,18 +225,21 @@ export const pinInputMachine = createMachine({
         const next = padPinValue(params.context.get('value'), length)
         // 从落点起逐格铺到末格，多出来的字符丢掉
         const chars = [...sanitizePin(e.value, type, params.prop('pattern'))]
+        // 从落点格起写到末格为止，超出格数的字符丢掉
         for (let i = 0; i < chars.length && e.index + i < length; i++)
           next[e.index + i] = chars[i]!
         commitValue(params, next)
         // 铺完落到紧接着的下一格；值没变（选中后又敲了同一个字符）也照走，敲一下就该跳一格
         anchorAfterWrite(params, next, e.index + chars.length)
       },
+      // 清掉指定的一格，锚点停在这一格上
       clearValueAt: (params) => {
         const e = params.event.current()
         if (e.type !== 'VALUE.CLEAR_AT')
           return
         const length = pinLength(params.prop('length'))
         const next = padPinValue(params.context.get('value'), length)
+        // 下标越界：忽略
         if (e.index < 0 || e.index >= length)
           return
         next[e.index] = ''
@@ -235,6 +251,7 @@ export const pinInputMachine = createMachine({
       clearValue: (params) => {
         commitValue(params, padPinValue([], pinLength(params.prop('length'))))
       },
+      // 某一格拿到焦点：按录入顺序裁定锚点
       setFocusedIndex: (params) => {
         const e = params.event.current()
         if (e.type !== 'INPUT.FOCUS')
@@ -253,22 +270,28 @@ export const pinInputMachine = createMachine({
       adoptFocus: (params) => {
         const { context, prop, scope } = params
         const active = scope.getActiveElement()
+        // 当前页面没有聚焦元素：无事可做
         if (!active)
           return
         const length = pinLength(prop('length'))
         let index = -1
+        // 找出焦点正停在第几格；不在本组里就保持 -1
         for (let i = 0; i < length && index < 0; i++) {
+          // 逐格比对 DOM：哪一格就是当前聚焦元素
           if (scope.getById(pinInputCellId(scope, i)) === active)
             index = i
         }
+        // 焦点不在本组：不动
         if (index < 0)
           return
         const target = focusRuling(params, index)
         // 先记锚点再搬焦点：新格的聚焦事件到达时锚点已在它身上，连接层照着它搬不会再动
         context.set('focusedIndex', target)
+        // 焦点所在格没越过第一个空格：不用搬
         if (target === index)
           return
         const next = scope.getById(pinInputCellId(scope, target))
+        // 目标格已渲染才搬焦点
         if (next)
           focusSafely(next, { select: true })
       },
@@ -281,14 +304,17 @@ export const pinInputMachine = createMachine({
        */
       reanchorToFirstEmpty: ({ context, prop, scope }) => {
         const index = context.get('focusedIndex') ?? -1
+        // 没有锚点，或整组只读、禁用：不处理
         if (index < 0 || prop('disabled') || prop('readOnly'))
           return
         const target = pinFocusTarget(padPinValue(context.get('value'), pinLength(prop('length'))), index)
+        // 锚点已在合法位置：不用动
         if (target === index)
           return
         // 锚点只是记账：DOM 焦点已经不在这一格上（宿主挪走了、格子换掉了）就不去抢
         const current = scope.getById(pinInputCellId(scope, index))
         const next = scope.getById(pinInputCellId(scope, target))
+        // 旧格或新格节点缺失，或焦点已不在旧格上：不去抢
         if (!current || !next || scope.getActiveElement() !== current)
           return
         // 先挪锚点再搬焦点：旧格的失焦与新格的聚焦随搬动同步到达，锚点已在新格上，两边都不会再改它

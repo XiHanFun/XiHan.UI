@@ -62,8 +62,10 @@ function renderDefs(api: CartesianChartApi): ReactNode {
 /** 一个场景标记画成 SVG 元素；分组递归画子标记，文字标记带文字。 */
 function renderMark(api: CartesianChartApi, mark: ChartMark): ReactNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 分组标记：递归画出子标记
   if (mark.kind === 'group')
     return createElement('g', props, mark.children.map(child => renderMark(api, child)))
+  // 文字标记写出文字；其余几何标记（线、面、矩形、符号）统一画成 path
   if (mark.kind === 'text')
     return createElement('text', props, mark.text)
   return createElement('path', props)
@@ -72,6 +74,7 @@ function renderMark(api: CartesianChartApi, mark: ChartMark): ReactNode {
 /** 缺省的提示框内容：头部是自变量，每个系列一行（色标、数值、系列名）。 */
 function TooltipContent({ api }: { api: CartesianChartApi }): ReactNode {
   const tooltip = api.tooltip
+  // 还没有激活的数据：不显示提示内容
   if (!tooltip)
     return null
   return (
@@ -153,6 +156,7 @@ export interface XhCartesianChartRootProps extends Omit<ComponentPropsWithRef<'f
   children?: SlotChildren<CartesianChartRootSlotProps>
 }
 
+/** 根：按配置建机器并提供上下文；没传 children 时铺开缺省结构，传了就交给调用方摆放，末尾追加读屏摘要与数据表。 */
 export function XhCartesianChartRoot({
   data,
   series,

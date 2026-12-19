@@ -56,6 +56,7 @@ export interface XhColorFieldRootProps extends Omit<ComponentPropsWithRef<'div'>
   children?: SlotChildren<ColorFieldRootSlotProps>
 }
 
+/** 颜色字段根：并入表单字段状态与全局缺省后建机器，渲出根容器；写了 children 由作者摆放，否则铺标准结构。 */
 export function XhColorFieldRoot({
   label,
   ariaLabel,
@@ -133,6 +134,7 @@ XhColorFieldRoot.xhEvents = ['clear', 'value-change'] as const
 
 export interface XhColorFieldLabelProps extends ComponentPropsWithRef<'label'> {}
 
+/** 标题：渲出时向根登记，输入的 aria-labelledby 才会指过来。 */
 export function XhColorFieldLabel({ children, ...rest }: XhColorFieldLabelProps): ReactNode {
   const ctx = useColorFieldContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -147,6 +149,7 @@ export function XhColorFieldLabel({ children, ...rest }: XhColorFieldLabelProps)
 
 export interface XhColorFieldControlProps extends ComponentPropsWithRef<'div'> {}
 
+/** 视觉盒：色块、输入框与清空钮的外框。 */
 export function XhColorFieldControl({ children, ...rest }: XhColorFieldControlProps): ReactNode {
   const ctx = useColorFieldContext()
   // 视觉盒：色块、输入框与清空按钮都放进来，皮肤把描边、底色、聚焦环画在它身上
@@ -167,6 +170,7 @@ export function XhColorFieldSwatch(props: XhColorFieldSwatchProps): ReactNode {
 
 export interface XhColorFieldInputProps extends ComponentPropsWithRef<'input'> {}
 
+/** 输入框：并入字段的说明、校验与标签接线，再接 connect 的属性。 */
 export function XhColorFieldInput(props: XhColorFieldInputProps): ReactNode {
   // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
   const fieldWiring = useFieldStateWiring()
@@ -185,6 +189,7 @@ export function XhColorFieldInput(props: XhColorFieldInputProps): ReactNode {
 
 export interface XhColorFieldClearTriggerProps extends ComponentPropsWithRef<'button'> {}
 
+/** 清空按钮。 */
 export function XhColorFieldClearTrigger({ children, ...rest }: XhColorFieldClearTriggerProps): ReactNode {
   const ctx = useColorFieldContext()
   return (
@@ -196,6 +201,7 @@ export function XhColorFieldClearTrigger({ children, ...rest }: XhColorFieldClea
 
 export interface XhColorFieldHiddenInputProps extends ComponentPropsWithRef<'input'> {}
 
+/** 提交用的隐藏输入：随表单提交当前颜色串。 */
 export function XhColorFieldHiddenInput(props: XhColorFieldHiddenInputProps): ReactNode {
   const ctx = useColorFieldContext()
   return <input {...mergeReactProps(ctx.api.getHiddenInputProps() as Record<string, unknown>, props as Record<string, unknown>)} />

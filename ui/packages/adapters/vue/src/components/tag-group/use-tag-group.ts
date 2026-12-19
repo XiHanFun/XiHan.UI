@@ -24,6 +24,7 @@ export interface TagGroupContext {
   service: Service<TagGroupSchema>
 }
 
+/** 创建标签组状态机，并返回 connect 接口（响应式）、服务与标题登记计数。 */
 export function useTagGroup(
   props: TagGroupSchema['props'],
   onValueChange?: TagGroupSchema['props']['onValueChange'],

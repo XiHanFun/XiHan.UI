@@ -35,6 +35,7 @@ export interface HoverCardContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 登记悬停卡片：建立节点引用，登记机器与连接层，接上浮层（层登记、定位引擎、退场闸门），返回上下文。 */
 export function useHoverCard(
   props: HoverCardSchema['props'],
   onOpenChange?: HoverCardSchema['props']['onOpenChange'],

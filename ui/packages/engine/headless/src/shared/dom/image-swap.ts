@@ -17,6 +17,7 @@ const swaps = new WeakMap<object, HTMLElement>()
  */
 export function beginImageSwap(owner: object, img: HTMLImageElement | null, previousSrc: string | null): void {
   endImageSwap(owner, true)
+  // 没有图片节点，或上一回没载好过（没有旧图可留）：不放替身
   if (!img || !previousSrc || !img.parentNode)
     return
   const ghost = img.cloneNode(false) as HTMLImageElement
@@ -36,15 +37,18 @@ export function beginImageSwap(owner: object, img: HTMLImageElement | null, prev
  */
 export function endImageSwap(owner: object, immediate = false): void {
   const ghost = swaps.get(owner)
+  // 没有替身：无事可做
   if (!ghost)
     return
   swaps.delete(owner)
+  // 要求立刻撤：直接移除，不播退场
   if (immediate) {
     ghost.remove()
     return
   }
   ghost.setAttribute('data-state', 'closed')
   const exits = ghost.getAnimations?.().filter(animation => 'animationName' in animation) ?? []
+  // 浏览器没起播任何退场动画：当场移除
   if (exits.length === 0) {
     ghost.remove()
     return

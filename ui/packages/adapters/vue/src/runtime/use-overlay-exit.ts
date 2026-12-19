@@ -57,7 +57,9 @@ export function useOverlayExit(options: OverlayExitOptions): Ref<boolean> {
   let gate: ExitGate | null = null
   const stops: Array<() => void> = []
 
+  // 接线：没有运行时配置时可见只跟展开态走；有配置则建退场闸门，随展开态驱动
   const start = (config: RuntimeConfig | null): void => {
+    // 没有配置（服务端或无 DOM）：不建闸门，可见与否直接跟展开态
     if (!config) {
       stops.push(watch(isOpen, (open) => {
         visible.value = open
@@ -101,12 +103,15 @@ export function useOverlayExit(options: OverlayExitOptions): Ref<boolean> {
 
   const initial = toValue(options.config)
   const delayed = isRef(options.config) || typeof options.config === 'function'
+  // 配置立即可得，或本来就不是延迟配置：现在就接线
   if (initial || !delayed) {
     start(initial)
   }
+  // 延迟配置（ref 或取值函数）还没就绪：等挂载后再接线
   else if (getCurrentInstance()) {
     onMounted(() => {
       const config = toValue(options.config)
+      // 挂载后仍没就绪：属于接线错误，直接报错
       if (!config)
         throw new Error('[xh] useOverlayExit 的延迟 RuntimeConfig 在挂载后仍未就绪')
       start(config)
@@ -116,6 +121,7 @@ export function useOverlayExit(options: OverlayExitOptions): Ref<boolean> {
     throw new Error('[xh] useOverlayExit 的延迟 RuntimeConfig 只能在 Vue setup 生命周期内使用')
   }
 
+  // 卸载：停掉全部 watch，释放闸门，并告知 presence 已撤
   onBeforeUnmount(() => {
     for (const stop of stops.splice(0)) stop()
     gate?.dispose()

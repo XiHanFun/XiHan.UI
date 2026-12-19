@@ -20,6 +20,7 @@ const FieldCtx = createContext<FormFieldHandle | undefined>(undefined)
 
 export const FormFieldProvider = FieldCtx
 
+/** 取最近一层字段容器提供的字段句柄；不在字段里时是 undefined。 */
 export function useOptionalFormField(): FormFieldHandle | undefined {
   return useContext(FieldCtx)
 }

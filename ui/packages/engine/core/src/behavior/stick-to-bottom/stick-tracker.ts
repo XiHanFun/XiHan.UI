@@ -61,12 +61,14 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
   let el: HTMLElement | null = null
   let observedContent: HTMLElement | null = null
 
+  // 距底部不超过阈值就算「在底部」；还没有容器按在底部算
   function computeAtBottom(): boolean {
     if (!el)
       return true
     return el.scrollHeight - el.scrollTop - el.clientHeight <= threshold
   }
 
+  // 同步状态并通知：atBottom 与 sticking 有变化才触发 onChange
   function apply(nextAtBottom: boolean, nextSticking: boolean): void {
     if (nextAtBottom === atBottom && nextSticking === sticking)
       return
@@ -76,7 +78,9 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
     o.onChange?.({ atBottom, sticking })
   }
 
+  // 解除粘附（用户上滚等），保持 atBottom 不变
   function unstick(): void {
+    // 已销毁
     if (disposed)
       return
     apply(atBottom, false)
@@ -85,13 +89,16 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
   /** 在 contentEl 的直接子节点里线性取最后一个可见且 offsetTop <= scrollTop 的节点作为锚点。 */
   function pickAnchor(scrollTop: number): void {
     const children = o.contentEl()?.children
+    // 没有子节点：没有锚点
     if (!children || children.length === 0) {
       anchor = null
       return
     }
     let found: HTMLElement | null = null
+    // 逐个子节点：留下最后一个可见、且顶边不超过 scrollTop 的
     for (let i = 0; i < children.length; i++) {
       const child = children[i] as HTMLElement | undefined
+      // 取不到该下标：跳过
       if (!child)
         continue
       // offsetParent 为 null 表示节点不在布局中，跳过
@@ -103,21 +110,26 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
     anchor = found ? { el: found, delta: scrollTop - found.offsetTop } : null
   }
 
+  // 开一个补偿窗口：窗口内（一帧）由尺寸变化引起的滚动，不当作用户的滚动
   function openSizeWindow(): void {
     sizeAdjusting = true
     const token = ++sizeToken
+    // 关窗
     const close = (): void => {
       // 只有最后一次开窗才能关窗
       if (token === sizeToken)
         sizeAdjusting = false
     }
+    // 有 requestAnimationFrame 就下一帧关窗，没有就退到 setTimeout
     if (typeof win.requestAnimationFrame === 'function')
       win.requestAnimationFrame(close)
     else
       win.setTimeout(close, 0)
   }
 
+  // 滚动：补偿窗口内只更新位置与锚点；窗口外，scrollTop 变小算用户上滚而解除粘附，由不在底重新滚回底部则恢复粘附
   function onScroll(): void {
+    // 已销毁或没有容器：忽略
     if (disposed || !el)
       return
     const top = el.scrollTop
@@ -140,28 +152,36 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
 
   // 已滚到顶时继续上滚不产生 scroll 事件，由 wheel / touchmove / keydown 兜住
   function onWheel(e: WheelEvent): void {
+    // 向上滚动：解除粘附
     if (e.deltaY < 0)
       unstick()
   }
 
+  // 触摸移动：scrollTop 变小算上滑，解除粘附
   function onTouchMove(): void {
+    // 已销毁或没有容器：忽略
     if (disposed || !el)
       return
     const top = el.scrollTop
+    // 往上滑了：解除粘附
     if (top < lastScrollTop)
       unstick()
     lastScrollTop = top
   }
 
+  // 向上翻动的按键（上箭头、PageUp、Home）：解除粘附
   function onKeyDown(e: KeyboardEvent): void {
     if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home')
       unstick()
   }
 
+  // 内容或容器尺寸变化：开补偿窗口；粘附时贴底，否则把可视区钉回锚元素，保持视觉位置不动
   function onResize(): void {
+    // 已销毁或没有容器：忽略
     if (disposed || !el)
       return
     openSizeWindow()
+    // 粘附中：内容变高时跟着滚到底
     if (sticking) {
       el.scrollTop = el.scrollHeight - el.clientHeight
     }
@@ -173,7 +193,9 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
     lastScrollTop = el.scrollTop
   }
 
+  // 滚到底并立即置粘附；减弱动效偏好下改为瞬移
   function scrollToBottom(behavior: 'smooth' | 'instant' = 'smooth'): void {
+    // 已销毁
     if (disposed)
       return
     if (el) {
@@ -189,6 +211,7 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
     apply(computeAtBottom(), true)
   }
 
+  // 摘掉监听与观察，清掉绑定的节点与锚点
   function detachListeners(): void {
     el?.removeEventListener('scroll', onScroll)
     el?.removeEventListener('wheel', onWheel)
@@ -202,9 +225,11 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
     anchor = null
   }
 
+  // 绑定滚动容器与内容：挂监听，有 ResizeObserver 就观察容器与内容
   function attach(): void {
     el = o.scrollEl()
     observedContent = o.contentEl()
+    // 没有滚动容器：不绑
     if (!el)
       return
     lastScrollTop = el.scrollTop
@@ -215,17 +240,22 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
 
     // 没有 ResizeObserver 时降级为只跟随滚动
     const Observer = win.ResizeObserver
+    // 有 ResizeObserver 才观察，没有就只跟随滚动
     if (typeof Observer === 'function') {
       observer = new Observer(onResize)
       observer.observe(el)
+      // 内容节点存在才观察
       if (observedContent)
         observer.observe(observedContent)
     }
   }
 
+  // 滚动容器或内容节点换了就重新绑定（宿主重渲后调用）
   function retarget(): void {
+    // 已销毁
     if (disposed)
       return
+    // 没换：不用重绑
     if (o.scrollEl() === el && o.contentEl() === observedContent)
       return
     detachListeners()
@@ -238,7 +268,9 @@ export function createStickToBottom(o: StickToBottomOptions): StickToBottomHandl
     state: () => ({ atBottom, sticking }),
     scrollToBottom,
     retarget,
+    // 解除监听，重复调用无副作用
     dispose() {
+      // 已销毁
       if (disposed)
         return
       disposed = true

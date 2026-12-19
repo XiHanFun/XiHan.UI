@@ -28,6 +28,7 @@ export interface ElementRuntime extends ReactiveRuntime {
 /** flush 最多等这么多轮更新；宿主一直自排新一轮时到此为止，回调照跑不吊死。 */
 const MAX_FLUSH_ROUNDS = 100
 
+/** 给 Web Components 宿主建运行时：cell 写入时请求宿主更新，mount / unmount 对应控制器的连接与断开，flush 等宿主更新落定后再回调。 */
 export function createElementRuntime(host: ReactiveControllerHost): ElementRuntime {
   const mounts: Array<() => void> = []
   const cleanups: Array<() => void> = []
@@ -36,6 +37,7 @@ export function createElementRuntime(host: ReactiveControllerHost): ElementRunti
   let settled = false
   let written = false
 
+  // 建 cell：写入时记下「挂载完成后是否被写过」，变化时请求宿主更新
   function cell<V>(params: () => CellParams<V>): Bindable<V> {
     return createCell(params, {
       reporting: () => {
@@ -51,25 +53,30 @@ export function createElementRuntime(host: ReactiveControllerHost): ElementRunti
     isServer: false,
     cell,
     track: trackers.track,
+    // 排队一个等宿主更新落定后运行的回调
     flush(fn) {
       void (async () => {
         // 先让出一次微任务，等这次转移把宿主的更新排上队，再去读 updateComplete
         await Promise.resolve()
         // updateComplete resolve 成 false 表示更新途中又排了新一轮，DOM 还没落定，接着等下一轮。
         let rounds = 0
+        // 更新途中又排了新一轮：接着等，最多等一百轮
         while (!(await host.updateComplete) && rounds < MAX_FLUSH_ROUNDS)
           rounds += 1
         fn()
       })()
     },
+    // 登记挂载回调：已挂载就立即运行
     onMount(fn) {
       mounts.push(fn)
       if (mounted)
         fn()
     },
+    // 登记卸载清理，卸载时逆序运行
     onCleanup(fn) {
       cleanups.push(fn)
     },
+    // 挂载：只挂一次；运行登记的回调后标记「已稳定」，之后的写入才算被写过
     mount() {
       if (mounted)
         return
@@ -77,6 +84,7 @@ export function createElementRuntime(host: ReactiveControllerHost): ElementRunti
       for (const fn of mounts) fn()
       settled = true
     },
+    // 卸载：逆序运行清理并清空
     unmount() {
       if (!mounted)
         return

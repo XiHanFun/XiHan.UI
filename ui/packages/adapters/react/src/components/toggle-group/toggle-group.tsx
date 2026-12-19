@@ -58,6 +58,7 @@ export interface XhToggleGroupRootProps<V = string, M extends boolean = false> e
   children?: ReactNode
 }
 
+/** 根部件：建出机器，把字段的标题与说明接到组上，没写 children 时按 collection 数据铺条目与影子输入。 */
 export function XhToggleGroupRoot<V = string, M extends boolean = false>({
   ariaLabel,
   collection,
@@ -155,11 +156,14 @@ export function XhToggleGroupItem({ value, disabled, children, ...rest }: XhTogg
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // value 没变：不用重报
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器还没起或已停：无从上报
     if (svc.getStatus() !== 'Started')
       return
+    // 本条目正持有焦点：value 换了就让机器改认新值作焦点锚点
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       // 机器只认键
       svc.send({ type: 'ITEM.FOCUS', value: valueKeyOf(svc.scope, value) })
@@ -168,8 +172,10 @@ export function XhToggleGroupItem({ value, disabled, children, ...rest }: XhTogg
   // 卸载时上报整组失焦：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已停：不上报
     if (svc.getStatus() !== 'Started')
       return
+    // 卸载的正是持有焦点的条目：上报整组失焦，免得锚点指向一个已消失的值
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'GROUP.BLUR' })
   }, [ctx.service])
@@ -204,6 +210,7 @@ export function XhToggleGroupHiddenInput({ ...rest }: XhToggleGroupHiddenInputPr
   )
 }
 
+/** 空函数：给影子输入占一个 onChange 位，值本身由机器持有。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件。 */
@@ -219,6 +226,7 @@ const TOGGLE_GROUP_PARTS = {
 function renderDefaultStructure<V>(api: ToggleGroupApi<PropTypes, unknown>, renderItem?: (node: ToggleGroupNodeMeta<V>) => ReactNode): ReactNode[] {
   const nodes = toggleGroupStructure(api, { slotted: name => name === 'item' && renderItem != null })
   return renderStructure(nodes, TOGGLE_GROUP_PARTS, (node) => {
+    // 只有 item 部件带插槽内容：renderItem 的结果，没给就用数据里的 label
     if (node.slot?.name !== 'item')
       return undefined
     const meta = node.data as ToggleGroupNodeMeta<V>
@@ -226,8 +234,10 @@ function renderDefaultStructure<V>(api: ToggleGroupApi<PropTypes, unknown>, rend
   })
 }
 
+/** 把 children 摊平成一维数组，Fragment 里的子节点提到外层，才数得清条目。 */
 function flattenChildren(children: ReactNode): ReactNode[] {
   const result: ReactNode[] = []
+  // Fragment 本身没有内容：展开它的子节点，其余原样收进结果
   for (const child of Children.toArray(children)) {
     if (isValidElement(child) && child.type === Fragment) {
       flattenChildren((child as ReactElement<{ children?: ReactNode }>).props.children).forEach(value => result.push(value))
@@ -238,6 +248,7 @@ function flattenChildren(children: ReactNode): ReactNode[] {
   return result
 }
 
+/** 在相邻条目之间插入分隔线（split 打开时），其余子节点原样保留；分隔线方向与组的排布方向垂直。 */
 function renderChildren(children: ReactNode, api: {
   disabled: boolean
   orientation: Orientation
@@ -245,6 +256,7 @@ function renderChildren(children: ReactNode, api: {
 }): ReactNode[] {
   const result: ReactNode[] = []
   let itemCount = 0
+  // 按条目计数：第二个起的条目前面补一条分隔线
   for (const child of flattenChildren(children)) {
     if (isValidElement(child) && child.type === XhToggleGroupItem) {
       if (api.split && itemCount > 0) {

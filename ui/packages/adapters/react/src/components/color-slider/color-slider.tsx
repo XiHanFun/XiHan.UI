@@ -56,6 +56,7 @@ export interface XhColorSliderRootProps extends RootElementProps {
   children?: SlotChildren<ColorSliderRootSlotProps>
 }
 
+/** 颜色滑块根部件：建立机器与上下文，children 收到当前颜色、通道数值与百分比等载荷。 */
 export function XhColorSliderRoot({
   ariaLabel,
   value,
@@ -123,6 +124,7 @@ XhColorSliderRoot.xhEvents = ['value-change', 'value-change-end'] as const
 
 export interface XhColorSliderLabelProps extends ComponentPropsWithRef<'label'> {}
 
+/** 标题：渲出来才登记，可聚焦部件的 aria-labelledby 才会指向它。 */
 export function XhColorSliderLabel({ children, ...rest }: XhColorSliderLabelProps): ReactNode {
   const ctx = useColorSliderContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -136,6 +138,7 @@ export function XhColorSliderLabel({ children, ...rest }: XhColorSliderLabelProp
 
 export interface XhColorSliderControlProps extends ComponentPropsWithRef<'div'> {}
 
+/** 滑块的整条控件，指针按下由它接手。 */
 export function XhColorSliderControl({ children, ...rest }: XhColorSliderControlProps): ReactNode {
   const ctx = useColorSliderContext()
   return (
@@ -147,6 +150,7 @@ export function XhColorSliderControl({ children, ...rest }: XhColorSliderControl
 
 export interface XhColorSliderTrackProps extends ComponentPropsWithRef<'div'> {}
 
+/** 轨道：节点交给内嵌滑杆，矩形在指针事件里现量。 */
 export function XhColorSliderTrack({ children, ...rest }: XhColorSliderTrackProps): ReactNode {
   const ctx = useColorSliderContext()
   return (
@@ -164,6 +168,7 @@ export function XhColorSliderTrack({ children, ...rest }: XhColorSliderTrackProp
 
 export interface XhColorSliderThumbProps extends ComponentPropsWithRef<'div'> {}
 
+/** 拇指：焦点事件装成原生监听，到达路径与另外两端一致。 */
 export function XhColorSliderThumb({ children, ...rest }: XhColorSliderThumbProps): ReactNode {
   const ctx = useColorSliderContext()
   // 拇指上的 onFocus 是不冒泡的 DOM focus，React 的同名合成事件挂的是冒泡的 focusin：
@@ -190,6 +195,7 @@ export function XhColorSliderValueText({ children, ...rest }: XhColorSliderValue
 
 export interface XhColorSliderHiddenInputProps extends ComponentPropsWithRef<'input'> {}
 
+/** 表单影子输入：颜色串随它提交。 */
 export function XhColorSliderHiddenInput(props: XhColorSliderHiddenInputProps): ReactNode {
   const ctx = useColorSliderContext()
   return <input {...mergeReactProps(ctx.api.getHiddenInputProps() as Record<string, unknown>, props as Record<string, unknown>)} />

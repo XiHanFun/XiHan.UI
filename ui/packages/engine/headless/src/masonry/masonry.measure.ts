@@ -24,8 +24,10 @@ export function measureMasonry(root: HTMLElement): MasonryMeasurement {
   const width = root.getBoundingClientRect().width
   const items = queryItems(root, masonryItemQuery)
   const heights = Array.from<number>({ length: items.length }).fill(0)
+  // 按每项的 data-index 记下它的实测高度
   for (const item of items) {
     const index = Number(item.dataset.index)
+    // 下标必须是合法整数且不越界
     if (Number.isInteger(index) && index >= 0 && index < heights.length)
       heights[index] = item.getBoundingClientRect().height
   }

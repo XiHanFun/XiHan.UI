@@ -64,12 +64,16 @@ function sameItem(a: VirtualizerItemState, b: VirtualizerItemState): boolean {
  * 两份快照等不等。内核每被问一次就产出一批新对象，默认的 Object.is 恒为 false。
  */
 export function virtualizerSnapshotEqual(a: VirtualizerSnapshot, b: VirtualizerSnapshot | undefined): boolean {
+  // 没有旧快照：当作变了
   if (!b)
     return false
+  // 同一个对象：没变
   if (a === b)
     return true
+  // 总长或可见区间的端点变了
   if (a.totalSize !== b.totalSize || a.startIndex !== b.startIndex || a.endIndex !== b.endIndex)
     return false
+  // 条目数量不同
   if (a.items.length !== b.items.length)
     return false
   return a.items.every((item, i) => sameItem(item, b.items[i]!))
@@ -112,6 +116,7 @@ export function virtualizerItemStyle(
   item: VirtualizerItemState | undefined,
   options: { horizontal: boolean, lanes: number },
 ): Record<string, string> {
+  // 这一条不在窗口里：位移与尺寸全部清空
   if (!item)
     return { insetBlockStart: '', insetInlineStart: '', blockSize: '', inlineSize: '' }
 

@@ -20,6 +20,7 @@ export type ApplyOperation<D, O> = (document: D, operation: O) => OperationResul
 export function applyInSequence<D, O>(apply: ApplyOperation<D, O>, document: D, operations: readonly O[]): OperationResult<D, O> {
   let current = document
   const inverses: (readonly O[])[] = []
+  // 依次应用每个操作，后一步基于前一步的结果，同时收集每步的逆操作
   for (const operation of operations) {
     const result = apply(current, operation)
     current = result.document
@@ -203,29 +204,38 @@ export function snapshotHistory(history: Pick<History<unknown, unknown>, 'entrie
 export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O> {
   const { apply, describe } = options
   const limit = options.limit ?? 100
+  // 撤销栈上限必须是非负整数；超出时丢最旧的步
   if (!Number.isInteger(limit) || limit < 0)
     throw new RangeError(`[designer-kit] history limit must be a non-negative integer, got ${limit}`)
   const mergeWithin = options.mergeWithin ?? Infinity
+  // 合并时间窗：同一合并键的连续 execute 落在窗口内会并成一步
   if (!(mergeWithin >= 0))
     throw new RangeError(`[designer-kit] history mergeWithin must be non-negative, got ${mergeWithin}`)
   const now = options.now ?? Date.now
 
+  // 当前文档，以及撤销栈、重做栈（栈顶是最近的一步）
   let document = options.document
   let undoStack: Entry<O>[] = []
   let redoStack: Entry<O>[] = []
+  // 封口标记：为 true 时下一次 execute 不能并入栈顶那一步
   let sealed = true
+  // 事务：begin 到 commit 之间累计的操作；depth 是事务嵌套层数
   let transaction: Transaction<D, O> | undefined
   let depth = 0
+  // 步位置标识的发号器，每新增一步加一
   let positions = 0
   /** 撤销栈清空时所处位置的标识：初始为 0，丢弃或清空步时随之前移。 */
   let floor = 0
+  // 最近一次 markSaved（或 reset）时所处的位置
   let saved = 0
   /** 起点之前丢过步。 */
   let truncated = false
   const listeners = new Set<(change: HistoryChange<D, O>) => void>()
 
+  // 当前位置：撤销栈顶那一步的标识，栈空时是 floor
   const position = (): number => undoStack.at(-1)?.position ?? floor
 
+  // 通知所有订阅者；遍历副本，监听器里增删订阅不影响这一轮
   const emit = (kind: HistoryChangeKind, operations: readonly O[], steps = 0): void => {
     const change: HistoryChange<D, O> = { kind, document, operations, steps }
     for (const listener of Array.from(listeners))
@@ -234,6 +244,7 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
 
   const run = (operations: readonly O[]): OperationResult<D, O> => applyInSequence(apply, document, operations)
 
+  // 压入撤销栈；超出上限就丢最旧的，floor 前移到被丢掉的最后一步，并标记起点之前丢过步
   const pushUndo = (entry: Entry<O>): void => {
     undoStack.push(entry)
     if (undoStack.length > limit) {
@@ -244,6 +255,7 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
     }
   }
 
+  // 事务进行中不允许撤销、重做、跳转等会打乱栈的操作
   const assertIdle = (action: string): void => {
     if (depth > 0)
       throw new Error(`[designer-kit] cannot ${action} during a transaction`)
@@ -259,6 +271,7 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
     const applied: O[] = []
     const moved: Entry<O>[] = []
     const time = now()
+    // 逐条应用：undo 时从栈顶往下，每条的结果（逆操作）作为另一个栈上的新条目，说明沿用
     for (const entry of moving) {
       const result = applyInSequence(apply, current, entry.operations)
       current = result.document
@@ -266,128 +279,165 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
       moved.push({ position: entry.position, operations: result.inverse, label: entry.label, merge: undefined, time })
     }
     document = current
+    // undo：从撤销栈移出，推入重做栈
     if (direction === 'undo') {
       undoStack = undoStack.slice(0, undoStack.length - count)
       redoStack.push(...moved)
     }
     else {
+      // redo：从重做栈移出，经 pushUndo 回到撤销栈（同样受上限约束）
       redoStack = redoStack.slice(0, redoStack.length - count)
       for (const entry of moved)
         pushUndo(entry)
     }
+    // 走过历史之后，新的 execute 不再并入旧步
     sealed = true
     emit(direction, applied, count)
   }
 
   const history: History<D, O> = {
+    // 当前文档
     get document() {
       return document
     },
+    // 是否有可撤销的步
     get canUndo() {
       return undoStack.length > 0
     },
+    // 是否有可重做的步
     get canRedo() {
       return redoStack.length > 0
     },
+    // 撤销栈里的步数
     get undoCount() {
       return undoStack.length
     },
+    // 重做栈里的步数
     get redoCount() {
       return redoStack.length
     },
+    // 下一次撤销的那一步的说明
     get undoLabel() {
       return readLabel(undoStack.at(-1)?.label)
     },
+    // 下一次重做的那一步的说明
     get redoLabel() {
       return readLabel(redoStack.at(-1)?.label)
     },
+    // 全部步骤：已做的从旧到新，接着是已撤销的（下一个会被重做的排最前）
     get entries() {
       const entry = (item: Entry<O>, state: HistoryEntry['state']): HistoryEntry => ({ position: item.position, label: item.label, state, saved: item.position === saved, time: item.time })
       return [...undoStack.map(item => entry(item, 'done')), ...[...redoStack].reverse().map(item => entry(item, 'undone'))]
     },
+    // 当前位置的标识
     get position() {
       return position()
     },
+    // 起点的标识：全部撤销后所处的位置
     get origin() {
       return floor
     },
+    // 起点之前是否丢过步（超出上限被挤掉）
     get truncated() {
       return truncated
     },
+    // 起点是否就是已保存的位置
     get originSaved() {
       return floor === saved
     },
+    // 是否处在事务中
     get inTransaction() {
       return depth > 0
     },
+    // 有未保存的改动：事务里已有改动，或当前位置不是已保存的位置
     get dirty() {
       return transaction !== undefined && transaction.undo.length > 0 ? true : position() !== saved
     },
 
+    // 应用一组操作：事务外成为一步（可并入上一步），事务内只累计；成功后通知订阅者
     execute(operations, executeOptions = {}) {
+      // 没有操作：什么都不发生，也不通知
       if (operations.length === 0)
         return document
       const within = executeOptions.mergeWithin ?? mergeWithin
+      // 本次调用覆盖的合并时间窗必须非负
       if (!(within >= 0))
         throw new RangeError(`[designer-kit] execute mergeWithin must be non-negative, got ${within}`)
       const before = document
       const result = run(operations)
+      // 操作没带来变化（文档引用没变）：不入栈、不通知
       if (result.document === document)
         return document
       document = result.document
+      // 事务中：只累计，逆操作后做的排前（撤销时先撤后做的），正向操作按先后；事务提交时才成一步
       if (transaction) {
         transaction.undo = [...result.inverse, ...transaction.undo]
         transaction.forward = [...transaction.forward, ...operations]
       }
+      // 事务外：并入上一步，或新开一步
       else {
         const time = now()
         const top = undoStack.at(-1)
         const merge = executeOptions.merge
+        // 并入条件：给了合并键、栈顶存在且未封口、合并键相同、距栈顶那一步不超过时间窗
         if (merge !== undefined && top && !sealed && top.merge === merge && time - top.time <= within) {
+          // 并入时把本次逆操作接到栈顶逆操作之前，撤销时一起撤
           top.operations = [...result.inverse, ...top.operations]
           top.time = time
         }
         else {
+          // 新开一步：说明取显式给的，没给就由 describe 根据正向操作生成
           const label = executeOptions.label ?? describe?.(operations, before)
           pushUndo({ position: ++positions, operations: result.inverse, label, merge, time })
         }
+        // 新开或并入的这一步先不封口，同键的后续 execute 还能继续并入
         sealed = false
+        // 做了新操作，原来的重做栈作废
         redoStack = []
       }
       emit('execute', operations)
       return document
     },
 
+    // 撤销一步；撤销栈为空时返回 false
     undo() {
       assertIdle('undo')
+      // 没有可撤销的步
       if (undoStack.length === 0)
         return false
       travel('undo', 1)
       return true
     },
 
+    // 重做一步；重做栈为空时返回 false
     redo() {
       assertIdle('redo')
+      // 没有可重做的步
       if (redoStack.length === 0)
         return false
       travel('redo', 1)
       return true
     },
 
+    // 跳到指定位置标识：往回就连续撤销，往前就连续重做；已在该位置或找不到时返回 false
     goTo(target) {
       assertIdle('go to a position')
+      // 已经在这个位置
       if (target === position())
         return false
+      // 目标是起点：把撤销栈全部撤完
       if (target === floor) {
         travel('undo', undoStack.length)
         return true
       }
       const done = undoStack.findIndex(entry => entry.position === target)
+      // 目标在已做的步里：撤销它之后的所有步
       if (done >= 0) {
         travel('undo', undoStack.length - 1 - done)
         return true
       }
       const undone = redoStack.findIndex(entry => entry.position === target)
+      // 目标在已撤销的步里：重做到它为止（含它）
       if (undone >= 0) {
         travel('redo', redoStack.length - undone)
         return true
@@ -395,31 +445,41 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
       return false
     },
 
+    // 开启事务；可以嵌套，只有最外层真正建立事务记录，内层只加深度
     begin(label) {
+      // 最外层：记下起点文档，之后的 execute 只累计、不入栈
       if (depth === 0)
         transaction = { undo: [], forward: [], before: document, label }
       depth++
+      // 事务开始前的步不再接受合并
       sealed = true
     },
 
+    // 结束一层事务；最外层结束时，把累计的逆操作合成一步入栈
     commit() {
+      // 没有对应的 begin：调用方的错误
       if (depth === 0)
         throw new Error('[designer-kit] commit called without an open transaction')
       depth--
+      // 内层事务：只减深度，等最外层再入栈
       if (depth > 0)
         return
       const finished = transaction!
       transaction = undefined
+      // 事务里确有改动才成步：说明取 begin 给的，没给就由 describe 根据全部正向操作生成；空事务不留步
       if (finished.undo.length > 0) {
         const label = finished.label ?? describe?.(finished.forward, finished.before)
         pushUndo({ position: ++positions, operations: finished.undo, label, merge: undefined, time: now() })
+        // 新的一步使重做栈作废
         redoStack = []
       }
       sealed = true
       emit('commit', [])
     },
 
+    // 回滚事务：应用累计的逆操作回到 begin 之前的文档，不留步；不论嵌套几层都整体结束
     rollback() {
+      // 没有对应的 begin：调用方的错误
       if (depth === 0)
         throw new Error('[designer-kit] rollback called without an open transaction')
       const aborted = transaction!
@@ -431,13 +491,16 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
       emit('rollback', aborted.undo)
     },
 
+    // 在事务里执行 body：正常返回就提交，抛错就回滚后把错误原样抛出
     transact<T>(body: () => T, label?: HistoryLabel): T {
       history.begin(label)
       let value: T
+      // body 抛错时进入 catch
       try {
         value = body()
       }
       catch (error) {
+        // 事务还开着才回滚；body 里已经自己结束了事务（深度归零）就不再回滚
         if (depth > 0)
           history.rollback()
         throw error
@@ -446,10 +509,12 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
       return value
     },
 
+    // 封口：下一次 execute 不再并入上一步（例如一次拖动结束之后）
     seal() {
       sealed = true
     },
 
+    // 把当前位置标为已保存，dirty 以此为基准
     markSaved() {
       assertIdle('mark saved')
       saved = position()
@@ -457,6 +522,7 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
       emit('save', [])
     },
 
+    // 换成全新的文档：清空两个栈，起点前移到新位置并视为已保存
     reset(next) {
       assertIdle('reset')
       document = next
@@ -469,6 +535,7 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
       emit('reset', [])
     },
 
+    // 保留当前文档，清空历史：当前位置成为新的起点，已保存的标记不变
     clear() {
       assertIdle('clear')
       floor = position()
@@ -479,6 +546,7 @@ export function createHistory<D, O>(options: HistoryOptions<D, O>): History<D, O
       emit('clear', [])
     },
 
+    // 订阅变更，返回取消订阅的函数
     subscribe(listener) {
       listeners.add(listener)
       return () => {

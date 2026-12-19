@@ -50,6 +50,7 @@ type DateRangePickerHandlers = Pick<
 
 /** 已创建的 RuntimeConfig 永久归属首次根节点的 Document；动态 Scope 后续不能改写这份事实。 */
 export function assertDateRangePickerRootDocument(expected: Document, node: Element): void {
+  // 创建配置时冻结的 Document 与当前根节点不一致：运行期不允许换 Document
   if (node.ownerDocument !== expected)
     throw new Error('[xh] DateRangePicker 根节点不能在运行期切换 Document')
 }
@@ -59,16 +60,20 @@ export function resolveDateRangePickerPortalTarget(
   runtime: RuntimeConfig,
   resolver: (() => unknown) | undefined,
 ): Element | undefined {
+  // 没配置显式落点：交给默认落点
   if (!resolver)
     return undefined
   const target = resolver()
+  // 显式落点不是 Element：属于配置错误
   if (!isElement(target))
     throw new TypeError('[xh] DateRangePicker 的 portalContainer 必须返回 Element')
+  // 显式落点与组件根不在同一 Document：不能跨 Document 搬运
   if (target.ownerDocument !== runtime.layerRegistry.ownerDocument)
     throw new Error('[xh] DateRangePicker 的 portalContainer 必须与组件根属于同一 Document')
   return target
 }
 
+/** 建好日期范围选择器的四台机器（编排机、日历、起点段位、终点段位），装配运行时配置、定位、退场闸门与 portal 落点，返回 api 与各节点引用。 */
 function createDateRangePickerContext(
   props: DateRangePickerSchema['props'],
   handlers: DateRangePickerHandlers,
@@ -97,9 +102,12 @@ function createDateRangePickerContext(
   const config = shallowRef<RuntimeConfig | null>(null)
   let runtimeDocument: Document | null = null
 
+  // 浏览器里才装配运行时配置与定位端口；服务端没有 DOM，整段跳过
   if (typeof document !== 'undefined') {
+    // 建运行时配置并登记浮层层，只建一次；已建过时只核对根节点没换 Document
     const installConfig = (node?: HTMLElement): void => {
       const current = config.value
+      // 配置已建好：不重建，只核对根没有换 Document
       if (current) {
         // scope 读取的是动态 rootRef；这里必须与创建配置时冻结的 Document 比，不能拿新根和自己比。
         if (node)
@@ -128,6 +136,7 @@ function createDateRangePickerContext(
     if (rootRef) {
       // 元素 ref 在 mounted hooks 之前同步提交：先绑定真实 realm、再让四台 service 启动。
       watch(rootRef, (node) => {
+        // 根节点挂上才装配；卸载（null）时不处理
         if (node)
           installConfig(node)
       }, { flush: 'sync', immediate: true })
@@ -163,22 +172,27 @@ function createDateRangePickerContext(
     if (!runtime)
       return 'body'
     const explicitTarget = resolveDateRangePickerPortalTarget(runtime, xhConfig.value.portalContainer)
+    // 作者在应用配置里指定了落点：优先用它
     if (explicitTarget)
       return explicitTarget
     const defaultTarget = runtime.portalContainer()
+    // 运行时默认落点必须是 Element
     if (!isElement(defaultTarget))
       throw new TypeError('[xh] DateRangePicker 的运行时 portalContainer 必须返回 Element')
     return defaultTarget
   })
 
+  // 只在浏览器里：给机器提供取内容节点的方法
   if (typeof document !== 'undefined') {
     root.refs.set('getContentEl', () => {
       const content = contentRef.value
+      // 内容节点还没渲染，或没有根引用（直接调用 composable、不经 Teleport 搬运）：原样交回
       if (!content || !rootRef)
         return content
       // 首次 mounted 时正文仍可能原地挂载，随后 Teleport 搬运会丢失刚取得的焦点。
       // 以真正进入目标容器为就绪事实，焦点域沿既有挂载流程等待，不提前聚焦临时位置。
       const runtime = config.value
+      // 配置还没装配：视为内容还没就绪
       if (!runtime)
         return null
       // 焦点域在框架错误通道之外（flush / rAF）调这里，所以只回答 DOM 事实、不复核配置：

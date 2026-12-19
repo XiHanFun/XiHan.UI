@@ -52,11 +52,13 @@ export function isTourLastStep(step: number, count: number): boolean {
 
 /** 取当前步的声明；越界与空清单一律 null。 */
 export function currentTourStep(steps: readonly TourStep[] | undefined, step: number): TourStep | null {
+  // 清单没传（不是数组）：没有当前步
   if (!Array.isArray(steps))
     return null
   return steps[step] ?? null
 }
 
+/** 把步序夹进当前清单的合法区间。 */
 function stepOf(prop: PropFn<TourSchema>, raw: number): number {
   return clampTourStep(raw, tourStepCount(prop('steps')))
 }
@@ -74,10 +76,13 @@ export function resolveTourBoundary(scope: Scope, boundary: TourTarget | null | 
   return resolveTourNode(scope, boundary)
 }
 
+/** 解析步骤目标：选择器现查（非法选择器当作没有），函数现调，元素直取；节点不在文档里则返回 null。 */
 function resolveTourNode(scope: Scope, target: TourTarget | null | undefined): HTMLElement | null {
+  // 没声明目标：居中步
   if (!target)
     return null
   let el: HTMLElement | null
+  // 选择器字符串：在组件所在的根节点里查
   if (typeof target === 'string') {
     try {
       el = scope.getRootNode().querySelector<HTMLElement>(target)
@@ -131,6 +136,7 @@ export const tourMachine = createMachine({
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // 逻辑收起之后，层、消解与焦点域必须等所有视觉退场租约结清才归还。
   effects: ['trackOverlay'],
+  // 属性与 context 变化的联动：受控开合回写，换步时的滚动、重定位、重量，以及换步落定的检测
   watch: ({ track, prop, context, action }) => {
     // 受控时用户事件只发意图回调、不自改状态；宿主写回 open 后由这里派发 CONTROLLED.* 无条件回写
     track([() => prop('open')], () => action(['syncOpen']))
@@ -163,6 +169,7 @@ export const tourMachine = createMachine({
       // 收起即松开：按住 Enter 走完末步或跳过，那颗按钮随内容藏起，不会再来 keyup 或 blur
       exit: ['releasePress'],
       on: {
+        // 收起：受控只发意图，非受控转到 closed 并通知
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
@@ -175,6 +182,7 @@ export const tourMachine = createMachine({
           { guard: 'isLastStep', target: 'closed', actions: ['invokeOnComplete', 'invokeOnClose'] },
           { actions: ['goNext'] },
         ],
+        // 放弃引导：先发 onSkip 再按受控与否关闭
         'SKIP': [
           { guard: 'isOpenControlled', actions: ['invokeOnSkip', 'invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnSkip', 'invokeOnClose'] },
@@ -201,6 +209,7 @@ export const tourMachine = createMachine({
       },
       // 末步与受控要一起判：守卫是且的关系，而转移数组按顺序取第一条命中的
       isLastStepOpenControlled: ({ prop, context }) => {
+        // 没受控：这一路不适用
         if (prop('open') === undefined)
           return false
         const count = tourStepCount(prop('steps'))
@@ -209,6 +218,7 @@ export const tourMachine = createMachine({
       // 上一步在首步是原生 disabled：真实浏览器不会给它派键盘与指针事件，这里再守一道，纯逻辑测试与合成事件也不会把它按下
       canPress: ({ prop, context, event }) => {
         const e = event.current()
+        // 只有「上一步」按钮的按下要看是不是首步；其余按钮照常可按
         if (e.type !== 'PRESS.START' || e.part !== 'prev-trigger')
           return true
         return stepOf(prop, context.get('value')) > 0
@@ -232,6 +242,7 @@ export const tourMachine = createMachine({
       // 而界面显示的是夹过的那一步
       goPrev: ({ context, prop }) => context.set('value', stepOf(prop, stepOf(prop, context.get('value')) - 1)),
       goNext: ({ context, prop }) => context.set('value', stepOf(prop, stepOf(prop, context.get('value')) + 1)),
+      // 展开时清掉上一轮的位置、高亮框与限定区域，等重新量
       clearGeometry: ({ context }) => {
         context.set('position', null)
         context.set('spotlight', null)
@@ -242,6 +253,7 @@ export const tourMachine = createMachine({
        * 两者同一段时长、同一条曲线一起滑过去。还没量到过几何（刚展开、居中步）时不挂：没有起点可滑。
        */
       startStepping: ({ context, state }) => {
+        // 展开着且量到过几何，才有起点可滑
         if (state.get() === 'open' && (context.get('position') != null || context.get('spotlight') != null))
           context.set('stepping', true)
       },
@@ -250,10 +262,12 @@ export const tourMachine = createMachine({
        * 刚展开那一次随气泡进场，不另播（startStepping 只在量到过几何时才挂上换步）
        */
       fadeStepContent: ({ context, scope, flush }) => {
+        // 不在换步中：不播淡入
         if (!context.get('stepping'))
           return
         flush(() => {
           const content = scope.getById(scope.partId('tour', 'content'))
+          // 标题与说明各淡入一遍
           for (const el of content?.querySelectorAll<HTMLElement>(`[data-scope='tour']:is([data-part='title'], [data-part='description'])`) ?? []) {
             const motion = readMotion(el)
             void animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: motion.duration('enter'), easing: motion.easingCss('enter') })
@@ -265,6 +279,7 @@ export const tourMachine = createMachine({
        * 每回更新各起一轮，只有最新那一轮报——同步量与推迟量、定位引擎的回报先后到，前一轮的过渡还在跑。
        */
       awaitStepSettle: ({ context, refs, scope, send, flush }) => {
+        // 不在换步中：无需等落定
         if (!context.get('stepping'))
           return
         const round = refs.get('stepRound') + 1
@@ -274,6 +289,7 @@ export const tourMachine = createMachine({
           const moves = nodes.flatMap(node => node && typeof node.getAnimations === 'function'
             ? node.getAnimations().filter(animation => 'transitionProperty' in animation)
             : [])
+          // 只有最新一轮、且仍在换步中，才报落定
           const settle = (): void => {
             if (refs.get('stepRound') === round && context.get('stepping'))
               send({ type: 'STEP.SETTLED' })
@@ -287,6 +303,7 @@ export const tourMachine = createMachine({
         })
       },
       endStepping: ({ context }) => context.set('stepping', false),
+      // 记下被按住的按钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -302,15 +319,18 @@ export const tourMachine = createMachine({
       markTargetMissing: ({ context }) => context.set('missingTarget', true),
       // 超时后目标才挂上来：remeasure 时再取一次，取到了就回到锚定
       recheckTarget: ({ prop, context, scope }) => {
+        // 没被判缺席：无需复查
         if (!context.get('missingTarget'))
           return
         const step = currentTourStep(prop('steps'), stepOf(prop, context.get('value')))
+        // 这回取到了：回到锚定
         if (resolveTourTarget(scope, step))
           context.set('missingTarget', false)
       },
       reanchorPosition: ({ refs }) => refs.get('reanchor')?.(),
       // 目标不在视口内先滚进来（nearest：已可见时不动）；量测与定位随后按滚完的布局取
       scrollTargetIntoView: ({ prop, context, scope }) => {
+        // 作者关了自动滚动
         if (prop('autoScroll') === false)
           return
         const step = currentTourStep(prop('steps'), stepOf(prop, context.get('value')))
@@ -323,6 +343,7 @@ export const tourMachine = createMachine({
        * cell 带 isEqual，两遍量到同一个结果不多推一轮重渲。
        */
       measureSpotlight: ({ prop, context, scope, state, flush }) => {
+        // 量一遍：收起后不再量；同时量限定区域，以及目标的高亮框
         const run = (): void => {
           // 收起后不再量：退场在最后一次量到的位置播完，下次展开由 entry 清掉重量
           if (state.get() !== 'open')
@@ -332,11 +353,13 @@ export const tourMachine = createMachine({
           context.set('boundary', box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null)
           const step = currentTourStep(prop('steps'), stepOf(prop, context.get('value')))
           const target = resolveTourTarget(scope, step)
+          // 当前步没有目标，或目标取不到：不画高亮框
           if (!target) {
             context.set('spotlight', null)
             return
           }
           const view = target.ownerDocument.defaultView
+          // 没有所属窗口（节点已脱离文档）：同样不画
           if (!view) {
             context.set('spotlight', null)
             return
@@ -357,6 +380,7 @@ export const tourMachine = createMachine({
         const stepNow = (): ReturnType<typeof currentTourStep> => currentTourStep(prop('steps'), stepOf(prop, context.get('value')))
         // 居中步没有锚点（或气泡还没就位）时位置结果一并清掉，否则会留着上一步的坐标
         const orClear = <T>(found: T | null): T | null => {
+          // 没找到：清掉上一步留下的位置结果
           if (!found)
             context.set('position', null)
           return found
@@ -399,10 +423,12 @@ export const tourMachine = createMachine({
         let skipFirst = true
         const observer = area && win.ResizeObserver
           ? new win.ResizeObserver(() => {
+              // ResizeObserver 挂上去时会立刻回调一次：跳过这一次
               if (skipFirst) {
                 skipFirst = false
                 return
               }
+              // 清理之后迟到的回调不再量
               if (!disposed)
                 action(['endStepping', 'measureSpotlight'])
             })
@@ -410,14 +436,18 @@ export const tourMachine = createMachine({
         observer?.observe(area!)
         // 页面滚动与视口缩放是跟手的重量：先撤换步标记，两者直接到位、不拖尾
         const onResize = (): void => {
+          // 清理之后迟到的事件不再量
           if (!disposed)
             action(['endStepping', 'measureSpotlight'])
         }
+        // 滚动按帧合并：一帧内只排一次量
         const onScroll = (): void => {
+          // 已清理，或这一帧已经排了量：不重复排
           if (disposed || frame)
             return
           frame = win.requestAnimationFrame(() => {
             frame = 0
+            // 帧到时若已清理就不量
             if (!disposed)
               action(['endStepping', 'measureSpotlight'])
           })
@@ -428,6 +458,7 @@ export const tourMachine = createMachine({
         return () => {
           disposed = true
           observer?.disconnect()
+          // 还有排着的帧：取消
           if (frame)
             win.cancelAnimationFrame(frame)
           win.removeEventListener('resize', onResize)
@@ -441,11 +472,13 @@ export const tourMachine = createMachine({
        */
       trackTarget: ({ prop, context, scope, send, track }) => {
         let stop: (() => void) | undefined
+        // 换步或展开时重新开始等目标：撤旧观察，目标已在就不等，否则监听 DOM 变化并计时
         const sync = (): void => {
           stop?.()
           stop = undefined
           context.set('missingTarget', false)
           const step = currentTourStep(prop('steps'), stepOf(prop, context.get('value')))
+          // 没声明目标，或目标已经在：不用等
           if (!step?.target || resolveTourTarget(scope, step))
             return
           const timeout = prop('targetTimeout') ?? TOUR_TARGET_TIMEOUT
@@ -458,6 +491,7 @@ export const tourMachine = createMachine({
           const Observer = scope.getWin().MutationObserver
           const observer = Observer
             ? new Observer(() => {
+                // DOM 变了但目标仍没出现：继续等
                 if (!resolveTourTarget(scope, step))
                   return
                 stop?.()
@@ -500,15 +534,19 @@ export const tourMachine = createMachine({
             layer,
             // 退场帧仍持有 Layer，但不能再接受第二次关闭意图。
             onEscapeKeyDown: (event) => {
+              // 已不在展开态，或作者关了 Escape 关闭：拦下这次 Escape
               if (state.get() !== 'open' || !(prop('closeOnEscape') ?? true))
                 event.preventDefault()
             },
+            // 层外按下或焦点跑到层外：要不要让它关掉引导
             onInteractOutside: (event) => {
+              // 退场中，或作者没开层外关闭：拦下这次层外交互
               if (state.get() !== 'open' || !(prop('closeOnInteractOutside') ?? false))
                 event.preventDefault()
             },
             // 两个开关都现读 prop，引导中途改也立刻生效
             onDismiss: (reason) => {
+              // Escape：开了 closeOnEscape 才放弃；没开就什么也不做
               if (reason === 'escape-key') {
                 if (prop('closeOnEscape') ?? true)
                   // Escape 走放弃这条路而不是单纯关闭，onSkip 要发出去
@@ -542,8 +580,10 @@ export const tourMachine = createMachine({
           reactivateFocus = focus.reactivate
           returnFocusNow = focus.returnFocus
           defer(() => {
+            // 只在引用仍是自己那份时才清掉，避免误清重开后新建的那份
             if (reactivateFocus === focus.reactivate)
               reactivateFocus = undefined
+            // 归还焦点的句柄同理
             if (returnFocusNow === focus.returnFocus)
               returnFocusNow = undefined
             focus.dispose()

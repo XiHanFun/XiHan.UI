@@ -51,11 +51,13 @@ export function XhPresence({ present, lazyMount, unmountOnExit, onExitComplete, 
   const [initialPresent] = useState(api.present)
   const [moved, setMoved] = useState(false)
   const changed = moved || api.present !== initialPresent
+  // present 变过：记住，之后首帧那种「直接呈现、不播进场」的判定不再成立
   if (changed && !moved)
     setMoved(true)
   // 在场过一次：lazyMount 只拦第一次在场之前那一段
   const [mountedOnce, setMountedOnce] = useState(api.present)
   const once = mountedOnce || api.present
+  // 在场过一次：记住，lazyMount 只拦第一次在场之前那一段
   if (once && !mountedOnce)
     setMountedOnce(true)
 
@@ -63,6 +65,7 @@ export function XhPresence({ present, lazyMount, unmountOnExit, onExitComplete, 
   const notify = useLatest(onExitComplete)
   const wasVisible = useRef(visible)
   useEffect(() => {
+    // 刚由可见变为不可见：退场已播完、内容已撤下，通知 onExitComplete
     if (wasVisible.current && !visible)
       notify.current?.()
     wasVisible.current = visible

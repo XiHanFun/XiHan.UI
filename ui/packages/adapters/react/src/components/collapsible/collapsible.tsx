@@ -33,6 +33,7 @@ export interface XhCollapsibleRootProps extends RootElementProps {
   children?: ReactNode
 }
 
+/** 折叠面板根：建机器、向后代提供上下文、渲出根容器。 */
 export function XhCollapsibleRoot({
   open,
   defaultOpen,
@@ -66,6 +67,7 @@ export function XhCollapsibleHeader({ children, ...rest }: XhCollapsibleHeaderPr
 }
 
 export interface XhCollapsibleTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
+/** 触发按钮：asChild 时把触发器属性合到作者的子节点上，否则渲原生 button。 */
 export function XhCollapsibleTrigger({ children, asChild, ...rest }: XhCollapsibleTriggerProps): ReactNode {
   const ctx = useCollapsibleContext()
   const props = mergePartProps(
@@ -76,12 +78,14 @@ export function XhCollapsibleTrigger({ children, asChild, ...rest }: XhCollapsib
 }
 
 export interface XhCollapsibleIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 开合指示图标。 */
 export function XhCollapsibleIndicator({ children, ...rest }: XhCollapsibleIndicatorProps): ReactNode {
   const ctx = useCollapsibleContext()
   return <span {...mergeReactProps(ctx.api.getIndicatorProps(), rest)}>{children}</span>
 }
 
 export interface XhCollapsibleContentProps extends ComponentPropsWithRef<'div'> {}
+/** 内容区：收起要等退场闸门放行才真正藏起；懒挂载与退场后卸载由 isContentMounted 决定。 */
 export function XhCollapsibleContent({ children, ...rest }: XhCollapsibleContentProps): ReactNode {
   const ctx = useCollapsibleContext()
   return (

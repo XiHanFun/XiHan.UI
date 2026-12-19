@@ -116,7 +116,9 @@ interface Spec extends DialogServiceControllerSpec {
   initialFocus?: string
 }
 
+/** 创建命令式对话框服务：宿主应用挂在文档里独立的容器上，命令经控制器排队，结果以 Promise 交回。 */
 export function createDialogService(options: DialogServiceOptions = {}): DialogService {
+  // 服务只能在客户端建；服务端渲染阶段直接报错
   if (typeof document === 'undefined')
     throw new Error('[xh] createDialogService 需要 document；SSR 里请等到客户端再创建')
 
@@ -125,9 +127,12 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   const configSource = createServiceConfig(options.config)
   const holder = options.target ?? document.createElement('div')
   let hostFailure: { cause: unknown } | null = null
+  // 先把宿主容器挂进文档并校验；失败不抛给调用方，记下原因，稍后交给控制器标记失败
   try {
+    // 没指定 target：自建容器挂到公共 Portal 根下
     if (!options.target)
       ensurePortalRoot(document).appendChild(holder)
+    // 指定的 target 必须是当前文档里已连接的元素
     if (holder.nodeType !== 1 || holder.ownerDocument !== document || !holder.isConnected)
       throw new Error('[xh] DialogService target 必须是当前文档中已连接的元素')
   }
@@ -142,10 +147,12 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   })
   const state = shallowRef(controller.state)
   publishState = next => void (state.value = next)
+  // 宿主校验失败：把原因交给控制器
   if (hostFailure)
     controller.fail(hostFailure.cause)
 
   // 机器侧的关闭（Esc 等）从这里回来：未定的一律按取消结
+  // 打开时不用处理；收起（Esc 等）时未定的请求按取消结算
   function onOpenChange(open: boolean): void {
     if (open)
       return
@@ -154,10 +161,12 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
 
   const Host = defineComponent({
     name: 'XhDialogServiceHost',
+    // 宿主 setup：提供配置，渲染函数按控制器快照渲染对话框
     setup() {
       configSource.provide()
       return () => {
         const serviceState = state.value
+        // 宿主已失败：不渲染任何东西
         if (serviceState.failure)
           return null
         const request = serviceState.current
@@ -204,10 +213,13 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
 
   const app: App = createApp(Host)
   let mounted = false
+  // 渲染或挂载出错时交给控制器结清
   function failHost(cause: unknown): void {
     controller.fail(cause)
   }
+  // 渲染期的任何错误都交给 failHost 结清
   app.config.errorHandler = failHost
+  // 宿主校验没失败才挂载；挂载出错同样交给 failHost
   if (!hostFailure) {
     try {
       app.mount(holder)
@@ -219,6 +231,7 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   }
 
   return {
+    // 确认动作失败时的错误；没出错为空
     get actionError() { return controller.state.actionError },
     ...dialogServiceCommands(controller, defaults),
     prompt: <T extends object>(opts: PromptOptions<T>): Promise<T | null> => {
@@ -234,10 +247,13 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
       }).then(ok => (ok ? { ...toRaw(value) } as T : null))
     },
     setConfig: next => configSource.set(next),
+    // 销毁：先停控制器，再卸载宿主应用
     dispose: () => {
       controller.dispose()
+      // 只有挂成功才卸载
       if (mounted)
         app.unmount()
+      // 自建的容器才由本服务摘除；外部传入的 target 归调用方
       if (!options.target)
         holder.remove()
     },

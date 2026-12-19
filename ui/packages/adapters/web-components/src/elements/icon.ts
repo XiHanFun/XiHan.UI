@@ -24,6 +24,7 @@ const NAMED_CONTROLS = 'button, a[href], [role="button"], [role="link"], [role="
  */
 function buildNode(doc: Document, node: IconNode): SVGElement {
   const el = doc.createElementNS(SVG_NS, node.tag)
+  // 按记录写属性，再递归建子节点
   for (const [key, value] of Object.entries(node.attrs ?? {}))
     el.setAttribute(key, value)
   for (const child of node.children ?? [])
@@ -96,6 +97,7 @@ export class XhIconElement extends XhElement {
   /** 上一次铺进哪个 glyph 节点、铺的是哪条记录。 */
   #painted?: { host: Element, record: IconRecord }
 
+  /** 每次更新后：写好 root 与 glyph 的属性，把图元铺进 glyph 空壳，并报出两类静默走偏的用法。 */
   protected wire(): void {
     const props: IconProps = {
       icon: this.icon,
@@ -114,6 +116,7 @@ export class XhIconElement extends XhElement {
     // 所有权在写 root 之前定：本次 wire 刚写上的 data-icon 会把首次客户端渲染也算成服务端画过
     const owned = glyph ? this.#ownsGlyph(glyph, root) : false
 
+    // root 与 glyph 作者可能没写，写了才接属性
     if (root)
       this.spreader.spread(root, api.getRootProps())
     if (glyph)
@@ -130,6 +133,7 @@ export class XhIconElement extends XhElement {
    */
   #ownsGlyph(host: Element, root: Element | null): boolean {
     let owned = this.#glyphOwned.get(host)
+    // 首次见到这个 glyph：定下归属并缓存
     if (owned === undefined) {
       owned = host.childElementCount === 0 || root?.hasAttribute('data-icon') === true
       this.#glyphOwned.set(host, owned)
@@ -145,18 +149,22 @@ export class XhIconElement extends XhElement {
    * childElementCount 一条覆盖外部代码清空过 glyph 的情形。
    */
   #paint(host: Element | null, owned: boolean, record: IconRecord | undefined): void {
+    // 没有 glyph 或没有图标记录：清掉绘制记忆，不铺
     if (!host || !record) {
       this.#painted = undefined
       return
     }
+    // glyph 里是作者自己写的内容：不改写
     if (!owned)
       return
+    // 同一个 glyph、同一份记录且内容还在：不重铺
     if (this.#painted?.host === host && this.#painted.record === record && host.childElementCount > 0)
       return
     this.#painted = { host, record }
 
     const doc = host.ownerDocument
     const frame = doc.createDocumentFragment()
+    // 按记录建一棵 SVG 子树铺进去
     for (const node of record.nodes)
       frame.appendChild(buildNode(doc, node))
     host.replaceChildren(frame)
@@ -165,6 +173,7 @@ export class XhIconElement extends XhElement {
   /** 传了图标却铺不上、以及在自带名字的控件里又给图标命名，两类都会静默走偏，报出来。 */
   #report(root: Element | null, glyph: Element | null, owned: boolean, api: IconApi): void {
     const scope = iconAnatomy.name
+    // 传了图标却没有 glyph 空壳
     if (api.content && !glyph) {
       reportDiagnostic({
         code: DIAGNOSTIC_CODES.warn,
@@ -185,6 +194,7 @@ export class XhIconElement extends XhElement {
         node: glyph,
       })
     }
+    // 在带名字的可聚焦控件里又给图标命名：读屏会念两遍
     if (api.label !== undefined && root?.closest(NAMED_CONTROLS)) {
       reportDiagnostic({
         code: DIAGNOSTIC_CODES.warn,

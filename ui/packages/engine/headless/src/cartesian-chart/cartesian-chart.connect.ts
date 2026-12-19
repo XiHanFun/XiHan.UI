@@ -75,7 +75,6 @@ function swatchMark(item: { mark: CartesianLegendItem['mark'], area: boolean, sy
 /** Ctrl（⌘）滚轮的缩放速率：每个像素的滚动量缩放 e^0.002 倍。 */
 const WHEEL_ZOOM_RATE = 0.002
 
-/** 滚轮按行、按页报告滚动量时换算成像素。 */
 /** 按像素报增量时，一次滚过这么多就算鼠标滚轮的一格：触控板的连续滑动每次只有几像素到十几像素。 */
 const WHEEL_NOTCH = 50
 
@@ -100,14 +99,17 @@ const ROLLED = new WeakMap<ChartFrame, Scene>()
  * 首次出现的标签等标记长完才淡入，直接写终值；删掉的标签没有目标值，保持原文字收场。
  */
 function rolledScene(frame: ChartFrame, target: CartesianScene | null): Scene {
+  // 入场帧（标签等标记长完才淡入）或没有目标场景：直接用内核给的这一帧
   if (frame.entry || !target)
     return frame.scene
   let scene = ROLLED.get(frame)
+  // 同一帧只算一次，结果缓存
   if (!scene) {
     let changed = false
     const front = frame.scene.layers.front.map((mark) => {
       const label = mark.kind === 'text' ? target.labelValues.get(mark.key) : undefined
       const value = frame.numbers[mark.key]
+      // 不是文字标签、这一帧没有数、或数没变：原样保留
       if (!label || value == null || value === label.value)
         return mark
       changed = true
@@ -119,6 +121,7 @@ function rolledScene(frame: ChartFrame, target: CartesianScene | null): Scene {
   return scene
 }
 
+/** 把机器状态接成组件 API：先算出模型与派生量（场景、激活数据、提示框、刷选、缩放、分层、图例），再生成各部件的属性字典与事件处理。 */
 export function connectCartesianChart<T extends PropTypes>(
   service: Service<CartesianChartSchema>,
   normalize: NormalizeProps<T>,
@@ -174,7 +177,9 @@ export function connectCartesianChart<T extends PropTypes>(
   const brushRect = cartesianBrushRect(model, shownSelection)
   // 框外的数据标记淡出：系列 id → 框里的行号
   const brushed = new Map<string, Set<number>>()
+  // 刷选范围里的数据按系列归集行号，用来淡出框外的标记
   if (shownSelection) {
+    // 逐个落在框里的数据
     for (const ref of cartesianBrushedRefs(model, shownSelection)) {
       const rows = brushed.get(ref.seriesId) ?? new Set<number>()
       rows.add(ref.index)
@@ -186,15 +191,19 @@ export function connectCartesianChart<T extends PropTypes>(
   /** Shift + 方向键从锚点起沿自变量刷到焦点所在的键；不按 Shift 移动焦点时放下锚点，范围留着。 */
   const brushByKey = (extend: boolean, from: ChartDatumRef | null, to: ChartDatumRef): void => {
     const anchorIndex = context.get('brushAnchor')
+    // 不是延伸（没按 Shift）：只放下锚点，已选的范围留着
     if (!extend) {
+      // 锚点还在才通知机器放下
       if (anchorIndex != null)
         send({ type: 'BRUSH.ANCHOR', index: null })
       return
     }
     const a = anchorIndex ?? cartesianKeyIndexOf(model, from)
     const b = cartesianKeyIndexOf(model, to)
+    // 起点或终点找不到对应的键：不刷
     if (a < 0 || b < 0)
       return
+    // 第一次延伸：把起点记为锚点，之后一直从它起算
     if (anchorIndex == null)
       send({ type: 'BRUSH.ANCHOR', index: a })
     const { keys } = model.spec
@@ -213,10 +222,12 @@ export function connectCartesianChart<T extends PropTypes>(
   // 系列分组只剩样式探针，键盘聚焦的那个数据把它自己的 SVG 版本放回所属分组当焦点代理（折线的代理是前景里的点）
   const layers = ((): CartesianLayers => {
     const target = model.scene
+    // 非画布模式（或还没有场景）：全部标记都在绘图区，按 背景、准线底、数据、前景、激活点与焦点环 的次序叠放
     if (!canvas || !target)
       return { underlay: [], plot: [...scene.layers.back, ...overlay.under, ...scene.layers.data, ...scene.layers.front, ...overlay.over] }
     const own = focusWithin && focused ? cartesianProxyMark(model, focused) : null
     const groups = cartesianProbeGroups(model).map((group) => {
+      // 只给聚焦数据所属的系列分组补上焦点代理，其余分组原样
       if (!own || group.kind !== 'group' || !group.children.length || own.group !== group.key)
         return group
       return { ...group, children: [...group.children, { ...own.mark, a11y: { label: '', focusable: true } }] }
@@ -252,6 +263,7 @@ export function connectCartesianChart<T extends PropTypes>(
 
   /** 提示框的落点：指针触发时取指针位置，键盘与联动取数据的锚点。 */
   const tip = ((): ReturnType<typeof placeChartTooltip> | null => {
+    // 没有激活的数据，或还没量过尺寸：不显示提示框
     if (!details || !size)
       return null
     const hover = context.get('hover')
@@ -262,9 +274,11 @@ export function connectCartesianChart<T extends PropTypes>(
   /** 指针在绘图区里的坐标：按绘图区的实际显示尺寸换算，祖先有缩放时也对得上。 */
   const pointerAt = (event: PointerEvent | MouseEvent): { x: number, y: number } | null => {
     const el = event.currentTarget as Element | null
+    // 没有事件目标，或还没量过尺寸
     if (!el || !size)
       return null
     const rect = el.getBoundingClientRect()
+    // 绘图区显示尺寸为 0：换算不了
     if (rect.width === 0 || rect.height === 0)
       return null
     return {
@@ -302,7 +316,9 @@ export function connectCartesianChart<T extends PropTypes>(
   /** 比例换回定义域里的值：类目轴取窗口盖到的首尾类目，连续轴与数值轴按取整后的整条轴换算；整条轴写 null。 */
   const windowOf = (ratio: CartesianWindowRatio): CartesianWindow => {
     let x: CartesianWindow['x'] = null
+    // 只有自变量可缩放、已有布局、窗口没盖满整条轴时才有窗口值，否则为 null
     if (zoomX && layout && keyCount > 0 && !isFullWindow(ratio.x)) {
+      // 类目轴取窗口盖到的首尾类目；盖满时写 null
       if (category) {
         const [first, last] = windowToIndexRange(ratio.x, keyCount)
         x = first === 0 && last === keyCount - 1 ? null : [keyDomain.keyAt(first), keyDomain.keyAt(last)]
@@ -319,16 +335,19 @@ export function connectCartesianChart<T extends PropTypes>(
   const setRatio = (ratio: CartesianWindowRatio, step = false): void => {
     const next = windowOf(ratio)
     service.refs.set('zoomRatio', { ratio, window: next })
+    // 窗口没变就不发事件
     if (!sameWindow(next, win))
       send({ type: 'WINDOW.SET', window: next, step })
   }
   // 命令式换窗（复位、跳到某一段）是一步到位的
   const setWindow = (next: CartesianWindow): void => {
+    // 窗口没变就不发事件
     if (!sameWindow(next, win))
       send({ type: 'WINDOW.SET', window: next, step: true })
   }
   /** 绘图区里的一点换成两根轴在窗口里的相对位置 0–1：key 沿自变量轴，value 沿数值轴（自下而上、自左而右）。 */
   const ratioAt = (at: { x: number, y: number }): { key: number, value: number } | null => {
+    // 还没有布局：算不出位置
     if (!layout)
       return null
     const { plot } = layout
@@ -370,6 +389,7 @@ export function connectCartesianChart<T extends PropTypes>(
   }
   /** 拖着绘图区平移：内容跟着指针走，窗口朝反方向挪。 */
   const panTo = (at: { x: number, y: number }): void => {
+    // 不是在拖绘图区：不平移
     if (!drag || drag.target !== 'plot')
       return
     const dx = (at.x - drag.from.x) / drag.size.x
@@ -383,12 +403,14 @@ export function connectCartesianChart<T extends PropTypes>(
   }
   /** 一个数据在整条自变量轴上的位置 0–1：类目取类目的中心，连续轴按取整后的整条轴换算。 */
   const keyRatio = (ref: ChartDatumRef): number | null => {
+    // 类目轴：取类目中心的相对位置；找不到该数据为 null
     if (category) {
       const j = cartesianKeyIndexOf(model, ref)
       return j < 0 ? null : (j + 0.5) / keyCount
     }
     const extent = layout?.keyExtent
     const key = cartesianKeyOf(model, ref)
+    // 键找不到、或还没有布局：为 null
     if (key == null || !extent)
       return null
     const v = key instanceof Date ? key.valueOf() : Number(key)
@@ -396,9 +418,11 @@ export function connectCartesianChart<T extends PropTypes>(
   }
   /** 键盘把焦点移出了窗口：窗口平移过去，让焦点落在窗口正中。 */
   const follow = (ref: ChartDatumRef): void => {
+    // 没开自变量缩放、或窗口已盖满整条轴：无所谓移出窗口
     if (!zoomX || isFullWindow(shown.x))
       return
     const r = keyRatio(ref)
+    // 算不出位置，或焦点仍在窗口里：不用平移
     if (r == null || (r >= shown.x.start && r <= shown.x.end))
       return
     const span = base.x.end - base.x.start
@@ -406,26 +430,32 @@ export function connectCartesianChart<T extends PropTypes>(
   }
   /** 缩放条手柄报给读屏的值：窗口那一端对着的键。 */
   const edgeText = (r: number, edge: 'start' | 'end'): string => {
+    // 没有任何键
     if (keyCount === 0)
       return ''
+    // 类目轴：手柄对着首个（或末个）露出的类目
     if (category) {
       const j = edge === 'start' ? Math.floor(r * keyCount + 1e-9) : Math.ceil(r * keyCount - 1e-9) - 1
       return model.formats.key(keyDomain.keyAt(Math.min(keyCount - 1, Math.max(0, j))))
     }
     const extent = layout?.keyExtent
+    // 还没有布局
     if (!extent)
       return ''
     const [v] = windowToDomain({ start: r, end: r }, extent, keyKind)
     return model.formats.key(keyDomain.time ? new Date(v) : v)
   }
   const touches = service.refs.get('touches')
+  /** 一根指针结束（抬起或取消）：忘掉它的触点，若正是它在拖动就结束拖动。 */
   const endPointer = (event: PointerEvent): void => {
     touches.delete(event.pointerId)
+    // 正是这根指针在拖动
     if (drag?.pointerId === event.pointerId)
       send({ type: 'DRAG.END' })
   }
   /** 缩放条上拖一端或整个窗口：按轨道宽度把指针的横向位移换成比例。 */
   const slide = (event: PointerEvent): void => {
+    // 没在拖缩放条、不是这根指针、或拖的是绘图区：忽略
     if (!drag || drag.pointerId !== event.pointerId || drag.target === 'plot')
       return
     const d = (event.clientX - drag.from.x) / drag.size.x
@@ -438,11 +468,13 @@ export function connectCartesianChart<T extends PropTypes>(
     setRatio({ ...base, x })
   }
   const slideStart = (target: 'start' | 'end' | 'window') => (event: PointerEvent): void => {
+    // 只响应主键
     if (event.button !== 0)
       return
     const el = event.currentTarget as Element
     const track = el.closest(`[data-scope='cartesian-chart'][data-part='zoom-track']`) ?? el
     const width = track.getBoundingClientRect().width
+    // 轨道宽度为 0（还没排版）：换算不了
     if (width <= 0)
       return
     event.preventDefault()
@@ -453,8 +485,10 @@ export function connectCartesianChart<T extends PropTypes>(
   const clipId = `${ids.plot}-clip`
   const clip = model.scene?.clip ?? null
 
+  /** 把焦点落到某个数据上：先换成键再通知机器；visible 为是否显示聚焦环，focus 为是否把 DOM 焦点也移过去。 */
   const focusTo = (ref: ChartDatumRef, visible: boolean, focus: boolean): void => {
     const key = cartesianKeyOf(model, ref)
+    // 数据已不存在（找不到键）：忽略
     if (key != null)
       send({ type: 'DATUM.FOCUS', ref, key, focus, visible })
   }
@@ -614,12 +648,14 @@ export function connectCartesianChart<T extends PropTypes>(
       'data-zoomed': dataAttr(zoomed),
       'data-selectable': dataAttr(brushable),
       'data-dragging': dataAttr(drag?.target === 'plot' || brushing != null),
+      // 滚轮缩放：以指针所在位置为中心
       'onWheel': (event: WheelEvent) => {
         // 滚轮只在按住 Ctrl（⌘）时缩放：不按时让页面照常滚动
         if (!zoomable || !(event.ctrlKey || event.metaKey))
           return
         const at = pointerAt(event)
         const r = at ? ratioAt(at) : null
+        // 指针不在绘图区里（或算不出位置）：不缩放
         if (!r)
           return
         event.preventDefault()
@@ -627,16 +663,21 @@ export function connectCartesianChart<T extends PropTypes>(
         // 鼠标滚轮一格（按行、按页计，或一次滚过一整格的像素）补间过去；触控板的细小连续增量跟手
         zoomAround(r, Math.exp(-delta * WHEEL_ZOOM_RATE), event.deltaMode !== 0 || Math.abs(event.deltaY) >= WHEEL_NOTCH)
       },
+      // 按下：多指触屏转为捏合；开了刷选就起刷选，否则（已缩放时）起平移
       'onPointerDown': (event: PointerEvent) => {
+        // 没开缩放也没开刷选、不是主键、或还没有布局：不处理
         if (!(zoomable || brushable) || event.button !== 0 || !layout)
           return
         const at = pointerAt(event)
+        // 换算不出位置
         if (!at)
           return
+        // 触屏要登记触点，才能识别双指捏合
         if (event.pointerType === 'touch') {
           touches.set(event.pointerId, at)
           // 第二根手指按下：改为捏合，停掉单指的平移与刷选
           if (touches.size >= 2) {
+            // 第二指按下时收掉进行中的拖动与刷选
             if (drag)
               send({ type: 'DRAG.END' })
             if (brushing)
@@ -648,6 +689,7 @@ export function connectCartesianChart<T extends PropTypes>(
         // 开了刷选时拖动即刷选，平移改用缩放条或键盘；从绘图区里起刷，坐标轴上按下不算
         if (brushable) {
           const { plot } = layout
+          // 按在绘图区之外（坐标轴上）：不起刷
           if (at.x < plot.x || at.x > plot.x + plot.width || at.y < plot.y || at.y > plot.y + plot.height)
             return
           // 拦下按下：鼠标按下的缺省动作会把焦点给绘图区、转投到锚点上弹出提示框，拖动时还会选中页面文字
@@ -663,6 +705,7 @@ export function connectCartesianChart<T extends PropTypes>(
         target.setPointerCapture?.(event.pointerId)
         send({ type: 'DRAG.START', drag: { target: 'plot', pointerId: event.pointerId, from: at, size: { x: layout.plot.width, y: layout.plot.height }, window: base } })
       },
+      // 抬起：刷选落定；并收掉这根指针
       'onPointerUp': (event: PointerEvent) => {
         // 松手才落定：派发一次范围变化
         if (brushing && brushing.pointerId === event.pointerId) {
@@ -671,6 +714,7 @@ export function connectCartesianChart<T extends PropTypes>(
         }
         endPointer(event)
       },
+      // 移动的处理次序：双指捏合、刷选、平移，都不是才拾取悬停的数据
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
         // 两根手指：按两指间距的变化缩放，锚点在两指中间
@@ -681,6 +725,7 @@ export function connectCartesianChart<T extends PropTypes>(
           const [c, d] = [...touches.values()]
           const after = Math.hypot(c!.x - d!.x, c!.y - d!.y)
           const mid = ratioAt({ x: (c!.x + d!.x) / 2, y: (c!.y + d!.y) / 2 })
+          // 两指间距与中点都有效才缩放
           if (before > 0 && after > 0 && mid)
             zoomAround(mid, after / before)
           return
@@ -688,18 +733,22 @@ export function connectCartesianChart<T extends PropTypes>(
         if (at && event.pointerType === 'touch' && touches.has(event.pointerId))
           touches.set(event.pointerId, at)
         if (brushing && brushing.pointerId === event.pointerId) {
+          // 刷选中：只更新框的另一角
           if (at)
             send({ type: 'BRUSH.MOVE', to: at })
           return
         }
         // 拖着平移时不命中数据：提示框跟着指针乱跳没有意义
         if (drag?.target === 'plot' && drag.pointerId === event.pointerId) {
+          // 平移中：窗口跟着指针挪
           if (at)
             panTo(at)
           return
         }
         const hit = at ? cartesianHitTest(model, at.x, at.y, trigger, event.pointerType) : null
+        // 指针不在任何数据上：有悬停才发清除，避免重复事件；命中则报告悬停
         if (!hit || !at) {
+          // 之前有悬停才清
           if (context.get('hover') != null)
             send({ type: 'HOVER.CLEAR' })
           return
@@ -710,16 +759,20 @@ export function connectCartesianChart<T extends PropTypes>(
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': (event: PointerEvent) => {
         endPointer(event)
+        // 被取消的指针若正是刷选那根，结束刷选
         if (brushing?.pointerId === event.pointerId)
           send({ type: 'BRUSH.END' })
         send({ type: 'HOVER.CLEAR' })
       },
+      // 点击：悬停着数据时当作按下，发出按压详情
       'onClick': () => {
         const hover = context.get('hover')
         const pressed = hover ? cartesianDetails(model, hover.ref, trigger) : null
+        // 悬停的数据已不存在：不发
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },
+      // 键盘：Escape 收起提示与刷选范围，Enter 与空格按压焦点数据，+ / − 缩放，方向键等在数据间导航
       'onKeyDown': (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           // 不 preventDefault：外层浮层的关闭仍归它自己
@@ -729,8 +782,10 @@ export function connectCartesianChart<T extends PropTypes>(
             setBrushSelection(null)
           return
         }
+        // Enter 与空格：按压当前聚焦的数据
         if (event.key === 'Enter' || event.key === ' ') {
           const own = focused && focusWithin ? cartesianDetails(model, focused, trigger) : null
+          // 没有聚焦的数据：不处理
           if (!own)
             return
           event.preventDefault()
@@ -744,6 +799,7 @@ export function connectCartesianChart<T extends PropTypes>(
           const p = from ? cartesianAnchorOf(model, from) : null
           const factor = event.key === '+' || event.key === '=' ? KEY_ZOOM_STEP : 1 / KEY_ZOOM_STEP
           const at = (p ? ratioAt(p) : null) ?? { key: 0.5, value: 0.5 }
+          // 类目轴按整个类目缩放，其他轴按比例缩放
           if (category && zoomX && layout) {
             zoomKeys(from ? cartesianKeyIndexOf(model, from) : -1, factor, at)
             return
@@ -759,28 +815,34 @@ export function connectCartesianChart<T extends PropTypes>(
         event.preventDefault()
         const current = focused && focusWithin ? focused : anchor
         const next = cartesianNavTarget(model, current, intent)
+        // 有下一个目标就把窗口跟过去并移焦点；到头没有目标就原地不动
         if (next) {
           follow(next)
           focusTo(next, true, true)
+          // 开了自变量刷选且是沿键移动（不是换系列）：Shift 延伸刷选范围，没按 Shift 则放下锚点
           if (brushX && intent !== 'series-next' && intent !== 'series-prev')
             brushByKey(event.shiftKey, current, next)
         }
       },
+      // 焦点进入：落在绘图区自己身上就转投给锚点的焦点代理，落在某个标记上就把它记为聚焦
       'onFocusIn': (event: FocusEvent) => {
         const target = event.target as Element
         const plot = event.currentTarget as Element
         const visible = typeof target.matches === 'function' && target.matches(':focus-visible')
         // 焦点落在绘图区自己身上（Tab 进来而锚点在折线上）：转投给锚点的焦点代理
         if (target === plot) {
+          // 有锚点（有数据）才转投
           if (anchor)
             focusTo(anchor, visible, true)
           return
         }
         const key = target.getAttribute('data-key')
         const ref = key == null ? null : cartesianRefOfMark(model, key, focused)
+        // 找得到对应数据才记
         if (ref)
           focusTo(ref, visible, false)
       },
+      // 焦点离开：仍在绘图区内部就不算离场
       'onFocusOut': (event: FocusEvent) => {
         // 绘图区内部换焦点不算离场，提示框要跟着焦点继续显示
         if (contains(event.currentTarget as Element, event.relatedTarget as Node | null))
@@ -831,11 +893,14 @@ export function connectCartesianChart<T extends PropTypes>(
       'd': pattern.path,
     }),
 
+    // 一个场景标记换成 SVG 属性：分组给可访问名与状态，文字标记给定位与淡出，其余几何标记给路径、可访问性与状态
     getMarkProps: (mark) => {
       const part = parts[mark.part as keyof typeof parts]
       // 焦点环与引导线由 Chart 家族配方画：投影家族部件名
       const base = part ? { ...part.attrs, 'data-xh-chart-part': mark.part === 'focus-ring' || mark.part === 'leader-line' ? mark.part : undefined } : {}
+      // 分组标记：系列分组带可访问名、色槽与淡出；网格与坐标轴等分组只给眼睛看
       if (mark.kind === 'group') {
+        // 系列分组
         if (mark.part === 'series') {
           const id = mark.key.slice('series:'.length)
           // 退出中的系列（图例刚隐藏它）不进可访问树
@@ -867,6 +932,7 @@ export function connectCartesianChart<T extends PropTypes>(
           'data-axis': mark.part === 'axis' ? mark.key.slice('axis:'.length) : undefined,
         })
       }
+      // 文字标记：数据标签、注释标签、坐标轴文字等
       if (mark.kind === 'text') {
         const text = mark as TextMark
         // 数据标签、合计与线尾标签只给眼睛看：数值已在每个数据的可及名里。压在色块上的标签带色槽，
@@ -933,6 +999,7 @@ export function connectCartesianChart<T extends PropTypes>(
         props['data-tone'] = spec?.tone ?? undefined
         // 按值着色：色阶位置换成段号与段内百分比，皮肤用一层 color-mix 在相邻两个锚点之间插值
         const stop = mark.paint?.t == null ? null : chartSequentialStop(mark.paint.t)
+        // 有色阶位置：换成段号与段内百分比
         if (stop) {
           props['data-stop'] = stop.seg
           props.style = { ...(props.style as Record<string, string> | undefined), '--xh-_chart-p': stop.p }
@@ -1006,9 +1073,11 @@ export function connectCartesianChart<T extends PropTypes>(
       ...parts['zoom-track'].attrs,
       // 按在轨道空处：窗口移过去，以按下的位置为中心
       onPointerDown: (event: PointerEvent) => {
+        // 不是点在轨道空处（点在手柄或窗口上）或不是主键：忽略
         if (event.button !== 0 || event.target !== event.currentTarget)
           return
         const rect = (event.currentTarget as Element).getBoundingClientRect()
+        // 轨道宽度为 0：换算不了
         if (rect.width <= 0)
           return
         const r = (event.clientX - rect.left) / rect.width
@@ -1040,6 +1109,7 @@ export function connectCartesianChart<T extends PropTypes>(
       'onPointerMove': slide,
       'onPointerUp': endPointer,
       'onPointerCancel': endPointer,
+      // 缩放条手柄的键盘：方向键与翻页键按步长挪动这一端，Home / End 把这一端推到起点或终点方向的尽头，窗口不窄于最小跨度
       'onKeyDown': (event: KeyboardEvent) => {
         // 从露出的窗口起算：类目轴一步正好一个类目
         const { start, end } = shown.x
@@ -1052,12 +1122,14 @@ export function connectCartesianChart<T extends PropTypes>(
             ? -big
             : event.key === 'PageUp' ? page : event.key === 'PageDown' ? -page : null
         let x: { start: number, end: number } | null = null
+        // 方向键与翻页键：这一端按步长挪动，夹在轴内
         if (delta != null)
           x = edge === 'start' ? { start: Math.min(end - limits.minSpan, Math.max(0, start + delta)), end } : { start, end: Math.max(start + limits.minSpan, Math.min(1, end + delta)) }
         else if (event.key === 'Home')
           x = edge === 'start' ? { start: 0, end } : { start, end: start + limits.minSpan }
         else if (event.key === 'End')
           x = edge === 'start' ? { start: end - limits.minSpan, end } : { start, end: 1 }
+        // 不是处理的键：放行，不拦截
         if (!x)
           return
         event.preventDefault()

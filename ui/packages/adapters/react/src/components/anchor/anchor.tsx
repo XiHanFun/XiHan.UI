@@ -98,6 +98,7 @@ export function XhAnchorList({ children, ...rest }: XhAnchorListProps): ReactNod
 }
 
 export interface XhAnchorItemProps extends ComponentPropsWithRef<'li'> {}
+/** 目录条目（li）：套上 connect 给的条目属性。 */
 export function XhAnchorItem({ children, ...rest }: XhAnchorItemProps): ReactNode {
   const ctx = useAnchorContext()
   return <li {...mergeReactProps(ctx.api.getItemProps(), rest)}>{children}</li>

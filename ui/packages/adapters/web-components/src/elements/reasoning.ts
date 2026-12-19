@@ -110,6 +110,7 @@ export class XhReasoningElement extends XhElement {
     { configName: 'reasoning' },
   )
 
+  /** 收集视图属性：这些不进机器，直接交给 connect（文案要按组件名取全局分桶）。 */
   private viewProps(): ReasoningProps {
     return {
       streaming: this.streaming,
@@ -134,6 +135,7 @@ export class XhReasoningElement extends XhElement {
     this.config = createRuntimeConfig({ scope: this.reasoningScope, idGenerator: this.idGen })
   }
 
+  /** 每次渲染：连出 api，把各部件属性写到作者节点上，再让内容区的收起跟着退场闸门走。 */
   protected wire(): void {
     const api = connectReasoning(this.ctrl.service, this.configured('reasoning', this.viewProps()), wcNormalize)
 

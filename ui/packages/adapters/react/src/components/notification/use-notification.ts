@@ -14,6 +14,7 @@ import { useMachine } from '../../runtime/use-machine'
 import { useOptionalNotificationContext } from './context'
 import { useNotificationItemExit } from './use-item-exit'
 
+/** 建立通知队列机器，并交出根节点引用与四个稳定的命令函数。 */
 export function useNotification(props: NotificationSchema['props']): NotificationContext {
   const service = useMachine(notificationMachine, () => props)
   const api = connectNotification(service, reactNormalize)
@@ -44,6 +45,7 @@ export function useNotificationItem(props: NotificationItemSchema['props']): Not
   const service = useMachine(notificationItemMachine, () => ({
     ...props,
     parts: presence.parts,
+    // 转发给宿主；卡片退场播完（unmounted）后，把这条记录从队列里删掉
     onStatusChange: (details) => {
       props.onStatusChange?.(details)
       if (details.status === 'unmounted')

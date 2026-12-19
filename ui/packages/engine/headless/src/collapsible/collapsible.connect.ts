@@ -13,6 +13,7 @@ import { collapsibleAnatomy } from './collapsible.anatomy'
 
 const parts = collapsibleAnatomy.build()
 
+/** 折叠面板的 connect：算出开合、禁用与按压态，再产出各部件的属性与事件。 */
 export function connectCollapsible<T extends PropTypes>(
   service: Service<CollapsibleSchema>,
   normalize: NormalizeProps<T>,
@@ -30,7 +31,9 @@ export function connectCollapsible<T extends PropTypes>(
   // 挂载后没开合过：首帧就在的展开 / 收起直接呈现
   const instant = dataAttr(!context.get('moved'))
 
+  /** 设定开合：与当前一致不发事件。 */
   const setOpen = (next: boolean): void => {
+    // 已是目标状态：不用动
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })
   }
@@ -84,7 +87,9 @@ export function connectCollapsible<T extends PropTypes>(
       'onPointerDown': press.onPointerDown,
       'onPointerUp': press.onPointerUp,
       'onPointerCancel': press.onPointerCancel,
+      // 点击：禁用时忽略，否则切换开合
       'onClick': () => {
+        // 禁用：忽略
         if (!disabled)
           send({ type: 'TOGGLE' })
       },

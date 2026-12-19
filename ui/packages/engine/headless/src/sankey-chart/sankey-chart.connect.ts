@@ -65,6 +65,7 @@ export function sankeyMarkTag(mark: Mark): SankeyMarkTag {
   return mark.kind === 'group' ? 'g' : mark.kind === 'text' ? 'text' : 'path'
 }
 
+/** 连接层：把机器状态与数据管线的结果投影成各部件属性，并把指针、键盘、焦点操作翻成机器事件。 */
 export function connectSankeyChart<T extends PropTypes>(
   service: Service<SankeyChartSchema>,
   normalize: NormalizeProps<T>,
@@ -107,8 +108,10 @@ export function connectSankeyChart<T extends PropTypes>(
   const activeLink = active ? sankeyLinkOf(model, active.ref) : undefined
   const keptNodes = new Set<string>()
   const keptLinks = new Set<number>()
+  // 指着节点：留下它、连着它的流带，以及这些流带另一端的节点
   if (activeNode) {
     keptNodes.add(activeNode.node.id)
+    // 连着这个节点的流带，无论进出
     for (const l of model.derived.links) {
       if (l.source === activeNode.node.id || l.target === activeNode.node.id) {
         keptLinks.add(l.index)
@@ -118,15 +121,18 @@ export function connectSankeyChart<T extends PropTypes>(
     }
   }
   else if (activeLink) {
+    // 指着流带：留下它与两端的节点
     keptLinks.add(activeLink.link.index)
     keptNodes.add(activeLink.link.source)
     keptNodes.add(activeLink.link.target)
   }
   else if (legendHover != null) {
+    // 悬停图例项：先留下该组的节点
     for (const n of model.derived.nodes) {
       if (n.group === legendHover)
         keptNodes.add(n.id)
     }
+    // 再留下任一端落在这些节点上的流带
     for (const l of model.derived.links) {
       if (keptNodes.has(l.source) || keptNodes.has(l.target))
         keptLinks.add(l.index)
@@ -156,6 +162,7 @@ export function connectSankeyChart<T extends PropTypes>(
 
   /** 提示框的落点：指针触发时取指针位置，键盘与联动取节点中心或流带中点。 */
   const tip = ((): ReturnType<typeof placeChartTooltip> | null => {
+    // 没有激活对象或还没量过尺寸：不出提示框
     if (!details || !size)
       return null
     const hover = context.get('hover')
@@ -166,9 +173,11 @@ export function connectSankeyChart<T extends PropTypes>(
   /** 指针在绘图区里的坐标：按绘图区的实际显示尺寸换算，祖先有缩放时也对得上。 */
   const pointerAt = (event: PointerEvent | MouseEvent): { x: number, y: number } | null => {
     const el = event.currentTarget as Element | null
+    // 元素没拿到或还没量过尺寸：换算不了
     if (!el || !size)
       return null
     const rect = el.getBoundingClientRect()
+    // 绘图区被隐藏（宽或高为 0）：换算不了
     if (rect.width === 0 || rect.height === 0)
       return null
     return {
@@ -177,6 +186,7 @@ export function connectSankeyChart<T extends PropTypes>(
     }
   }
 
+  // 把焦点交给某个数据；取不到它的键（已不可见）就忽略
   const focusTo = (ref: ChartDatumRef, visible: boolean, focus: boolean): void => {
     const key = sankeyKeyOf(model, ref)
     if (key != null)
@@ -293,10 +303,12 @@ export function connectSankeyChart<T extends PropTypes>(
       'width': size?.width,
       'height': size?.height,
       'viewBox': size ? `0 0 ${size.width} ${size.height}` : undefined,
+      // 指针移动：命中节点或流带就把它设为悬停，没命中就清掉悬停
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
         const hit = at ? sankeyHitTest(model, at.x, at.y, event.pointerType) : null
         const key = hit ? sankeyKeyOf(model, hit) : null
+        // 没命中或坐标算不出：原先悬停着才清，避免重复发事件
         if (!hit || !at || key == null) {
           if (context.get('hover') != null)
             send({ type: 'HOVER.CLEAR' })
@@ -307,12 +319,14 @@ export function connectSankeyChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
+      // 点击当前悬停着的节点或流带，报告一次按下
       'onClick': () => {
         const hover = context.get('hover')
         const pressed = hover ? sankeyDetails(model, hover.ref) : null
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },
+      // Escape 收起提示；Enter / 空格按下当前项；方向键沿节点图移动焦点
       'onKeyDown': (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           // 不 preventDefault：外层浮层的关闭仍归它自己
@@ -320,9 +334,11 @@ export function connectSankeyChart<T extends PropTypes>(
             send({ type: 'DISMISS' })
           return
         }
+        // 带修饰键的组合不归绘图区
         if (hasCommandModifier(event))
           return
         const from = focused && focusWithin && sankeyVisible(model, focused) ? focused : anchor
+        // Enter / 空格：按下当前项，没有可按的就放过
         if (event.key === 'Enter' || event.key === ' ') {
           const own = from ? sankeyDetails(model, from) : null
           if (!own)
@@ -337,17 +353,21 @@ export function connectSankeyChart<T extends PropTypes>(
           return
         event.preventDefault()
         const next = sankeyNavTarget(model, from, intent)
+        // 有可去的目标才移动
         if (next)
           focusTo(next, true, true)
       },
+      // 焦点落到节点标记上：同步给机器，是否 focus-visible 决定要不要画焦点环
       'onFocusIn': (event: FocusEvent) => {
         const target = event.target as Element
         const visible = typeof target.matches === 'function' && target.matches(':focus-visible')
         const key = target.getAttribute('data-key')
         const g = key?.startsWith('node:') ? layout?.byId.get(key.slice('node:'.length)) : undefined
+        // 焦点所在不是节点标记：忽略
         if (g)
           focusTo(sankeyNodeRef(g), visible, false)
       },
+      // 焦点离开绘图区：收起提示与高亮
       'onFocusOut': (event: FocusEvent) => {
         // 绘图区内部换焦点不算离场，提示框要跟着焦点继续显示
         if (contains(event.currentTarget as Element, event.relatedTarget as Node | null))
@@ -377,10 +397,12 @@ export function connectSankeyChart<T extends PropTypes>(
       'data-xh-chart-slot': String(at === 'from' ? gradient.from : gradient.to),
     }),
 
+    // 按标记种类投影属性：文字（节点名）写位置与淡出，流带写色槽与强调，节点写可访问名与焦点位
     getMarkProps: (mark) => {
       const part = parts[mark.part as keyof typeof parts]
       // 焦点环由 Chart 家族配方画：投影家族部件名
       const base = part ? { ...part.attrs, 'data-xh-chart-part': mark.part === 'focus-ring' ? mark.part : undefined } : {}
+      // 文字标记：对读屏隐藏，强调时不相关的淡出
       if (mark.kind === 'text') {
         const text = mark as TextMark
         const id = mark.key.slice('label:'.length)
@@ -400,9 +422,11 @@ export function connectSankeyChart<T extends PropTypes>(
         d: chartMarkPath(mark),
         opacity: mark.opacity,
       }
+      // 流带：只是装饰，对读屏隐藏，颜色由 linkColor 与强调状态决定
       if (mark.part === 'link') {
         const g = mark.datum ? layout?.byLink.get(mark.datum.index) : undefined
         props['aria-hidden'] = true
+        // 流带在当前布局里找得到（退场中的已找不到）才算颜色与强调
         if (g) {
           const source = model.spec.byId.get(g.link.source)!
           const target = model.spec.byId.get(g.link.target)!
@@ -417,14 +441,17 @@ export function connectSankeyChart<T extends PropTypes>(
           props['data-xh-chart-slot'] = slot == null ? undefined : String(slot)
           props['data-highlighted'] = dataAttr(kept)
           props['data-dimmed'] = dataAttr(emphasis && !kept)
+          // 渐变着色且没被强调时用渐变填充
           if (gradient && !kept)
             props.style = { '--xh-_sankey-gradient': `url(#${gradient.id})` }
           props['data-gradient'] = dataAttr(gradient != null && !kept)
         }
         return normalize.element(props)
       }
+      // 节点：可聚焦，名字与数值写进可访问名
       if (mark.part === 'node') {
         const g = sankeyNodeOf(model, mark.datum)
+        // 退场中，或布局里已没有它：只当装饰画，不可聚焦
         if (mark.exiting || !g) {
           props['aria-hidden'] = true
           props['data-xh-chart-slot'] = mark.paint?.slot == null ? undefined : String(mark.paint.slot)

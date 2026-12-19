@@ -132,7 +132,9 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
   static override fieldTarget = { parts: ['trigger'], kind: 'state' } as const
 
   static override structure: ElementStructure<XhSelectElement> = {
+    // 按当前机器状态与数据生成标准结构的节点树；机器还没建好时返回 undefined
     build: (host) => {
+      // 机器尚未创建
       if (!host.ctrl.service)
         return undefined
       const api = connectSelect(host.ctrl.service, wcNormalize)
@@ -144,6 +146,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
         slotted: (name, key) => host.slotted(name, key),
         contentMounted: host.listMounted(api),
       })
+      // 虚拟化的绑定还没加载好：先不铺视口与内容层，列表本体空着
       // 虚拟化那一块还在路上：先不铺 Virtualizer 的视口与内容层，列表本体空着
       return host.virtual && !host.virtualBinding ? unwrapDelegated(nodes, VIRTUAL_STRUCTURE_DELEGATE.name) : nodes
     },
@@ -323,6 +326,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
   /** 条目的禁用声明：connect 每帧把 aria-disabled 写回条目，回读时跳过这些写回值，只认作者写的；没写为 undefined。 */
   private readonly declaredDisabled = createDisabledDeclarations()
 
+  /** 汇总属性与作者节点上的声明，算出交给机器的 props；值类型在这里擦回去，由机器编成键 */
   private machineProps(): Partial<SelectSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -374,6 +378,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     }
   }
 
+  /** 搬进 Portal 的浮层根与虚拟化渲出的条目根，也归本实例所有 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return [...this.portal.roots, ...(this.virtualizer?.getRenderedItemRoots() ?? [])]
   }
@@ -409,6 +414,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
       return
     // 收起态无高亮锚点
     const highlighted = context.get('highlightedValue')
+    // 没有高亮锚点：无需上报
     if (highlighted == null)
       return
     // 锚点是键：与机器里编过的 collection 比
@@ -416,6 +422,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
       return
     const content = this.getPart('content')
     const active = scope.getActiveElement()
+    // 焦点仍在列表内：条目移除并非焦点丢失，不用重挑
     if (content && active && content.contains(active))
       return
     // data-value 只写在 item 上，item-text / item-indicator 离场不会误判
@@ -432,6 +439,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     // 键要能无歧义还原这一批选项：值里带分隔符时拼接式键会碰撞，选项就不会重建。
     // multiple 也算进键里，否则运行期翻转多选而值不变时选项不重建，选中态会停在旧模式上。
     const key = JSON.stringify([values, texts, multiple])
+    // 选项没变就不重建，避免无谓地重置原生选中态
     if (this.hiddenOptionKey.get(el) === key)
       return
     this.hiddenOptionKey.set(el, key)
@@ -469,6 +477,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
 
   /** 开了 virtual 才加载绑定；到了就挂上 Virtualizer 的状态机、请元素重渲一轮，结构随之铺出窗口。 */
   private ensureVirtualBinding(): void {
+    // 没开 virtual、绑定已建好或正在加载：不重复加载
     if (!this.virtual || this.virtualBinding || this.virtualLoading)
       return
     this.virtualLoading = true
@@ -488,6 +497,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     })
   }
 
+  /** 把机器状态按部件逐个写到作者节点上：先标题与触发区，再标签，再浮层与占位，再条目，最后虚拟化与收放 */
   protected wire(): void {
     this.ensureVirtualBinding()
     const api = connectSelect(this.ctrl.service, wcNormalize)
@@ -504,9 +514,11 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     this.put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己（或所在 tag）的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
+    // 每个标签按自己的 value 取身份
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
       const label = this.tagLabels.ensure(el)
+      // 只有文字的标签补出 label 层，截断规则挂在它上面
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -517,9 +529,11 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     }
     // +N 那一枚：属性先落，文字填进 label；作者写了子节点就归作者
     const overflowTag = this.getPart('overflow-tag')
+    // 有折叠标签才处理 +N
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
       const label = this.tagLabels.ensure(overflowTag)
+      // 补出 label 层并填入 +N 文字
       if (label) {
         this.spreader.spread(label, tagLabelProps)
         this.ownsText.fill(label, api.overflowText)
@@ -541,8 +555,10 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
       ['error', api.translations.loadError],
       ['retry-trigger', api.translations.retry],
     ]
+    // 四个占位部件逐个处理
     for (const [name, text] of texts) {
       const el = this.getPart(name)
+      // 作者写了对应节点才填
       if (el)
         this.ownsText.fill(el, text)
     }
@@ -551,12 +567,14 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }
       this.spreader.spread(el, api.getGroupProps(group))
+      // 组内标题跟着所在分组的身份
       for (const label of this.partsIn(el, 'group-label'))
         this.spreader.spread(label, api.getGroupLabelProps(group))
     }
 
     // 属性先落，再填显示文字
     const valueText = this.getPart('value-text')
+    // 作者写了选中值文字节点才填
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
       this.ownsText.fill(valueText, api.displayText)
@@ -564,6 +582,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
 
     // 表单影子可缺省
     const hiddenSelect = this.getPart('hidden-select')
+    // 作者写了表单影子才接线
     if (hiddenSelect) {
       this.spreader.spread(hiddenSelect, api.getHiddenSelectProps())
       // 表单提交的是键：字符串值即它本身，数字转成字符串，对象按 valueKey
@@ -573,6 +592,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     // 条目逐个打：身份取作者写的 value，禁用取作者在条目上的声明。
     // wire 跑在事件之前，按键时 data-scope/data-part/data-value 已在 DOM 上供方向键与连打检索现查。
     const items = this.getParts('item')
+    // 条目逐个接线：身份取作者写的 value，禁用取作者声明
     for (const el of items) {
       const item: SelectItemProps = {
         value: el.getAttribute('value') ?? '',
@@ -612,11 +632,13 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     }
   }
 
+  /** 元素离开文档：先撤 Portal，再结清退场，没处于展开态就把内容收起 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 没展开：把内容壳立即收起，避免带着旧状态留在页面上
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层随机器停机一并撤掉，此处不再管

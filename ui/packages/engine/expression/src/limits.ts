@@ -17,8 +17,10 @@ export const DEFAULT_LIMITS = /* @__PURE__ */ Object.freeze({
 
 /** 读取一个正整数上限选项；不是正整数时抛 `TypeError`。 */
 export function readLimit(value: number | undefined, fallback: number, name: string): number {
+  // 没传：用缺省值
   if (value === undefined)
     return fallback
+  // 不是正整数：宿主用法错误，直接抛
   if (!Number.isSafeInteger(value) || value <= 0)
     throw new TypeError(`${name} 必须是正整数`)
   return value

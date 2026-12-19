@@ -223,6 +223,7 @@ export interface ApprovalTranslations {
 
 /** 必选项是否全部勾选。没有必选项时恒为真。 */
 export function canApproveScopes(scopes: readonly ApprovalScope[] | undefined, granted: readonly string[]): boolean {
+  // 没有声明授权项：无必选项可缺
   if (!scopes)
     return true
   return scopes.every(scope => scope.required !== true || granted.includes(scope.value))

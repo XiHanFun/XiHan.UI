@@ -63,6 +63,7 @@ interface Parts {
   readonly applyText: HTMLElement
 }
 
+/** 把值格式化成带缩进的 JSON 文本 */
 function format(value: JsonValue): string {
   return JSON.stringify(value, null, INDENT)
 }
@@ -116,15 +117,18 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     this.open = true
   }
 
+  /** 刷新：对话框刚打开就把值格式化写进编辑框（并标记首次获焦时放回光标）；已开着而 validate 换了就重新校验；再刷新文案、错误提示、问题列表与各按钮可用性，最后同步对话框开关 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const parts = this.#ensureParts()
     const t = this.#config.translations<DesignerJsonEditorTranslations>(TAG, DESIGNER_JSON_EDITOR_EN_US, this.translations)
     const open = this.open === true
+    // 刚打开：用当前值重新生成文本
     if (open && !this.#wasOpen) {
       this.#setText(format(this.value ?? null))
       this.#caretPending = true
     }
+    // 校验函数换了：重新校验
     else if (changed.has('validate')) {
       this.#check()
     }
@@ -149,16 +153,20 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     setText(parts.applyText, t.apply)
     parts.apply.hidden = readonly
     parts.apply.disabled = !this.#applicable()
+    // 对话框的开关与属性不一致才写
     if (parts.dialog.open !== open)
       parts.dialog.open = open
   }
 
+  /** 建对话框骨架（标题、编辑框、错误条、问题列表、格式化 / 复制 / 取消 / 应用）并接好事件；骨架还在自己的子树里就复用 */
   #ensureParts(): Parts {
+    // 骨架还在：复用
     if (this.#parts?.dialog.parentElement === this)
       return this.#parts
     const doc = this.ownerDocument
     const part = (tag: string, name: string, children: (Node | string)[] = [], attributes: Record<string, string> = {}): HTMLElement =>
       createAuthoredElement(doc, tag, { 'data-scope': SCOPE, 'data-part': name, ...attributes }, children)
+    // 建一个带文字的按钮：xh-button 里包一个原生按钮
     const button = (name: string, variant: string): { host: ButtonElement, text: HTMLElement } => {
       const text = createAuthoredElement(doc, 'span', {})
       const host: ButtonElement = createAuthoredElement(doc, 'xh-button', { 'variant': variant, 'data-scope': SCOPE, 'data-part': name }, [
@@ -201,6 +209,7 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     ])
     // 打开后第一次获焦把光标放回开头、滚到顶：写进文字后光标落在末尾，整段被选中时一敲键就没了；用户自己点进中间的不动
     area.addEventListener('focus', () => {
+      // 不是刚打开后的第一次获焦：不动光标
       if (!this.#caretPending)
         return
       this.#caretPending = false
@@ -208,6 +217,7 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
         const length = area.value.length
         const atEnd = area.selectionStart === length && area.selectionEnd === length
         const whole = area.selectionStart === 0 && area.selectionEnd === length
+        // 光标在末尾或整段被选中（写入文字后的默认状态）才挪回开头；用户已自己点进中间的不动
         if (length > 0 && (atEnd || whole)) {
           area.setSelectionRange(0, 0)
           area.scrollTop = 0
@@ -216,17 +226,21 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     })
     // 里面的控件也派发 open-change、value-change 并冒泡上来，只认对话框与编辑框自己的
     dialog.addEventListener('open-change', (event) => {
+      // 只认对话框自己的事件，别处冒上来的不处理
       if (event.target !== dialog)
         return
       event.stopPropagation()
       const { open } = (event as CustomEvent<{ open: boolean }>).detail
+      // 对话框自己要求开关（点遮罩、Esc、关闭钮）且与当前不同：走 #setOpen
       if (open !== (this.open === true))
         this.#setOpen(open)
     })
     input.addEventListener('value-change', (event) => {
+      // 不是编辑框自己的事件
       if (event.target !== input)
         return
       event.stopPropagation()
+      // 只读时忽略输入
       if (this.readonly === true)
         return
       this.#setText((event as CustomEvent<{ value: string }>).detail.value)
@@ -238,11 +252,13 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     })
     goTo.host.addEventListener('click', () => {
       const parsed = this.#parsed
+      // 只有解析失败才有出错位置可跳
       if (!parsed.ok)
         this.#select(parsed.offset, parsed.offset, parsed.line)
     })
     formatButton.host.addEventListener('click', () => {
       const parsed = this.#parsed
+      // 当前文字解析不通：不格式化
       if (!parsed.ok)
         return
       this.#setText(format(parsed.value))
@@ -252,6 +268,7 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     cancel.host.addEventListener('click', () => this.#setOpen(false))
     apply.host.addEventListener('click', () => {
       const parsed = this.#parsed
+      // 解析失败，或此刻不允许应用：不应用
       if (!parsed.ok || !this.#applicable())
         return
       emitEvent(this, 'json-apply', { value: parsed.value })
@@ -281,6 +298,7 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     return this.#parts
   }
 
+  /** 改开关并向外派发 open-change */
   #setOpen(open: boolean): void {
     this.open = open
     emitEvent(this, 'open-change', { open })
@@ -291,11 +309,13 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     this.#text = text
     this.#copied = undefined
     const input = this.#parts?.input
+    // 编辑框的值与文字不一致才写
     if (input && input.value !== text)
       input.value = text
     this.#check()
   }
 
+  /** 重新解析当前文字；解析成功才跑宿主给的校验，失败时没有校验问题 */
   #check(): void {
     this.#parsed = parseJsonText(this.#text)
     this.#items = this.#parsed.ok ? this.validate?.(this.#parsed.value) ?? [] : []
@@ -309,10 +329,13 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
       && !jsonEquals(this.#parsed.value, this.value ?? null)
   }
 
+  /** 把当前文字复制到剪贴板，成败记进提示；复制期间文字又变了就不显示那一句 */
   async #copy(): Promise<void> {
     const text = this.#text
+    // 复制失败（含没有窗口）一律记为失败
     try {
       const win = this.ownerDocument.defaultView
+      // 编辑框不在窗口里：没有剪贴板可写
       if (!win)
         throw new Error('[xh] 编辑框不在窗口里，写不了剪贴板')
       await writeToClipboard(win, text)
@@ -329,8 +352,10 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
 
   /** 把光标移到路径在文字里的位置；路径不在文字里时退到最近的上级。整块的对象或数组只选它起头的那一行。 */
   #reveal(path: JsonPath): void {
+    // 从完整路径往上级一步步退，直到在文字里找到位置
     for (let length = path.length; length >= 0; length--) {
       const location = locateJsonPath(this.#text, path.slice(0, length))
+      // 这个路径在文字里没有：退到上一级再找
       if (location === undefined)
         continue
       const lineEnd = this.#text.indexOf('\n', location.start)
@@ -339,8 +364,10 @@ export class XhDesignerJsonEditorElement extends XhReactiveElement {
     }
   }
 
+  /** 聚焦编辑框、选中给定范围，并把那一行滚到可见区上三分之一处 */
   #select(start: number, end: number, line: number): void {
     const area = this.#parts?.area
+    // 骨架还没建
     if (!area)
       return
     area.focus()

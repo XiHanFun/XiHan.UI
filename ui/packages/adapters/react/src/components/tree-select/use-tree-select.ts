@@ -43,6 +43,7 @@ export interface TreeSelectContext extends OverlayWiring {
   treeRef: RefObject<HTMLElement | null>
 }
 
+/** 树选择的组合式入口：建 DOM 引用、浮层、机器，并把手写节点的挂载登记接到机器上。 */
 export function useTreeSelect(props: TreeSelectSchema['props']): TreeSelectContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -71,6 +72,7 @@ export function useTreeSelect(props: TreeSelectSchema['props']): TreeSelectConte
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 注入浮层要用的定位引擎与各部件的取节点函数，机器只经这些引用读 DOM
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())
@@ -95,12 +97,15 @@ export function useTreeSelect(props: TreeSelectSchema['props']): TreeSelectConte
   const mountedNodes = useRef<string[]>([])
   const registerNode = useCallback((value: string) => {
     mountedNodes.current.push(value)
+    // 机器已启动才发挂载事件；首帧还没启动的靠下面的整份同步补上
     if (service.getStatus() === 'Started')
       service.send({ type: 'NODE.MOUNT', value })
     return () => {
       const at = mountedNodes.current.indexOf(value)
+      // 登记表里有这个值才摘掉，避免重复卸载把别处同值的计数减错
       if (at >= 0)
         mountedNodes.current.splice(at, 1)
+      // 机器已停机（整组一起卸载）：不再发卸载事件
       if (service.getStatus() === 'Started')
         service.send({ type: 'NODE.UNMOUNT', value })
     }

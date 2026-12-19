@@ -72,7 +72,7 @@
                 "text": "ElementStructure<XhAccordionElement>"
               },
               "static": true,
-              "default": "{ build: (host) => { if (!host.ctrl.service) return undefined const api = connectAccordion(host.ctrl.service, wcNormalize) return accordionStructure(api, { slotted: (name, key) => host.slotted(name, key), // 正文挂不挂跟着各面板的退场闸门：这一轮要展开的面板闸门在接线时才打开，所以开着的按在场算 mounted: node => api.isContentMounted({ value: node.value }, api.isOpen(node.value) || (host.exits.get(node.value)?.visible ?? false)), }) }, }"
+              "default": "{ // 标准结构：机器还没起就不出结构，起了就按 connect 与数据算出整棵缺省树 build: (host) => { // 机器服务尚未建好：这一轮不出结构 if (!host.ctrl.service) return undefined const api = connectAccordion(host.ctrl.service, wcNormalize) return accordionStructure(api, { slotted: (name, key) => host.slotted(name, key), // 正文挂不挂跟着各面板的退场闸门：这一轮要展开的面板闸门在接线时才打开，所以开着的按在场算 mounted: node => api.isContentMounted({ value: node.value }, api.isOpen(node.value) || (host.exits.get(node.value)?.visible ?? false)), }) }, }"
             },
             {
               "kind": "field",
@@ -227,7 +227,8 @@
                 "type": {
                   "text": "Partial<AccordionSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器的 props；布尔属性没写时按 false。"
             },
             {
               "kind": "method",
@@ -256,7 +257,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回各部件；内容区还要接退场闸门与懒挂载。"
             }
           ],
           "events": [
@@ -546,7 +548,8 @@
                 "type": {
                   "text": "Partial<AffixSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -574,7 +577,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回占位根与内容部件。"
             }
           ],
           "events": [
@@ -777,7 +781,8 @@
                 "type": {
                   "text": "Partial<AlertSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器的 props；标题与说明按作者写没写节点判断在场。"
             },
             {
               "kind": "field",
@@ -794,7 +799,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回各部件，并按根的 hidden 收起整块提示。"
             }
           ],
           "events": [
@@ -1146,7 +1152,8 @@
                 "type": {
                   "text": "Partial<AnchorSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -1174,7 +1181,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回各部件；链接按作者写的 value 认身份。"
             }
           ],
           "events": [
@@ -1639,7 +1647,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回各部件，授权项有几条打几条。"
             }
           ],
           "events": [
@@ -2073,7 +2082,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 算出的比例属性写回根部件。"
             }
           ],
           "attributes": [
@@ -2167,7 +2177,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回根与溢出项。"
             }
           ],
           "attributes": [
@@ -2331,7 +2342,8 @@
                 "type": {
                   "text": "Partial<AvatarSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -2360,7 +2372,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回根、图片与回退部件，并按 hidden 收起未露面的那个。"
             }
           ],
           "events": [
@@ -2563,7 +2576,8 @@
                 "type": {
                   "text": "Partial<BackTopSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -2591,7 +2605,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回根与触发按钮；根的显隐由元素自管。"
             }
           ],
           "events": [
@@ -2863,7 +2878,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回根与角标，角标里的计数按需逐位绘出。"
             },
             {
               "kind": "method",
@@ -3153,7 +3169,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写回根部件，再把条与人读文字绘进去。"
             },
             {
               "kind": "method",
@@ -3433,7 +3450,8 @@
                 "type": {
                   "text": "Partial<BreadcrumbSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，机器每次同步时读取。"
             },
             {
               "kind": "method",
@@ -3443,7 +3461,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各部件：单例部件直接登记，多实例部件逐个打。"
             }
           ],
           "attributes": [
@@ -3681,7 +3700,7 @@
               "name": "segmentObserver",
               "privacy": "private",
               "readonly": true,
-              "default": "new MutationObserver((records) => { const authoredChange = records.some(record => [...record.addedNodes, ...record.removedNodes] .some(node => node instanceof Element && !node.hasAttribute('data-xh-button-group-separator'))) if (authoredChange) this.requestUpdate() })"
+              "default": "new MutationObserver((records) => { const authoredChange = records.some(record => [...record.addedNodes, ...record.removedNodes] .some(node => node instanceof Element && !node.hasAttribute('data-xh-button-group-separator'))) // 只有作者增删了节点才重新接线：自己生成的分隔线变动不算 if (authoredChange) this.requestUpdate() })"
             },
             {
               "kind": "method",
@@ -3691,7 +3710,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新：读 property、接根属性、同步分隔线，再把整组禁用与形态落到各段。"
             },
             {
               "kind": "method",
@@ -4029,7 +4049,8 @@
                 "type": {
                   "text": "Partial<ButtonSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，机器每次同步时读取。"
             },
             {
               "kind": "method",
@@ -4050,7 +4071,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到根与可选部件上；作者没写根部件就什么都不做。"
             }
           ],
           "attributes": [
@@ -4520,7 +4542,8 @@
                 "type": {
                   "text": "Partial<CalendarPickerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，机器每次同步时读取。"
             },
             {
               "kind": "field",
@@ -4584,7 +4607,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各部件：单例部件直接登记，多实例部件逐个按下标或值打，文字归元素填。"
             }
           ],
           "events": [
@@ -5297,7 +5321,8 @@
                 "type": {
                   "text": "Partial<CalendarRangePickerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，机器每次同步时读取。"
             },
             {
               "kind": "field",
@@ -5370,7 +5395,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各部件：单例部件直接登记，多实例部件逐个按下标或值打，文字归元素填。"
             },
             {
               "type": {
@@ -5869,7 +5895,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各部件：作者写了哪个部件就接哪个。"
             }
           ],
           "attributes": [
@@ -6194,7 +6221,8 @@
                 "type": {
                   "text": "Partial<CarouselSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，机器每次同步时读取。"
             },
             {
               "kind": "method",
@@ -6204,7 +6232,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各部件：单例部件直接登记，条目与指示点逐个按下标写入。"
             }
           ],
           "events": [
@@ -6775,7 +6804,8 @@
                 "type": {
                   "text": "Partial<CartesianChartSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调汇成机器的 props；每次宿主属性变化时重新取一遍。"
             },
             {
               "kind": "method",
@@ -6960,7 +6990,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：连接层的属性字典逐个写到作者声明的部件节点上，再按部件补生成的子节点；作者没写的部件跳过。"
             },
             {
               "kind": "method",
@@ -7083,7 +7114,8 @@
                     "text": "CartesianChartApi"
                   }
                 }
-              ]
+              ],
+              "description": "一个场景标记对应一个 SVG 图元：标签不同就重建，相同就复用旧节点；分组递归画子标记，文字标记写文字。"
             },
             {
               "kind": "method",
@@ -8143,7 +8175,8 @@
                 "type": {
                   "text": "CascaderApi | null"
                 }
-              }
+              },
+              "description": "现取一份 connect 投影，供下面的只读访问器用；状态机还没建立（元素尚未连接）时为 null。"
             },
             {
               "kind": "field",
@@ -8350,7 +8383,8 @@
                 "type": {
                   "text": "Partial<CascaderSchema['props']>"
                 }
-              }
+              },
+              "description": "把宿主属性与外层下发的表单 / 字段状态合成机器的 props；机器每次同步都重算一遍。"
             },
             {
               "kind": "method",
@@ -8360,7 +8394,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层被搬到 Portal 后 positioner 已在宿主之外，把它的根交给基类，仍算本实例的部件。"
             },
             {
               "kind": "method",
@@ -8542,7 +8577,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "按当前状态把属性与文字写到各部件上，顺序是：表单出口、标题与触发器、标签、浮层与搜索、\n空态与在途占位、各列与条目、显隐、自绘滚动条与 Portal 搬迁。"
             }
           ],
           "events": [
@@ -9444,7 +9480,8 @@
                 "type": {
                   "text": "ResolvedFormControlState"
                 }
-              }
+              },
+              "description": "合并自身声明与所在字段、fieldset 带来的表单状态。"
             },
             {
               "kind": "method",
@@ -9454,7 +9491,8 @@
                 "type": {
                   "text": "Partial<CheckboxGroupSchema['props']>"
                 }
-              }
+              },
+              "description": "机器的 props：值相关的几项擦掉类型后交给机器，表单状态取合并结果，标题是否在场按作者有没有写 label 节点定。"
             },
             {
               "kind": "method",
@@ -9472,7 +9510,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "条目的 props：value 取节点的 value 属性，禁用取作者在节点上声明的。"
             },
             {
               "kind": "field",
@@ -9524,7 +9563,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：根、标题、全选格、每个条目及其里面的部件。"
             }
           ],
           "events": [
@@ -9982,7 +10022,8 @@
                 "type": {
                   "text": "Partial<CheckboxSchema['props']>"
                 }
-              }
+              },
+              "description": "把宿主属性与外层下发的表单 / 字段状态合成机器的 props；机器每次同步都重算一遍。"
             },
             {
               "kind": "method",
@@ -9992,7 +10033,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "按当前状态把属性写到作者写的各角色节点上；作者没写的角色节点就跳过。"
             }
           ],
           "events": [
@@ -10469,7 +10511,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "搬到 portal 落点的节点也算本元素的部件：查部件时要把它们一并找进来。"
             },
             {
               "kind": "method",
@@ -10497,7 +10540,8 @@
                 "type": {
                   "text": "Partial<CitationSchema['props']>"
                 }
-              }
+              },
+              "description": "机器的 props：元素上的各项声明并上全局配置里的缺省。"
             },
             {
               "kind": "method",
@@ -10507,7 +10551,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：根、文字、定位壳、每处引用、预览及其部件、来源列表与各行部件。"
             }
           ],
           "events": [
@@ -10984,7 +11029,8 @@
                 "type": {
                   "text": "Partial<ClipboardSchema['props']>"
                 }
-              }
+              },
+              "description": "机器的 props：元素上的各项声明，标题是否在场按作者有没有写 label 节点定。"
             },
             {
               "kind": "method",
@@ -10994,7 +11040,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：根、标题、外框、输入、复制钮、播报区与各个指示器。"
             }
           ],
           "events": [
@@ -11502,7 +11549,8 @@
                 "type": {
                   "text": "CodeViewProps"
                 }
-              }
+              },
+              "description": "机器的 props：代码文本、语言与各项开关取自元素，着色实现按上面的规则解析，折叠与夹行变化经事件发出。"
             },
             {
               "kind": "method",
@@ -11512,7 +11560,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：先按需请求默认着色包，再写各部件属性，最后铺代码行。"
             },
             {
               "kind": "method",
@@ -12041,7 +12090,8 @@
                 "type": {
                   "text": "Partial<CollapsibleSchema['props']>"
                 }
-              }
+              },
+              "description": "机器的 props：元素上的各项声明。"
             },
             {
               "kind": "method",
@@ -12051,7 +12101,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：先写各部件属性，再让退场闸门接管内容区的显隐与懒挂载。"
             }
           ],
           "events": [
@@ -12454,7 +12505,8 @@
                 "type": {
                   "text": "Partial<ColorFieldSchema['props']>"
                 }
-              }
+              },
+              "description": "机器的 props：表单状态取元素自身与所在字段、fieldset 合并后的结果，其余取元素上的声明。"
             },
             {
               "kind": "field",
@@ -12520,7 +12572,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：根、标题、视觉盒、色块、输入、清空钮与隐藏输入；清空钮在不可清空时收起。"
             }
           ],
           "events": [
@@ -13386,7 +13439,8 @@
                 "type": {
                   "text": "Partial<ColorPickerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 与表单状态收成机器的 props；禁用、只读、校验、必填取解析后的最终状态。"
             },
             {
               "kind": "method",
@@ -13396,7 +13450,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层部件被搬到 portal 落点后不在宿主子树里，把这些根节点额外交给部件查找。"
             },
             {
               "kind": "method",
@@ -13667,7 +13722,8 @@
                     "text": "readonly HTMLElement[]"
                   }
                 }
-              ]
+              ],
+              "description": "部件被移出时，释放它们名下的重复影子输入。"
             },
             {
               "kind": "method",
@@ -13763,7 +13819,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 算出的属性逐个打到作者写的部件上，再同步浮层可见性、懒挂载内容、滚动条与 portal；状态或部件变化时重跑。"
             }
           ],
           "events": [
@@ -14548,7 +14605,8 @@
                 "type": {
                   "text": "Partial<ColorSliderSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 与表单状态收成机器的 props；禁用、只读、校验取解析后的最终状态。"
             },
             {
               "kind": "method",
@@ -14576,7 +14634,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 算出的属性逐个打到作者写的部件上，值气泡的文字由元素代填。"
             }
           ],
           "events": [
@@ -14993,7 +15052,8 @@
                 "type": {
                   "text": "ResolvedFormControlState"
                 }
-              }
+              },
+              "description": "解析禁用、只读、校验、必填的最终状态。"
             },
             {
               "kind": "method",
@@ -15003,7 +15063,8 @@
                 "type": {
                   "text": "Partial<ColorSwatchPickerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 与表单状态收成机器的 props。"
             },
             {
               "kind": "field",
@@ -15103,7 +15164,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "读一个格子部件上的 value、label 与禁用声明，收成 connect 要的格子描述。"
             },
             {
               "kind": "method",
@@ -15137,7 +15199,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 算出的属性打到 root、标题、各格及格内的影子输入、色块与选中标记上。"
             }
           ],
           "events": [
@@ -15373,7 +15436,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 算出的属性打到 root 部件上。"
             }
           ],
           "attributes": [
@@ -16046,7 +16110,8 @@
                 "type": {
                   "text": "Partial<ComboboxSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成状态机的 props：禁用、只读、校验先并入表单控件状态，值类型在交给机器前擦掉。"
             },
             {
               "kind": "method",
@@ -16056,7 +16121,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "被搬到浮层落点的根节点与虚拟列表渲染出的条目根，同样归本元素管。"
             },
             {
               "kind": "method",
@@ -16092,7 +16158,8 @@
                     "text": "readonly HTMLElement[]"
                   }
                 }
-              ]
+              ],
+              "description": "部件节点离开本元素时，交还它们对应的表单影子输入。"
             },
             {
               "kind": "field",
@@ -16147,7 +16214,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 给的属性打到作者写的部件上：先单实例部件，再标签、分组、条目这类多实例部件，最后同步浮层显隐、候选挂载与候选集合上报。"
             }
           ],
           "events": [
@@ -17203,7 +17271,8 @@
                 "type": {
                   "text": "Partial<CommandSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成状态机的 props。"
             },
             {
               "kind": "method",
@@ -17213,7 +17282,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "被搬到浮层落点的根节点，同样归本元素管。"
             },
             {
               "kind": "method",
@@ -17258,7 +17328,8 @@
                     "text": "readonly HTMLElement[]"
                   }
                 }
-              ]
+              ],
+              "description": "部件节点离开本元素时：正被观察的列表离开了，就清掉机器里的列表引用并通知重算。"
             },
             {
               "kind": "method",
@@ -17268,7 +17339,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 给的属性打到作者写的部件上：先单实例部件，再分组与条目，最后同步浮层显隐与自绘滚动条。"
             }
           ],
           "events": [
@@ -17773,6 +17845,7 @@
               "type": {
                 "text": "VisualEnvironmentController | undefined"
               },
+              "description": "本层的视觉环境控制器，子层据此串成父子链；元素未连接时为空。",
               "readonly": true
             },
             {
@@ -17792,7 +17865,8 @@
                 "type": {
                   "text": "VisualEnvironmentPreference"
                 }
-              }
+              },
+              "description": "汇总元素上的视觉轴属性，交给视觉环境控制器。"
             },
             {
               "kind": "method",
@@ -17802,7 +17876,8 @@
                 "type": {
                   "text": "VisualEnvironmentController | undefined"
                 }
-              }
+              },
+              "description": "沿逻辑父链往上找最近的配置作用域，取它的视觉环境控制器；没有则为空。"
             }
           ],
           "attributes": [
@@ -17947,7 +18022,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的根属性打到作者写的根部件上。"
             }
           ],
           "attributes": [
@@ -18266,6 +18342,7 @@
               "type": {
                 "text": "string[]"
               },
+              "description": "当前勾选的条目 value 集合；机器未启动时为空数组。",
               "readonly": true
             },
             {
@@ -18274,6 +18351,7 @@
               "type": {
                 "text": "ContextMenuRadioValue"
               },
+              "description": "当前各单选分组选中的 value；机器未启动时为空对象。",
               "readonly": true
             },
             {
@@ -18291,7 +18369,8 @@
                     "text": "string[]"
                   }
                 }
-              ]
+              ],
+              "description": "命令式写入勾选集合；机器未启动时忽略。"
             },
             {
               "kind": "method",
@@ -18308,7 +18387,8 @@
                     "text": "ContextMenuRadioValue"
                   }
                 }
-              ]
+              ],
+              "description": "命令式写入各单选分组的选中值；机器未启动时忽略。"
             },
             {
               "kind": "field",
@@ -18404,7 +18484,8 @@
                     "text": "MenuSubmenuChild"
                   }
                 }
-              ]
+              ],
+              "description": "把子菜单的触发条目接成父层的一个条目：身份取 value 属性，禁用取子菜单的声明。"
             },
             {
               "kind": "method",
@@ -18422,7 +18503,8 @@
                     "text": "MenuSubmenuChild"
                   }
                 }
-              ]
+              ],
+              "description": "登记一个子菜单：挂进父层菜单树并接好触发条目，返回同步与释放句柄；同一个 trigger 只能登记一次。"
             },
             {
               "kind": "field",
@@ -18500,7 +18582,8 @@
                 "type": {
                   "text": "Partial<ContextMenuSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性与回调汇成机器 props；defaultOpen 缺省为 false。"
             },
             {
               "kind": "method",
@@ -18510,7 +18593,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层被搬到 portal 落点后，那里的节点也要算作本元素的部件。"
             },
             {
               "kind": "method",
@@ -18557,7 +18641,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性打到各部件上，并同步展开 / 收起的可见性；每次更新都重新跑一遍。"
             }
           ],
           "events": [
@@ -19125,7 +19210,8 @@
                 "type": {
                   "text": "Partial<DateFieldSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总元素属性、控件状态（含 fieldset 继承的禁用）与回调成机器 props。"
             },
             {
               "kind": "method",
@@ -19135,7 +19221,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性打到各部件上，并同步每个段位的文字与显隐；每次更新都重新跑一遍。"
             }
           ],
           "events": [
@@ -20150,7 +20237,8 @@
                 "type": {
                   "text": "DatePickerServices"
                 }
-              }
+              },
+              "description": "把三台机器（编排机、内嵌日历机、分段输入机）收成 connect 要的一组。"
             },
             {
               "kind": "method",
@@ -20160,7 +20248,8 @@
                 "type": {
                   "text": "Partial<DatePickerSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总元素属性、控件状态（含 fieldset 继承的禁用）与回调成编排机的 props；defaultOpen 缺省为 false。"
             },
             {
               "kind": "method",
@@ -20275,7 +20364,8 @@
                     "text": "readonly HTMLElement[]"
                   }
                 }
-              ]
+              ],
+              "description": "部件离场时，通知隐藏输入的登记簿释放随之消失的那几份。"
             },
             {
               "kind": "field",
@@ -20339,7 +20429,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性打到各部件上：输入行、标签、浮层、快捷选项、时间列、分段与内嵌日历，并同步展开 / 收起的可见性；每次更新都重跑一遍。"
             }
           ],
           "events": [
@@ -21722,7 +21813,8 @@
                 "type": {
                   "text": "DateRangePickerServices"
                 }
-              }
+              },
+              "description": "把四个控制器各自持有的机器服务聚成一份，供 connect 使用。"
             },
             {
               "kind": "method",
@@ -21732,7 +21824,8 @@
                 "type": {
                   "text": "Partial<DateRangePickerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性收成编排机的 props：禁用、只读、校验、必填先与外层继承来的状态合并，label 是否在场由作者有没有写 label 节点决定。"
             },
             {
               "kind": "method",
@@ -21862,7 +21955,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "连接：用四台机器算出 api，把各部件的属性铺到作者写的节点上，最后同步退场闸门与三套滚动条。"
             },
             {
               "type": {
@@ -22660,7 +22754,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "连接：用 props 算出 api，把属性铺到作者写的根、每一格、标签、取值与头部三个节点上。"
             }
           ],
           "attributes": [
@@ -23071,6 +23166,7 @@
               "type": {
                 "text": "boolean"
               },
+              "description": "确认动作是否在挂起中。",
               "readonly": true
             },
             {
@@ -23079,6 +23175,7 @@
               "type": {
                 "text": "DialogConfirmErrorDetails | null"
               },
+              "description": "最近一次确认失败的详情，没有则为 null。",
               "readonly": true
             },
             {
@@ -23097,7 +23194,8 @@
                     "text": "DialogConfirmErrorDetails"
                   }
                 }
-              ]
+              ],
+              "description": "确认失败时派发 confirm-error 事件。"
             },
             {
               "kind": "method",
@@ -23107,7 +23205,8 @@
                 "type": {
                   "text": "Partial<DialogSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性收成机器 props：确认挂起期间 Escape 与层外交互都不关闭；parts 只引用作者写了的标题与说明。"
             },
             {
               "kind": "method",
@@ -23142,7 +23241,8 @@
                     "text": "DialogActionIntents"
                   }
                 }
-              ]
+              ],
+              "description": "用对话框的 connect 算出 api。"
             },
             {
               "kind": "method",
@@ -23160,7 +23260,8 @@
                     "text": "DialogApi"
                   }
                 }
-              ]
+              ],
+              "description": "把各部件的属性铺到作者写的节点上；content 的 hidden 不铺，收起态由适配器自己管。"
             }
           ],
           "events": [
@@ -23729,7 +23830,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态投影到各角色节点：先写静态部件的属性并填统计与提示文字，再按行序重铺表体。"
             },
             {
               "kind": "method",
@@ -24193,7 +24295,8 @@
                 "type": {
                   "text": "Partial<DownloadTriggerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 汇成机器 props，并接上下载完成 / 失败的通知。"
             },
             {
               "kind": "method",
@@ -24203,7 +24306,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态投影到根节点（作者提供的按钮）上。"
             }
           ],
           "events": [
@@ -24686,6 +24790,7 @@
               "type": {
                 "text": "boolean"
               },
+              "description": "确认是否正挂起（异步确认还没兑现）。",
               "readonly": true
             },
             {
@@ -24694,6 +24799,7 @@
               "type": {
                 "text": "DrawerConfirmErrorDetails | null"
               },
+              "description": "最近一次确认被拒绝的详情，没有则为 null。",
               "readonly": true
             },
             {
@@ -24712,7 +24818,8 @@
                     "text": "DrawerConfirmErrorDetails"
                   }
                 }
-              ]
+              ],
+              "description": "确认被拒绝时派出 confirm-error 事件。"
             },
             {
               "kind": "method",
@@ -24722,7 +24829,8 @@
                 "type": {
                   "text": "Partial<DrawerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 汇成机器 props；确认挂起时 Escape 与点外部都不能收起。"
             },
             {
               "kind": "method",
@@ -24732,7 +24840,8 @@
                 "type": {
                   "text": "boolean"
                 }
-              }
+              },
+              "description": "是否按局部方式绘制：只看 contained，不看有没有容器。"
             },
             {
               "kind": "method",
@@ -24767,7 +24876,8 @@
                     "text": "DialogActionIntents"
                   }
                 }
-              ]
+              ],
+              "description": "用抽屉的 connect 生成 api，确定 / 取消的意图由基类传入。"
             },
             {
               "kind": "method",
@@ -24785,7 +24895,8 @@
                     "text": "DrawerApi"
                   }
                 }
-              ]
+              ],
+              "description": "按部件名把 api 的属性写到对应角色节点；content 去掉 hidden，等退场播完再由闸门落。"
             }
           ],
           "events": [
@@ -25469,7 +25580,8 @@
                 "type": {
                   "text": "Partial<EditableSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 汇成机器 props；禁用、只读、必填、无效四项经 resolveControlState 归并。"
             },
             {
               "kind": "method",
@@ -25497,7 +25609,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态投影到各角色节点；预览区与输入框、三颗钮按是否在编辑态互斥显示。"
             }
           ],
           "events": [
@@ -25948,7 +26061,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态投影到各角色节点。"
             }
           ],
           "attributes": [
@@ -26481,7 +26595,8 @@
                 "type": {
                   "text": "Partial<ExpressionInputSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总机器要的 props：字段给的控件状态、作者写的部件在场情况与宿主属性。"
             },
             {
               "kind": "method",
@@ -26491,7 +26606,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "补全浮层会被搬进 Portal，查找部件时要把 Portal 里的根也算上。"
             },
             {
               "kind": "method",
@@ -26509,7 +26625,8 @@
                     "text": "Service<ExpressionInputSchema>"
                   }
                 }
-              ]
+              ],
+              "description": "给机器注册引用：浮层共用的那几项、定位引擎，以及浮层、输入框、镜像层的取节点入口。"
             },
             {
               "kind": "method",
@@ -26675,7 +26792,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态投成各部件的属性，按次序：固定部件、输入框、浮层与内容、多实例部件（条目、分段、问题行）、最后同步显隐与 Portal"
             }
           ],
           "events": [
@@ -27324,7 +27442,8 @@
                 "type": {
                   "text": "Partial<FieldArraySchema['props']>"
                 }
-              }
+              },
+              "description": "汇总机器要的 props：字段给的控件状态与宿主属性。"
             },
             {
               "kind": "field",
@@ -27492,7 +27611,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把状态投到各部件上：先根、表格、表头与新增把手，再逐行接行内部件。"
             }
           ],
           "events": [
@@ -27902,7 +28022,8 @@
                     "text": "HTMLElement | null"
                   }
                 }
-              ]
+              ],
+              "description": "盯住说明节点：内容或命名属性变化时触发刷新，节点换了才重新盯。"
             },
             {
               "kind": "field",
@@ -27921,7 +28042,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把字段状态与部件在场情况交给 connect，铺到各部件上，再下发给字段里的库内控件。"
             }
           ],
           "attributes": [
@@ -28250,7 +28372,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把状态与部件在场情况交给 connect，铺到各部件上；顺带检查 legend 的位置。"
             },
             {
               "kind": "method",
@@ -28761,7 +28884,8 @@
                 "type": {
                   "text": "Partial<FileUploadSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素的属性与受控状态汇成机器的 props；禁用、无效、只读、必填先与外层表单、字段的状态合并。"
             },
             {
               "kind": "method",
@@ -28950,7 +29074,8 @@
                     "text": "string"
                   }
                 }
-              ]
+              ],
+              "description": "给部件写代填文字：只在这个节点本来就没有文字时才由元素写，文字没变就不重复写。"
             },
             {
               "kind": "field",
@@ -28991,7 +29116,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把状态机的属性与处理器写到各部件上：单例部件直接写；条目按 allFiles 里对应位置的文件逐个写。"
             }
           ],
           "events": [
@@ -29608,7 +29734,7 @@
                 "text": "ElementStructure<XhFilterBuilderElement>"
               },
               "static": true,
-              "default": "{ build: (host) => { if (!host.ctrl.service) return undefined return filterBuilderStructure(connectFilterBuilder(host.ctrl.service, wcNormalize), filterBuilderTranslations(host.ctrl.service.prop), { slotted: (name, key) => host.slotted(name, key), }) }, }"
+              "default": "{ // 元素自己生成结构：按当前条件树与文案出结构，条件行的扩展位由作者的 slot 决定 build: (host) => { // 状态机还没建好：先不生成 if (!host.ctrl.service) return undefined return filterBuilderStructure(connectFilterBuilder(host.ctrl.service, wcNormalize), filterBuilderTranslations(host.ctrl.service.prop), { slotted: (name, key) => host.slotted(name, key), }) }, }"
             },
             {
               "kind": "field",
@@ -29748,7 +29874,8 @@
                 "type": {
                   "text": "Partial<FilterBuilderSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素的属性汇成机器的 props；禁用、只读、无效先与外层表单、字段的状态合并。"
             },
             {
               "kind": "method",
@@ -30075,7 +30202,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把状态机的属性与处理器写到各部件上：根与标题直接写，组与条件部件按所属组或条件的路径取各自的属性。"
             }
           ],
           "events": [
@@ -30373,7 +30501,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把根与各分隔符的属性写到作者节点上。"
             }
           ],
           "attributes": [
@@ -30667,7 +30796,8 @@
                 "type": {
                   "text": "Partial<FloatButtonSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素的属性汇成机器的 props；未写的布尔取 false。"
             },
             {
               "kind": "method",
@@ -30677,7 +30807,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "首次用到时才建运行时配置（层登记与 id 生成）。"
             },
             {
               "kind": "field",
@@ -30701,7 +30832,8 @@
                     "text": "Service<FloatButtonSchema>"
                   }
                 }
-              ]
+              ],
+              "description": "机器建好时，把配置、层登记函数与根节点读取函数交给机器。"
             },
             {
               "kind": "method",
@@ -30711,7 +30843,8 @@
                 "type": {
                   "text": "FloatButtonAppearance"
                 }
-              }
+              },
+              "description": "只交给 connect 读的外观属性：位置角、贴边距离、悬停展开、变体、语气、尺寸与文案。"
             },
             {
               "kind": "method",
@@ -30721,7 +30854,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把状态机的属性与处理器写到根、触发器与展开组上。"
             }
           ],
           "events": [
@@ -31175,7 +31309,8 @@
                 "type": {
                   "text": "Partial<FloatingPanelSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调收成机器的 props；布尔原样透传，没写就交回机器取缺省。"
             },
             {
               "kind": "method",
@@ -31203,7 +31338,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "懒建运行时配置：退场闸门要用，建一次后复用。"
             },
             {
               "kind": "method",
@@ -31251,7 +31387,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染后把连接层的属性分发到各角色节点，并按展开态驱动退场闸门与定位层、正文的显隐。"
             }
           ],
           "events": [
@@ -31632,7 +31769,8 @@
                 "type": {
                   "text": "Partial<FocusTrapSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的四个开关收成机器的 props，没写的留 undefined 交回机器取缺省。"
             },
             {
               "kind": "field",
@@ -31666,7 +31804,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染后把连接层的属性分发到根节点。"
             }
           ],
           "attributes": [
@@ -31953,7 +32092,7 @@
               "name": "ctrl",
               "privacy": "private",
               "readonly": true,
-              "default": "new MachineController<FormSchema>( this, formMachine, () => this.machineProps(), // 落焦与\"哪个字段排在前面\"都要现查这棵子树，机器因此得拿到那个 <form>。 // getter 而不是当下的节点：角色节点是作者渲染的，随时可能换一批 { onBuilt: (svc) => { const host = this as unknown as { [FORM_SERVICE]?: Service<FormSchema> } host[FORM_SERVICE] = svc svc.refs.set('getRootEl', () => this.getPart('root')) }, }, )"
+              "default": "new MachineController<FormSchema>( this, formMachine, () => this.machineProps(), // 落焦与\"哪个字段排在前面\"都要现查这棵子树，机器因此得拿到那个 <form>。 // getter 而不是当下的节点：角色节点是作者渲染的，随时可能换一批 { // 机器建好（含重连后重建）：登记服务供子元素查找，并交出根节点的取法 onBuilt: (svc) => { const host = this as unknown as { [FORM_SERVICE]?: Service<FormSchema> } host[FORM_SERVICE] = svc svc.refs.set('getRootEl', () => this.getPart('root')) }, }, )"
             },
             {
               "kind": "method",
@@ -31963,7 +32102,8 @@
                 "type": {
                   "text": "Partial<FormSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调收成机器的 props，值类型只给作者看，交给机器时擦回缺省的值表。"
             },
             {
               "kind": "method",
@@ -32032,7 +32172,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "清空所有错误。"
             },
             {
               "kind": "method",
@@ -32205,7 +32346,8 @@
                     "text": "P"
                   }
                 }
-              ]
+              ],
+              "description": "读某个字段的当前值。"
             },
             {
               "kind": "method",
@@ -32240,6 +32382,7 @@
               "type": {
                 "text": "number"
               },
+              "description": "当前有错误的字段数。",
               "readonly": true
             },
             {
@@ -32277,7 +32420,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染后把连接层的属性分发到各角色节点，并向字段里的控件交出值端口与最近的状态。"
             }
           ],
           "events": [
@@ -32771,7 +32915,8 @@
                 "type": {
                   "text": "Partial<FormatInputSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调收成机器的 props；禁用、只读、无效三轴先经表单与字段的下传状态解析。"
             },
             {
               "kind": "method",
@@ -33004,7 +33149,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染后把连接层的属性分发到各角色节点。"
             }
           ],
           "events": [
@@ -33393,7 +33539,8 @@
                 "type": {
                   "text": "Partial<FunnelChartSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的响应式属性整理成机器入参；通知回调指向元素自己的派发方法。"
             },
             {
               "kind": "method",
@@ -33550,7 +33697,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮渲染：按 connect 的属性写回各部件，再补绘图区、提示框、空态与读屏摘要。"
             },
             {
               "kind": "method",
@@ -33648,7 +33796,8 @@
                     "text": "FunnelChartApi"
                   }
                 }
-              ]
+              ],
+              "description": "画一个标记：同标签的旧节点直接复用，否则新建 SVG 元素，再写上属性。"
             },
             {
               "kind": "method",
@@ -34096,7 +34245,8 @@
                 "type": {
                   "text": "Partial<GraphChartSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的响应式属性整理成机器入参；通知回调指向元素自己的派发方法。"
             },
             {
               "kind": "method",
@@ -34306,7 +34456,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮渲染：按 connect 的属性写回各部件，再补图例、绘图区、提示框、空态与读屏摘要。"
             },
             {
               "kind": "method",
@@ -34373,7 +34524,8 @@
                     "text": "GraphChartApi"
                   }
                 }
-              ]
+              ],
+              "description": "画一个标记：同标签的旧节点直接复用，否则新建 SVG 元素，再写上属性。"
             },
             {
               "kind": "method",
@@ -34825,7 +34977,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "作者在宿主之外另给的部件根（如与 Sortable 嵌套组合时交进来的行），查部件时一并纳入。"
             },
             {
               "kind": "field",
@@ -34888,7 +35041,8 @@
                 "type": {
                   "text": "Partial<GridListSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的响应式属性整理成机器入参；labelled 取决于作者有没有写 label 部件。"
             },
             {
               "kind": "method",
@@ -34936,7 +35090,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮渲染：写回根、标题、空态、加载占位，再为每一行及行内部件写回属性。"
             }
           ],
           "events": [
@@ -35326,7 +35481,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮渲染：按元素属性写回根的属性，再为每个格子按作者写的占位声明写回属性。"
             }
           ],
           "attributes": [
@@ -35756,7 +35912,8 @@
                 "type": {
                   "text": "Partial<HeatmapSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性与三个通知回调整理成机器的 props。"
             },
             {
               "kind": "field",
@@ -35863,7 +36020,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写到各部件上：先写固定的单例部件，再写成组出现的部件。"
             }
           ],
           "events": [
@@ -36422,7 +36580,8 @@
                 "type": {
                   "text": "Partial<HierarchyChartSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性与四个通知回调整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -36598,7 +36757,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后把 connect 算出的属性写到各部件上；路径、图例、图元、提示框与空态的内容由元素生成。"
             },
             {
               "kind": "method",
@@ -36665,7 +36825,8 @@
                     "text": "HierarchyChartApi"
                   }
                 }
-              ]
+              ],
+              "description": "画一个标记：标签名一致就复用旧节点，否则新建 SVG 元素；分组递归画子标记，文字标记写文字。"
             },
             {
               "kind": "method",
@@ -37103,7 +37264,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "读响应式属性算出切段，写好 root 的属性，再铺片段。"
             },
             {
               "kind": "method",
@@ -37458,7 +37620,8 @@
                 "type": {
                   "text": "Partial<HoverCardSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性与通知回调整理成机器的 props，标题与说明按作者写了没有决定是否引用。"
             },
             {
               "kind": "method",
@@ -37468,7 +37631,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层搬到 portal 落点后，部件查找要把这些落点根也包括进来。"
             },
             {
               "kind": "method",
@@ -37503,7 +37667,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后：监听说明内容的有无，把 connect 算出的属性写到各部件上，再同步可见性、懒挂载内容、滚动条与 portal 落点。"
             }
           ],
           "events": [
@@ -37832,7 +37997,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新后：写好 root 与 glyph 的属性，把图元铺进 glyph 空壳，并报出两类静默走偏的用法。"
             },
             {
               "kind": "method",
@@ -38357,7 +38523,8 @@
                 "type": {
                   "text": "Partial<ImageCropperSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，禁用与只读按宿主与 fieldset 的状态合成，变更事件回送给作者。"
             },
             {
               "kind": "method",
@@ -38498,7 +38665,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：给各单实例部件铺属性，再给每个把手与翻转按钮按它自报的身份接行为。"
             }
           ],
           "events": [
@@ -39121,7 +39289,8 @@
                 "type": {
                   "text": "Partial<ImageViewerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，开合与翻页变化经 notify 回送给作者。"
             },
             {
               "kind": "method",
@@ -39131,7 +39300,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层搬走后的遮罩与定位层也算本元素的部件，查找部件时要把它们的根算进来。"
             },
             {
               "kind": "method",
@@ -39159,7 +39329,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：给各部件铺属性，代填计数器，按退场进度决定浮层是否收起并同步 Portal。"
             }
           ],
           "events": [
@@ -39519,7 +39690,8 @@
                 "type": {
                   "text": "Partial<ImageSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，状态变化经 notify 回送给作者。"
             },
             {
               "kind": "method",
@@ -39567,7 +39739,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：把各部件的属性与显隐落到节点上，再同步预览层，最后补报已就绪的图。"
             }
           ],
           "events": [
@@ -39789,7 +39962,8 @@
                 "type": {
                   "text": "Partial<InfiniteScrollSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，取数请求经 notify 回送给作者。"
             },
             {
               "kind": "method",
@@ -39817,7 +39991,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：给根、哨兵与取下一页的按钮铺属性。"
             }
           ],
           "events": [
@@ -39974,7 +40149,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：给根与每一段前后缀铺属性。"
             }
           ],
           "attributes": [
@@ -40395,7 +40571,8 @@
                 "type": {
                   "text": "Partial<JsonViewerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，变更事件回送给作者。"
             },
             {
               "kind": "field",
@@ -40487,7 +40664,8 @@
                     "text": "string"
                   }
                 }
-              ]
+              ],
+              "description": "按行的形态建节点：分支行是控制行加子层容器，标量行是键名加值。"
             },
             {
               "kind": "method",
@@ -40529,7 +40707,8 @@
                     "text": "Set<string>"
                   }
                 }
-              ]
+              ],
+              "description": "把一层节点铺进 container：复用缓存的行，形态变了才重建，铺完把 DOM 次序对齐到期望次序。"
             },
             {
               "kind": "field",
@@ -40588,7 +40767,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：铺根、空态与工具条，再按 view 铺原文档或树的行。"
             },
             {
               "kind": "method",
@@ -41148,7 +41328,8 @@
                 "type": {
                   "text": "KbdApi"
                 }
-              }
+              },
+              "description": "按当前 property 现算一次连接层 api；平台为 auto 或没给时用连接时探测到的平台。"
             },
             {
               "kind": "field",
@@ -41163,7 +41344,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把键帽结构与监听接到 DOM：根属性、逐键 span、keydown 目标三件事。"
             }
           ],
           "events": [
@@ -41471,7 +41653,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "运行时配置只建一次；已有就沿用。"
             },
             {
               "kind": "method",
@@ -41500,7 +41683,8 @@
                 "type": {
                   "text": "Partial<LayoutSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 整理成状态机属性，未设的布尔值落回 false。"
             },
             {
               "kind": "method",
@@ -41510,7 +41694,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次刷新：按状态机现状连接 api，再把各段的属性写到对应部件上。"
             }
           ],
           "events": [
@@ -41805,7 +41990,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把列表各部件的属性写到作者提供的节点上：根一次，条目与条目内的各位可出现多次。"
             }
           ],
           "attributes": [
@@ -42182,7 +42368,8 @@
                 "type": {
                   "text": "FormControlState"
                 }
-              }
+              },
+              "description": "合并元素自身与外层 fieldset 的禁用、只读、无效声明。"
             },
             {
               "kind": "field",
@@ -42205,7 +42392,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "虚拟列表下条目由虚拟器渲染，把当前渲染出的条目根节点交给基类一并当作部件。"
             },
             {
               "kind": "field",
@@ -42223,7 +42411,8 @@
                 "type": {
                   "text": "Partial<ListboxSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 整理成状态机属性；值相关的几项先擦掉类型。"
             },
             {
               "kind": "method",
@@ -42260,7 +42449,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "读出作者在条目节点上写的 value 与禁用声明；给了 collection 时没写禁用就交给数据定夺。"
             },
             {
               "kind": "method",
@@ -42270,7 +42460,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次刷新：按状态机现状连接 api，把各部件的属性写到作者提供的节点上。"
             }
           ],
           "events": [
@@ -42742,7 +42933,8 @@
                 "type": {
                   "text": "Partial<LoadingBarSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 整理成状态机属性。"
             },
             {
               "kind": "method",
@@ -42752,7 +42944,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次刷新：连接 api，把各部件属性写到作者节点上，并按是否可见收放根节点。"
             }
           ],
           "events": [
@@ -43047,7 +43240,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "运行时配置只建一次；已有就沿用。"
             },
             {
               "kind": "method",
@@ -43076,7 +43270,8 @@
                 "type": {
                   "text": "LogProps"
                 }
-              }
+              },
+              "description": "把元素上的 property 整理成连接层的视图属性。"
             },
             {
               "kind": "method",
@@ -43121,7 +43316,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次刷新：连接 api，让粘底句柄按当前节点重绑，把各部件属性写到作者节点上。"
             }
           ],
           "events": [
@@ -43432,7 +43628,8 @@
                 "type": {
                   "text": "MarkdownStreamProps"
                 }
-              }
+              },
+              "description": "把元素上的 property 整理成连接层的视图属性。"
             },
             {
               "kind": "method",
@@ -43442,7 +43639,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次刷新：连接 api，写根与内容属性，跟踪流式光标，更新播报区，再铺块。"
             },
             {
               "kind": "method",
@@ -43691,7 +43889,8 @@
                 "type": {
                   "text": "Partial<MarqueeSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 整理成状态机属性，未设的布尔值落回 false。"
             },
             {
               "kind": "method",
@@ -43719,7 +43918,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次刷新：连接 api，把根、轨道与暂停开关的属性写到作者节点上。"
             }
           ],
           "events": [
@@ -44004,7 +44204,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次刷新：按档位算列数、量高度、给各项分配列，把属性写到作者节点上并搬进各列。"
             }
           ],
           "attributes": [
@@ -44201,7 +44402,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：先看作者有没有写 logo 部件，再用响应式属性算出矩阵，写根节点属性与尺寸，重绘几何，最后给 logo 部件写落位属性。"
             },
             {
               "kind": "method",
@@ -44731,7 +44933,8 @@
                 "type": {
                   "text": "Partial<MentionSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素的属性整理成机器 props：禁用 / 只读 / 必填 / 无效先经 resolveControlState 合并外层状态，有没有 label 部件决定输入框名字的指向。"
             },
             {
               "kind": "method",
@@ -44741,7 +44944,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层被搬到落点后不在宿主子树里：把落点里的根交给部件查找，才能照常找到 positioner 与 content。"
             },
             {
               "kind": "method",
@@ -44778,7 +44982,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：算出 api，给各部件写属性；候选逐条铺设；再同步退场闸门与显隐，最后上报候选集合并接上滚动条与 portal。"
             }
           ],
           "events": [
@@ -45534,7 +45739,8 @@
                     "text": "string[]"
                   }
                 }
-              ]
+              ],
+              "description": "命令式写入勾选值；元素还没连接、机器没建好时忽略。"
             },
             {
               "kind": "method",
@@ -45551,7 +45757,8 @@
                     "text": "MenuRadioValue"
                   }
                 }
-              ]
+              ],
+              "description": "命令式写入单选值；元素还没连接、机器没建好时忽略。"
             },
             {
               "kind": "field",
@@ -45721,7 +45928,8 @@
                 "type": {
                   "text": "Partial<MenuSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性汇总成机器的 props：布尔缺席即 undefined，缺省交回机器与 connect。\ndefaultOpen 缺席按 false；fitAvailableHeight 没写时沿用父触发条目所在菜单的取值。"
             },
             {
               "kind": "method",
@@ -45739,7 +45947,8 @@
                     "text": "MenuSubmenuChild"
                   }
                 }
-              ]
+              ],
+              "description": "把子菜单触发条目当作本菜单的一条 item 打属性，身份取 trigger 上的 value。"
             },
             {
               "kind": "method",
@@ -45757,7 +45966,8 @@
                     "text": "MenuSubmenuChild"
                   }
                 }
-              ]
+              ],
+              "description": "子菜单元素向父菜单登记：把子层逻辑树挂到本层下并立刻给触发条目接线；返回同步与释放的句柄。接线失败时回滚登记。"
             },
             {
               "kind": "method",
@@ -45775,7 +45985,8 @@
                     "text": "HTMLElement | null"
                   }
                 }
-              ]
+              ],
+              "description": "同步本元素（子菜单形态）所属的父菜单与触发条目：换了就先注销旧登记再向新父菜单登记；trigger 为 null 表示断开。"
             },
             {
               "kind": "method",
@@ -45785,7 +45996,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "被搬到 portal 落点的部件根，部件查询把它们也算进来。"
             },
             {
               "kind": "method",
@@ -45832,7 +46044,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器的产出写到作者的节点上：触发器、定位层、内容、箭头、各条目与分组，最后处理内容的显隐、条目挂载与 portal。"
             }
           ],
           "events": [
@@ -46464,6 +46677,7 @@
               "type": {
                 "text": "string[]"
               },
+              "description": "当前勾选值的副本；机器没建好时为空数组。",
               "readonly": true
             },
             {
@@ -46472,6 +46686,7 @@
               "type": {
                 "text": "MenubarRadioValue"
               },
+              "description": "当前单选值的副本；机器没建好时为空对象。",
               "readonly": true
             },
             {
@@ -46489,7 +46704,8 @@
                     "text": "string[]"
                   }
                 }
-              ]
+              ],
+              "description": "命令式写入勾选值；元素还没连接、机器没建好时忽略。"
             },
             {
               "kind": "method",
@@ -46506,7 +46722,8 @@
                     "text": "MenubarRadioValue"
                   }
                 }
-              ]
+              ],
+              "description": "命令式写入单选值；元素还没连接、机器没建好时忽略。"
             },
             {
               "kind": "field",
@@ -46622,7 +46839,8 @@
                     "text": "MenuSubmenuChild"
                   }
                 }
-              ]
+              ],
+              "description": "把子菜单触发条目当作所属菜单里的一条 item 打属性，身份取 trigger 上的 value。"
             },
             {
               "kind": "method",
@@ -46640,7 +46858,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "找触发条目所在的带 value 的 content，即它属于哪张菜单；找不到就报错。"
             },
             {
               "kind": "method",
@@ -46658,7 +46877,8 @@
                     "text": "MenuSubmenuChild"
                   }
                 }
-              ]
+              ],
+              "description": "子菜单元素向菜单栏登记：把子层逻辑树挂到栏的逻辑树下并立刻给触发条目接线；返回同步与释放的句柄。接线失败时回滚登记。"
             },
             {
               "kind": "field",
@@ -46683,7 +46903,8 @@
                 "type": {
                   "text": "Partial<MenubarSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性汇总成机器的 props：布尔缺席即 undefined，缺省交回机器与 connect。"
             },
             {
               "kind": "method",
@@ -46718,7 +46939,8 @@
                 "type": {
                   "text": "string | null"
                 }
-              }
+              },
+              "description": "当前展开的那张菜单的 value；都收起时为 null。"
             },
             {
               "kind": "method",
@@ -46728,7 +46950,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "被搬到 portal 落点的部件根，部件查询把它们也算进来。"
             },
             {
               "kind": "method",
@@ -46775,7 +46998,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器的产出写到作者的节点上：根、入口、定位层、内容（含退场闸门与 portal）、分组、条目、箭头与分隔线。"
             }
           ],
           "events": [
@@ -47261,7 +47485,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "惰性建运行时配置：粘底句柄创建时才需要它，只建一次。"
             },
             {
               "kind": "method",
@@ -47325,7 +47550,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各角色节点上；每次属性或机器状态变化后都会重跑。"
             }
           ],
           "events": [
@@ -47755,7 +47981,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "取链接节点的身份：第一次见到时分配 link-N，之后同一节点始终返回同一个。"
             },
             {
               "kind": "field",
@@ -47792,7 +48019,8 @@
                 "type": {
                   "text": "Partial<NavigationMenuSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总当前的元素属性，作为机器的 props 来源；每次属性变化都会重新取。"
             },
             {
               "kind": "method",
@@ -47865,7 +48093,8 @@
                     "text": "{ value: string, gate: ExitGate }"
                   }
                 }
-              ]
+              ],
+              "description": "释放一个面板的退场闸门：先报离场、销毁闸门并直接收起，再从登记表里摘掉。"
             },
             {
               "kind": "method",
@@ -47883,7 +48112,8 @@
                     "text": "readonly HTMLElement[]"
                   }
                 }
-              ]
+              ],
+              "description": "部件节点被摘掉时：已建退场闸门的面板立刻结清，不再等动画。"
             },
             {
               "kind": "method",
@@ -47937,7 +48167,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各角色节点上；每次属性或机器状态变化后都会重跑。"
             }
           ],
           "events": [
@@ -48330,7 +48561,8 @@
                 "type": {
                   "text": "Partial<NotificationSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总当前的元素属性，作为机器的 props 来源；每次属性变化都会重新取。"
             },
             {
               "kind": "method",
@@ -48401,7 +48633,8 @@
                     "text": "string"
                   }
                 }
-              ]
+              ],
+              "description": "按 id 撤掉一条通知。"
             },
             {
               "kind": "method",
@@ -48410,7 +48643,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "清空队列。"
             },
             {
               "kind": "field",
@@ -48436,6 +48670,7 @@
               "type": {
                 "text": "number"
               },
+              "description": "当前可见通知的条数。",
               "readonly": true
             },
             {
@@ -48453,7 +48688,8 @@
                     "text": "NotificationPlacement"
                   }
                 }
-              ]
+              ],
+              "description": "取落在某个位置上的那几条通知。"
             },
             {
               "kind": "field",
@@ -48470,7 +48706,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各角色节点上；每次属性或机器状态变化后都会重跑。"
             }
           ],
           "events": [
@@ -48884,7 +49121,8 @@
                 "type": {
                   "text": "Partial<NotificationItemSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总当前的元素属性，作为机器的 props 来源；每次属性变化都会重新取。"
             },
             {
               "kind": "field",
@@ -48934,7 +49172,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到各角色节点上；每次属性或机器状态变化后都会重跑。"
             }
           ],
           "events": [
@@ -49215,7 +49454,8 @@
                 "type": {
                   "text": "Partial<NumberAnimationSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总当前的元素属性，作为机器的 props 来源；每次属性变化都会重新取。"
             },
             {
               "kind": "method",
@@ -49225,7 +49465,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到根节点上，并把格式化后的数字写成它的文本；机器每帧推进都会重跑。"
             }
           ],
           "events": [
@@ -49674,7 +49915,8 @@
                 "type": {
                   "text": "Partial<NumberFieldSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 汇成机器的 props；禁用 / 只读 / 必填 / 无效先与外层字段、字段集合并，作者写没写 label 节点决定是否指向标题。"
             },
             {
               "kind": "field",
@@ -49702,7 +49944,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮更新把 connect 产出的各部件属性打到作者写的节点上。"
             }
           ],
           "events": [
@@ -50132,7 +50375,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮更新把 connect 产出的各部件属性打到作者写的节点上。"
             }
           ],
           "attributes": [
@@ -50598,7 +50842,8 @@
                     "text": "boolean"
                   }
                 }
-              ]
+              ],
+              "description": "取得每页条数下拉的退场闸门，第一次用时按当前展开态建立。"
             },
             {
               "kind": "method",
@@ -50608,7 +50853,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "把两个浮层搬走后的根节点交给基类，参与部件查找与清理。"
             },
             {
               "kind": "method",
@@ -50651,7 +50897,8 @@
                     "text": "Service<SelectSchema>"
                   }
                 }
-              ]
+              ],
+              "description": "给内嵌下拉的机器注入配置、层登记、退场闸门、定位引擎与元素 getter。"
             },
             {
               "kind": "method",
@@ -50808,7 +51055,8 @@
                 "type": {
                   "text": "Partial<PaginationSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 汇成翻页机的 props。"
             },
             {
               "kind": "method",
@@ -50818,7 +51066,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮更新把两台机器的 connect 产出打到作者写的节点上：先静态部件，再逐个页码、省略位，最后内嵌下拉与折叠面板的显隐。"
             },
             {
               "kind": "method",
@@ -50839,7 +51088,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "拆掉自建的下拉节点：先释放浮层，再逐个撤掉属性接线并移除节点。"
             },
             {
               "kind": "method",
@@ -51377,7 +51627,8 @@
                 "type": {
                   "text": "Partial<PasswordInputSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 汇成机器的 props；禁用 / 只读 / 必填 / 无效先与外层字段、字段集合并，作者写没写 label 节点决定是否指向标题。"
             },
             {
               "kind": "method",
@@ -51387,7 +51638,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮更新把 connect 产出的各部件属性打到作者写的节点上，并维护大写锁定提示的文字。"
             }
           ],
           "events": [
@@ -51934,7 +52186,8 @@
                 "type": {
                   "text": "Partial<PieChartSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的 property 汇成机器的 props。"
             },
             {
               "kind": "method",
@@ -52109,7 +52362,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每轮更新把 connect 产出打到作者写的节点上：先打静态部件，再往图例、绘图区、中心、提示框、空态里生成内容，最后画读屏用的摘要与数据表。"
             },
             {
               "kind": "method",
@@ -52207,7 +52461,8 @@
                     "text": "PieChartApi"
                   }
                 }
-              ]
+              ],
+              "description": "画一个标记：同标签的旧节点原地复用，否则新建 SVG 元素；分组递归画子标记，文字标记写文字。"
             },
             {
               "kind": "method",
@@ -52783,7 +53038,8 @@
                 "type": {
                   "text": "Partial<PinInputSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性整理成机器属性：禁用、只读、必填、无效交给 resolveControlState 定案，有没有 label 节点决定 labelled。"
             },
             {
               "kind": "method",
@@ -52793,7 +53049,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把连接层算出的属性写到各部件节点上；状态或属性变化后都会重跑。"
             }
           ],
           "events": [
@@ -53465,7 +53722,8 @@
                 "type": {
                   "text": "Partial<PopoverSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性整理成 popover 机器的属性；确认挂起期间关掉 Escape 与层外交互收起。"
             },
             {
               "kind": "method",
@@ -53486,7 +53744,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "搬到别处（portal 落点）的部件根节点，按角色查找部件时要把它们也算进来。"
             },
             {
               "kind": "method",
@@ -53521,7 +53780,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把连接层的属性写到各部件，再按退场闸门定 content 可见性、按挂载策略铺内容、同步滚动条与 portal。"
             }
           ],
           "events": [
@@ -54148,7 +54408,8 @@
                 "type": {
                   "text": "Partial<PopoverSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性整理成 popover 机器的属性。"
             },
             {
               "kind": "method",
@@ -54158,7 +54419,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "搬到别处（portal 落点）的部件根节点，按角色查找部件时要把它们也算进来。"
             },
             {
               "kind": "method",
@@ -54193,7 +54455,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把连接层的属性写到各部件，再按退场闸门定 content 可见性、按挂载策略铺内容、同步滚动条与 portal。"
             }
           ],
           "events": [
@@ -54550,7 +54813,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到根部件，用退场闸门定可见性与内容挂载，退场结束后发 exit-complete。"
             }
           ],
           "events": [
@@ -54885,7 +55149,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性写到固定部件，再生成分段、刻度、目标线与指针这些随数据变化的节点。"
             },
             {
               "kind": "method",
@@ -55357,7 +55622,8 @@
                 "type": {
                   "text": "Partial<PromptInputSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性与回调整理成机器属性。"
             },
             {
               "kind": "method",
@@ -55367,7 +55633,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把连接层的属性写到根、控制层、输入框与发送钮上。"
             }
           ],
           "events": [
@@ -55953,7 +56220,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：先铺根与底栏等单例部件，再按题铺题干、说明、选项组、备注与选项。"
             },
             {
               "kind": "field",
@@ -55985,7 +56253,8 @@
                     "text": "string"
                   }
                 }
-              ]
+              ],
+              "description": "作者没写内容时代填说明文字；作者自己写过的不覆盖。"
             }
           ],
           "events": [
@@ -56631,7 +56900,8 @@
                 "type": {
                   "text": "Partial<RadarChartSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总元素上的各项属性与回调，交给机器作为 props"
             },
             {
               "kind": "method",
@@ -56797,7 +57067,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：根、标题、视口，再画图例、绘图区、提示框与空态，最后铺摘要与数据表。"
             },
             {
               "kind": "method",
@@ -56895,7 +57166,8 @@
                     "text": "RadarChartApi"
                   }
                 }
-              ]
+              ],
+              "description": "把一个场景标记画成 SVG 节点：同标签的旧节点复用，否则新建。"
             },
             {
               "kind": "method",
@@ -57425,7 +57697,8 @@
                 "type": {
                   "text": "ResolvedFormControlState"
                 }
-              }
+              },
+              "description": "把作者写的状态与所在环境合成最终的禁用 / 只读 / 无效 / 必填"
             },
             {
               "kind": "method",
@@ -57435,7 +57708,8 @@
                 "type": {
                   "text": "Partial<RadioGroupSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总元素上的各项属性与回调，交给机器作为 props"
             },
             {
               "kind": "method",
@@ -57490,7 +57764,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "一个条目的声明：值取 value 属性，禁用取作者写的"
             },
             {
               "kind": "method",
@@ -57524,7 +57799,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：根、标题、每个条目及其里面的部件，最后是 segmented 的滑块。"
             }
           ],
           "events": [
@@ -58075,7 +58351,8 @@
                 "type": {
                   "text": "Partial<RatingSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总元素上的各项属性与回调，交给机器作为 props"
             },
             {
               "kind": "method",
@@ -58157,7 +58434,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态接到作者的节点上：根、标题、评分带、表单影子、分值文本，再逐颗铺星。"
             }
           ],
           "events": [
@@ -58545,7 +58823,8 @@
                 "type": {
                   "text": "ReasoningProps"
                 }
-              }
+              },
+              "description": "收集视图属性：这些不进机器，直接交给 connect（文案要按组件名取全局分桶）。"
             },
             {
               "kind": "field",
@@ -58598,7 +58877,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染：连出 api，把各部件属性写到作者节点上，再让内容区的收起跟着退场闸门走。"
             }
           ],
           "events": [
@@ -59008,7 +59288,8 @@
                 "type": {
                   "text": "Partial<ResizableSchema['props']>"
                 }
-              }
+              },
+              "description": "收集机器属性；disabled 缺席按 false 处理，两个通知回调指向元素自己的事件派发。"
             },
             {
               "kind": "method",
@@ -59055,7 +59336,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染：连出 api，把属性写到根节点和每个把手上。"
             }
           ],
           "events": [
@@ -59438,7 +59720,8 @@
                 "type": {
                   "text": "Partial<SankeyChartSchema['props']>"
                 }
-              }
+              },
+              "description": "收集机器属性；四个通知回调指向元素自己的事件派发。"
             },
             {
               "kind": "method",
@@ -59604,7 +59887,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染：连出 api，把各部件属性写到作者节点上，再由库补画图例、绘图区、提示框和空态文字，最后补读屏摘要与数据表。"
             },
             {
               "kind": "method",
@@ -59702,7 +59986,8 @@
                     "text": "SankeyChartApi"
                   }
                 }
-              ]
+              ],
+              "description": "画一个标记：同标签的旧节点复用，否则新建 SVG 元素；分组递归画子标记，文字标记写文字。"
             },
             {
               "kind": "method",
@@ -60114,7 +60399,8 @@
                 "type": {
                   "text": "ScrollAreaProps"
                 }
-              }
+              },
+              "description": "收集滚动区属性并并入全局配置；forceVisible 缺席按 false 处理，滚动与触底通知指向元素自己的事件派发。"
             },
             {
               "kind": "method",
@@ -60181,7 +60467,8 @@
                     "text": "number"
                   }
                 }
-              ]
+              ],
+              "description": "兼容 scrollTo(x, y) 与 scrollTo(options) 两种写法，统一成选项后交给 api 滚动视口"
             },
             {
               "kind": "method",
@@ -60253,7 +60540,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染：连出 api，把属性写到根、视口、内容层、每条滚动条（含其轨道与滑块）和交叉口上。"
             }
           ],
           "events": [
@@ -60539,7 +60827,8 @@
                 "type": {
                   "text": "Partial<ScrollbarSchema['props']>"
                 }
-              }
+              },
+              "description": "收集机器属性；布尔项缺席按 false 处理，四个事件指向元素自己的派发。"
             },
             {
               "kind": "method",
@@ -60578,7 +60867,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次渲染：连出 api，把属性写到根、轨道、滑块和交叉口上。"
             }
           ],
           "events": [
@@ -60927,7 +61217,7 @@
                 "text": "ElementStructure<XhSelectElement>"
               },
               "static": true,
-              "default": "{ build: (host) => { if (!host.ctrl.service) return undefined const api = connectSelect(host.ctrl.service, wcNormalize) const nodes = selectStructure(api, { label: host.label, clearable: host.clearable, empty: host.empty, virtualItems: host.virtual ? (host.virtualBinding?.virtualItems ?? []) : undefined, slotted: (name, key) => host.slotted(name, key), contentMounted: host.listMounted(api), }) // 虚拟化那一块还在路上：先不铺 Virtualizer 的视口与内容层，列表本体空着 return host.virtual && !host.virtualBinding ? unwrapDelegated(nodes, VIRTUAL_STRUCTURE_DELEGATE.name) : nodes }, }"
+              "default": "{ // 按当前机器状态与数据生成标准结构的节点树；机器还没建好时返回 undefined build: (host) => { // 机器尚未创建 if (!host.ctrl.service) return undefined const api = connectSelect(host.ctrl.service, wcNormalize) const nodes = selectStructure(api, { label: host.label, clearable: host.clearable, empty: host.empty, virtualItems: host.virtual ? (host.virtualBinding?.virtualItems ?? []) : undefined, slotted: (name, key) => host.slotted(name, key), contentMounted: host.listMounted(api), }) // 虚拟化的绑定还没加载好：先不铺视口与内容层，列表本体空着 // 虚拟化那一块还在路上：先不铺 Virtualizer 的视口与内容层，列表本体空着 return host.virtual && !host.virtualBinding ? unwrapDelegated(nodes, VIRTUAL_STRUCTURE_DELEGATE.name) : nodes }, }"
             },
             {
               "kind": "field",
@@ -61404,7 +61694,8 @@
                 "type": {
                   "text": "Partial<SelectSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总属性与作者节点上的声明，算出交给机器的 props；值类型在这里擦回去，由机器编成键"
             },
             {
               "kind": "method",
@@ -61414,7 +61705,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "搬进 Portal 的浮层根与虚拟化渲出的条目根，也归本实例所有"
             },
             {
               "kind": "method",
@@ -61536,7 +61828,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态按部件逐个写到作者节点上：先标题与触发区，再标签，再浮层与占位，再条目，最后虚拟化与收放"
             }
           ],
           "events": [
@@ -62197,7 +62490,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把分隔属性写到作者节点上：先根，再所有线，最后文字"
             }
           ],
           "attributes": [
@@ -62658,7 +62952,8 @@
                 "type": {
                   "text": "Partial<SideNavSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总元素上的属性，算出交给机器的 props"
             },
             {
               "kind": "method",
@@ -62668,7 +62963,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "保证运行时配置已建好；重连后会重建"
             },
             {
               "kind": "method",
@@ -62725,7 +63021,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "搬进 Portal 的弹出面板与名称提示根，也归本实例所有"
             },
             {
               "kind": "field",
@@ -62860,7 +63157,8 @@
                     "text": "{ value: string, gate: ExitGate }"
                   }
                 }
-              ]
+              ],
+              "description": "弹出面板离场结清：向机器撤销登记、销毁闸门、收起节点并清掉记录"
             },
             {
               "kind": "method",
@@ -62878,7 +63176,8 @@
                     "text": "readonly HTMLElement[]"
                   }
                 }
-              ]
+              ],
+              "description": "部件节点被移出时：有退场闸门记录的先结清，避免闸门悬空"
             },
             {
               "kind": "method",
@@ -62913,7 +63212,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态按部件逐个写到作者节点上；提示的两个节点齐了才接内嵌提示机器"
             }
           ],
           "events": [
@@ -63380,7 +63680,8 @@
                 "type": {
                   "text": "Partial<SignaturePadSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与作者写下的节点情况整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -63502,7 +63803,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "按当前状态给作者写下的各个部件节点铺上属性；状态提示节点还会填入内建文字。"
             }
           ],
           "events": [
@@ -63784,7 +64086,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "给容器与各条骨架节点铺上属性；条目的形状取节点自己声明的 shape。"
             }
           ],
           "attributes": [
@@ -64200,7 +64503,8 @@
                 "type": {
                   "text": "Partial<SliderSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与作者写下的节点情况整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -64254,7 +64558,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "按当前状态给作者写下的各个部件节点铺上属性；值气泡节点还会填入内建文字。"
             }
           ],
           "events": [
@@ -64727,7 +65032,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "作者显式交进来的部件根：嵌套 Light DOM 组合时，这些子树归本元素管。"
             },
             {
               "kind": "field",
@@ -64783,7 +65089,8 @@
                 "type": {
                   "text": "Partial<SortableSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器的 props；ids 与禁用缺席时取空列表与 false。"
             },
             {
               "kind": "method",
@@ -64849,7 +65156,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "按当前状态给根、各项、把手、落点线与播报区铺上属性；播报区的文字由元素写。"
             }
           ],
           "events": [
@@ -65169,7 +65477,8 @@
                 "type": {
                   "text": "Partial<SparklineSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -65208,7 +65517,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "给根铺属性，再把摘要与场景里的标记画进 svg：同一键的节点复用，重画时不整体重建。"
             },
             {
               "kind": "method",
@@ -65238,7 +65548,8 @@
                     "text": "SparklineApi"
                   }
                 }
-              ]
+              ],
+              "description": "画摘要节点 desc：能复用就复用，文字有变才改写。"
             },
             {
               "kind": "method",
@@ -65547,7 +65858,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "按当前状态给根、文案、容器、内容与遮罩节点铺上属性。"
             }
           ],
           "attributes": [
@@ -65839,7 +66151,8 @@
                 "type": {
                   "text": "Partial<SplitterSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器 props：disabled 缺席按 false，两个通知回调接到元素自己的事件派发。"
             },
             {
               "kind": "method",
@@ -65886,7 +66199,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次机器更新后，把 connect 给的属性铺到作者写的 root、panel、resize-trigger 节点上。"
             }
           ],
           "events": [
@@ -66189,7 +66503,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 给的属性铺到各部件上，再在 value 部件里填格式化好的数值。"
             }
           ],
           "attributes": [
@@ -66548,7 +66863,8 @@
                 "type": {
                   "text": "Partial<StepsSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器 props；布尔属性缺席保持 undefined，面板是否存在由作者写的 content 部件数决定。"
             },
             {
               "kind": "method",
@@ -66596,7 +66912,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性铺到 root、list 与各集合部件上，面板按当前步显隐。"
             }
           ],
           "events": [
@@ -67078,7 +67395,8 @@
                 "type": {
                   "text": "Partial<SwitchSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器 props；禁用 / 只读 / 校验态与所在字段或 fieldset 合并后取值。"
             },
             {
               "kind": "method",
@@ -67088,7 +67406,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性铺到作者写的 root、thumb、hidden-input、label、text 节点上。"
             }
           ],
           "events": [
@@ -67453,7 +67772,7 @@
                 "text": "ElementStructure<XhTableElement>"
               },
               "static": true,
-              "default": "{ build: (host) => { // 这一轮由元素生成结构（作者只写了 root 或什么都没写）：root 之后的分页跟着这一条走 host.structureBuilt = true if (!host.ctrl.service) return undefined const nodes = tableStructure(connectTable(host.ctrl.service, wcNormalize), { virtualItems: host.virtual ? (host.virtualBinding?.virtualItems ?? []) : undefined, slotted: (name, key) => host.slotted(name, key), }) // 虚拟化那一块还在路上：先不铺 Virtualizer 的视口与内容层，表体空着 return host.virtual && !host.virtualBinding ? unwrapDelegated(nodes, VIRTUAL_STRUCTURE_DELEGATE.name) : nodes }, }"
+              "default": "{ // 由元素按标准结构生成：节点取自 headless 的 tableStructure，与 Vue / React 不写默认插槽 / children 时同一份 build: (host) => { // 这一轮由元素生成结构（作者只写了 root 或什么都没写）：root 之后的分页跟着这一条走 host.structureBuilt = true // 状态机还没建起来（元素尚未进文档）：先不生成 if (!host.ctrl.service) return undefined const nodes = tableStructure(connectTable(host.ctrl.service, wcNormalize), { virtualItems: host.virtual ? (host.virtualBinding?.virtualItems ?? []) : undefined, slotted: (name, key) => host.slotted(name, key), }) // 虚拟化那一块还在路上：先不铺 Virtualizer 的视口与内容层，表体空着 return host.virtual && !host.virtualBinding ? unwrapDelegated(nodes, VIRTUAL_STRUCTURE_DELEGATE.name) : nodes }, }"
             },
             {
               "kind": "field",
@@ -68027,7 +68346,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "虚拟化渲在元素之外的行外壳，作为外部部件根交给基类一并认。"
             },
             {
               "kind": "method",
@@ -68037,7 +68357,8 @@
                 "type": {
                   "text": "Partial<TableSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调汇成机器 props；布尔属性未写时按 false 兜底，机器自己有缺省的不补。"
             },
             {
               "kind": "method",
@@ -68167,7 +68488,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "取节点所在行的身份：优先取最近的祖先行自己的 value，没有就取节点自己的。"
             },
             {
               "kind": "method",
@@ -68185,7 +68507,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "取列头的身份与所在表头行的层号；身份取法同行。"
             },
             {
               "kind": "method",
@@ -68360,7 +68683,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把连接层给的属性写到各个部件节点上，并挂上播报区等代建节点；每轮渲染都跑一次。"
             }
           ],
           "events": [
@@ -69274,7 +69598,8 @@
                 "type": {
                   "text": "Partial<TabsSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props：布尔项缺省落 false，回调接到各个 notify。"
             },
             {
               "kind": "method",
@@ -69312,7 +69637,7 @@
                   }
                 }
               ],
-              "description": "把手所属的那个 trigger 节点；把手自己就写在 trigger 上时即它本身。"
+              "description": "把手所属的那个 trigger 节点：向上查找本宿主内最近的 trigger，没有包裹层时退回把手自身。\n越出本宿主的 trigger 不计：嵌套 xh-tabs 的内层把手不会识别外层的标签。"
             },
             {
               "kind": "field",
@@ -69355,7 +69680,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态按部件铺到作者写的节点上：根、标签带、指示条、标签、关闭钮、面板、新增钮与「更多」钮。"
             }
           ],
           "events": [
@@ -69935,7 +70261,8 @@
                 "type": {
                   "text": "FormControlState"
                 }
-              }
+              },
+              "description": "汇总表单状态：把本元素的禁用、只读、无效、必填与外层表单环境给的状态合成一份。"
             },
             {
               "kind": "field",
@@ -69964,7 +70291,8 @@
                 "type": {
                   "text": "Partial<TagGroupSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props：有没有 label 节点决定列表是否引用标题，回调接到各个 notify。"
             },
             {
               "kind": "method",
@@ -70020,7 +70348,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "读作者写在标签节点上的声明（value、禁用、可摘）；有 collection 时没写的禁用留空，交给数据定夺。"
             },
             {
               "kind": "method",
@@ -70158,7 +70487,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态按部件铺到作者写的节点上：根、标题、列表、表单出口，以及每枚标签和它里面的格子、选中标记、文字与摘除钮。"
             }
           ],
           "events": [
@@ -70502,7 +70832,8 @@
                 "type": {
                   "text": "Partial<TagSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props，回调接到 notify。"
             },
             {
               "kind": "method",
@@ -70512,7 +70843,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态按部件铺到作者写的节点上：根、文字与关闭钮；收起时按本帧产出的 hidden 收起根节点。"
             }
           ],
           "events": [
@@ -71009,7 +71341,8 @@
                 "type": {
                   "text": "Partial<TagsInputSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器的 props：禁用、只读、必填、无效合成表单状态，布尔项缺省落 false，回调接到各个 notify。"
             },
             {
               "kind": "method",
@@ -71045,7 +71378,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态按部件铺到作者写的节点上：根、标题、控件、输入框、清空钮、计数、表单出口，以及每枚标签和它里面的预览、文字、删除钮与编辑框。"
             }
           ],
           "events": [
@@ -71746,7 +72080,8 @@
                 "type": {
                   "text": "Partial<TextFieldSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性收成机器 props：禁用、只读、必填、无效先经 resolveControlState 合并上层继承的状态，布尔开关缺省为 false。"
             },
             {
               "kind": "field",
@@ -71818,7 +72153,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 产出的属性逐部件打到作者写的节点上，并补做 textarea 量高、字数文字与清空钮 / 在途环的收起。"
             }
           ],
           "events": [
@@ -72405,7 +72741,8 @@
                 "type": {
                   "text": "Partial<TimeFieldSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性收成机器 props：禁用、只读、无效、必填先经 resolveControlState 合并上层继承的状态。"
             },
             {
               "kind": "field",
@@ -72422,7 +72759,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 产出的属性逐部件打到作者写的节点上：段按声明顺序逐个打属性、填文字，并收起当前精度不参与显示的段。"
             }
           ],
           "events": [
@@ -73215,7 +73553,8 @@
                 "type": {
                   "text": "Partial<TimePickerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性收成机器 props：禁用、只读、无效、必填先经 resolveControlState 合并上层继承的状态，defaultOpen 缺省为 false。"
             },
             {
               "kind": "method",
@@ -73225,7 +73564,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层搬到 portal 落点后不在元素子树里，这里把那些根节点也交给基类按部件查找。"
             },
             {
               "kind": "field",
@@ -73316,7 +73656,8 @@
                     "text": "readonly HTMLElement[]"
                   }
                 }
-              ]
+              ],
+              "description": "部件节点被释放（作者移除）时，同步释放它们对应的隐藏输入副本。"
             },
             {
               "kind": "field",
@@ -73399,7 +73740,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 产出的属性逐部件打到作者写的节点上：标签、段、快捷选项、时间列与格逐个取身份，再按展开状态同步浮层的显隐、挂载与定位。"
             }
           ],
           "events": [
@@ -74446,7 +74788,8 @@
                 "type": {
                   "text": "Partial<TimeRangePickerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调折成机器的 props；禁用、只读、校验与必填取 resolveControlState 的结果。"
             },
             {
               "kind": "method",
@@ -74456,7 +74799,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层被搬到 Portal 落点后脱离了宿主子树，这里把它的根交给基类，部件发现才能继续找到 positioner 里的节点。"
             },
             {
               "kind": "field",
@@ -74542,7 +74886,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 产出的属性与事件逐个打到作者写的部件节点上，每次状态变化都重跑一遍。"
             },
             {
               "type": {
@@ -75222,7 +75567,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "打上根节点，再把各集合部件逐个打上属性；作者增删条目后重跑一遍即可。"
             }
           ],
           "attributes": [
@@ -75518,7 +75864,8 @@
                 "type": {
                   "text": "Partial<TimerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调折成机器的 props。"
             },
             {
               "kind": "method",
@@ -75556,7 +75903,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "暂停计时，累计时间留着。"
             },
             {
               "kind": "method",
@@ -75565,7 +75913,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "从暂停处接着走。"
             },
             {
               "kind": "method",
@@ -75574,7 +75923,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "归零并回到未起步。"
             },
             {
               "kind": "method",
@@ -75584,7 +75934,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 产出的属性与事件打到作者写的各部件上，数字文本由元素写入。"
             }
           ],
           "events": [
@@ -75906,7 +76257,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 产出的属性打到 root 上，文本由元素写进去。"
             },
             {
               "kind": "method",
@@ -76276,7 +76628,8 @@
                 "type": {
                   "text": "ReturnType<typeof resolveFormControlState>"
                 }
-              }
+              },
+              "description": "取禁用、只读、必填、校验四项的最终状态。"
             },
             {
               "kind": "method",
@@ -76286,7 +76639,8 @@
                 "type": {
                   "text": "Partial<ToggleGroupSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调折成机器的 props；布尔原样透传，缺省交回 connect。"
             },
             {
               "kind": "method",
@@ -76323,7 +76677,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "读作者写在条目节点上的 value 与禁用声明；给了 collection 时没写的禁用留空，交给数据决定。"
             },
             {
               "kind": "method",
@@ -76333,7 +76688,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 产出的属性与事件打到作者的各部件上，再补齐分隔线与影子输入。"
             },
             {
               "kind": "method",
@@ -76761,7 +77117,8 @@
                 "type": {
                   "text": "Partial<ToggleSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性与回调折成机器的 props；开关缺省关，禁用缺省关。"
             },
             {
               "kind": "method",
@@ -76771,7 +77128,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 产出的属性与事件打到作者写的 root 节点上。"
             }
           ],
           "events": [
@@ -77181,7 +77539,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：把 connect 产出的各部件属性写到作者节点上，并让退场闸门决定详情区何时真正隐藏。"
             }
           ],
           "events": [
@@ -77583,7 +77942,8 @@
                 "type": {
                   "text": "Partial<ToolbarSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性收成机器 props；没写的保持 undefined，缺省交回 connect。"
             },
             {
               "kind": "method",
@@ -77620,7 +77980,8 @@
                     "text": "HTMLElement"
                   }
                 }
-              ]
+              ],
+              "description": "读条目节点上的声明：身份取 value 属性，禁用取作者声明的禁用，只放图标看 data-icon-only。"
             },
             {
               "kind": "method",
@@ -77630,7 +77991,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：根、分组、分隔线、条目依次打上 connect 的属性，最后接「更多」钮与它弹出的菜单。"
             }
           ],
           "attributes": [
@@ -78139,7 +78501,8 @@
                 "type": {
                   "text": "Partial<TooltipSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性收成机器 props；defaultOpen、disabled、followCursor 没写时补成 false。"
             },
             {
               "kind": "method",
@@ -78149,7 +78512,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "告诉基类：被搬进 Portal 的那几个根里也有本元素的部件，查找部件时要一并看。"
             },
             {
               "kind": "method",
@@ -78188,7 +78552,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：先给各部件打上 connect 的属性，再让退场闸门决定 content 何时真正隐藏，随后挂卸内容、同步委托节点与 Portal。"
             },
             {
               "kind": "method",
@@ -78907,7 +79272,8 @@
                 "type": {
                   "text": "Partial<TourSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性收成机器 props；标题与说明只引用作者真写了的。"
             },
             {
               "kind": "method",
@@ -78917,7 +79283,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "告诉基类：被搬进 Portal 的那几个根里也有本元素的部件，查找部件时要一并看。"
             },
             {
               "kind": "method",
@@ -78977,7 +79344,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "接线：先关注说明节点的内容变化，再按当前机器接线。"
             },
             {
               "kind": "method",
@@ -79655,7 +80023,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "虚拟化时条目由 Virtualizer 渲染在宿主之外，把这些根登记给基类，一并接线与观察。"
             },
             {
               "kind": "field",
@@ -79673,7 +80042,8 @@
                 "type": {
                   "text": "Partial<TransferSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总元素上的各属性成机器 props；禁用、只读、校验、必填先经字段 / 表单继承解析。"
             },
             {
               "kind": "method",
@@ -79798,7 +80168,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新把 connect 的属性铺到各角色节点：先管隐藏输入、根与搬运按钮，再逐侧铺面板、搜索、列表、占位、分组与条目。"
             }
           ],
           "events": [
@@ -80850,7 +81221,8 @@
                 "type": {
                   "text": "TreeSelectApi | null"
                 }
-              }
+              },
+              "description": "取当前机器的连接层 API；机器还没建好时返回 null。"
             },
             {
               "kind": "field",
@@ -81042,7 +81414,8 @@
                 "type": {
                   "text": "Partial<TreeSelectSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性与作者节点的状态整理成机器的 props，每次同步时重算。"
             },
             {
               "kind": "method",
@@ -81052,7 +81425,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "浮层搬走的节点与虚拟窗口条目外壳里的节点，都要并进部件扫描范围"
             },
             {
               "kind": "method",
@@ -81124,7 +81498,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态投影到作者的节点上：先同步节点清单，再逐部件写属性与文字，最后收放浮层。"
             }
           ],
           "events": [
@@ -82247,7 +82622,8 @@
                 "type": {
                   "text": "readonly HTMLElement[]"
                 }
-              }
+              },
+              "description": "虚拟化时节点由 Virtualizer 渲染在宿主之外，把这些根登记给基类，一并接线与观察。"
             },
             {
               "kind": "method",
@@ -82257,7 +82633,8 @@
                 "type": {
                   "text": "Partial<TreeSchema['props']>"
                 }
-              }
+              },
+              "description": "汇总元素上的各属性成机器 props；有没有写标题节点，决定可聚焦部件的 aria-labelledby 指不指过去。"
             },
             {
               "kind": "method",
@@ -82311,7 +82688,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "每次更新把 connect 的属性铺到各角色节点：先管根、标题、树、占位与播报区，再按节点身份铺叶子与分支，补懒分支的取数反馈，最后收放子层。"
             }
           ],
           "events": [
@@ -82872,7 +83250,8 @@
                 "type": {
                   "text": "Partial<TruncateSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素属性整理成机器的 props。"
             },
             {
               "kind": "method",
@@ -82900,7 +83279,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把机器状态投影到作者的节点上：文字盒子写属性，展开按钮写属性并在作者没写内容时填文案。"
             }
           ],
           "events": [
@@ -83072,7 +83452,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把配置与作者节点上的声明投影到各部件：根写属性，标题、段落、行内文字、链接、富文本各自逐份打上。"
             }
           ],
           "attributes": [
@@ -83523,7 +83904,8 @@
                 "type": {
                   "text": "Partial<VirtualizerSchema['props']>"
                 }
-              }
+              },
+              "description": "把元素上的属性整理成机器 props，区间变化回调接到元素自己的事件派发。"
             },
             {
               "kind": "method",
@@ -83642,7 +84024,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性铺到 root，窗口外的条目收起，再接视口、内容层与条目外壳。"
             }
           ],
           "events": [
@@ -83827,7 +84210,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性铺到作者写的 root 节点上。"
             }
           ],
           "attributes": [
@@ -83993,7 +84377,8 @@
                 "type": {
                   "text": "void"
                 }
-              }
+              },
+              "description": "把 connect 的属性铺到作者写的 root 与 content 节点上。"
             }
           ],
           "attributes": [

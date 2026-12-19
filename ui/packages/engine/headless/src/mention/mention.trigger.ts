@@ -10,6 +10,7 @@ export const MENTION_DEFAULT_PREFIX = '@'
 
 /** 把 prefix prop 归一成一张前缀表；空串会在任意位置命中，直接剔掉。 */
 export function normalizeMentionPrefixes(prefix: string | string[] | undefined): string[] {
+  // 没给前缀：缺省只认 @
   if (prefix === undefined)
     return [MENTION_DEFAULT_PREFIX]
   const list = typeof prefix === 'string' ? [prefix] : prefix
@@ -33,12 +34,15 @@ export function findMentionTrigger(
   caret: number,
   prefixes: readonly string[],
 ): MentionTrigger | null {
+  // 光标在最前面，或没有可用的前缀：无从触发
   if (caret <= 0 || prefixes.length === 0)
     return null
   const end = Math.min(caret, text.length)
+  // 从光标往前一格格找：遇到空白就收工，遇到合法前缀就是触发点
   for (let i = end - 1; i >= 0; i--) {
     if (/\s/.test(text.charAt(i)))
       return null
+    // 逐个前缀试，可以同时认多个，如 @ 与 #
     for (const prefix of prefixes) {
       // 前缀整段要落在光标之前，否则查询串是负的
       if (i + prefix.length > end)
@@ -59,26 +63,34 @@ export function findMentionTrigger(
  * 紧贴提及首尾打字不算改到内部：提及原样留着，打的字是它旁边的普通文字。
  */
 export function remapMentionRanges(ranges: readonly MentionRange[], from: string, to: string): MentionRange[] {
+  // 正文没变，或没有提及要挪：原样返回
   if (from === to || ranges.length === 0)
     return [...ranges]
   const bound = Math.min(from.length, to.length)
   let head = 0
+  // 公共前缀：两版正文从头起相同的长度
   while (head < bound && from.charCodeAt(head) === to.charCodeAt(head))
     head++
   let tail = 0
+  // 公共后缀：从尾部起相同的长度，且不与公共前缀重叠
   while (tail < bound - head && from.charCodeAt(from.length - 1 - tail) === to.charCodeAt(to.length - 1 - tail))
     tail++
   const editEnd = from.length - tail
   const delta = to.length - from.length
   const out: MentionRange[] = []
+  // 按提及与改动区间的位置分三种：在改动之前、在改动之后、有交叠
   for (const range of ranges) {
     let next: MentionRange
+    // 整条在改动之前：位置不变
     if (range.end <= head)
       next = range
     else if (range.start >= editEnd)
+      // 整条在改动之后：整体按长度差平移
       next = { ...range, start: range.start + delta, end: range.end + delta }
     else
+      // 与改动区间有交叠（改到了提及内部）：撤掉
       continue
+    // 挪完核对文字：与「前缀 + 文本」对不上的同样撤掉
     if (to.slice(next.start, next.end) === range.prefix + range.label)
       out.push(next)
   }

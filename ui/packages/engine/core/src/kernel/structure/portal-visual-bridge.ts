@@ -115,6 +115,7 @@ interface SyncContext {
 
 const batches = new Map<Document, SyncContext>()
 
+/** 建一个同步上下文：同一批次里共享的计算样式与查表结果都缓存在这里。 */
 function createContext(doc: Document): SyncContext {
   const view = doc.defaultView
   const root = doc.documentElement
@@ -134,36 +135,44 @@ function createContext(doc: Document): SyncContext {
 /** 取当前微任务检查点的共享上下文；没有就开一个，并在检查点末尾丢弃。 */
 function openBatch(doc: Document): SyncContext {
   const existing = batches.get(doc)
+  // 本轮微任务里已经开过批次：共用
   if (existing)
     return existing
   const batch = createContext(doc)
   batches.set(doc, batch)
   queueMicrotask(() => {
+    // 微任务过后丢弃批次，下一轮重新读样式
     if (batches.get(doc) === batch)
       batches.delete(doc)
   })
   return batch
 }
 
+/** 取（并缓存）本批次的样式表索引。 */
 function indexOf(context: SyncContext): PortalVisualIndex {
   context.index ??= portalVisualIndex(context.doc, INDEX_INPUT)
   return context.index
 }
 
+/** 记下元素上各视觉属性当前的值（没有为 null）。 */
 function snapshotAttributes(element: Element): Map<VisualAxis, string | null> {
   return new Map(VISUAL_AXES.map(name => [name, element.getAttribute(name)]))
 }
 
+/** 把视觉属性值写到元素上，null 表示移除；返回是否真的有改动。 */
 function applyAttributes(element: Element, values: AttributeSnapshot): boolean {
   let changed = false
+  // 逐个视觉属性同步
   for (const name of VISUAL_AXES) {
     const value = values.get(name) ?? null
+    // 目标值为空：元素上有就移除
     if (value === null) {
       if (element.hasAttribute(name)) {
         element.removeAttribute(name)
         changed = true
       }
     }
+    // 目标值非空：与现有不同才写
     else if (element.getAttribute(name) !== value) {
       element.setAttribute(name, value)
       changed = true
@@ -172,13 +181,16 @@ function applyAttributes(element: Element, values: AttributeSnapshot): boolean {
   return changed
 }
 
+/** 取元素的 style 对象；没有 style 的元素（普通 Element）返回 null。 */
 function styleOf(element: Element): CSSStyleDeclaration | null {
   return 'style' in element ? (element as HTMLElement).style : null
 }
 
+/** 记下元素上这些自定义属性当前的值与优先级。 */
 function snapshotCustomProperties(element: Element, names: Iterable<string>): Map<string, CustomPropertySnapshot> {
   const style = styleOf(element)
   const values = new Map<string, CustomPropertySnapshot>()
+  // 没有 style 可读
   if (!style)
     return values
   for (const name of names) {
@@ -190,15 +202,19 @@ function snapshotCustomProperties(element: Element, names: Iterable<string>): Ma
   return values
 }
 
+/** 把一个自定义属性恢复成快照里的状态：有值就写回，没有就移除。 */
 function restoreCustomProperty(style: CSSStyleDeclaration, name: string, snapshot: CustomPropertySnapshot): void {
+  // 快照里有值才写回
   if (snapshot.value)
     style.setProperty(name, snapshot.value, snapshot.priority)
   else
     style.removeProperty(name)
 }
 
+/** 把快照里的各自定义属性逐个恢复。 */
 function restoreCustomProperties(element: Element, values: CustomPropertySnapshots): void {
   const style = styleOf(element)
+  // 没有 style 可写
   if (!style)
     return
   for (const [name, snapshot] of values)
@@ -207,8 +223,10 @@ function restoreCustomProperties(element: Element, values: CustomPropertySnapsho
 
 /** 穿过 ShadowRoot 回到 host；普通 Light DOM 直接取 parentElement。 */
 function composedParent(element: Element): Element | null {
+  // 先看元素被分配进的 slot，其次普通父节点，最后穿出 shadow root 到宿主
   if (element.assignedSlot)
     return element.assignedSlot
+  // 没有被分配进 slot 时取普通父节点
   if (element.parentElement)
     return element.parentElement
   const root = element.getRootNode()
@@ -225,9 +243,12 @@ function chainOf(source: Element): AncestorChain {
   const observations: Observation[] = []
   const nodes = new Set<Node>()
   let crossesShadowRoot = false
+  // 从来源沿 composed 祖先链一路往上走
   for (let node: Element | null = source; node; node = composedParent(node)) {
+    // 链上遇到 slot：记下，之后要观察它的分配变化
     if (node.localName === 'slot')
       slots.push(node as HTMLSlotElement)
+    // 同一节点只记一次
     if (!nodes.has(node)) {
       nodes.add(node)
       elements.push(node)
@@ -237,8 +258,10 @@ function chainOf(source: Element): AncestorChain {
       })
     }
     const root = node.getRootNode()
+    // 越过 shadow root：记下，并观察 shadow root 自己的子节点增删
     if (isShadowRoot(root)) {
       crossesShadowRoot = true
+      // shadow root 也只记一次
       if (!nodes.has(root)) {
         nodes.add(root)
         observations.push({ node: root, options: { childList: true } })
@@ -248,14 +271,18 @@ function chainOf(source: Element): AncestorChain {
   return { elements, slots, observations, nodes, crossesShadowRoot }
 }
 
+/** 沿祖先链读出各视觉轴的值：越近的祖先优先，链上都没有声明就是 null。 */
 function visualSnapshot(chain: AncestorChain): Map<VisualAxis, string | null> {
   const values = new Map<VisualAxis, string | null>()
+  // 从来源往上，近的先看
   for (const node of chain.elements) {
     for (const name of VISUAL_AXES) {
+      // 这个轴已经被更近的祖先定下了
       if (!values.has(name) && node.hasAttribute(name))
         values.set(name, node.getAttribute(name))
     }
   }
+  // 链上没人声明的轴记为 null
   for (const name of VISUAL_AXES) {
     if (!values.has(name))
       values.set(name, null)
@@ -269,6 +296,7 @@ function visualSnapshot(chain: AncestorChain): Map<VisualAxis, string | null> {
  */
 function declaredOnRoot(context: SyncContext, name: string): boolean {
   const known = context.declared.get(name)
+  // 本批次已经查过这个名字
   if (known !== undefined)
     return known
   const declared = (context.rootComputed?.getPropertyValue(name) ?? '') !== ''
@@ -283,6 +311,7 @@ function declaredOnRoot(context: SyncContext, name: string): boolean {
  * null 表示样式表读不全，调用方枚举来源的整张计算样式表。
  */
 function candidatesOf(context: SyncContext): readonly string[] | null {
+  // 本批次已经算过候选
   if (context.candidatesReady)
     return context.candidates
   const names = indexOf(context).names
@@ -293,14 +322,17 @@ function candidatesOf(context: SyncContext): readonly string[] | null {
   return context.candidates
 }
 
+/** 读父节点上这个自定义属性的计算值；同一批次内按父节点与名字缓存。 */
 function parentValue(context: SyncContext, view: Window & typeof globalThis, parent: Element, name: string): string {
   // 同一批次里多数壳共用同一个 portal 落点，计算样式与逐名取值都只做一次。
   let memo = context.parents.get(parent)
+  // 这个父节点本批次还没读过
   if (!memo) {
     memo = { computed: view.getComputedStyle(parent), values: new Map() }
     context.parents.set(parent, memo)
   }
   const known = memo.values.get(name)
+  // 这个名字本批次读过
   if (known !== undefined)
     return known
   const value = memo.computed.getPropertyValue(name)
@@ -310,7 +342,9 @@ function parentValue(context: SyncContext, view: Window & typeof globalThis, par
 
 /** 壳上写过东西之后，落在它里面的父节点取值全部作废（嵌套 Portal 的目标就在壳里）。 */
 function invalidateParents(context: SyncContext, shell: HTMLElement): void {
+  // 壳上写了东西后，壳里的父节点缓存都不可信，要丢掉
   for (const parent of context.parents.keys()) {
+    // 父节点就是壳或在壳里面
     if (parent === shell || shell.contains(parent))
       context.parents.delete(parent)
   }
@@ -327,16 +361,20 @@ function resolvedCustomProperties(
   candidates: readonly string[] | null,
 ): Map<string, string> {
   const values = new Map<string, string>()
+  // 有候选名单：只读名单里的名字
   if (computed && candidates) {
+    // 只读候选名字，有值才记
     for (const name of candidates) {
       const value = computed.getPropertyValue(name)
       if (value)
         values.set(name, value)
     }
   }
+  // 候选名单不可用：枚举整张计算样式表里的自定义属性
   else if (computed) {
     for (let index = 0; index < computed.length; index++) {
       const name = computed.item(index)
+      // 只要自定义属性
       if (!name.startsWith('--'))
         continue
       const value = computed.getPropertyValue(name)
@@ -345,14 +383,17 @@ function resolvedCustomProperties(
     }
   }
 
+  // 再补祖先链上的 inline 样式（作者的局部改写，以及 jsdom 不枚举继承属性的情况）
   for (const node of chain.elements) {
     const style = styleOf(node)
+    // 没有 style 的节点跳过
     if (!style)
       continue
     for (let index = 0; index < style.length; index++) {
       const name = style.item(index)
       if (!name.startsWith('--'))
         continue
+      // 已经解析到了的不重复
       if (values.has(name))
         continue
       const value = computed?.getPropertyValue(name) || style.getPropertyValue(name)
@@ -384,9 +425,12 @@ function projectedCustomProperties(chain: AncestorChain, shell: HTMLElement, con
   const candidates = chain.crossesShadowRoot ? null : candidatesOf(context)
   const resolved = resolvedCustomProperties(chain, sourceComputed, candidates)
   const values = new Map<string, string>()
+  // 逐个名字决定要不要投影到壳
   for (const [name, value] of resolved) {
+    // 壳的父节点解析出同一个值：靠级联继承就够了，不必复制
     if (view && parent && parentValue(context, view, parent, name) === value)
       continue
+    // 库自己命名空间下的名字，根上没声明的是组件内部槽，不跨 Portal
     if (name.startsWith(LIBRARY_NAMESPACE) && !declaredOnRoot(context, name))
       continue
     values.set(name, value)
@@ -394,6 +438,7 @@ function projectedCustomProperties(chain: AncestorChain, shell: HTMLElement, con
   return values
 }
 
+/** 把值写到元素的 style 上；记下首次写入前的原值，并返回是否有实际改动。 */
 function applyCustomProperties(
   element: Element,
   values: ReadonlyMap<string, string>,
@@ -401,14 +446,18 @@ function applyCustomProperties(
   applied: Set<string>,
 ): boolean {
   const style = styleOf(element)
+  // 没有 style 可写
   if (!style)
     return false
   let changed = false
+  // 逐个自定义属性写入
   for (const [name, value] of values) {
     const current = style.getPropertyValue(name)
     const priority = style.getPropertyPriority(name)
+    // 第一次碰这个名字：记下写入前的原值，以便还原
     if (!initial.has(name))
       initial.set(name, { value: current, priority })
+    // 值不同，或原来带着优先级：写入
     if (current !== value || priority) {
       style.setProperty(name, value)
       changed = true
@@ -416,10 +465,12 @@ function applyCustomProperties(
     applied.add(name)
   }
   const stale: string[] = []
+  // 上一轮写过、这一轮不再需要的名字：之后要还原
   for (const name of applied) {
     if (!values.has(name))
       stale.push(name)
   }
+  // 还原成第一次写入之前的状态
   for (const name of stale) {
     restoreCustomProperty(style, name, initial.get(name)!)
     applied.delete(name)
@@ -428,18 +479,23 @@ function applyCustomProperties(
   return changed
 }
 
+/** 变更记录里的节点是否有落在祖先链上的。 */
 function touchesChain(nodes: NodeList, chain: ReadonlySet<Node>): boolean {
   for (let index = 0; index < nodes.length; index++) {
+    // 链上的节点被增删，说明来源换了父级
     if (chain.has(nodes[index]!))
       return true
   }
   return false
 }
 
+/** class 串拆成名字集合。 */
 function classTokens(value: string | null): Set<string> {
   const tokens = new Set<string>()
+  // 没有 class
   if (!value)
     return tokens
+  // 按空白切开，跳过空串
   for (const token of value.split(/\s+/)) {
     if (token)
       tokens.add(token)
@@ -452,6 +508,7 @@ const scratches = new WeakMap<Document, CSSStyleDeclaration>()
 /** inline 样式串的解析借一张不挂进文档的声明表，不自己切字符串；按文档各留一张反复用。 */
 function scratchStyle(doc: Document): CSSStyleDeclaration {
   let style = scratches.get(doc)
+  // 这个文档还没有草稿声明表
   if (!style) {
     style = doc.createElement('div').style
     scratches.set(doc, style)
@@ -462,12 +519,15 @@ function scratchStyle(doc: Document): CSSStyleDeclaration {
 /** 一段 inline 样式串里的自定义属性：名字 → 值连同优先级。 */
 function inlineCustomProperties(doc: Document, text: string | null): Map<string, string> {
   const values = new Map<string, string>()
+  // 没写任何自定义属性，不用解析
   if (!text || !text.includes('--'))
     return values
   const style = scratchStyle(doc)
   style.cssText = text
+  // 把解析出来的自定义属性记下，值里带上优先级一起比较
   for (let index = 0; index < style.length; index++) {
     const name = style.item(index)
+    // 只要自定义属性
     if (name.startsWith('--'))
       values.set(name, `${style.getPropertyValue(name)}!${style.getPropertyPriority(name)}`)
   }
@@ -480,10 +540,12 @@ function changedCustomProperties(doc: Document, record: MutationRecord): string[
   const before = inlineCustomProperties(doc, record.oldValue)
   const after = inlineCustomProperties(doc, (record.target as Element).getAttribute('style'))
   const changed: string[] = []
+  // 新增或值（含优先级）变了的名字
   for (const [name, value] of after) {
     if (before.get(name) !== value)
       changed.push(name)
   }
+  // 被删掉的名字
   for (const name of before.keys()) {
     if (!after.has(name))
       changed.push(name)
@@ -497,14 +559,17 @@ function changedCustomProperties(doc: Document, record: MutationRecord): string[
  */
 function sourceSideInlineNames(chain: AncestorChain, shell: Element): Set<string> {
   const names = new Set<string>()
+  // 从来源往上，走到壳也在其内的节点就停：再往上是壳同样继承得到的公共祖先
   for (const element of chain.elements) {
     if (element.contains(shell))
       break
     const style = styleOf(element)
+    // 没有 style 的节点跳过
     if (!style)
       continue
     for (let index = 0; index < style.length; index++) {
       const name = style.item(index)
+      // 只收自定义属性，并把值里 var() 引用到的名字一并收进来
       if (!name.startsWith('--'))
         continue
       names.add(name)
@@ -532,6 +597,7 @@ interface ChangeScope {
  */
 function inheritedAlike(target: Node, changed: readonly string[], scope: ChangeScope): boolean {
   const { index } = scope
+  // 样式表索引读不全，或被改的节点不是壳也在其内的祖先：判不准，按有变化处理
   if (!index?.names || !index.references || !target.contains(scope.shell))
     return false
   const { names, references } = index
@@ -567,28 +633,35 @@ function changedClassDeclares(record: MutationRecord, classes: ReadonlySet<strin
  */
 function affectsVisualEnvironment(records: MutationRecord[], scope: ChangeScope): boolean {
   const classes = scope.index ? scope.index.classes : null
+  // 一批记录里只要有一条会改变视觉环境就需要重算
   for (const record of records) {
+    // 子节点增删：只有链上的节点被摘掉或挂入才算
     if (record.type === 'childList') {
       if (touchesChain(record.removedNodes, scope.chain.nodes) || touchesChain(record.addedNodes, scope.chain.nodes))
         return true
       continue
     }
+    // style 变化：只看自定义属性的值是否真的变了，且排除两侧各自继承得到同值的
     if (record.attributeName === 'style') {
       const changed = changedCustomProperties(scope.doc, record)
       if (changed.length && !inheritedAlike(record.target, changed, scope))
         return true
       continue
     }
+    // class 变化
     if (record.attributeName === 'class') {
+      // 没有样式表索引：判不准，按有变化处理；有索引则只看增删的类名是否出现在声明自定义属性的选择器里
       if (!classes || changedClassDeclares(record, classes))
         return true
       continue
     }
+    // 视觉轴与 slot 等其他属性变化一律算
     return true
   }
   return false
 }
 
+/** 主异常加上回滚中的异常：回滚顺利只交主异常，否则合并。 */
 function collectedError(primary: unknown, rollback: unknown[], message: string): unknown {
   return rollback.length ? new AggregateError([primary, ...rollback], message, { cause: primary }) : primary
 }
@@ -604,9 +677,11 @@ function collectedError(primary: unknown, rollback: unknown[], message: string):
 export function createPortalVisualBridge(options: PortalVisualBridgeOptions): PortalVisualBridge {
   const { source, shell } = options
   const doc = source.ownerDocument
+  // 来源与壳必须同属一个文档
   if (shell.ownerDocument !== doc)
     throw new Error('[xh] Portal 的来源与实例壳必须属于同一 Document')
   const Observer = doc.defaultView?.MutationObserver
+  // 需要来源文档所属窗口的 MutationObserver
   if (typeof Observer !== 'function')
     throw new Error('[xh] Portal 视觉环境需要来源 Document 的 MutationObserver')
 
@@ -621,49 +696,61 @@ export function createPortalVisualBridge(options: PortalVisualBridgeOptions): Po
   let pending = false
 
   const observer = new Observer((records) => {
+    // 已经释放
     if (disposed)
       return
     const batch = openBatch(doc)
     const index = observed.crossesShadowRoot ? null : indexOf(batch)
+    // 先判断这批变更是否真会改变视觉环境，会才重算
     if (affectsVisualEnvironment(records, { doc, chain: observed, shell, index, sourceSide }))
       runSync(batch)
   })
   const onSlotChange = (): void => runSync(openBatch(doc))
 
+  /** 按祖先链重建观察：先拆掉旧的观察与 slotchange 监听，再对链上每个节点与 slot 重新挂上。 */
   function observe(chain: AncestorChain): void {
     observer.disconnect()
+    // 拆掉旧 slot 的 slotchange 监听
     for (const slot of attachedSlots)
       slot.removeEventListener('slotchange', onSlotChange)
     attachedSlots = []
+    // 对链上每个节点重新观察
     for (const entry of chain.observations)
       observer.observe(entry.node, entry.options)
+    // 链上的 slot 分配变化也要听
     for (const slot of chain.slots) {
       slot.addEventListener('slotchange', onSlotChange)
       attachedSlots.push(slot)
     }
   }
 
+  /** 同步一次：把来源祖先链上的视觉属性与自定义属性投影到壳，并按新的祖先链重建观察；中途出错回滚到同步前。 */
   function syncOnce(context: SyncContext): void {
+    // 同步期间来源或壳被挪到别的文档：无法继续，抛错
     if (source.ownerDocument !== doc || shell.ownerDocument !== doc)
       throw new Error('[xh] Portal 视觉环境同步期间来源或实例壳切换了 Document')
     // 来源被摘下文档（缓存页离开时整块搬进缓存容器、整段节点暂时移走）：计算样式读不到东西，
     // 照算只会把壳上的环境清空、挂回来再整套写回，缓存页一进一出就是页内每台桥各算两遍。
     // 这里只把观察挪到摘下后的那条链上，壳原样不动；挂回文档时链顶那次换父记录触发正常重算
+    // 来源已不在文档里：只把观察换成摘下后的那条链，壳保持原样
     if (!source.isConnected) {
       const detached = chainOf(source)
       observe(detached)
       observed = detached
       return
     }
+    // 先记下壳现在的状态，出错时用来回滚
     const before = snapshotAttributes(shell)
     const chain = chainOf(source)
     const nextCustom = projectedCustomProperties(chain, shell, context)
     const beforeCustom = snapshotCustomProperties(shell, new Set([...appliedCustom, ...nextCustom.keys()]))
     const initialCustomBefore = new Map(initialCustom)
     const appliedCustomBefore = new Set(appliedCustom)
+    // 依次：写视觉属性、写自定义属性、重建观察、记下来源一侧独有的 inline 声明
     try {
       const attributesChanged = applyAttributes(shell, visualSnapshot(chain))
       const propertiesChanged = applyCustomProperties(shell, nextCustom, initialCustom, appliedCustom)
+      // 壳上确实写了东西：缓存的父节点取值作废
       if (attributesChanged || propertiesChanged)
         invalidateParents(context, shell)
       observe(chain)
@@ -672,6 +759,7 @@ export function createPortalVisualBridge(options: PortalVisualBridgeOptions): Po
     }
     catch (error) {
       const rollbackErrors: unknown[] = []
+      // 回滚：视觉属性、自定义属性、观察各自还原，各自的错误都收集起来一并抛出
       try {
         applyAttributes(shell, before)
       }
@@ -696,14 +784,18 @@ export function createPortalVisualBridge(options: PortalVisualBridgeOptions): Po
     }
   }
 
+  /** 执行同步，保证不重入：同步中又被触发就记一笔，等这一轮结束后再补跑一次。 */
   function runSync(batch: SyncContext | null): void {
+    // 桥已释放
     if (disposed)
       return
+    // 正在同步：只记下「还要再来一轮」，由外层循环处理
     if (syncing) {
       pending = true
       return
     }
     syncing = true
+    // 反复同步直到没有新的待办
     try {
       do {
         pending = false
@@ -715,26 +807,31 @@ export function createPortalVisualBridge(options: PortalVisualBridgeOptions): Po
     }
   }
 
+  /** 对外的立即同步：不借用共享批次，当场读一遍样式。 */
   function sync(): void {
     runSync(null)
   }
 
+  // 创建时先同步一次；失败要拆掉观察并把壳还原成创建前，再抛出
   try {
     sync()
   }
   catch (error) {
     disposed = true
     observer.disconnect()
+    // 摘掉 slotchange 监听
     for (const slot of attachedSlots)
       slot.removeEventListener('slotchange', onSlotChange)
     attachedSlots = []
     const rollbackErrors: unknown[] = []
+    // 视觉属性还原成创建前
     try {
       applyAttributes(shell, initial)
     }
     catch (rollbackError) {
       rollbackErrors.push(rollbackError)
     }
+    // 自定义属性还原成创建前
     try {
       restoreCustomProperties(shell, initialCustom)
     }
@@ -747,11 +844,14 @@ export function createPortalVisualBridge(options: PortalVisualBridgeOptions): Po
 
   return {
     sync,
+    /** 释放桥：停止观察、撤销来源登记，并把壳还原成创建时的样子。 */
     dispose() {
+      // 重复释放无效
       if (disposed)
         return
       disposed = true
       observer.disconnect()
+      // 摘掉 slotchange 监听
       for (const slot of attachedSlots)
         slot.removeEventListener('slotchange', onSlotChange)
       attachedSlots = []

@@ -33,10 +33,6 @@ export const FLOATING_PANEL_STEP = 10
 /** Shift + 方向键每下走多少像素。 */
 export const FLOATING_PANEL_LARGE_STEP = 50
 
-/**
- * 非有限值收成 0。
- * NaN 会顺着内联样式写进 left/top/width，面板从此整个不见，且没有任何一处会报错。
- */
 /** 视口的量度，由调用方从窗口取来；两条边都取不到时给 null。 */
 export interface FloatingPanelViewport {
   width: number
@@ -49,6 +45,7 @@ export function floatingPanelViewportOf(
 ): FloatingPanelViewport | null {
   const width = win?.innerWidth
   const height = win?.innerHeight
+  // 量不出有限的正数宽高（隐藏窗口等）：当作没有视口
   if (!Number.isFinite(width) || !Number.isFinite(height) || width! <= 0 || height! <= 0)
     return null
   return { width: width!, height: height! }
@@ -63,6 +60,7 @@ export function floatingPanelViewportOf(
 export function floatingPanelViewportFrom(
   scope: { getWin: () => { innerWidth?: number, innerHeight?: number } },
 ): FloatingPanelViewport | null {
+  // 没有 DOM（服务端直出）：不取窗口
   if (typeof document === 'undefined')
     return null
   return floatingPanelViewportOf(scope.getWin())
@@ -79,6 +77,7 @@ export function fitFloatingPanelToViewport(
   size: FloatingPanelSize,
   viewport: FloatingPanelViewport | null | undefined,
 ): { position: FloatingPanelPosition, size: FloatingPanelSize } {
+  // 没有视口可夹：原样返回
   if (!viewport)
     return { position, size }
   const width = Math.max(FLOATING_PANEL_MIN_SIZE.width, Math.min(size.width, viewport.width - VIEWPORT_MARGIN * 2))
@@ -92,6 +91,7 @@ export function fitFloatingPanelToViewport(
   }
 }
 
+/** 两个位置是否同一点；b 缺席算不同。 */
 export function sameFloatingPanelPosition(
   a: FloatingPanelPosition,
   b: FloatingPanelPosition | undefined,
@@ -99,6 +99,7 @@ export function sameFloatingPanelPosition(
   return b != null && a.x === b.x && a.y === b.y
 }
 
+/** 两个尺寸是否相同；b 缺席算不同。 */
 export function sameFloatingPanelSize(
   a: FloatingPanelSize,
   b: FloatingPanelSize | undefined,
@@ -178,6 +179,7 @@ export function floatingPanelRectStyle(
   position: FloatingPanelPosition,
   size: FloatingPanelSize,
 ): Record<string, string> {
+  // 最大化：铺满视口，不看记着的位置与尺寸
   if (windowState === 'maximized')
     return { position: 'fixed', left: '0px', top: '0px', width: '100%', height: '100%' }
   return {

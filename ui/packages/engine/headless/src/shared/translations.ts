@@ -11,10 +11,13 @@
  * 一个键都没覆盖时原样返回那一桶，不新建对象：下游按引用记忆的缓存才认得出没变。
  */
 export function resolveTranslations<D extends object, O extends object>(defaults: D, overrides: O | undefined): D & Partial<O> {
+  // 没有覆盖：原样返回那一桶，不新建对象
   if (!overrides)
     return defaults as D & Partial<O>
   let out: Record<string, unknown> | undefined
+  // 逐键压上去：遇到第一个真正的覆盖才复制一份缺省
   for (const [key, value] of Object.entries(overrides)) {
+    // 写成 undefined 的键不算给过，保留语言包的值
     if (value === undefined)
       continue
     out ??= { ...defaults } as Record<string, unknown>

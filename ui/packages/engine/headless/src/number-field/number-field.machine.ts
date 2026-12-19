@@ -20,6 +20,7 @@ function codecOf(prop: Params<NumberFieldSchema>['prop']): NumberCodec {
   const parse = prop('parse')
   const format = prop('format')
   const precision = resolveNumberFieldPrecision(prop('precision'))
+  // 没给 precision：只用作者的 parse / format，缺省回到 Number() / String()
   if (precision === undefined)
     return { parse, format }
   return {
@@ -31,6 +32,7 @@ function codecOf(prop: Params<NumberFieldSchema>['prop']): NumberCodec {
 /** 非受控初值：给了 precision 就按它写一遍（3 写成 3.00），读不出数的原样留下；受控值按原样显示。 */
 function initialValue(prop: Params<NumberFieldSchema>['prop']): string {
   const raw = prop('defaultValue') ?? ''
+  // 没给 precision：非受控初值原样使用
   if (resolveNumberFieldPrecision(prop('precision')) === undefined)
     return raw
   const codec = codecOf(prop)
@@ -51,9 +53,11 @@ export const NUMBER_FIELD_CHANGE_ACCELERATION = 0.85
  * 与 connect 里 canIncrement / canDecrement 同一口径——那里决定按钮是否 disabled，这里挡住按压回执。
  */
 function canPressTrigger(prop: Params<NumberFieldSchema>['prop'], value: string, part: NumberFieldPressedPart): boolean {
+  // 禁用或只读时按钮按不了
   if (prop('disabled') || prop('readOnly'))
     return false
   const n = decodeNumber(value, codecOf(prop))
+  // 当前值读不出数（空值）：两个方向都还能走，算可按
   if (!Number.isFinite(n))
     return true
   const bound = part === 'increment' ? prop('max') : prop('min')
@@ -96,12 +100,14 @@ export const numberFieldMachine = createMachine({
     'INPUT.BLUR': { actions: ['normalize', 'markBlurred'] },
   },
   states: {
+    // idle：没有在连发。PRESS.START 能步进时先走一步再进 spinning；禁用或只读时留在 idle
     idle: {
       on: {
         // 按下先走一步，随后进 spinning 等连发
         'PRESS.START': { guard: 'canStep', target: 'spinning', actions: ['setDirection', 'stepValue'] },
       },
     },
+    // spinning：按住加减钮连发中。PRESS.END 回 idle；每个 after.changeInterval 在仍能步进时再走一步
     spinning: {
       effects: ['spin'],
       on: {
@@ -121,16 +127,19 @@ export const numberFieldMachine = createMachine({
     actions: {
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 写入输入框敲出的原始串
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET')
           context.set('value', e.value)
       },
+      // 记下按住的方向，连发的事件自己不带方向
       setDirection: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
           context.set('pressDirection', e.direction)
       },
+      // 按一步（或大步）调整当前值：大步取 largeStep，没给就是 10 倍步长，结果夹进 min / max 后写回
       stepValue: ({ context, prop, event }) => {
         const codec = codecOf(prop)
         const e = event.current()
@@ -147,11 +156,13 @@ export const numberFieldMachine = createMachine({
         })
         context.set('value', encodeNumber(next, codec))
       },
+      // Home 键：值落到 min，没设 min 就不动
       toMin: ({ context, prop }) => {
         const min = prop('min')
         if (min != null)
           context.set('value', encodeNumber(min, codecOf(prop)))
       },
+      // End 键：值落到 max，没设 max 就不动
       toMax: ({ context, prop }) => {
         const max = prop('max')
         if (max != null)
@@ -159,6 +170,7 @@ export const numberFieldMachine = createMachine({
       },
       markFocused: ({ context }) => context.set('focused', true),
       markBlurred: ({ context }) => context.set('focused', false),
+      // 记下被 Space / Enter 或触屏按住的那颗钮
       startTriggerPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.PRESS.START')
@@ -170,6 +182,7 @@ export const numberFieldMachine = createMachine({
         if (e.type === 'TRIGGER.PRESS.END' && context.get('pressed') === e.part)
           context.set('pressed', null)
       },
+      // 按住途中按钮变得不可按：撤掉按压面
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
         if (pressed != null && !canPressTrigger(prop, context.get('value'), pressed))
@@ -183,6 +196,7 @@ export const numberFieldMachine = createMachine({
           max: clampOnBlur ? prop('max') : undefined,
           ...codecOf(prop),
         })
+        // 失焦规范化后值没变就不再写
         if (next !== context.get('value'))
           context.set('value', next)
       },
@@ -194,6 +208,7 @@ export const numberFieldMachine = createMachine({
         let interval = prop('changeInterval') ?? NUMBER_FIELD_CHANGE_INTERVAL
         const floor = Math.min(interval, prop('minChangeInterval') ?? NUMBER_FIELD_MIN_CHANGE_INTERVAL)
         let stop: VoidFunction
+        // 连发的一拍：通知机器步进一次，间隔按加速系数收紧后排下一拍
         const tick = (): void => {
           send({ type: 'after.changeInterval' })
           interval = Math.max(floor, interval * NUMBER_FIELD_CHANGE_ACCELERATION)

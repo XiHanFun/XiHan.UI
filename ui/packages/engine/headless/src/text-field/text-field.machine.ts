@@ -22,6 +22,7 @@ function hasLimit(maxLength: number | undefined): maxLength is number {
  * 用户的一次编辑走 fitToMaxLength，截的是这次新插入的文本。
  */
 export function clampToMaxLength(value: string, maxLength: number | undefined): string {
+  // 没设上限或本来就没超出：原样返回
   if (!hasLimit(maxLength) || graphemeLength(value) <= maxLength)
     return value
   return graphemes(value).slice(0, maxLength).join('')
@@ -45,18 +46,22 @@ export interface TextFieldFitResult {
  * 编辑前就已越过上限（受控值塞进来的长串）时退回截尾巴。
  */
 export function fitToMaxLength(prev: string, next: string, maxLength: number | undefined): TextFieldFitResult | null {
+  // 没设上限或编辑后没超出：无需收住
   if (!hasLimit(maxLength) || graphemeLength(next) <= maxLength)
     return null
   let head = 0
   const shortest = Math.min(prev.length, next.length)
+  // 从头起找前后两版第一处不同的位置
   while (head < shortest && prev[head] === next[head])
     head++
   let tail = 0
+  // 从尾起找前后两版最后一处不同的位置（不与头部重叠）
   while (tail < shortest - head && prev[prev.length - 1 - tail] === next[next.length - 1 - tail])
     tail++
   const before = next.slice(0, head)
   const after = next.slice(next.length - tail)
   const room = maxLength - graphemeLength(before + after)
+  // 编辑前就已越过上限（受控值塞进来的长串）：退回截尾巴
   if (room < 0) {
     const value = clampToMaxLength(next, maxLength)
     return { value, caret: value.length }
@@ -116,6 +121,7 @@ export const textFieldMachine = createMachine({
     actions: {
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 写值：先按掩码排好，再按 maxLength 截取；输入法组合中的值原样收下
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET')
@@ -126,7 +132,9 @@ export const textFieldMachine = createMachine({
         context.set('value', '')
       },
       ...pressChannelActions,
+      // 按住途中清空钮不可用了（关了 clearable、禁用、只读或值已空）：把按压面收起
       releaseWhenInert: ({ context, prop }) => {
+        // 清空钮已不可用的四种情形：没开 clearable、禁用、只读、值已空
         if (!prop('clearable') || prop('disabled') || prop('readOnly') || context.get('value') === '')
           context.set('pressed', false)
       },

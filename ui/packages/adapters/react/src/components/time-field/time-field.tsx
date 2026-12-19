@@ -18,6 +18,7 @@ import { useTimeField } from './use-time-field'
 
 type TimeFieldProps = TimeFieldSchema['props']
 
+/** 空函数：给隐藏输入的 onChange 占个出口。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：当前值、值状态标志、参与显示的段与写值方法。 */
@@ -54,6 +55,7 @@ export interface XhTimeFieldRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<TimeFieldRootSlotProps>
 }
 
+/** 时间输入根：把表单控件属性并入全局配置后建出机器，经上下文下发给各部件；children 交给作者铺，没写则不铺默认内容。 */
 export function XhTimeFieldRoot({
   ariaLabel,
   value,
@@ -143,12 +145,14 @@ export function XhTimeFieldLabel({ children, ...rest }: XhTimeFieldLabelProps): 
 }
 
 export interface XhTimeFieldControlProps extends ComponentPropsWithRef<'div'> {}
+/** 视觉盒部件：段组与清空钮的容器，描边、底色、聚焦环画在它身上。 */
 export function XhTimeFieldControl({ children, ...rest }: XhTimeFieldControlProps): ReactNode {
   const ctx = useTimeFieldContext()
   return <div {...mergeReactProps(ctx.api.getControlProps(), rest)}>{children}</div>
 }
 
 export interface XhTimeFieldSegmentGroupProps extends ComponentPropsWithRef<'div'> {}
+/** 段组部件：放时、分、秒等段与段间分隔符。 */
 export function XhTimeFieldSegmentGroup({ children, ...rest }: XhTimeFieldSegmentGroupProps): ReactNode {
   const ctx = useTimeFieldContext()
   return <div {...mergeReactProps(ctx.api.getSegmentGroupProps(), rest)}>{children}</div>
@@ -179,6 +183,7 @@ export function XhTimeFieldClearTrigger({ children, ...rest }: XhTimeFieldClearT
 }
 
 export interface XhTimeFieldHiddenInputProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue' | 'type'> {}
+/** 表单影子输入：值只在机器里，这份隐藏输入只为原生表单提交与重置服务。 */
 export function XhTimeFieldHiddenInput({ ...rest }: XhTimeFieldHiddenInputProps): ReactNode {
   const ctx = useTimeFieldContext()
   return (

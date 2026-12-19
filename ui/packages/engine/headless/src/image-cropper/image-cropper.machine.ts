@@ -69,6 +69,7 @@ function commitNudge(
   prop: Params<ImageCropperSchema>['prop'],
   next: ImageCropperRect,
 ): void {
+  // 值没真变（比如已顶到边界）：不写也不通知
   if (sameCropRect(next, context.get('value')))
     return
   context.set('value', next)
@@ -135,12 +136,14 @@ export const imageCropperMachine = createMachine({
     'HANDLE.NUDGE': { guard: 'canEdit', actions: ['nudgeHandle'] },
   },
   states: {
+    // idle：没有拖动。按在裁切框上进 dragging 整体平移，按在把手上进 resizing 拉伸；禁用或只读不进
     idle: {
       on: {
         'DRAG.START': { guard: 'canEdit', target: 'dragging', actions: ['beginMove'] },
         'RESIZE.START': { guard: 'canEdit', target: 'resizing', actions: ['beginResize'] },
       },
     },
+    // dragging：整体平移中，指针会话把移动与松手送回来；松手时发一次收尾通知
     dragging: {
       effects: ['trackPointer'],
       on: {
@@ -149,6 +152,7 @@ export const imageCropperMachine = createMachine({
         'DRAG.END': { target: 'idle', actions: ['invokeChangeEnd', 'clearOrigin'] },
       },
     },
+    // resizing：拉伸某个把手中，行为与 dragging 同构，区别只在 activeHandle 有值
     resizing: {
       effects: ['trackPointer'],
       on: {
@@ -167,17 +171,21 @@ export const imageCropperMachine = createMachine({
       // 落回的初值是在图片尺寸还未知时归一化的，只吃了最小尺寸与比例，
       // 这里补上出界夹取那一刀，否则重置之后裁切框可以停在图外
       resetToDefault: (params) => {
+        // 宿主自己持有受控值又没声明默认值：没有重置，不用补夹取
         if (!resetDeclaredValue(params, 'value', 'value', 'defaultValue'))
           return
         const { context, prop } = params
         const natural = context.get('natural')
+        // 图片还没加载：夹取留给 IMAGE.LOAD 那一刻
         if (natural.width <= 0 || natural.height <= 0)
           return
         const clamped = normalizeCropRect(context.get('value'), constraints(prop, natural))
+        // 夹取后有变化才写
         if (!sameCropRect(clamped, context.get('value')))
           context.set('value', clamped)
       },
 
+      // 外部命令式赋值：归一化（最小尺寸、比例、出界夹取）后整框替换
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -185,6 +193,7 @@ export const imageCropperMachine = createMachine({
         context.set('value', normalizeCropRect(e.value, constraints(prop, context.get('natural'))))
       },
 
+      // 设置缩放倍率，非法值忽略
       setZoom: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ZOOM.SET')
@@ -195,6 +204,7 @@ export const imageCropperMachine = createMachine({
         context.set('zoom', e.zoom)
       },
 
+      // 设置旋转角度，非法值忽略
       setRotation: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ROTATE.SET')
@@ -205,6 +215,7 @@ export const imageCropperMachine = createMachine({
         context.set('rotation', e.rotation)
       },
 
+      // 记下正被按住的是哪条轴的翻转钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -216,11 +227,14 @@ export const imageCropperMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressed') === e.axis)
           context.set('pressed', null)
       },
+      // 按住途中被禁用：替它松开
       releaseWhenInert: ({ context, prop }) => {
+        // 禁用了才收，只读不影响翻转
         if (prop('disabled'))
           context.set('pressed', null)
       },
 
+      // 整体替换翻转状态，缺省的轴当作不翻
       setFlip: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'FLIP.SET')
@@ -228,6 +242,7 @@ export const imageCropperMachine = createMachine({
         context.set('flip', { horizontal: e.flip.horizontal === true, vertical: e.flip.vertical === true })
       },
 
+      // 翻转指定的那条轴
       toggleFlip: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'FLIP.TOGGLE')
@@ -236,12 +251,14 @@ export const imageCropperMachine = createMachine({
         context.set('flip', { ...flip, [e.axis]: !flip[e.axis] })
       },
 
+      // 图片加载完：记下自然尺寸，并把裁切框铺好或夹进图内
       setNatural: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'IMAGE.LOAD')
           return
         const size = { width: Math.max(0, e.size.width), height: Math.max(0, e.size.height) }
         context.set('natural', size)
+        // 尺寸为 0（图没真正加载出来）：不铺矩形
         if (size.width <= 0 || size.height <= 0)
           return
         const c = constraints(prop, size)
@@ -250,6 +267,7 @@ export const imageCropperMachine = createMachine({
         context.set('value', current.width > 0 && current.height > 0 ? normalizeCropRect(current, c) : initialCropRect(c))
       },
 
+      // 方向键平移裁切框一步，落值并发收尾通知
       nudgeCrop: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'CROP.NUDGE')
@@ -258,6 +276,7 @@ export const imageCropperMachine = createMachine({
         commitNudge(context, prop, moveCropRect(context.get('value'), e.dx, e.dy, c))
       },
 
+      // 方向键拉伸把手那一边一步，落值并发收尾通知
       nudgeHandle: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'HANDLE.NUDGE')
@@ -266,6 +285,7 @@ export const imageCropperMachine = createMachine({
         commitNudge(context, prop, resizeCropRect(context.get('value'), e.position, e.dx, e.dy, c))
       },
 
+      // 开始整体平移：记下按下时的指针点与矩形，作为之后每帧换算的起点
       beginMove: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'DRAG.START')
@@ -274,6 +294,7 @@ export const imageCropperMachine = createMachine({
         context.set('origin', { point: e.point, rect: context.get('value') })
       },
 
+      // 开始拉伸：同上，另记下被拉的是哪个把手
       beginResize: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'RESIZE.START')
@@ -290,6 +311,7 @@ export const imageCropperMachine = createMachine({
         const origin = context.get('origin')
         const natural = context.get('natural')
         const viewport = refs.get('getViewportEl')()
+        // 没有起点、视口节点还没挂上或图片尺寸未知：量不出位移，不动
         if (!origin || !viewport || natural.width <= 0)
           return
         const scale = viewport.getBoundingClientRect().width / natural.width
@@ -315,6 +337,7 @@ export const imageCropperMachine = createMachine({
       invokeChangeEnd: ({ context, prop }) => {
         const origin = context.get('origin')
         const value = context.get('value')
+        // 起止矩形一样：没改动，不通知
         if (origin && sameCropRect(value, origin.rect))
           return
         prop('onValueChangeEnd')?.({ value: { ...value } })

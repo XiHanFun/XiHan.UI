@@ -22,6 +22,7 @@ export class QueryError extends Error {
 /** 找组件，找不到时抛出带候选的 QueryError。 */
 export function requireComponent(knowledge: Knowledge, name: string): ComponentEntry {
   const entry = findComponent(knowledge, name)
+  // 找到了
   if (entry)
     return entry
   const near = suggestComponents(knowledge, name).map(c => `${c.title}（${c.id}）`)
@@ -44,6 +45,7 @@ export interface ComponentGroup {
 export function listComponents(knowledge: Knowledge, options: ListOptions = {}): ComponentGroup[] {
   const category = options.category?.trim()
   const query = options.query?.trim().toLowerCase()
+  // 指定的分类不存在：报错并列出全部分类
   if (category && !knowledge.categories.some(c => c.id === category || c.label === category)) {
     throw new QueryError(
       `没有名为「${category}」的分类。`,
@@ -80,9 +82,11 @@ const FRAMEWORK_LABEL: Record<Framework, string> = { 'vue': 'Vue', 'react': 'Rea
 function fenceOf(line: string): { readonly marker: string, readonly info: string } | null {
   const trimmed = line.trimStart()
   const char = trimmed[0]
+  // 不是反引号也不是波浪号：不是围栏
   if (char !== '`' && char !== '~')
     return null
   let length = 0
+  // 数出连续的围栏字符个数
   while (trimmed[length] === char)
     length++
   return length >= 3 ? { marker: trimmed.slice(0, length), info: trimmed.slice(length) } : null
@@ -93,12 +97,16 @@ function mapOutsideFences(markdown: string, transform: (line: string) => string)
   let fence = ''
   return markdown.split('\n').map((line) => {
     const marker = fenceOf(line)
+    // 目前不在围栏里
     if (!fence) {
+      // 普通行：交给 transform
       if (!marker)
         return transform(line)
+      // 围栏起始行：记下标记，本行原样
       fence = marker.marker
       return line
     }
+    // 在围栏里：同种字符、不比起始短、后面没有别的内容才是闭合行
     if (marker && marker.marker[0] === fence[0] && marker.marker.length >= fence.length && !marker.info.trim())
       fence = ''
     return line
@@ -108,9 +116,11 @@ function mapOutsideFences(markdown: string, transform: (line: string) => string)
 /** 把页面里的 <XhDemo src="…" /> 换成所选写法的示例源码；行内代码与围栏代码块里的同名写法原样留着。 */
 export function inlineDemos(knowledge: Knowledge, markdown: string, framework: Framework): string {
   return mapOutsideFences(markdown, line => line.replace(/(``[^`]*``|`[^`]*`)|<XhDemo\s+src="([^"]+)"\s*\/>/g, (whole, code: string | undefined, src: string) => {
+    // 落在行内代码里的同名写法：原样留着
     if (code !== undefined)
       return whole
     const source = knowledge.demos()[src]?.[framework]
+    // 这个示例没有所选写法：用一行提示代替
     if (source === undefined)
       return `> 示例 \`${src}\` 没有 ${FRAMEWORK_LABEL[framework]} 写法。`
     return `\`\`\`${FENCE_LANG[framework]}\n${source}\n\`\`\``
@@ -121,6 +131,7 @@ export function inlineDemos(knowledge: Knowledge, markdown: string, framework: F
 export function resolveDoc(knowledge: Knowledge, name: string, framework: Framework): DocResult {
   const entry = findComponent(knowledge, name)
   const page = entry ? findPage(knowledge, `components/${entry.id}`) : findPage(knowledge, name)
+  // 既不是组件页也不是文档页：报错并给候选（相近组件与路径含该词的页面，最多 8 个）
   if (!page) {
     const near = [
       ...suggestComponents(knowledge, name).map(c => c.id),
@@ -148,6 +159,7 @@ export interface DemoResult {
 /** 按序号、文件基名或标题找组件的某个示例。 */
 export function findDemo(entry: ComponentEntry, name: string): DemoEntry | undefined {
   const key = name.trim()
+  // 纯数字当序号（从 1 起）
   if (/^\d+$/.test(key))
     return entry.demos[Number(key) - 1]
   return entry.demos.find((demo) => {
@@ -159,6 +171,7 @@ export function findDemo(entry: ComponentEntry, name: string): DemoEntry | undef
 /** 一个示例在所选写法下的源码。 */
 export function demoSource(knowledge: Knowledge, entry: ComponentEntry, name: string, framework: Framework): DemoResult {
   const demo = findDemo(entry, name)
+  // 没有这个示例：报错并列出全部示例
   if (!demo) {
     throw new QueryError(
       `${entry.title} 没有名为「${name}」的示例。`,
@@ -166,6 +179,7 @@ export function demoSource(knowledge: Knowledge, entry: ComponentEntry, name: st
     )
   }
   const source = knowledge.demos()[demo.src]?.[framework]
+  // 示例存在但没有所选写法：报错并列出已有的写法
   if (source === undefined) {
     const available = Object.keys(knowledge.demos()[demo.src] ?? {})
     throw new QueryError(`示例 ${demo.src} 没有 ${FRAMEWORK_LABEL[framework]} 写法。`, available)
@@ -193,14 +207,17 @@ export function tokenFamily(name: string): string {
  * 关键字可写完整名、前缀或片段，如 `bg-brand`、`--xh-shape`。
  */
 export function queryTokens(knowledge: Knowledge, options: TokenQuery = {}): TokenResult {
+  // 给了组件：列它的覆盖槽
   if (options.component) {
     const entry = requireComponent(knowledge, options.component)
     return { kind: 'component', component: entry, tokens: entry.componentTokens }
   }
   const data = knowledge.tokens()
   const query = options.query?.trim()
+  // 没给关键字：列令牌族与各族数量
   if (!query) {
     const counts = new Map<string, number>()
+    // 按名字归族计数
     for (const token of data.tokens)
       counts.set(tokenFamily(token.name), (counts.get(tokenFamily(token.name)) ?? 0) + 1)
     return {
@@ -211,6 +228,7 @@ export function queryTokens(knowledge: Knowledge, options: TokenQuery = {}): Tok
   const needle = query.replace(/^--xh-/, '').replace(/^--/, '').toLowerCase()
   const tokens = data.tokens.filter(t => t.name.slice('--xh-'.length).toLowerCase().includes(needle))
   const tone = data.tone.filter(name => name.slice('--xh-'.length).includes(needle))
+  // 关键字什么都没匹配到
   if (tokens.length === 0 && tone.length === 0)
     throw new QueryError(`没有名字含「${query}」的令牌。不带关键字查询可列出全部令牌族。`)
   return { kind: 'global', query, tokens, tone }
@@ -241,10 +259,12 @@ export interface ChangelogQuery {
 export function parseChangelog(markdown: string): ChangelogSection[] {
   const out: ChangelogSection[] = []
   const parts = markdown.split(/^## /m).slice(1)
+  // 每个 ## 标题起一段
   for (const part of parts) {
     const newline = part.indexOf('\n')
     const heading = newline === -1 ? part : part.slice(0, newline)
     const [version = '', ...rest] = heading.trim().split(/\s+/)
+    // 标题里没有版本号：跳过
     if (!version)
       continue
     out.push({
@@ -264,15 +284,19 @@ export function compareVersions(a: string, b: string): number {
   }
   const [ca, pa] = split(a)
   const [cb, pb] = split(b)
+  // 逐段比较数字，第一处不同就定高低
   for (let i = 0; i < Math.max(ca.length, cb.length); i++) {
     const diff = (ca[i] ?? 0) - (cb[i] ?? 0)
     if (diff !== 0)
       return diff
   }
+  // 数字都相同：预发布后缀也相同就相等
   if (pa === pb)
     return 0
+  // 只有 b 是预发布：a 是正式版，更新
   if (!pa)
     return 1
+  // 只有 a 是预发布：a 更旧
   if (!pb)
     return -1
   return pa.localeCompare(pb, 'en', { numeric: true })
@@ -284,23 +308,29 @@ export function compareVersions(a: string, b: string): number {
  */
 export function queryChangelog(knowledge: Knowledge, options: ChangelogQuery = {}): ChangelogSection[] {
   const sections = parseChangelog(knowledge.changelog())
+  // 日志里一段都没有
   if (sections.length === 0)
     throw new QueryError('更新日志为空。')
   let picked: ChangelogSection[]
+  // 给了 from 与 to：取 (低, 高] 区间，两个版本写反了也行
   if (options.from && options.to) {
     const [low, high] = compareVersions(options.from, options.to) <= 0 ? [options.from, options.to] : [options.to, options.from]
     picked = sections.filter(s => compareVersions(s.version, low) > 0 && compareVersions(s.version, high) <= 0)
   }
+  // 只给 from：取这一版
   else if (options.from) {
     const version = options.from.replace(/^v/, '')
     picked = sections.filter(s => s.version === version)
+    // 没有这个版本：报错并列出最近的几版
     if (picked.length === 0)
       throw new QueryError(`更新日志里没有 ${options.from}。`, sections.slice(0, 8).map(s => s.version))
   }
+  // 都不给：取最近一版
   else {
     picked = sections.slice(0, 1)
   }
   const keyword = options.keyword?.trim()
+  // 没有关键字：原样返回
   if (!keyword)
     return picked
   const needles = keywordVariants(knowledge, keyword)

@@ -25,6 +25,7 @@ export interface HttpSseTransportOptions {
 /** 把异常映射成事件：取消产 abort，其余产 retryable 的 error。 */
 function toFailureEvent(err: unknown, signal: AbortSignal, receivedTime: number): NormalizedEvent {
   const aborted = signal.aborted || (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError')
+  // 被取消（信号已中止或抛 AbortError）：产出 abort 事件，不当作失败
   if (aborted) {
     const reason: unknown = signal.reason
     return { kind: 'abort', reason: typeof reason === 'string' ? reason : undefined, receivedTime }
@@ -34,6 +35,7 @@ function toFailureEvent(err: unknown, signal: AbortSignal, receivedTime: number)
 
 /** 关闭响应体，已关闭或已被读取器锁定时忽略异常。 */
 async function safeCancel(body: ReadableStream<Uint8Array> | null): Promise<void> {
+  // 没有响应体
   if (body === null)
     return
   try {
@@ -44,13 +46,16 @@ async function safeCancel(body: ReadableStream<Uint8Array> | null): Promise<void
   }
 }
 
+/** 建基于 HTTP POST + SSE 的传输层：发请求、校验响应，再把数据流协议 v1 的帧归一成内部事件；出错与取消也转成事件，不向外抛异常。 */
 export function createHttpSseTransport(options: HttpSseTransportOptions): Transport {
   // 包一层调用而非直接取引用，保留 fetch 的 this 绑定
   const doFetch: typeof globalThis.fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init))
   const now = options.now ?? Date.now
 
+  // 一次请求的事件流：请求失败、非 2xx、协议头不符、没有正文各产出一个 error 事件后结束；否则读 SSE 帧并归一，归一不出事件的帧跳过
   async function* stream(req: ChatRequest, signal: AbortSignal): AsyncGenerator<NormalizedEvent> {
     let res: Response
+    // 发请求；网络错误或被中止转成失败事件
     try {
       res = await doFetch(options.url, {
         method: 'POST',
@@ -75,6 +80,7 @@ export function createHttpSseTransport(options: HttpSseTransportOptions): Transp
       return
     }
 
+    // 非 2xx：429 与 5xx 视为可重试，其余不可重试
     if (!res.ok) {
       await safeCancel(res.body)
       yield {
@@ -99,14 +105,17 @@ export function createHttpSseTransport(options: HttpSseTransportOptions): Transp
     }
 
     const body = res.body
+    // 没有可读取的正文
     if (body === null) {
       yield { kind: 'error', errorText: 'AI 流响应没有可读取的正文', retryable: false, receivedTime: now() }
       return
     }
 
+    // 读 SSE 帧并归一；读流途中出错或被中止同样转成失败事件，最后总会关掉响应体
     try {
       for await (const frame of createSseReader(body, { now })) {
         const ev = normalizeDataStreamV1(frame)
+        // 归一返回 null 的帧没有对应事件：跳过
         if (ev !== null)
           yield ev
       }

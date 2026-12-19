@@ -266,6 +266,7 @@ export class XhCascaderElement extends XhPortalHostElement {
   /** +N 标签的文字是否归元素填，判定同 ownsValueText。 */
   private readonly ownsOverflowText = new WeakMap<HTMLElement, boolean>()
 
+  /** 现取一份 connect 投影，供下面的只读访问器用；状态机还没建立（元素尚未连接）时为 null。 */
   private api(): CascaderApi | null {
     const service = this.ctrl?.service as Service<CascaderSchema> | undefined
     return service ? connectCascader(service, wcNormalize) : null
@@ -333,6 +334,7 @@ export class XhCascaderElement extends XhPortalHostElement {
   /** 列里取一块状态节点：只认这一列自己的直接子节点，没有就在列末补一个。 */
   private ensureColumnFeedback(column: HTMLElement, name: string, tag: string): HTMLElement {
     const existing = [...column.children].find(el => el.getAttribute(PART_ATTR) === name) as HTMLElement | undefined
+    // 已有这块状态节点（作者写的或上一轮补的）：直接复用
     if (existing)
       return existing
     const el = this.ownerDocument.createElement(tag)
@@ -410,6 +412,7 @@ export class XhCascaderElement extends XhPortalHostElement {
     props: () => ({ dir: this.direction, size: 'sm' }),
   })
 
+  /** 把宿主属性与外层下发的表单 / 字段状态合成机器的 props；机器每次同步都重算一遍。 */
   private machineProps(): Partial<CascaderSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -464,6 +467,7 @@ export class XhCascaderElement extends XhPortalHostElement {
     }
   }
 
+  /** 浮层被搬到 Portal 后 positioner 已在宿主之外，把它的根交给基类，仍算本实例的部件。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -497,10 +501,12 @@ export class XhCascaderElement extends XhPortalHostElement {
     // 收起态无锚点
     const focusedPath = context.get('focusedPath')
     const focusedValue = focusedPath?.[focusedPath.length - 1]
+    // 没有焦点锚点（收起或还没挑出）：无需上报
     if (focusedValue == null)
       return
     const content = this.getPart('content')
     const active = scope.getActiveElement()
+    // 焦点还在浮层里：不是持锚点的条目被移走，无需上报
     if (content && active && content.contains(active))
       return
     // data-value 只写在 item 上，列内的文本与标记离场不会误判
@@ -526,6 +532,7 @@ export class XhCascaderElement extends XhPortalHostElement {
 
   /** 摘掉作者写在条目上的原生 disabled，条目禁用一律由 collection 决定并以 aria-disabled 表达。 */
   private stripNativeDisabled(el: HTMLElement): void {
+    // 作者写了原生 disabled 才摘
     if (el.hasAttribute('disabled'))
       el.removeAttribute('disabled')
   }
@@ -533,10 +540,12 @@ export class XhCascaderElement extends XhPortalHostElement {
   /** 把文字填进角色节点；首次见到该节点时若已有内容则判为归作者，之后一概不碰。 */
   private fillOwnedText(owns: WeakMap<HTMLElement, boolean>, el: HTMLElement, text: string): void {
     let owned = owns.get(el)
+    // 第一次见到这个节点：里面原本没有文字才归元素填
     if (owned === undefined) {
       owned = (el.textContent ?? '').trim() === ''
       owns.set(el, owned)
     }
+    // 文字归作者，或已经是要写的内容：不动
     if (!owned || el.textContent === text)
       return
     el.textContent = text
@@ -548,9 +557,11 @@ export class XhCascaderElement extends XhPortalHostElement {
    */
   private ensureEmpty(): HTMLElement | null {
     const existing = this.getPart('empty')
+    // 作者已经写了空态节点：直接用它
     if (existing)
       return existing
     const content = this.getPart('content')
+    // 浮层 content 还没有：没处补，返回 null
     if (!content)
       return null
     const el = this.ownerDocument.createElement('div')
@@ -566,16 +577,21 @@ export class XhCascaderElement extends XhPortalHostElement {
   private ensureLoading(): HTMLElement | null {
     const loadings = this.getParts('loading')
     const authored = loadings.find(el => !this.generatedLoading.has(el))
+    // 作者运行期写了自己的 Loading：把元素补的自动节点撤掉，只留作者那份
     if (authored) {
+      // 逐个检查，只撤元素自己补的
       for (const generated of loadings) {
+        // 只撤元素补的，作者的留着
         if (this.generatedLoading.has(generated))
           generated.remove()
       }
       return authored
     }
+    // 只有元素补的节点：复用它，不再补第二个
     if (loadings[0])
       return loadings[0]
     const content = this.getPart('content')
+    // 浮层 content 还没有：没处补，返回 null
     if (!content)
       return null
     const el = this.ownerDocument.createElement('div')
@@ -592,17 +608,23 @@ export class XhCascaderElement extends XhPortalHostElement {
    */
   private hiddenInputAnchor(parent: HTMLElement): ChildNode | null {
     let node: Node | null = this.portal.home()
+    // 沿父链往上爬，直到找到 parent 的直系子节点
     while (node && node.parentNode !== parent)
       node = node.parentNode
     return node as ChildNode | null
   }
 
+  /**
+   * 按当前状态把属性与文字写到各部件上，顺序是：表单出口、标题与触发器、标签、浮层与搜索、
+   * 空态与在途占位、各列与条目、显隐、自绘滚动条与 Portal 搬迁。
+   */
   protected wire(): void {
     const api = connectCascader(this.ctrl.service, wcNormalize)
 
     // 每条完整路径一个原生字段；空集合没有空字段，必填时补一条空值占位（原生 required 才拦得住）。
     // 自动节点不进入作者部件发现。
     const inputCount = api.value.length || (api.required ? 1 : 0)
+    // 选中的路径变少：从末尾摘掉多出来的表单出口
     while (this.formInputs.length > inputCount) {
       const input = this.formInputs.pop()!
       this.spreader.release(input)
@@ -613,20 +635,25 @@ export class XhCascaderElement extends XhPortalHostElement {
     // 原位，出口若追加在末尾就排到了它后面。搬迁中以租约留在原位的占位节点为落点。
     const parent = this.getPart('root') ?? this
     const anchor = this.hiddenInputAnchor(parent)
+    // 逐个出口接线，并保证它们连成一段、排在 positioner 之前
     for (let index = 0; index < inputCount; index++) {
       const input = this.formInputs[index] ?? this.ownerDocument.createElement('input')
       this.formInputs[index] = input
       const path = api.value[index]
       this.spreader.spread(input, api.getHiddenInputProps(path ? { path } : undefined))
       const previous = this.formInputs[index - 1]
+      // 前面已有出口：紧挨着它排
       if (previous) {
+        // 位置不对才挪，免得白触发观察器
         if (previous.nextSibling !== input)
           previous.after(input)
       }
       else if (anchor) {
+        // 第一个出口：排在 positioner（或搬迁占位）之前
         if (input.nextSibling !== anchor)
           anchor.before(input)
       }
+      // 没有可参照的落点：追加到 root 末尾
       else if (input.parentElement !== parent) {
         parent.append(input)
       }
@@ -639,9 +666,11 @@ export class XhCascaderElement extends XhPortalHostElement {
     this.put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己的 value 属性（路径的比较键）；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
+    // 逐枚标签接线，每枚补一层 label 放文字
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
       const label = this.tagLabels.ensure(el)
+      // 只有文字的标签才补 label
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -652,9 +681,11 @@ export class XhCascaderElement extends XhPortalHostElement {
     }
     // +N 那一枚：属性先落，文字填进 label；作者写了子节点就归作者
     const overflowTag = this.getPart('overflow-tag')
+    // 写了 +N 标签才接线
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
       const label = this.tagLabels.ensure(overflowTag)
+      // 只有文字的 +N 才补 label；作者写了子节点就归作者
       if (label) {
         this.spreader.spread(label, tagLabelProps)
         this.fillOwnedText(this.ownsOverflowText, label, api.overflowText)
@@ -671,6 +702,7 @@ export class XhCascaderElement extends XhPortalHostElement {
 
     // 空态占位标记里没写就补一个：露不露面归连接层，文案按当前视图取无匹配或无数据
     const empty = this.ensureEmpty()
+    // 空态节点没有（浮层还没写）就跳过
     if (empty) {
       this.spreader.spread(empty, api.getEmptyProps())
       this.fillOwnedText(this.ownsEmptyText, empty, api.searching ? api.translations.noMatch : api.translations.empty)
@@ -678,6 +710,7 @@ export class XhCascaderElement extends XhPortalHostElement {
 
     // Content 与 Vue / React 一样完整装配两种状态；作者写了 Loading 时只接线并保留作者文案。
     const loading = this.ensureLoading()
+    // 在途占位同理
     if (loading) {
       this.spreader.spread(loading, api.getLoadingProps())
       this.fillOwnedText(this.ownsLoadingText, loading, api.translations.loading)
@@ -689,6 +722,7 @@ export class XhCascaderElement extends XhPortalHostElement {
 
     // 属性先落，显示文字随后
     const valueText = this.getPart('value-text')
+    // 作者写了当前值节点才接线
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
       this.fillOwnedText(this.ownsValueText, valueText, api.displayText)
@@ -701,6 +735,7 @@ export class XhCascaderElement extends XhPortalHostElement {
       this.spreader.spread(el, api.getColumnProps({ level }))
       // 这一列属于懒分支：列末补上在途、失败与重试三块，露哪一块归连接层；补过的留着，换了父条目照样由连接层收起
       const hasFeedback = [...el.children].some(child => this.generatedBranchFeedback.has(child as HTMLElement))
+      // 这一列不是懒分支，也没补过状态节点：不铺三块
       if (api.columnLoadState(level) == null && !hasFeedback)
         return
       const feedback = [
@@ -708,9 +743,11 @@ export class XhCascaderElement extends XhPortalHostElement {
         ['branch-error', 'div', api.getBranchErrorProps({ level }), api.translations.branchError],
         ['branch-retry-trigger', 'button', api.getBranchRetryTriggerProps({ level }), api.translations.retry],
       ] as const
+      // 在途、失败与重试三块：缺的补上，露哪一块归连接层
       for (const [name, tag, props, text] of feedback) {
         const node = this.ensureColumnFeedback(el, name, tag)
         this.spreader.spread(node, props)
+        // 文字没变不重写
         if (node.textContent !== text)
           node.textContent = text
       }
@@ -719,6 +756,7 @@ export class XhCascaderElement extends XhPortalHostElement {
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }
       this.spreader.spread(el, api.getGroupProps(group))
+      // 组内的标题跟着同一份分组身份
       for (const label of this.partsIn(el, 'group-label'))
         this.spreader.spread(label, api.getGroupLabelProps(group))
     }
@@ -745,6 +783,7 @@ export class XhCascaderElement extends XhPortalHostElement {
     this.getParts('column').forEach((el, position) => {
       this.setPartHidden(el, this.levelOf(el, position) >= api.columns.length)
     })
+    // 条目不在当下展开的列里就收起
     for (const el of this.getParts('item'))
       this.setPartHidden(el, !api.isVisible(this.itemOf(el).value))
 
@@ -754,8 +793,10 @@ export class XhCascaderElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 元素离开文档：释放 Portal、表单出口与浮层状态，并保证浮层 content 收起。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
+    // 表单出口是元素自己造的：交还接线并移除
     for (const input of this.formInputs) {
       this.spreader.release(input)
       input.remove()
@@ -764,6 +805,7 @@ export class XhCascaderElement extends XhPortalHostElement {
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 机器已停，之后不会再有 wire：不在展开态的话手动把 content 收起
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
   }

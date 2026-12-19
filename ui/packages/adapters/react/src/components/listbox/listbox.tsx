@@ -81,6 +81,7 @@ export interface XhListboxRootProps<V = string> extends RootElementProps {
   children?: SlotChildren<ListboxRootSlotProps<V>>
 }
 
+/** 列表框根：建状态机、向条目提供上下文；写了 children 就交给作者排布，否则按数据铺默认结构。 */
 export function XhListboxRoot<V = string>({
   ariaLabel,
   collection,
@@ -132,6 +133,7 @@ export function XhListboxRoot<V = string>({
   })) as ListboxProps)
   const api = ctx.api
 
+  // 作者写了 children 就按插槽渲染并交出当前状态与操作；没写就铺默认结构
   const body = children != null
     ? renderSlot(children, {
         value: api.value,
@@ -155,6 +157,7 @@ export function XhListboxRoot<V = string>({
 XhListboxRoot.xhEvents = ['value-change'] as const
 
 export interface XhListboxLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 列表框标题：渲染后登记，可聚焦部件的 aria-labelledby 才会指过来。 */
 export function XhListboxLabel({ children, ...rest }: XhListboxLabelProps): ReactNode {
   const ctx = useListboxContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -231,6 +234,7 @@ export function XhListboxGroup({ value, children, ...rest }: XhListboxGroupProps
 }
 
 export interface XhListboxGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 分组标题：关联到所在分组。 */
 export function XhListboxGroupLabel({ children, ...rest }: XhListboxGroupLabelProps): ReactNode {
   const ctx = useListboxContext()
   const group = useListboxGroupContext()
@@ -243,6 +247,7 @@ export interface XhListboxItemProps extends Omit<ComponentPropsWithRef<'div'>, '
   /** 默认交给 connect 查询 collection，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 列表框条目：提供条目上下文，登记焦点相关的原生监听，并在值变化或卸载时向机器校正焦点。 */
 export function XhListboxItem({ value, disabled, children, ...rest }: XhListboxItemProps): ReactNode {
   const ctx = useListboxContext()
   const item = useMemo(() => ({ value, disabled }), [value, disabled])
@@ -255,15 +260,19 @@ export function XhListboxItem({ value, disabled, children, ...rest }: XhListboxI
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // 值没变：焦点条目无需重报
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器还没启动或已停止：不上报
     if (svc.getStatus() !== 'Started')
       return
     // 机器只认键：比对 collection 与上报焦点都用这条的键
     const key = valueKeyOf(svc.scope, value)
+    // 虚拟列表且这个键就在集合里：焦点由集合侧维护，不在这里重报
     if (svc.prop('virtualizer') && svc.prop('collection')?.some(node => node.value === key))
       return
+    // 只有本条目正持有焦点才重报，别处的焦点不去动它
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.FOCUS', value: key })
   }, [ctx.service, value])
@@ -271,8 +280,10 @@ export function XhListboxItem({ value, disabled, children, ...rest }: XhListboxI
   // 卸载时上报列表失焦：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已不在运行：不必再通知
     if (svc.getStatus() !== 'Started')
       return
+    // 卸载的是正持有焦点的条目：告诉机器列表失焦
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'LIST.BLUR' })
   }, [ctx.service, value])
@@ -294,6 +305,7 @@ export function XhListboxItem({ value, disabled, children, ...rest }: XhListboxI
 }
 
 export interface XhListboxItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字位。 */
 export function XhListboxItemText({ children, ...rest }: XhListboxItemTextProps): ReactNode {
   const ctx = useListboxContext()
   const item = useListboxItemContext()
@@ -302,6 +314,7 @@ export function XhListboxItemText({ children, ...rest }: XhListboxItemTextProps)
 
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏。 */
 export interface XhListboxItemPrefixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行首位（图标、头像等）。 */
 export function XhListboxItemPrefix({ children, ...rest }: XhListboxItemPrefixProps): ReactNode {
   const ctx = useListboxContext()
   const item = useListboxItemContext()
@@ -310,6 +323,7 @@ export function XhListboxItemPrefix({ children, ...rest }: XhListboxItemPrefixPr
 
 /** 条目行尾的作者内容（计数、徽标）。 */
 export interface XhListboxItemSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行尾位（快捷键、提示等）。 */
 export function XhListboxItemSuffix({ children, ...rest }: XhListboxItemSuffixProps): ReactNode {
   const ctx = useListboxContext()
   const item = useListboxItemContext()
@@ -318,6 +332,7 @@ export function XhListboxItemSuffix({ children, ...rest }: XhListboxItemSuffixPr
 
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档。 */
 export interface XhListboxItemDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 条目的说明位。 */
 export function XhListboxItemDescription({ children, ...rest }: XhListboxItemDescriptionProps): ReactNode {
   const ctx = useListboxContext()
   const item = useListboxItemContext()
@@ -325,6 +340,7 @@ export function XhListboxItemDescription({ children, ...rest }: XhListboxItemDes
 }
 
 export interface XhListboxItemIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 条目的选中指示位。 */
 export function XhListboxItemIndicator({ children, ...rest }: XhListboxItemIndicatorProps): ReactNode {
   const ctx = useListboxContext()
   const item = useListboxItemContext()
@@ -357,6 +373,7 @@ interface ListboxStructureContent<V> {
  * 未写 children 时铺开的整套结构，作者只提供数据：照 headless 的 listboxStructure 渲，
  * 与 Web Components 不写部件时元素生成的节点出自同一份。文字以外的标题、条目文字与行首行尾由对应渲染函数接管。
  */
+// 标明哪些位置作者给了非字符串的自定义内容，结构函数据此留出槽位
 function renderDefaultStructure<V>(api: ListboxApi<PropTypes, unknown>, content: ListboxStructureContent<V>): ReactNode[] {
   const { label, empty, renderItem, renderItemPrefix, renderItemSuffix } = content
   const slotted: Readonly<Record<string, boolean>> = {
@@ -373,6 +390,7 @@ function renderDefaultStructure<V>(api: ListboxApi<PropTypes, unknown>, content:
   })
   return renderStructure(nodes, LISTBOX_PARTS, (node) => {
     const meta = node.data as ListboxNodeMeta<V>
+    // 按槽位名取作者给的渲染：标题与空态用作者给的节点，条目缺省退回条目文字，其余没写的返回 undefined 走默认渲染
     switch (node.slot?.name) {
       case 'label':
         return label

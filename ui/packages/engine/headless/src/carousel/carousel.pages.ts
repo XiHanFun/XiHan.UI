@@ -27,6 +27,7 @@ export function normalizeSlidesPerPage(value: number | undefined): number {
 
 /** 一次走几张。缺省即跟随 slidesPerPage（整屏翻页），给了就按给的走。 */
 export function normalizeSlidesPerMove(value: number | undefined, slidesPerPage: number): number {
+  // 没给或不是有限数：一次走一整屏
   if (value == null || !Number.isFinite(value))
     return normalizeSlidesPerPage(slidesPerPage)
   return Math.max(1, Math.trunc(value))
@@ -42,9 +43,11 @@ export function carouselPageCount(
   slidesPerMove: number | undefined,
 ): number {
   const total = normalizeSlideCount(slideCount)
+  // 一张都没有：没有页
   if (total === 0)
     return 0
   const perPage = normalizeSlidesPerPage(slidesPerPage)
+  // 装得下一屏：只有一页
   if (total <= perPage)
     return 1
   const perMove = normalizeSlidesPerMove(slidesPerMove, perPage)
@@ -57,11 +60,14 @@ export function carouselPageCount(
  */
 export function clampCarouselPage(page: number | undefined, totalPages: number, loop = false): number {
   const max = Math.max(0, Math.trunc(totalPages))
+  // 没有页：恒为 0
   if (max === 0)
     return 0
+  // 页码缺失或不是有限数：回第一页
   if (page == null || !Number.isFinite(page))
     return 0
   const value = Math.trunc(page)
+  // 不循环：夹进 [0, 最后一页]
   if (!loop)
     return Math.min(Math.max(value, 0), max - 1)
   // 先取模再补一圈：JS 的 % 对负数给负余数，直接用会算出 -1 这样的页码
@@ -80,6 +86,7 @@ export function carouselPageStart(
 ): number {
   const total = normalizeSlideCount(slideCount)
   const totalPages = carouselPageCount(total, slidesPerPage, slidesPerMove)
+  // 没有页：起点为 0
   if (totalPages === 0)
     return 0
   const perPage = normalizeSlidesPerPage(slidesPerPage)
@@ -96,6 +103,7 @@ export function carouselSlideRange(
   slidesPerMove: number | undefined,
 ): CarouselSlideRange {
   const total = normalizeSlideCount(slideCount)
+  // 没有条目：返回空区间（end 比 start 小）
   if (total === 0)
     return { start: 0, end: -1 }
   const perPage = normalizeSlidesPerPage(slidesPerPage)
@@ -138,9 +146,11 @@ export function carouselTranslatePercent(
  * 位移没过阈值当成误触，弹回原页；flipped（水平轴 + rtl）时左右含义互换。
  */
 export function carouselDragDelta(offset: number, threshold: number, flipped = false): -1 | 0 | 1 {
+  // 位移不是有限数或为零：没有拖动
   if (!Number.isFinite(offset) || offset === 0)
     return 0
   const limit = Number.isFinite(threshold) ? Math.abs(threshold) : 0
+  // 位移没过阈值：当成误触，弹回原页
   if (Math.abs(offset) < limit)
     return 0
   // 手往起始缘方向推 = 把后面的内容拉过来 = 下一页
@@ -153,11 +163,15 @@ export function carouselDragDelta(offset: number, threshold: number, flipped = f
  */
 export type CarouselWrap = 'forward' | 'backward' | null
 
+/** 这一步翻页是不是循环回绕：从末页往后到首页为 forward，从首页往前到末页为 backward，其余为 null。 */
 export function carouselWrapOf(from: number, to: number, direction: 1 | -1, totalPages: number, loop: boolean): CarouselWrap {
+  // 不循环或只有一页：不存在回绕
   if (!loop || totalPages <= 1)
     return null
+  // 从末页往后翻到首页：向前回绕
   if (direction === 1 && from === totalPages - 1 && to === 0)
     return 'forward'
+  // 从首页往前翻到末页：向后回绕
   if (direction === -1 && from === 0 && to === totalPages - 1)
     return 'backward'
   return null
@@ -176,8 +190,10 @@ export function carouselWrapStart(wrap: 'forward' | 'backward', slideCount: numb
  * 挪到开头之前（-slideCount），其余不动。
  */
 export function carouselWrapShift(index: number, wrap: CarouselWrap, slideCount: number, slidesPerPage: number): number {
+  // 向前回绕：首屏的条目挪到末尾之后
   if (wrap === 'forward' && index < slidesPerPage)
     return slideCount
+  // 向后回绕：末屏的条目挪到开头之前
   if (wrap === 'backward' && index >= slideCount - slidesPerPage)
     return -slideCount
   return 0

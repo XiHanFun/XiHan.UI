@@ -106,6 +106,7 @@ export interface XhTransferRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: SlotChildren<TransferRootSlotProps>
 }
 
+/** 穿梭框根部件：建出机器并经上下文分给各子部件；没写 children 时铺标准结构，右侧每个值另带一份隐藏输入参与表单提交。 */
 export function XhTransferRoot({
   ariaLabel,
   collection,
@@ -135,6 +136,7 @@ export function XhTransferRoot({
   children,
   ...rest
 }: XhTransferRootProps): ReactNode {
+  // 并入所在字段 / 表单的控制态与全局配置缺省，再建穿梭框机器
   const ctx = useTransfer(withXhConfig('transfer', useFormControlProps({
     ariaLabel,
     collection,
@@ -163,6 +165,7 @@ export function XhTransferRoot({
     onSelectionChange,
   })) as TransferProps)
   const api = ctx.api
+  // 有 children 走作者的结构（并把状态与方法交给 children 函数），没写就铺标准结构
   return (
     <TransferProvider value={ctx}>
       <div {...mergeReactProps(api.getRootProps(), rest, { ref: ctx.rootRef })}>
@@ -223,15 +226,18 @@ function TransferPanel({ side, children, ...rest }: TransferPanelProps & { side:
   )
 }
 
+/** 源侧（待选）面板：套上通用面板部件，side 固定为 source。 */
 export function XhTransferSourcePanel(props: XhTransferSourcePanelProps): ReactNode {
   return <TransferPanel {...props} side="source" />
 }
 
+/** 目标侧（已选）面板：套上通用面板部件，side 固定为 target。 */
 export function XhTransferTargetPanel(props: XhTransferTargetPanelProps): ReactNode {
   return <TransferPanel {...props} side="target" />
 }
 
 export interface XhTransferPanelHeaderProps extends ComponentPropsWithRef<'div'> {}
+/** 面板头部：按所在面板的 side 取头部属性。 */
 export function XhTransferPanelHeader({ children, ...rest }: XhTransferPanelHeaderProps): ReactNode {
   const ctx = useTransferContext()
   const panel = useTransferPanelContext()
@@ -239,6 +245,7 @@ export function XhTransferPanelHeader({ children, ...rest }: XhTransferPanelHead
 }
 
 export interface XhTransferPanelTitleProps extends ComponentPropsWithRef<'span'> {}
+/** 面板标题：带本侧标题 id，列表与搜索框借它当可及名字。 */
 export function XhTransferPanelTitle({ children, ...rest }: XhTransferPanelTitleProps): ReactNode {
   const ctx = useTransferContext()
   const panel = useTransferPanelContext()
@@ -254,6 +261,7 @@ export function XhTransferPanelCount({ children, ...rest }: XhTransferPanelCount
 }
 
 export interface XhTransferSearchProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue'> {}
+/** 面板搜索框：输入写回机器里本侧的搜索串；没开 searchable 时只隐去，不卸载。 */
 export function XhTransferSearch({ ...rest }: XhTransferSearchProps): ReactNode {
   const ctx = useTransferContext()
   const panel = useTransferPanelContext()
@@ -271,6 +279,7 @@ export function XhTransferSearch({ ...rest }: XhTransferSearchProps): ReactNode 
 }
 
 export interface XhTransferListProps extends ComponentPropsWithRef<'div'> {}
+/** 本侧列表容器（role=listbox）：键盘与焦点处理收口在这里，同时接字段标题与自绘滚动条。 */
 export function XhTransferList({ children, ...rest }: XhTransferListProps): ReactNode {
   // 放进字段时字段的标题并进两侧列表的名字（排在面板标题前），说明与错误文案进描述链
   const fieldWiring = useFieldGroupWiring()
@@ -334,6 +343,7 @@ export function XhTransferLoading({ children, ...rest }: XhTransferLoadingProps)
 export interface XhTransferGroupProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
+/** 分组容器：身份由 value 与所在面板的 side 共同决定，并向下提供分组上下文。 */
 export function XhTransferGroup({ value, children, ...rest }: XhTransferGroupProps): ReactNode {
   const ctx = useTransferContext()
   const panel = useTransferPanelContext()
@@ -349,6 +359,7 @@ export function XhTransferGroup({ value, children, ...rest }: XhTransferGroupPro
 }
 
 export interface XhTransferGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 分组标题：带分组标题 id，分组容器靠它得到名字。 */
 export function XhTransferGroupLabel({ children, ...rest }: XhTransferGroupLabelProps): ReactNode {
   const ctx = useTransferContext()
   const group = useTransferGroupContext()
@@ -367,7 +378,7 @@ export function XhTransferGroupSelectAllTrigger({ children, ...rest }: XhTransfe
   )
 }
 
-/** 本条目持有焦点时，value 变更重新报告焦点条目，卸载时上报本侧列表失焦。 */
+/** 条目换了 value 但节点被复用时，把焦点锚点跟着改报；卸载时若节点正持有焦点，上报本侧列表失焦。 */
 function useItemFocusReport(
   service: Service<TransferSchema>,
   el: RefObject<HTMLElement | null>,
@@ -378,12 +389,16 @@ function useItemFocusReport(
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // value 没变：不用重报
     if (prev === value)
       return
+    // 机器已停机（整组卸载中）：不再送事件
     if (service.getStatus() !== 'Started')
       return
+    // 虚拟化的一侧节点会被回收复用，节点上的 value 变化不代表焦点条目换了
     if (service.prop('virtualizers')?.[side])
       return
+    // 本节点此刻正持有焦点：把焦点锚点改报成新 value，方向键才从新位置起步
     if (el.current && service.scope.getActiveElement() === el.current)
       service.send({ type: 'ITEM.FOCUS', side, value })
   }, [service, el, value, side])
@@ -403,6 +418,7 @@ function useItemFocusReport(
 export interface XhTransferItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
+/** 条目：身份由 value 与所在面板的 side 决定，聚焦上报改装成原生监听器，并在 value 变更与卸载时向机器报告焦点。 */
 export function XhTransferItem({ value, children, ...rest }: XhTransferItemProps): ReactNode {
   const ctx = useTransferContext()
   const panel = useTransferPanelContext()
@@ -429,6 +445,7 @@ export function XhTransferItem({ value, children, ...rest }: XhTransferItemProps
 }
 
 export interface XhTransferItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字：取本条目的文字属性。 */
 export function XhTransferItemText({ children, ...rest }: XhTransferItemTextProps): ReactNode {
   const ctx = useTransferContext()
   const item = useTransferItemContext()
@@ -437,6 +454,7 @@ export function XhTransferItemText({ children, ...rest }: XhTransferItemTextProp
 
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档。 */
 export interface XhTransferItemDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 条目副文本：第二行说明，取本条目的说明属性。 */
 export function XhTransferItemDescription({ children, ...rest }: XhTransferItemDescriptionProps): ReactNode {
   const ctx = useTransferContext()
   const item = useTransferItemContext()
@@ -445,6 +463,7 @@ export function XhTransferItemDescription({ children, ...rest }: XhTransferItemD
 
 /** 条目行尾的作者内容（计数、徽标）。 */
 export interface XhTransferItemSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行尾内容：计数、徽标之类由作者给的部分。 */
 export function XhTransferItemSuffix({ children, ...rest }: XhTransferItemSuffixProps): ReactNode {
   const ctx = useTransferContext()
   const item = useTransferItemContext()
@@ -452,6 +471,7 @@ export function XhTransferItemSuffix({ children, ...rest }: XhTransferItemSuffix
 }
 
 export interface XhTransferItemCheckboxProps extends ComponentPropsWithRef<'span'> {}
+/** 条目前面的勾选方框：只是视觉标记，勾选状态由条目自己承担。 */
 export function XhTransferItemCheckbox({ children, ...rest }: XhTransferItemCheckboxProps): ReactNode {
   const ctx = useTransferContext()
   const item = useTransferItemContext()
@@ -470,6 +490,7 @@ export function XhTransferToTargetTrigger({ children, ...rest }: XhTransferToTar
 }
 
 export interface XhTransferToSourceTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 移回源侧的按钮：原生 button，禁用与否由 connect 按勾选情况算好；单向模式下恒禁用。 */
 export function XhTransferToSourceTrigger({ children, ...rest }: XhTransferToSourceTriggerProps): ReactNode {
   const ctx = useTransferContext()
   return (
@@ -479,6 +500,7 @@ export function XhTransferToSourceTrigger({ children, ...rest }: XhTransferToSou
   )
 }
 
+/** 空回调：给带 value 的受控输入补一个 onChange，真正的写回不经它。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件。 */

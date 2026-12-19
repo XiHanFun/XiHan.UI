@@ -19,6 +19,7 @@ const MAX_IMAGE_EDGE = 1024
 /** 防篡改盯住的根节点属性：解剖两位与状态属性，外加内联 style 里的两支图样变量与 class 里的皮肤挂载类。 */
 const GUARDED_ATTRS = ['data-scope', 'data-part', 'data-state', 'data-fullscreen'] as const
 
+/** 读出机器当前的 props，交给 connect 规划图样。 */
 function readProps(prop: PropFn<WatermarkSchema>): WatermarkProps {
   return {
     text: prop('text'),
@@ -42,6 +43,7 @@ function readProps(prop: PropFn<WatermarkSchema>): WatermarkProps {
 function loadImageData(doc: Document, src: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const view = doc.defaultView
+    // 没有 window（无 DOM 环境）：无从加载
     if (!view) {
       reject(new Error('no window'))
       return
@@ -49,6 +51,7 @@ function loadImageData(doc: Document, src: string): Promise<string> {
     const img = new view.Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => {
+      // 图片加载完：画进 canvas 转内联 PNG，任何一步失败（含 canvas 被污染）都按取不回处理
       try {
         // 只写了 viewBox 的矢量图没有固有尺寸：按上限的一半画，矢量图在画布里按比例居中、不拉伸
         const width = img.naturalWidth || MAX_IMAGE_EDGE / 2
@@ -58,6 +61,7 @@ function loadImageData(doc: Document, src: string): Promise<string> {
         canvas.width = Math.max(1, Math.round(width * scale))
         canvas.height = Math.max(1, Math.round(height * scale))
         const ctx = canvas.getContext('2d')
+        // 拿不到 2d 画布上下文
         if (!ctx)
           throw new Error('no 2d context')
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
@@ -83,6 +87,7 @@ export const watermarkMachine = createMachine({
   initialState: () => 'idle',
   effects: ['trackImage', 'trackTamper'],
   states: {
+    // 只有这一个状态：管取回的图片数据的写入与清除
     idle: {
       on: {
         'IMAGE.LOADED': { actions: ['setImageData'] },
@@ -92,6 +97,7 @@ export const watermarkMachine = createMachine({
   },
   implementations: {
     actions: {
+      // 记下取回并转好的内联图片
       setImageData: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'IMAGE.LOADED')
@@ -106,11 +112,13 @@ export const watermarkMachine = createMachine({
        */
       trackImage: ({ prop, scope, send, track }) => {
         let cancel: (() => void) | undefined
+        // 重新取图：先作废上一次取回并清空，再按当前 image 决定要不要取
         const sync = (): void => {
           cancel?.()
           cancel = undefined
           send({ type: 'IMAGE.CLEAR' })
           const address = toWatermarkImageAddress(prop('image'))
+          // 内联图片或没有图片：不用取
           if (address === undefined)
             return
           let cancelled = false
@@ -119,10 +127,12 @@ export const watermarkMachine = createMachine({
           }
           loadImageData(scope.getDoc(), address).then(
             (data) => {
+              // 期间 image 又换了或已停机：丢弃结果
               if (!cancelled)
                 send({ type: 'IMAGE.LOADED', data })
             },
             () => {
+              // 已作废：不报诊断
               if (cancelled)
                 return
               reportDiagnostic({
@@ -147,12 +157,14 @@ export const watermarkMachine = createMachine({
        */
       trackTamper: ({ prop, context, refs, scope, flush }) => {
         const Observer = scope.getWin().MutationObserver
+        // 环境没有 MutationObserver：不防篡改
         if (!Observer)
           return undefined
         let disposed = false
         let root: HTMLElement | null = null
         let observer: MutationObserver | null = null
 
+        // 把根节点被改的属性、挂载类与图样变量改回当前 props 算出的值
         const restore = (el: HTMLElement): void => {
           const plan = planWatermarkRoot(readProps(prop), context.get('imageData') ?? null)
           const expected: Record<string, string | undefined> = {
@@ -160,6 +172,7 @@ export const watermarkMachine = createMachine({
             'data-part': parts.root.attrs['data-part'],
             ...plan.attrs,
           }
+          // 受保护的属性与期望值不一致就改回，期望里没有该属性则删除
           for (const name of GUARDED_ATTRS) {
             const want = expected[name]
             if (el.getAttribute(name) === (want ?? null))
@@ -171,26 +184,34 @@ export const watermarkMachine = createMachine({
           }
           // 挂载类只补不删：class 里作者自己的词不归这里管
           const mount = parts.root.attrs.class
+          // 挂载类被摘掉：补回
           if (mount && !el.classList.contains(mount))
             el.classList.add(mount)
+          // 图样变量被改动：写回
           for (const [name, value] of Object.entries(plan.vars)) {
             if (el.style.getPropertyValue(name).trim() !== value)
               el.style.setProperty(name, value)
           }
         }
 
+        // 重新挂观察：根节点的受保护属性、style、class，以及它在父节点里的子节点变化
         const observe = (): void => {
+          // 观察器或根节点还没就位
           if (!observer || !root)
             return
           observer.disconnect()
           observer.observe(root, { attributes: true, attributeFilter: [...GUARDED_ATTRS, 'style', 'class'] })
+          // 根节点还在文档里：连父节点的子节点增删也盯
           if (root.parentNode)
             observer.observe(root.parentNode, { childList: true })
         }
 
+        // 变更回调：被删掉的根节点原位放回，再把被改的属性改回，最后重新挂观察
         const onMutations = (records: MutationRecord[]): void => {
+          // 已停机或还没拿到根节点
           if (disposed || !root)
             return
+          // 只处理根节点被移出父节点的记录，已经被重新放回的跳过
           for (const record of records) {
             if (record.type !== 'childList' || !Array.from(record.removedNodes).includes(root) || root.parentNode)
               continue
@@ -206,9 +227,11 @@ export const watermarkMachine = createMachine({
 
         // 首轮渲染后根节点才在（Web Components 的角色节点要等首次接线）
         flush(() => {
+          // 等待期间已停机
           if (disposed)
             return
           root = refs.get('getRootEl')()
+          // 没有根节点（无 DOM）：不防篡改
           if (!root)
             return
           observer = new Observer(onMutations)

@@ -57,6 +57,7 @@ export const XhStepsRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: StepsRootSlotProps) => VNode[]
   }>,
+  // 依次做：把机器的值变化转成组件事件、跟随 fieldset 禁用、建机器并提供给子部件、渲染根（没写默认插槽时照标准结构铺）
   setup(props, { slots, emit }) {
     const notify: StepsProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -81,6 +82,7 @@ export const XhStepsRoot = defineComponent({
 
 export const XhStepsList = defineComponent({
   name: 'XhStepsList',
+  // 取步骤条上下文，渲染带列表属性的 div
   setup(_, { slots }) {
     const ctx = useStepsContext()
     return () => h('div', ctx.api.value.getListProps(), slots.default?.())
@@ -94,6 +96,7 @@ export const XhStepsItem = defineComponent({
     value: { type: [Number, String] as PropType<number | string>, required: true },
     disabled: Boolean,
   },
+  // 把步骤下标与禁用态提供给内部部件，并渲染带项属性的 div
   setup(props, { slots }) {
     const ctx = useStepsContext()
     provideStepsItem(() => ({ index: Number(props.value), disabled: props.disabled }))
@@ -107,21 +110,26 @@ export const XhStepsItem = defineComponent({
 
 export const XhStepsTrigger = defineComponent({
   name: 'XhStepsTrigger',
+  // 取步骤条与步骤项上下文，渲染触发器；只读展示时是 div，否则是 button
   setup(_, { slots }) {
     const ctx = useStepsContext()
     const item = useStepsItemContext()
     // 本节点持有焦点时，下标变更重报焦点步骤，卸载时上报列表失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => item().index, (next, prev) => {
+      // 下标没变：不用重报
       if (next === prev)
         return
       const svc = ctx.service
+      // 机器还没启动或已停止：不发事件
       if (svc.getStatus() !== 'Started')
         return
+      // 只有本节点正持有焦点才重报：下标变了，焦点所在的步骤也跟着变
       if (itemEl.value && svc.scope.getActiveElement() === itemEl.value)
         svc.send({ type: 'TRIGGER.FOCUS', step: next })
     })
     onBeforeUnmount(() => {
+      // 机器已停止：不发事件
       if (ctx.service.getStatus() !== 'Started')
         return
       // 按「本节点当下正持有焦点」判定，不按下标比对
@@ -139,6 +147,7 @@ export const XhStepsTrigger = defineComponent({
 
 export const XhStepsIndicator = defineComponent({
   name: 'XhStepsIndicator',
+  // 取步骤条与步骤项上下文，渲染带指示器属性的 span
   setup(_, { slots }) {
     const ctx = useStepsContext()
     const item = useStepsItemContext()
@@ -148,6 +157,7 @@ export const XhStepsIndicator = defineComponent({
 
 export const XhStepsTitle = defineComponent({
   name: 'XhStepsTitle',
+  // 取步骤条与步骤项上下文，渲染带标题属性的 span
   setup(_, { slots }) {
     const ctx = useStepsContext()
     const item = useStepsItemContext()
@@ -157,6 +167,7 @@ export const XhStepsTitle = defineComponent({
 
 export const XhStepsDescription = defineComponent({
   name: 'XhStepsDescription',
+  // 取步骤条与步骤项上下文，渲染带描述属性的 span
   setup(_, { slots }) {
     const ctx = useStepsContext()
     const item = useStepsItemContext()
@@ -167,6 +178,7 @@ export const XhStepsDescription = defineComponent({
 // 连接线写在 item 之内，身份从 item 上下文取
 export const XhStepsSeparator = defineComponent({
   name: 'XhStepsSeparator',
+  // 取步骤条与步骤项上下文，渲染带连接线属性的 div
   setup(_, { slots }) {
     const ctx = useStepsContext()
     const item = useStepsItemContext()
@@ -180,6 +192,7 @@ export const XhStepsContent = defineComponent({
   props: {
     value: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 挂载期间向根登记在场，再渲染 connect 给的面板属性
   setup(props, { slots }) {
     const ctx = useStepsContext()
     // 挂载期间登记在场：触发器的 aria-controls 只在有面板时才写

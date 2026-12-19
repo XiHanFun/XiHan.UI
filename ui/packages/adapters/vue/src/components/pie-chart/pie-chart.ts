@@ -57,8 +57,10 @@ function renderDefs(api: PieChartApi): VNode {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: PieChartApi, mark: ChartMark): VNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 分组标记：画成 g，递归画子标记
   if (mark.kind === 'group')
     return h('g', props, mark.children.map(child => renderMark(api, child)))
+  // 文字标记：画成 text
   if (mark.kind === 'text')
     return h('text', props, mark.text)
   return h('path', props)
@@ -67,6 +69,7 @@ function renderMark(api: PieChartApi, mark: ChartMark): VNode {
 /** 缺省的提示框内容：头部是扇区名，下面是数值与占比；「其他」另列出被合并的各项。 */
 function renderTooltipContent(api: PieChartApi): VNode[] {
   const tooltip = api.tooltip
+  // 没有激活的扇区：不出提示框内容
   if (!tooltip)
     return []
   return [
@@ -82,6 +85,7 @@ function renderTooltipContent(api: PieChartApi): VNode[] {
 /** 标题：图表的可及名来源。 */
 export const XhPieChartCaption = defineComponent({
   name: 'XhPieChartCaption',
+  // 标题部件
   setup(_, { slots }) {
     const ctx = usePieChartContext()
     return () => h('figcaption', ctx.api.value.getCaptionProps(), slots.default?.())
@@ -91,6 +95,7 @@ export const XhPieChartCaption = defineComponent({
 /** 图例：项由组件按扇区生成；只有一个扇区时整条收起。 */
 export const XhPieChartLegend = defineComponent({
   name: 'XhPieChartLegend',
+  // 图例部件：每个扇区一个按钮，带色标与名字
   setup() {
     const ctx = usePieChartContext()
     return () => {
@@ -107,6 +112,7 @@ export const XhPieChartLegend = defineComponent({
 /** 视口：尺寸观测的宿主，块尺寸由组件槽决定。 */
 export const XhPieChartViewport = defineComponent({
   name: 'XhPieChartViewport',
+  // 视口部件：登记视口引用，机器据此观测尺寸
   setup(_, { slots }) {
     const ctx = usePieChartContext()
     return () => h('div', {
@@ -119,6 +125,7 @@ export const XhPieChartViewport = defineComponent({
 /** 绘图区：扇区在下，引导线与标签在上，焦点环最上。 */
 export const XhPieChartPlot = defineComponent({
   name: 'XhPieChartPlot',
+  // 绘图区：先画纹理定义，再按数据层、前景层、叠加层的次序画标记
   setup() {
     const ctx = usePieChartContext()
     return () => {
@@ -135,6 +142,7 @@ export const XhPieChartCenter = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: PieChartCenterSlotProps) => VNode[]
   }>,
+  // 环形中心部件：有插槽按插槽，没有就写合计 / 当前扇区的占比与名字
   setup(_, { slots }) {
     const ctx = usePieChartContext()
     return () => {
@@ -155,6 +163,7 @@ export const XhPieChartTooltip = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: PieChartTooltipSlotProps) => VNode[]
   }>,
+  // 提示框部件：有插槽按插槽，没有就写缺省内容
   setup(_, { slots }) {
     const ctx = usePieChartContext()
     return () => {
@@ -169,6 +178,7 @@ export const XhPieChartTooltip = defineComponent({
 /** 空态：没有可画的扇区时显示，缺省文字取文案。 */
 export const XhPieChartEmpty = defineComponent({
   name: 'XhPieChartEmpty',
+  // 空态部件：有插槽按插槽，没有就写空态文案
   setup(_, { slots }) {
     const ctx = usePieChartContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.() ?? ctx.api.value.emptyText)
@@ -221,6 +231,7 @@ export const XhPieChartRoot = defineComponent({
     /** 缺省结构里的空态内容。 */
     empty?: () => VNode[]
   }>,
+  // setup 按顺序：把机器的变更回调转成事件与 update:* 两路，建机器并注入子部件，最后渲染 figure：有默认插槽按插槽，没有就铺缺省结构，末尾追加给读屏的摘要与数据表
   setup(props, { slots, emit }) {
     const ctx = usePieChart(withXhConfig('pie-chart', props) as PieChartProps, {
       onHiddenSeriesChange: (details) => {

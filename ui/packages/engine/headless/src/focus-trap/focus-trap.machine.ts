@@ -25,9 +25,11 @@ export const focusTrapMachine = createMachine({
   initialState: ({ prop }) => ((prop('active') ?? true) ? 'active' : 'inactive'),
   watch: ({ track, prop, action }) => track([() => prop('active')], () => action(['syncActive'])),
   states: {
+    // 未激活：不陷焦点，等 ACTIVATE
     inactive: {
       on: { ACTIVATE: { target: 'active' } },
     },
+    // 激活：trapFocus 效应占一层并建立焦点域；收到 DEACTIVATE 回到未激活
     active: {
       effects: ['trapFocus'],
       on: { DEACTIVATE: { target: 'inactive' } },
@@ -38,6 +40,7 @@ export const focusTrapMachine = createMachine({
       syncActive: ({ prop, send }) => send((prop('active') ?? true) ? { type: 'ACTIVATE' } : { type: 'DEACTIVATE' }),
     },
     effects: {
+      // 激活时登记层并建焦点域，退出时逆序释放；没有 DOM 环境就什么也不挂
       trapFocus: ({ refs, prop, flush }) => {
         const config = refs.get('config')
         const registerLayer = refs.get('registerLayer')
@@ -49,6 +52,7 @@ export const focusTrapMachine = createMachine({
         let release: OverlayRelease | undefined
         // 焦点域在浮层按需块里：激活时还没到就等它，到了再建
         const gate = createOverlayKitGate()
+        // 取得焦点域：已释放、已取得、或浮层按需块还没到时不做，块到了会再调用自己
         const acquire = (): void => {
           if (disposed || release || !gate.ready(acquire))
             return
@@ -60,6 +64,7 @@ export const focusTrapMachine = createMachine({
               container: () => refs.get('getRootEl')(),
               trapped: () => true,
               loop: () => prop('loop') ?? true,
+              // 焦点域挂载后默认把焦点移进去，autoFocus 关掉时拦下这次默认聚焦
               onMountAutoFocus: (event) => {
                 if (!(prop('autoFocus') ?? true))
                   event.preventDefault()

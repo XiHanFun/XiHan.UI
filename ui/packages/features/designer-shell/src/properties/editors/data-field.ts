@@ -42,6 +42,7 @@ function dataFieldItems(fields: readonly DataField[], control: Extract<PropertyC
   const kinds: readonly DataFieldKind[] | undefined = control.kinds
   const drafts = new Map<string, Draft>()
   const roots: Draft[] = []
+  // 字段按先序列出：父字段总排在子字段前，挂到父草稿时它已登记
   for (const entry of listDataFields(fields, control.base === undefined ? {} : { base: control.base })) {
     const label = entry.field.label ?? entry.field.name
     const draft: Draft = {
@@ -51,6 +52,7 @@ function dataFieldItems(fields: readonly DataField[], control: Extract<PropertyC
     }
     drafts.set(entry.text, draft)
     const parent = entry.path.length > 1 ? drafts.get(formatJsonPath(entry.path.slice(0, -1))) : undefined
+    // 有父字段就挂到它下面，否则是起点之下的第一层
     if (parent)
       parent.children.push(draft)
     else
@@ -58,8 +60,10 @@ function dataFieldItems(fields: readonly DataField[], control: Extract<PropertyC
   }
   const build = (level: readonly Draft[]): TreeSelectItem[] => level.flatMap((draft) => {
     const children = build(draft.children)
+    // 自己不可选、下面也没有可选后代：整枝不列
     if (!draft.selectable && children.length === 0)
       return []
+    // 下面有可列的字段：登记成分支，供展开状态记忆用
     if (children.length > 0)
       branches.push(draft.item.value)
     return [{ ...draft.item, ...(draft.selectable ? {} : { disabled: true }), ...(children.length > 0 ? { children } : {}) }]
@@ -75,6 +79,7 @@ export function dataFieldsOf(control: { readonly kind: string, readonly fields?:
 /** 绑定字段：有字段树时是可搜索的树选择，分支起初都展开；没有时是输入路径的文本框。 */
 export function dataFieldEditor(initial: FieldContext): FieldInstance {
   const control = controlOf<'dataField'>(initial)
+  // 没有字段树可用：退成输入路径的文本框
   if (dataFieldsOf(control, initial.dataFields) === undefined)
     return dataPathEditor(initial)
   const field: TreeSelectControl = createAuthoredElement(initial.ownerDocument, 'xh-tree-select', {
@@ -98,6 +103,7 @@ export function dataFieldEditor(initial: FieldContext): FieldInstance {
     event.stopPropagation()
     const open = (event as ValueChange<string[]>).detail.value
     field.expandedValue = open
+    // 展开集合里没有的分支记为用户收起过的，有的移出收起集；字段树重建后按它还原
     for (const branch of branches) {
       if (open.includes(branch))
         collapsed.delete(branch)
@@ -105,9 +111,11 @@ export function dataFieldEditor(initial: FieldContext): FieldInstance {
         collapsed.add(branch)
     }
   })
+  // 每轮刷新：字段树换了才重建树节点并还原展开，再同步占位与选中值
   const update = (next: FieldContext): void => {
     context = next
     const source = dataFieldsOf(control, next.dataFields)
+    // 字段树换了（引用不同）才重建，沿用用户收起过的分支
     if (source !== fields) {
       fields = source
       branches = []
@@ -118,6 +126,7 @@ export function dataFieldEditor(initial: FieldContext): FieldInstance {
     const value = !next.mixed && typeof next.value === 'string' && next.value !== '' ? [next.value] : []
     // 起初就写 value，树选择从一开始就是受控的
     const current = Array.isArray(field.value) ? field.value as string[] : undefined
+    // 选中值与控件里的不同才写
     if (current === undefined || current.length !== value.length || current[0] !== value[0])
       field.value = value
   }
@@ -142,6 +151,7 @@ function dataPathEditor(initial: FieldContext): FieldInstance {
     const { value } = (event as ValueChange<string>).detail
     field.value = value
     const text = value.trim()
+    // 路径写法不对：就地报错、不写入对象，框里保留输入
     if (text !== '' && !isJsonPathText(text)) {
       context.setLocalError(context.translations.invalidDataField)
       return
@@ -150,14 +160,17 @@ function dataPathEditor(initial: FieldContext): FieldInstance {
     context.setValue(text === '' ? undefined : text)
   })
   field.addEventListener('focusout', () => context.commit())
+  // 每轮刷新：对象里的值没变就保留框里的文字，变了才按新值重写
   const update = (next: FieldContext): void => {
     context = next
     placeholder(field, next, undefined)
     const value = next.mixed ? undefined : next.value
+    // 对象里的值与上次一致：保留框里正在输入的文字（哪怕写法不对）
     if (jsonEquals(value, seen))
       return
     seen = value
     const shown = typeof field.value === 'string' ? field.value.trim() : ''
+    // 框里的文字与新值不一致才重写，并清掉就地错误
     if (shown !== textOf(value)) {
       field.value = textOf(value)
       next.setLocalError(undefined)

@@ -43,6 +43,7 @@ export interface FunnelChartTooltipSlotProps {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: FunnelChartApi, mark: ChartMark): VNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 按标记种类分三路：分组递归画子标记，文字标记带文字，其余按路径画
   if (mark.kind === 'group')
     return h('g', props, mark.children.map(child => renderMark(api, child)))
   if (mark.kind === 'text')
@@ -53,6 +54,7 @@ function renderMark(api: FunnelChartApi, mark: ChartMark): VNode {
 /** 缺省的提示框内容：头部是阶段名，下面是数值与两种转化率。 */
 function renderTooltipContent(api: FunnelChartApi): VNode[] {
   const tooltip = api.tooltip
+  // 没有激活的阶段：提示框留空
   if (!tooltip)
     return []
   return [
@@ -68,6 +70,7 @@ function renderTooltipContent(api: FunnelChartApi): VNode[] {
 /** 标题：图表的可及名来源。 */
 export const XhFunnelChartCaption = defineComponent({
   name: 'XhFunnelChartCaption',
+  // 标题就是一个 figcaption，属性取自 connect
   setup(_, { slots }) {
     const ctx = useFunnelChartContext()
     return () => h('figcaption', ctx.api.value.getCaptionProps(), slots.default?.())
@@ -77,6 +80,7 @@ export const XhFunnelChartCaption = defineComponent({
 /** 视口：尺寸观测的宿主，块尺寸由组件槽决定。 */
 export const XhFunnelChartViewport = defineComponent({
   name: 'XhFunnelChartViewport',
+  // 视口登记自己的元素，机器据此观测尺寸
   setup(_, { slots }) {
     const ctx = useFunnelChartContext()
     return () => h('div', {
@@ -89,10 +93,12 @@ export const XhFunnelChartViewport = defineComponent({
 /** 绘图区：阶段在下，阶段标签与转化率在上，焦点环最上。 */
 export const XhFunnelChartPlot = defineComponent({
   name: 'XhFunnelChartPlot',
+  // 绘图区只是一个 SVG，属性取自 connect
   setup() {
     const ctx = useFunnelChartContext()
     return () => {
       const api = ctx.api.value
+      // 图层从下到上拼起来：数据层（阶段）、前景层（标签与转化率）、焦点环，每个标记交给 renderMark
       const marks = [...api.scene.layers.data, ...api.scene.layers.front, ...api.overlay.over]
       return h('svg', api.getPlotProps(), marks.map(mark => renderMark(api, mark)))
     }
@@ -105,6 +111,7 @@ export const XhFunnelChartTooltip = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FunnelChartTooltipSlotProps) => VNode[]
   }>,
+  // 提示框：作者给了作用域插槽就交给插槽，否则画缺省内容
   setup(_, { slots }) {
     const ctx = useFunnelChartContext()
     return () => {
@@ -119,6 +126,7 @@ export const XhFunnelChartTooltip = defineComponent({
 /** 空态：没有可画的数据时显示，缺省文字取文案。 */
 export const XhFunnelChartEmpty = defineComponent({
   name: 'XhFunnelChartEmpty',
+  // 空态：作者给了插槽内容就用插槽，否则用文案里的空态文字（取数中是「加载中」）
   setup(_, { slots }) {
     const ctx = useFunnelChartContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.() ?? ctx.api.value.emptyText)
@@ -167,7 +175,9 @@ export const XhFunnelChartRoot = defineComponent({
     /** 缺省结构里的空态内容。 */
     empty?: () => VNode[]
   }>,
+  // setup：建机器，经上下文分发给各部件，返回渲染函数
   setup(props, { slots, emit }) {
+    // 第一步：建机器，把组件事件转发成 Vue 事件（update:* 供 v-model）
     const ctx = useFunnelChart(withXhConfig('funnel-chart', props) as FunnelChartProps, {
       onHiddenSeriesChange: (details) => {
         emit('hidden-series-change', details)
@@ -180,9 +190,12 @@ export const XhFunnelChartRoot = defineComponent({
       onDatumActive: details => emit('datum-active', details),
       onDatumPress: details => emit('datum-press', details),
     })
+    // 第二步：经上下文把机器分发给各部件
     provideFunnelChart(ctx)
+    // 第三步：返回渲染函数
     return () => {
       const api = ctx.api.value
+      // 给了默认插槽就交给作者摆放，并传入状态与方法；否则铺开缺省结构
       const content = slots.default
         ? slots.default({
             active: api.active,
@@ -203,6 +216,7 @@ export const XhFunnelChartRoot = defineComponent({
             ]),
             h(XhFunnelChartTooltip, null, slots.tooltip ? { default: slots.tooltip } : undefined),
           ]
+      // 根 figure 末尾追加读屏用的摘要与数据表
       return h('figure', {
         ...api.getRootProps(),
         ref: (el: unknown) => { ctx.rootRef.value = el as HTMLElement },

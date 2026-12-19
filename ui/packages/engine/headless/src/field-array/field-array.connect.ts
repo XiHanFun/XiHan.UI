@@ -154,6 +154,7 @@ export function connectFieldArray<T extends PropTypes>(
       // 一律 aria-disabled 不用原生 disabled：原生 disabled 不派 click，禁用守卫就走不到
       'aria-disabled': enabled ? 'false' : 'true',
       'data-disabled': dataAttr(!enabled),
+      // 点击上移 / 下移：按不动时不派；否则从本行换到相邻位置，焦点正在这颗把手上就让机器把焦点接到新位置
       'onClick': (event: MouseEvent) => {
         if (!enabled)
           return
@@ -315,6 +316,7 @@ export function connectFieldArray<T extends PropTypes>(
       'data-disabled': dataAttr(!canAdd),
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
       ...press('add', !canAdd),
+      // 点击新增：到上限或禁用 / 只读时不动
       'onClick': () => {
         if (canAdd)
           send({ type: 'ITEM.ADD' })
@@ -343,6 +345,7 @@ export function connectFieldArray<T extends PropTypes>(
       'data-disabled': dataAttr(!canRemove(item.index)),
       // Enter 在 keydown 即删掉这一行，把手随行离场后由机器松开
       ...press(`item-delete:${rowKey(item.index)}`, !canRemove(item.index)),
+      // 点击删除：到下限、禁用 / 只读或下标不在列表里时不动；焦点正在这颗把手上就让机器接位
       'onClick': (event: MouseEvent) => {
         if (!canRemove(item.index))
           return

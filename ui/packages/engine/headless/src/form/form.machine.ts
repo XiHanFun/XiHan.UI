@@ -36,6 +36,7 @@ export function setFormFieldValue(values: FormValues, name: FormPath, value: unk
  * 不能用 cell 默认的 Object.is：受控宿主每次重渲都可能交来一份内容相同的新表，引用恒不相等。
  */
 export function sameFormValues(a: FormValues, b: FormValues | undefined): boolean {
+  // 没有对照值：算不同
   if (!b)
     return false
   return sameFormPathRecords(a, b)
@@ -47,6 +48,7 @@ export function sameFormValues(a: FormValues, b: FormValues | undefined): boolea
  */
 function currentFormRules(params: Params<FormSchema>): FormRules | undefined {
   const source = params.prop('rules')
+  // prop 换了新的 rules：丢掉迁移副本，重新以 prop 为真源
   if (params.refs.get('rulesSource') !== source) {
     params.refs.set('rulesSource', source)
     params.refs.set('rules', source)
@@ -63,6 +65,7 @@ function rebaseValidation(
 ): void {
   const running = params.refs.get('validation')
   const next = new Map<string | null, FormValidationTask>()
+  // 逐个在途任务：按行号变更改写字段与值快照，对应行被删的任务直接丢弃
   for (const task of running.values()) {
     const field = task.field == null ? null : rebaseFormArrayPath(task.field, name, mutation)
     // 被删整行的字段任务已经不再有语义；后到结果不能写回。
@@ -74,6 +77,7 @@ function rebaseValidation(
     next.set(task.key, task)
   }
   running.clear()
+  // 按迁移后的键重新登记
   for (const [key, task] of next)
     running.set(key, task)
   syncValidating(params)
@@ -87,13 +91,16 @@ function rebaseValidatedErrors(
   mutation: FormArrayMutation,
 ): void {
   const before = params.refs.get('validatedErrors')
+  // 没有来自校验的错误：无需迁移
   if (before.size === 0)
     return
   const next = new Set<string>()
+  // 只迁移来自校验算出的那些错误标记
   for (const [path] of formPathEntries(errors)) {
     if (!before.has(formPathKey(path)))
       continue
     const mapped = rebaseFormArrayPath(path, name, mutation)
+    // 对应的行被删了：这条标记随之丢弃
     if (mapped !== null)
       next.add(formPathKey(mapped))
   }
@@ -108,6 +115,7 @@ function rebaseValidatedErrors(
  */
 export function formFieldOrder(root: HTMLElement | null): FormPath[] {
   const out: FormPath[] = []
+  // 按文档序收集字段容器的名字
   for (const el of queryItems(root, formFieldGroupQuery)) {
     const name = formFieldName(el)
     // 同一个字段拆成好几块渲染时只算最靠前的那一处
@@ -126,8 +134,10 @@ export function formFieldOrder(root: HTMLElement | null): FormPath[] {
 export function focusFormField(root: HTMLElement | null, name: FormPath): boolean {
   const key = formPathKey(name)
   const group = queryItems(root, formFieldGroupQuery).find(el => formFieldName(el) != null && formPathKey(formFieldName(el)!) === key)
+  // 没有这个字段的容器（可能没渲染）
   if (!group)
     return false
+  // 先试容器里第一个可聚焦控件，没有再聚焦容器自身
   if (!focusFirst(getTabbables(group)))
     focusSafely(group)
   return true
@@ -138,10 +148,13 @@ export function focusFormField(root: HTMLElement | null, name: FormPath): boolea
  * FieldArray 每次变更都换一份新数组，按引用比会把改回原样的字段误判成改过。
  */
 export function sameFormFieldValue(a: unknown, b: unknown): boolean {
+  // 同一个值
   if (Object.is(a, b))
     return true
+  // 日期按时刻比
   if (a instanceof Date && b instanceof Date)
     return a.getTime() === b.getTime()
+  // 数组逐项比，长度或类型不同就不同
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
       return false
@@ -149,6 +162,7 @@ export function sameFormFieldValue(a: unknown, b: unknown): boolean {
   }
   const plain = (value: unknown): value is Record<string, unknown> =>
     value != null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype
+  // 走到这里只剩普通对象可比，其余类型视为不同
   if (!plain(a) || !plain(b))
     return false
   const keys = Object.keys(a)
@@ -158,8 +172,10 @@ export function sameFormFieldValue(a: unknown, b: unknown): boolean {
 /** 有字段的值与初值不同：两张表里出现过的路径逐条按结构比。 */
 export function formValuesDirty(values: FormValues, defaults: FormValues | undefined): boolean {
   const seen = new Set<string>()
+  // 两张表里出现过的路径各比一次
   for (const [name] of [...formPathEntries(values), ...formPathEntries(defaults)]) {
     const key = formPathKey(name)
+    // 比过的路径跳过
     if (seen.has(key))
       continue
     seen.add(key)
@@ -172,11 +188,13 @@ export function formValuesDirty(values: FormValues, defaults: FormValues | undef
 /** 规则里声明的依赖：依赖字段的键 → 依赖它的那些字段。 */
 function formDependents(rules: FormRules | undefined): Map<string, FormPath[]> {
   const out = new Map<string, FormPath[]>()
+  // 逐字段的规则（单条或数组）里声明了 deps 的，登记成「依赖字段 → 依赖它的字段」
   for (const [name, rule] of formPathEntries(rules)) {
     for (const one of (Array.isArray(rule) ? rule : [rule]) as FormRule[]) {
       for (const dep of one.deps ?? []) {
         const key = formPathKey(dep)
         const list = out.get(key) ?? []
+        // 同一对只记一次
         if (!list.some(item => formPathKey(item) === formPathKey(name)))
           list.push(name)
         out.set(key, list)
@@ -198,6 +216,7 @@ function syncValidating({ context, refs }: Params<FormSchema>): void {
   context.set('validating', [...refs.get('validation').values()].some(task => task.pending))
 }
 
+/** 作废所有在途校验，并清掉校验中状态与校验异常。 */
 function discardValidation({ context, refs }: Params<FormSchema>): void {
   refs.get('validation').clear()
   context.set('validating', false)
@@ -218,13 +237,17 @@ function beginValidation(params: Params<FormSchema>, values: FormValues, field: 
   syncValidating(params)
   return {
     task,
+    // 标记任务进入异步等待；已被更新的任务顶掉就不管
     pending: (): void => {
+      // 同字段已有更新的任务：这个不再算在途
       if (running.get(task.key) !== task)
         return
       task.pending = true
       syncValidating(params)
     },
+    // 任务落定：从在途登记里移除；返回结果是否仍有效（没被顶掉、且值快照与现值一致）
     complete: (): boolean => {
+      // 同字段已有更新的任务：这个结果作废
       if (running.get(task.key) !== task)
         return false
       running.delete(task.key)
@@ -245,7 +268,9 @@ function executeValidation(
 ): void {
   const validation = beginValidation(params, values, field)
   const { task } = validation
+  // 校验器抛错或异步拒绝：任务已过期只报过期；否则记下 validationError 并通知
   const fail = (cause: unknown): void => {
+    // 任务已被顶掉或值已变：只报过期，不写异常
     if (!validation.complete()) {
       hooks.onStale?.()
       return
@@ -257,6 +282,7 @@ function executeValidation(
     hooks.onFailed?.(cause)
   }
   let outcome: FormErrors | Promise<FormErrors>
+  // 同步抛错立即按失败处理
   try {
     outcome = validate()
   }
@@ -264,7 +290,9 @@ function executeValidation(
     fail(cause)
     return
   }
+  // 校验有结果：过期就丢弃，否则交给 apply 落进错误表
   const settle = (errors: FormErrors): void => {
+    // 任务已被顶掉或值已变：丢弃结果
     if (!validation.complete()) {
       hooks.onStale?.()
       return
@@ -272,6 +300,7 @@ function executeValidation(
     apply(errors, task.field)
     hooks.onApplied?.(errors)
   }
+  // 返回 Promise：标记在途，落定后再走 settle / fail；同步结果直接落地
   if (outcome instanceof Promise) {
     validation.pending()
     void outcome.then(settle, fail)
@@ -289,10 +318,12 @@ function validateOneField(params: Params<FormSchema>, values: FormValues, name: 
   const validate = params.prop('validate')
   const rules = currentFormRules(params)
   const rule = getFormPathValue(rules, name)
+  // 没有规则也没有 validate：无事可算，直接报空结果
   if (!validate && !rule) {
     hooks.onApplied?.({})
     return
   }
+  // 把这个字段的校验结果写进错误表；字段已被迁移删除（null）就不写
   const settle = (all: FormErrors, field: FormPath | null): void => {
     if (field == null)
       return
@@ -301,6 +332,7 @@ function validateOneField(params: Params<FormSchema>, values: FormValues, name: 
     const key = formPathKey(field)
     // 校验已在变更前的字段上启动；结果仍从原键取，再落到任务迁移后的当前键。
     const error = getFormPathValue(all, name)
+    // 有错记为「校验算出来的」，没错就移除这条记录
     if (error)
       validated.add(key)
     else
@@ -376,6 +408,7 @@ export const formMachine = createMachine({
   initialState: () => 'idle',
   exit: ['discardValidation'],
   effects: ['trackSummaryPresence'],
+  // 值变了（含宿主换 values）：作废值快照已不符的校验；rules 换了：同步副本；禁用 / 只读 / 在途 / 错误变化：松开按压
   watch: ({ track, prop, context, action }) => {
     track([context.dep('values'), () => prop('values')], () => action(['discardStaleValidation']))
     track([() => prop('rules')], () => action(['syncRules']))
@@ -389,6 +422,7 @@ export const formMachine = createMachine({
       { guard: not('isEditable') },
       { actions: ['setFieldValue', 'clearExternalFieldError', 'validateChangedField', 'validateDependents'] },
     ],
+    // 重置单个字段；禁用或只读时整条吃掉
     'FIELD.RESET': [
       { guard: not('isEditable') },
       { actions: ['resetField'] },
@@ -399,6 +433,7 @@ export const formMachine = createMachine({
     // FieldArray 的有效 disabled/readOnly 已由统一 FormControlState 优先级解析并在自己的机器守住；
     // 这里仅接收结构化路径迁移，不能再次用 Form 根状态覆盖实例或最近 Field 的显式 false。
     'FIELD.ARRAY.MUTATE': { actions: ['mutateFieldArray'] },
+    // 失焦：禁用时不处理，否则标记触碰并按 blur 时机校验
     'FIELD.BLUR': [
       { guard: not('isEnabled') },
       { actions: ['markTouched', 'validateBlurredField'] },
@@ -414,6 +449,7 @@ export const formMachine = createMachine({
     'SUMMARY.RENDERED': { actions: ['setSummaryRendered'] },
   },
   states: {
+    // 空闲（含提交成功后）：SUBMIT 依次判断，禁用不处理、提交在途不再提交，否则跑校验，由校验结果驱动转移
     idle: {
       on: {
         'SUBMIT': [
@@ -426,14 +462,17 @@ export const formMachine = createMachine({
         ],
         'VALIDATION.FAIL': { guard: 'isValidationSnapshotCurrent', target: 'invalid', actions: ['invokeInvalid', 'focusFirstError'] },
         'VALIDATION.PASS': { guard: 'isValidationSnapshotCurrent', actions: ['invokeSubmit'] },
+        // 重置：禁用或只读时吃掉，否则回到初值
         'RESET': [
           { guard: not('isEditable') },
           { actions: ['resetForm'] },
         ],
       },
     },
+    // 上一次提交校验失败：错误摘要露面；错误改完后仍停在这里，直到下次提交通过或重置才回 idle
     invalid: {
       on: {
+        // 再次提交：同 idle，重新校验
         'SUBMIT': [
           { guard: not('isEnabled') },
           { guard: 'isSubmitting' },
@@ -442,6 +481,7 @@ export const formMachine = createMachine({
         // 又没过：状态不变，但错误重报一次、焦点也重新送回第一个错处
         'VALIDATION.FAIL': { guard: 'isValidationSnapshotCurrent', actions: ['invokeInvalid', 'focusFirstError'] },
         'VALIDATION.PASS': { guard: 'isValidationSnapshotCurrent', target: 'idle', actions: ['invokeSubmit'] },
+        // 重置：回到初值并回 idle
         'RESET': [
           { guard: not('isEditable') },
           { target: 'idle', actions: ['resetForm'] },
@@ -475,9 +515,11 @@ export const formMachine = createMachine({
       trackSummaryPresence: ({ state, context, scope, send, track, flush }) => {
         const open = (): boolean => state.matches('invalid') && formErrorNames(context.get('errors')).length > 0
         track([open, context.dep('errors')], () => {
+          // 摘要露面期间每一版错误表都记下来，退场时照最后一版画
           if (open())
             send({ type: 'SUMMARY.SNAPSHOT' })
         })
+        // 挂载时就已露面也要先记一份
         if (open())
           send({ type: 'SUMMARY.SNAPSHOT' })
         return trackPartPresence({
@@ -491,6 +533,7 @@ export const formMachine = createMachine({
       },
     },
     actions: {
+      // 记下正被按住的部件
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -505,12 +548,15 @@ export const formMachine = createMachine({
       // 转入禁用、异步校验开跑一律松开；只读松开重置钮；摘要条目所指字段改好了（条目藏起）也松开
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
+        // 没有按住任何部件
         if (pressed == null)
           return
+        // 禁用、校验或提交在途、重置钮遇只读：松开
         if (prop('disabled') || context.get('validating') || context.get('submitting') || (pressed === 'reset' && prop('readOnly'))) {
           context.set('pressed', null)
           return
         }
+        // 摘要条目所指字段已没有错误（条目藏起）：松开
         if (pressed.startsWith('error:') && !formErrorNames(context.get('errors')).some(name => `error:${formPathKey(name)}` === pressed))
           context.set('pressed', null)
       },
@@ -520,6 +566,7 @@ export const formMachine = createMachine({
         if (formErrorNames(errors).length > 0)
           context.set('summaryErrors', errors)
       },
+      // 记下摘要是否已渲出来，退场时据此判断要不要播
       setSummaryRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'SUMMARY.RENDERED')
@@ -530,9 +577,11 @@ export const formMachine = createMachine({
       syncRules: (params) => {
         void currentFormRules(params)
       },
+      // 值变了：丢掉值快照与现值不符的在途校验与校验异常，并重算校验中状态
       discardStaleValidation: (params) => {
         const running = params.refs.get('validation')
         const values = params.context.get('values')
+        // 逐个在途任务：值快照与现值不一样就作废
         for (const [key, task] of running) {
           if (!sameFormValues(task.values, values))
             running.delete(key)
@@ -542,6 +591,7 @@ export const formMachine = createMachine({
           params.context.set('validationError', null)
         syncValidating(params)
       },
+      // FieldArray 增删换移行：值、错误、规则、触碰标记、在途校验与已验证标记一起按行号迁移，再整体写回
       mutateFieldArray: (params) => {
         const e = params.event.current()
         if (e.type !== 'FIELD.ARRAY.MUTATE')
@@ -563,6 +613,7 @@ export const formMachine = createMachine({
         context.set('touched', rebaseFormPathRecord(context.get('touched'), e.name, e.mutation))
 
         const previousError = context.get('validationError')
+        // 在途的校验异常也跟着迁；对应行被删就清掉
         if (previousError) {
           const field = previousError.field == null ? null : rebaseFormArrayPath(previousError.field, e.name, e.mutation)
           context.set('validationError', field === null && previousError.field !== null
@@ -573,6 +624,7 @@ export const formMachine = createMachine({
         context.set('values', nextValues)
         context.set('errors', nextErrors)
       },
+      // 写入字段值；值真的变了才作废在途校验
       setFieldValue: (params) => {
         const { context, event } = params
         const e = event.current()
@@ -600,6 +652,7 @@ export const formMachine = createMachine({
         context.set('errors', mergeFormErrors(context.get('errors'), setFormPathValue({}, e.name, undefined)))
       },
 
+      // 仅在 validateOn 为 change 时才会真的校验
       validateChangedField: (params) => {
         const e = params.event.current()
         if (e.type !== 'FIELD.SET' || formValidateOn(params.prop('validateOn')) !== 'change')
@@ -610,6 +663,7 @@ export const formMachine = createMachine({
         validateOneField(params, next, e.name)
       },
 
+      // 仅在 validateOn 为 blur 时才会真的校验
       validateBlurredField: (params) => {
         const e = params.event.current()
         if (e.type !== 'FIELD.BLUR' || formValidateOn(params.prop('validateOn')) !== 'blur')
@@ -631,10 +685,12 @@ export const formMachine = createMachine({
         // computed=true 是真跑过一轮：整表被替换掉，这张表整个记成校验算出来的，
         // 库外写进来的那几条随旧表一起作废。什么都没跑的那一路照旧不动来源登记。
         const computed = !!(validate || rules)
+        // 结果落进错误表，再按有没有错送出 FAIL / PASS 驱动状态转移；真跑过校验时把错误来源整体重记
         const settle = (errors: FormErrors): void => {
           if (computed) {
             const validated = refs.get('validatedErrors')
             validated.clear()
+            // 逐条记下这批错误都是校验算出来的
             for (const name of formErrorNames(errors))
               validated.add(formPathKey(name))
           }
@@ -661,6 +717,7 @@ export const formMachine = createMachine({
         if (e.type !== 'VALIDATION.PASS')
           return
         const outcome = prop('onSubmit')?.({ values: e.values })
+        // 回调没返回 thenable：同步提交，没有在途态
         if (outcome == null || typeof (outcome as PromiseLike<unknown>).then !== 'function')
           return
         const token = ++refs.get('submitSequence').n
@@ -672,15 +729,19 @@ export const formMachine = createMachine({
         )
       },
 
+      // 提交回调落定：只认最新一轮，失败时通知 onSubmitError
       settleSubmit: ({ event, context, refs, prop }) => {
         const e = event.current()
+        // 不是最新一轮提交的落定：忽略
         if (e.type !== 'SUBMIT.SETTLED' || e.token !== refs.get('submitSequence').n)
           return
         context.set('submitting', false)
+        // 回调是被拒绝的
         if (e.error)
           prop('onSubmitError')?.({ cause: e.error.cause, values: e.error.values })
       },
 
+      // 失焦时标记该字段已触碰
       markTouched: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'FIELD.BLUR')
@@ -696,10 +757,12 @@ export const formMachine = createMachine({
         if (e.type !== 'FIELD.SET')
           return
         const dependents = formDependents(currentFormRules(params)).get(formPathKey(e.name))
+        // 没有字段依赖它
         if (!dependents?.length)
           return
         const next = setFormFieldValue(params.context.get('values'), e.name, e.value)
         const mode = formValidateOn(params.prop('validateOn'))
+        // 逐个依赖它的字段：被触碰过（非 submit 时机）或正挂着错误才重新校验，自己不重复校验
         for (const dependent of dependents) {
           if (formPathKey(dependent) === formPathKey(e.name))
             continue
@@ -723,9 +786,11 @@ export const formMachine = createMachine({
         const resolve = e.resolve ?? ((): void => {})
         const reject = e.reject ?? ((): void => {})
 
+        // 整表校验
         if (e.names == null) {
           const validate = prop('validate')
           const rules = currentFormRules(params)
+          // 没有规则也没有 validate：直接判通过
           if (!validate && !rules) {
             resolve({ valid: true, errors: {}, stale: false })
             return
@@ -752,6 +817,7 @@ export const formMachine = createMachine({
         }
 
         const names = e.names
+        // 没点名任何字段：直接判通过
         if (names.length === 0) {
           resolve({ valid: true, errors: {}, stale: false })
           return
@@ -760,6 +826,7 @@ export const formMachine = createMachine({
         let errors: FormErrors = {}
         let stale = false
         let failed: { cause: unknown } | null = null
+        // 一个字段校验完：全部落定后才 resolve，有失败则 reject
         const done = (): void => {
           remaining -= 1
           if (remaining > 0)
@@ -769,6 +836,7 @@ export const formMachine = createMachine({
           else
             resolve({ valid: !stale && formErrorNames(errors).length === 0, errors, stale })
         }
+        // 逐字段各跑一轮，结果合并后统一交回
         for (const name of names) {
           validateOneField(params, values, name, {
             onApplied: (all) => {
@@ -794,6 +862,7 @@ export const formMachine = createMachine({
           return
         const { prop, context, refs } = params
         const key = formPathKey(e.name)
+        // 撤掉该字段在途的校验
         if (refs.get('validation').delete(key))
           syncValidating(params)
         refs.get('validatedErrors').delete(key)
@@ -802,6 +871,7 @@ export const formMachine = createMachine({
         context.set('touched', deleteFormPathValue(context.get('touched'), e.name))
       },
 
+      // 校验没过：通知 onInvalid
       invokeInvalid: ({ prop, event }) => {
         const e = event.current()
         if (e.type === 'VALIDATION.FAIL')
@@ -820,6 +890,7 @@ export const formMachine = createMachine({
           return
         const { errors } = e
         flush(() => {
+          // 推迟期间状态变了（又提交成功或被重置）：不抢焦点
           if (state.get() !== 'invalid')
             return
           const root = refs.get('getRootEl')()
@@ -827,6 +898,7 @@ export const formMachine = createMachine({
           if (!root)
             return
           const name = firstFormErrorName(formFieldOrder(root), errors)
+          // 没有可聚焦的出错字段时不动
           if (name != null)
             focusFormField(root, name)
         })
@@ -840,6 +912,7 @@ export const formMachine = createMachine({
           focusFormField(refs.get('getRootEl')(), e.name)
       },
 
+      // 命令式写入一条字段错误
       setFieldError: ({ context, event, refs }) => {
         const e = event.current()
         if (e.type !== 'ERROR.SET')
@@ -849,6 +922,7 @@ export const formMachine = createMachine({
         context.set('errors', mergeFormErrors(context.get('errors'), setFormPathValue({}, e.name, e.message)))
       },
 
+      // 清空错误表与已验证标记
       clearErrors: ({ context, refs }) => {
         refs.get('validatedErrors').clear()
         // 本来就空就别写，写一份新的空表会让受控宿主白重渲一轮

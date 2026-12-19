@@ -18,6 +18,7 @@ import { DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
  * 每次都输出一串「slot invoked outside of the render function」，淹没控制台。
  */
 export function mountServiceHost(app: App, holder: HTMLElement, service: string): boolean {
+  // 挂载宿主；出错时发诊断并返回 false，不向调用方抛
   try {
     app.mount(holder)
     return true

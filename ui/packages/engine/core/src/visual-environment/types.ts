@@ -15,6 +15,7 @@ export type Transparency = 'default' | 'reduce'
 export type Material = 'standard' | 'liquid'
 export type BrandId = string & { readonly __brand: 'BrandId' }
 
+/** 把普通字符串标记成品牌 id，不做校验。 */
 export function brandId(s: string): BrandId {
   return s as BrandId
 }

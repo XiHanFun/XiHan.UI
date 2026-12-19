@@ -114,6 +114,7 @@ export class XhFloatButtonElement extends XhElement {
     { scope: this.floatButtonScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素的属性汇成机器的 props；未写的布尔取 false。 */
   private machineProps(): Partial<FloatButtonSchema['props']> {
     return {
       open: this.open,
@@ -131,6 +132,7 @@ export class XhFloatButtonElement extends XhElement {
     }
   }
 
+  /** 首次用到时才建运行时配置（层登记与 id 生成）。 */
   private ensureConfig(): void {
     this.config ??= createRuntimeConfig({ scope: this.floatButtonScope, idGenerator: this.idGen })
   }
@@ -142,6 +144,7 @@ export class XhFloatButtonElement extends XhElement {
     return this.config!.layerRegistry.register(layer)
   }
 
+  /** 机器建好时，把配置、层登记函数与根节点读取函数交给机器。 */
   private injectRefs(svc: Service<FloatButtonSchema>): void {
     this.ensureConfig()
     svc.refs.set('config', this.config)
@@ -149,6 +152,7 @@ export class XhFloatButtonElement extends XhElement {
     svc.refs.set('getRootEl', () => this.getPart('root'))
   }
 
+  /** 只交给 connect 读的外观属性：位置角、贴边距离、悬停展开、变体、语气、尺寸与文案。 */
   private appearance(): FloatButtonAppearance {
     return {
       placement: this.placement,
@@ -161,6 +165,7 @@ export class XhFloatButtonElement extends XhElement {
     }
   }
 
+  /** 把状态机的属性与处理器写到根、触发器与展开组上。 */
   protected wire(): void {
     const api = connectFloatButton(this.ctrl.service, this.configured('float-button', this.appearance()), wcNormalize)
 
@@ -168,6 +173,7 @@ export class XhFloatButtonElement extends XhElement {
     this.put('trigger', api.getTriggerProps())
 
     const list = this.getPart('list')
+    // 展开组部件存在才写，可见性由元素自己管
     if (list) {
       const props = api.getListProps()
       this.spreader.spread(list, props)
@@ -177,6 +183,7 @@ export class XhFloatButtonElement extends XhElement {
     }
   }
 
+  /** 离开文档：先停机并释放逻辑层，再丢掉配置 */
   override disconnectedCallback(): void {
     // super 先停机并逆序释放 Headless 持有的消解层与 LayerRegistry 登记。
     super.disconnectedCallback()

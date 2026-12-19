@@ -60,6 +60,7 @@ export interface XhNotificationRootProps extends RootElementProps {
   children?: SlotChildren<NotificationRootSlotProps>
 }
 
+/** 通知队列根部件：创建队列机器，渲染根节点，并把队列与增删改命令作为插槽参数交给作者。 */
 export function XhNotificationRoot({
   items,
   defaultItems,
@@ -130,6 +131,7 @@ export interface XhNotificationGroupProps extends Omit<ComponentPropsWithRef<'di
   children?: SlotChildren<NotificationGroupSlotProps>
 }
 
+/** 一摞通知：按位置取出队列里属于这个位置的条目，逐条交给插槽渲染。 */
 export function XhNotificationGroup({ placement, children, ...rest }: XhNotificationGroupProps): ReactNode {
   const ctx = useNotificationContext()
   const api = ctx.api
@@ -233,6 +235,7 @@ export function XhNotificationItemContent({ children, ...rest }: XhNotificationI
 }
 
 export interface XhNotificationItemTitleProps extends ComponentPropsWithRef<'div'> {}
+/** 标题：向所在卡片登记「标题在场」，作者没写内容时回落到记录里的标题。 */
 export function XhNotificationItemTitle({ children, ...rest }: XhNotificationItemTitleProps): ReactNode {
   const ctx = useNotificationItemContext()
   useTitleDescriptionPart(ctx.presence, 'title')
@@ -245,6 +248,7 @@ export function XhNotificationItemTitle({ children, ...rest }: XhNotificationIte
 }
 
 export interface XhNotificationItemDescriptionProps extends ComponentPropsWithRef<'div'> {}
+/** 说明：向所在卡片登记「说明在场」，作者没写内容时回落到记录里的说明。 */
 export function XhNotificationItemDescription({ children, ...rest }: XhNotificationItemDescriptionProps): ReactNode {
   const ctx = useNotificationItemContext()
   // 读不出一句话的说明不进描述链：记录没写 description 时它是空的
@@ -264,12 +268,14 @@ export function XhNotificationItemActionTrigger({ children, ...rest }: XhNotific
 }
 
 export interface XhNotificationItemProgressProps extends ComponentPropsWithRef<'div'> {}
+/** 倒计时条：属性来自 connect，内容由作者决定。 */
 export function XhNotificationItemProgress({ children, ...rest }: XhNotificationItemProgressProps): ReactNode {
   const ctx = useNotificationItemContext()
   return <div {...mergeReactProps(ctx.api.getItemProgressProps(), rest)}>{children}</div>
 }
 
 export interface XhNotificationItemCloseTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 关闭按钮：点击与按压行为来自 connect。 */
 export function XhNotificationItemCloseTrigger({ children, ...rest }: XhNotificationItemCloseTriggerProps): ReactNode {
   const ctx = useNotificationItemContext()
   return <button {...mergeReactProps(ctx.api.getItemCloseTriggerProps(), rest)}>{children}</button>

@@ -44,6 +44,7 @@ export function cartesianAnnotations(
   const vertical = spec.orientation === 'vertical'
   const gap = metrics.labelGap
   const out: CartesianAnnotationMarks = { back: [], front: [], labels: [], info: new Map() }
+  // 没有注释：直接交回空结果
   if (annotations.length === 0)
     return out
   const category = isCategoryScale(layout.keyScale)
@@ -57,13 +58,16 @@ export function cartesianAnnotations(
     const n = v instanceof Date ? v.valueOf() : v
     return typeof n === 'number' && Number.isFinite(n) ? layout.valueScale.map(n) ?? Number.NaN : Number.NaN
   }
+  /** 自变量轴上的一个键（或数值）→ 像素；不在轴上返回 NaN。 */
   const keyAt = (k: unknown): number => {
+    // 类目轴按键找序号再取该类目的中心；找不到的键算不在轴上
     if (category) {
       const id = cartesianKeyId(k)
       const j = id == null ? undefined : spec.keyIndex.get(id)
       return j == null ? Number.NaN : layout.keyCenters[j]!
     }
     const n = k instanceof Date ? k.valueOf() : k
+    // 连续轴上不是有限数值的键没有位置
     if (typeof n !== 'number' || !Number.isFinite(n))
       return Number.NaN
     return (layout.keyScale.map as (v: unknown) => number | undefined)(time ? new Date(n) : n) ?? Number.NaN
@@ -71,6 +75,7 @@ export function cartesianAnnotations(
   /** 一个位置在趋势计算里的横坐标：类目轴取键的序号，连续轴取键的数值。 */
   const trendX = (s: CartesianSeriesValues, p: number): number => {
     const j = s.keyAt ? s.keyAt[p]! : p
+    // 类目轴上趋势的横坐标用序号，让点位均匀排布
     if (category)
       return j
     const key = spec.keys[j]!
@@ -119,9 +124,11 @@ export function cartesianAnnotations(
   annotations.forEach((a, index) => {
     const key = `annotation:${index}`
     const labelKey = `annotation-label:${index}`
+    // 参考线：横跨绘图区的一条线，值落在轴外则不画；标签缺省写值
     if (a.kind === 'line') {
       const onValueAxis = a.axis === 'y'
       const at = onValueAxis ? valueAt(a.value) : keyAt(a.value)
+      // 值映射不到轴上：不画
       if (!Number.isFinite(at))
         return
       out.front.push(spanLine(key, at, onValueAxis))
@@ -136,9 +143,11 @@ export function cartesianAnnotations(
       out.info.set(labelKey, { kind: 'line', seriesId: null })
       return
     }
+    // 参考带：盖住 from 到 to 之间的整条带，超出绘图区的部分裁掉
     if (a.kind === 'band') {
       const onValueAxis = a.axis === 'y'
       let [from, to] = onValueAxis ? [valueAt(a.from), valueAt(a.to)] : [keyAt(a.from), keyAt(a.to)]
+      // 任一端落在轴外：不画
       if (!Number.isFinite(from) || !Number.isFinite(to))
         return
       // 类目轴上的参考带盖满两端类目的整条带
@@ -161,14 +170,18 @@ export function cartesianAnnotations(
       return
     }
     const s = visible.find(v => v.spec.id === a.series)
+    // 后面几种注释都针对某个系列：系列不存在（或被隐藏）就不画
     if (!s)
       return
     const seriesAnchors = anchors.get(s.spec.id) ?? []
     const present = s.values.map((v, p) => (v == null ? -1 : p)).filter(p => p >= 0)
+    // 系列没有任何有值的点：没东西可标
     if (present.length === 0)
       return
+    // 标出的点：按 at 选中一个位置，在其锚点上画一圈环并标出值
     if (a.kind === 'point') {
       let p = -1
+      // last 取最后一个有值的点；max / min 取极值；否则按给定的自变量键找位置
       if (a.at === 'last') {
         p = present.at(-1)!
       }
@@ -182,6 +195,7 @@ export function cartesianAnnotations(
         p = j == null ? -1 : s.keyAt ? s.keyAt.indexOf(j) : j
       }
       const anchor = p < 0 || s.values[p] == null ? null : seriesAnchors[p]
+      // 选不到位置（键不在轴上、该处没有值或没有锚点）：不画
       if (!anchor)
         return
       const r = metrics.pointSize / 2 + metrics.gap * 2
@@ -198,12 +212,15 @@ export function cartesianAnnotations(
       out.info.set(labelKey, { kind: 'point', seriesId: s.spec.id })
       return
     }
+    // 平均线：系列有值点的均值处横贯一条线
     if (a.kind === 'average') {
       let sum = 0
+      // 只对有值的点求和
       for (const p of present)
         sum += s.values[p]!
       const mean = sum / present.length
       const at = valueAt(mean)
+      // 均值在轴外：不画
       if (!Number.isFinite(at))
         return
       out.front.push(spanLine(key, at, true))
@@ -215,14 +232,17 @@ export function cartesianAnnotations(
     }
     // 趋势线：最小二乘直线从最左画到最右；移动平均沿每个位置一个点，凑不满窗口的位置断开
     let line: LineMark | null = null
+    // 趋势线：linear 取最小二乘直线，否则按窗口算移动平均折线
     if (a.method === 'linear') {
       const fit = linearRegression(present.map(p => ({ x: trendX(s, p), y: s.values[p]! })))
+      // 点数不足以拟合直线：不画
       if (!fit)
         return
       const xs = present.map(p => trendX(s, p))
       const [x0, x1] = [Math.min(...xs), Math.max(...xs)]
       const a0 = pointOf(trendAlong(x0), clampAcross(valueAt(fit.predict(x0))))
       const a1 = pointOf(trendAlong(x1), clampAcross(valueAt(fit.predict(x1))))
+      // 端点换算失败：不画
       if (![a0.x, a0.y, a1.x, a1.y].every(Number.isFinite))
         return
       line = twoPoints(key, a0, a1)
@@ -239,6 +259,7 @@ export function cartesianAnnotations(
     out.front.push(line)
     out.info.set(key, { kind: 'trend', seriesId: s.spec.id, method: a.method })
     const last = [...line.points].reverse().find(p => p.defined !== false)
+    // 只有写了标签、且线上有定义的点时才标；标签放在趋势线的末端
     if (a.label != null && last)
       label(labelKey, fixed(a.label), vertical ? [last.x, last.y - gap, 'end', 'bottom'] : [last.x + gap, last.y, 'start', 'middle'])
     out.info.set(labelKey, { kind: 'trend', seriesId: s.spec.id })

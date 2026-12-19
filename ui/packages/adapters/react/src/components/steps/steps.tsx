@@ -59,6 +59,7 @@ export interface XhStepsRootProps extends RootElementProps {
   children?: SlotChildren<StepsRootSlotProps>
 }
 
+/** 步骤条根：把配置交给机器，没写 children 时照标准结构铺，写了就经载荷交出状态与前进 / 后退方法。 */
 export function XhStepsRoot({
   value,
   defaultValue,
@@ -124,6 +125,7 @@ export function XhStepsRoot({
 XhStepsRoot.xhEvents = ['value-change'] as const
 
 export interface XhStepsListProps extends ComponentPropsWithRef<'div'> {}
+/** 列表：取 connect 的列表属性，onFocus 改装成原生监听后与作者属性合并渲染。 */
 export function XhStepsList({ children, ...rest }: XhStepsListProps): ReactNode {
   const ctx = useStepsContext()
   // 容器的 onFocus 是 DOM 的 focus（不冒泡，只在容器自己得焦时接管）。React 的同名合成事件
@@ -142,6 +144,7 @@ export interface XhStepsItemProps extends Omit<ComponentPropsWithRef<'div'>, 'va
   value: number | string
   disabled?: boolean
 }
+/** 步骤项：按 value（步骤下标）与 disabled 生成项描述，经上下文交给内部部件，并渲染项容器。 */
 export function XhStepsItem({ value, disabled, children, ...rest }: XhStepsItemProps): ReactNode {
   const ctx = useStepsContext()
   const item = useMemo(() => ({ index: Number(value), disabled }), [value, disabled])
@@ -155,6 +158,7 @@ export function XhStepsItem({ value, disabled, children, ...rest }: XhStepsItemP
 }
 
 export interface XhStepsTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 触发器：登记节点引用并随下标变化重报焦点步骤；只读时渲染 div，否则渲染 button。 */
 export function XhStepsTrigger({ children, ...rest }: XhStepsTriggerProps): ReactNode {
   const ctx = useStepsContext()
   const item = useStepsItemContext()
@@ -165,11 +169,14 @@ export function XhStepsTrigger({ children, ...rest }: XhStepsTriggerProps): Reac
   useEffect(() => {
     const prev = previous.current
     previous.current = item.index
+    // 下标没变：不用重报
     if (prev === item.index)
       return
     const svc = ctx.service
+    // 机器还没启动或已停止：不发事件
     if (svc.getStatus() !== 'Started')
       return
+    // 只有本节点正持有焦点才重报：下标变了，焦点所在的步骤也跟着变
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'TRIGGER.FOCUS', step: item.index })
   }, [ctx.service, item.index])
@@ -177,8 +184,10 @@ export function XhStepsTrigger({ children, ...rest }: XhStepsTriggerProps): Reac
   // 卸载时上报列表失焦：按「本节点当下正持有焦点」判定，不按下标比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已停止：不发事件
     if (svc.getStatus() !== 'Started')
       return
+    // 卸载时本节点还持有焦点：告诉机器列表失焦
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'LIST.BLUR' })
   }, [ctx.service])
@@ -197,6 +206,7 @@ export function XhStepsTrigger({ children, ...rest }: XhStepsTriggerProps): Reac
 }
 
 export interface XhStepsIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 指示器：渲染步骤的圆点（序号、状态图标或进度环）部件，属性取自 connect。 */
 export function XhStepsIndicator({ children, ...rest }: XhStepsIndicatorProps): ReactNode {
   const ctx = useStepsContext()
   const item = useStepsItemContext()
@@ -204,6 +214,7 @@ export function XhStepsIndicator({ children, ...rest }: XhStepsIndicatorProps): 
 }
 
 export interface XhStepsTitleProps extends ComponentPropsWithRef<'span'> {}
+/** 标题部件：取 connect 的标题属性渲染 span。 */
 export function XhStepsTitle({ children, ...rest }: XhStepsTitleProps): ReactNode {
   const ctx = useStepsContext()
   const item = useStepsItemContext()
@@ -211,6 +222,7 @@ export function XhStepsTitle({ children, ...rest }: XhStepsTitleProps): ReactNod
 }
 
 export interface XhStepsDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 描述部件：取 connect 的描述属性渲染 span。 */
 export function XhStepsDescription({ children, ...rest }: XhStepsDescriptionProps): ReactNode {
   const ctx = useStepsContext()
   const item = useStepsItemContext()

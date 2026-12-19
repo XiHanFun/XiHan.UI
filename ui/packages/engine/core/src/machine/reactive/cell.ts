@@ -24,6 +24,7 @@ export interface CellHost<V> {
   notify: () => void
 }
 
+/** 缺省存储：只存一个值，没有响应式。 */
 function plainStore<V>(initial: V): CellStore<V> {
   let value = initial
   return {
@@ -55,18 +56,22 @@ export function createCell<V>(params: () => CellParams<V>, host: CellHost<V>): B
   const isControlled = (): boolean => params().value !== undefined
   const read = (): V => (isControlled() ? (params().value as V) : store.get())
 
+  // 写入：可传新值或由旧值算新值的函数；先写内部存储，再上报变化，最后通知宿主刷新
   const set = (next: V | ((prev: V) => V)): void => {
     const prev = read()
     const value = typeof next === 'function' ? (next as (p: V) => V)(prev) : next
     const wrote = !isControlled() && !Object.is(store.get(), value)
+    // 非受控且值真的变了才写入内部存储（受控时值归宿主，不落内部）
     if (wrote)
       store.set(value)
     const differs = !eq(value, prev)
     const onChange = differs ? params().onChange : undefined
+    // 值按 isEqual 判断真的变了，才通知宿主 onChange；先 reporting 标记「这是在上报」再调用
     if (onChange !== undefined) {
       host.reporting?.()
       onChange(value, prev)
     }
+    // 内部值被写过，或报告了变化：通知宿主需要刷新
     if (wrote || differs)
       host.changed?.()
   }
@@ -79,14 +84,17 @@ export function createCell<V>(params: () => CellParams<V>, host: CellHost<V>): B
     // （比如切去编辑另一条记录）就该回到新的那一份
     reset() {
       const next = params().defaultValue
+      // 没声明 defaultValue：没有可还原的值，不动
       if (next === undefined)
         return undefined
       set(next)
       return next
     },
     notify: host.notify,
+    // 版本号：值（按 isEqual）与上次读到的不同才加一，受控值不经过 set 也能被发现
     version() {
       const cur = read()
+      // 与上次读到的不同：记下并升版本
       if (!eq(cur, lastSeen)) {
         lastSeen = cur
         version += 1

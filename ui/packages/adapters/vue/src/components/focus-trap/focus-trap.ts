@@ -16,6 +16,7 @@ export const XhFocusTrap = defineComponent({
     autoFocus: { type: Boolean, default: undefined },
     restoreFocus: { type: Boolean, default: undefined },
   },
+  // 建机器与连接层，渲染根节点并接上 ref 与属性
   setup(props, { slots }) {
     const { api, rootRef } = useFocusTrap(props)
     return () => h('div', { ...api.value.getRootProps(), ref: rootRef }, slots.default?.())

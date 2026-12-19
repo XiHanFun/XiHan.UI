@@ -98,9 +98,11 @@ function appendBits(bits: number[], value: number, length: number): void {
 /** 除功能图形外可写的模块数，即数据位数（含末尾的余数位）。 */
 function rawDataModules(version: number): number {
   let result = (16 * version + 128) * version + 64
+  // 2 版起有校正图形：扣掉它们占的模块
   if (version >= 2) {
     const alignCount = Math.floor(version / 7) + 2
     result -= (25 * alignCount - 10) * alignCount - 55
+    // 7 版起还有两块版本信息，各 18 格共 36 格
     if (version >= 7)
       result -= 36
   }
@@ -131,7 +133,9 @@ export function qrCapacityBytes(version: number, level: QrLevel, gs1 = false): n
 
 /** 选能装下这么多字节的最小版本；一个都装不下就抛错。 */
 function pickVersion(byteLength: number, level: QrLevel, gs1: boolean): number {
+  // 自 1 版起逐版试，第一个装得下的就是最小版本
   for (let version = 1; version <= QR_MAX_VERSION; version++) {
+    // 这一版的字节容量装得下就用它
     if (byteLength <= qrCapacityBytes(version, level, gs1))
       return version
   }
@@ -154,6 +158,7 @@ function addEccAndInterleave(data: readonly number[], version: number, level: Qr
   const shortBlockLen = Math.floor(rawCodewords / blockCount)
 
   const blocks: number[][] = []
+  // 分块：前 shortBlockCount 块比后面的少一个数据码字；每块各自算纠错码字
   for (let i = 0, taken = 0; i < blockCount; i++) {
     const dataLen = shortBlockLen - eccLen + (i < shortBlockCount ? 0 : 1)
     const chunk = data.slice(taken, taken + dataLen)
@@ -166,8 +171,11 @@ function addEccAndInterleave(data: readonly number[], version: number, level: Qr
   }
 
   const out: number[] = []
+  // 交错：按下标依次取各块的数据码字，取完再取各块的纠错码字
   for (let i = 0; i < blocks[0]!.length; i++) {
+    // 同一个下标上，依次取每一块的字节
     for (let j = 0; j < blockCount; j++) {
+      // 短块在数据末尾补过一个占位字节让各块等长，轮到它时跳过
       if (i !== shortBlockLen - eccLen || j >= shortBlockCount)
         out.push(blocks[j]![i]!)
     }
@@ -186,6 +194,7 @@ interface Grid {
 
 /** 写一个功能格并占位；越界坐标直接丢弃，定位图形的分隔带靠这一条自然裁掉。 */
 function setFunction(grid: Grid, row: number, col: number, dark: boolean): void {
+  // 越界的格子丢弃：分隔带伸出符号边界的部分就这样裁掉
   if (row < 0 || row >= grid.size || col < 0 || col >= grid.size)
     return
   grid.modules[row]![col] = dark
@@ -194,12 +203,14 @@ function setFunction(grid: Grid, row: number, col: number, dark: boolean): void 
 
 /** 校正图形的中心坐标表，行列共用。 */
 export function qrAlignmentPositions(version: number): number[] {
+  // 1 版没有校正图形
   if (version === 1)
     return []
   const count = Math.floor(version / 7) + 2
   const size = 4 * version + 17
   const step = version === 32 ? 26 : Math.ceil((version * 4 + 4) / (count * 2 - 2)) * 2
   const result = [6]
+  // 自最后一个中心（size − 7）按等间距往回排，每个都插在 6 的后面，结果就是升序
   for (let pos = size - 7; result.length < count; pos -= step)
     result.splice(1, 0, pos)
   return result
@@ -207,6 +218,7 @@ export function qrAlignmentPositions(version: number): number[] {
 
 /** 7×7 定位图形连同外围一圈分隔带。 */
 function drawFinder(grid: Grid, row: number, col: number): void {
+  // 9×9 范围按到中心的棋盘距离上色：0、1、3 深色，2 是浅色环，4 是外围分隔带
   for (let dr = -4; dr <= 4; dr++) {
     for (let dc = -4; dc <= 4; dc++) {
       const dist = Math.max(Math.abs(dr), Math.abs(dc))
@@ -217,6 +229,7 @@ function drawFinder(grid: Grid, row: number, col: number): void {
 
 /** 5×5 校正图形。 */
 function drawAlignment(grid: Grid, row: number, col: number): void {
+  // 5×5：中心与最外圈深色，中间一圈浅色
   for (let dr = -2; dr <= 2; dr++) {
     for (let dc = -2; dc <= 2; dc++)
       setFunction(grid, row + dr, col + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1)
@@ -237,6 +250,7 @@ function drawFunctionPatterns(grid: Grid, version: number): void {
 
   const positions = qrAlignmentPositions(version)
   const last = positions.length - 1
+  // 校正图形按坐标表的行列组合摆放
   for (let i = 0; i <= last; i++) {
     for (let j = 0; j <= last; j++) {
       // 三个角上的校正图形会压在定位图形上，跳过
@@ -252,6 +266,7 @@ function drawFormat(grid: Grid, level: QrLevel, mask: number): void {
   const { size } = grid
   const data = (LEVEL_BITS[level] << 3) | mask
   let rem = data
+  // 5 位数据后补 10 位 BCH 校验：用生成式 0x537 做移位除法，余数即校验位
   for (let i = 0; i < 10; i++)
     rem = (rem << 1) ^ ((rem >>> 9) * 0x537)
   const bits = ((data << 10) | rem) ^ 0x5412
@@ -262,6 +277,7 @@ function drawFormat(grid: Grid, level: QrLevel, mask: number): void {
   setFunction(grid, 7, 8, bitAt(bits, 6))
   setFunction(grid, 8, 8, bitAt(bits, 7))
   setFunction(grid, 8, 7, bitAt(bits, 8))
+  // 第一份的后 6 位：沿第 8 行自第 5 列写到第 0 列
   for (let i = 9; i < 15; i++)
     setFunction(grid, 8, 14 - i, bitAt(bits, i))
 
@@ -278,10 +294,12 @@ function drawFormat(grid: Grid, level: QrLevel, mask: number): void {
 function drawVersion(grid: Grid, version: number): void {
   const { size } = grid
   let rem = version
+  // 6 位版本号后补 12 位 BCH 校验：用生成式 0x1F25 做移位除法
   for (let i = 0; i < 12; i++)
     rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25)
   const bits = (version << 12) | rem
 
+  // 18 位在右上与左下各写一块 3×6，行列互换就是两份
   for (let i = 0; i < 18; i++) {
     const bit = bitAt(bits, i)
     const far = size - 11 + i % 3
@@ -301,15 +319,18 @@ function forEachDataModule(
   visit: (row: number, col: number, bit: number) => void,
 ): void {
   let bit = 0
+  // 每组两列，自最右一组向左；到第 6 列（时序图形）整列让开
   for (let right = size - 1; right >= 1; right -= 2) {
     // 第 6 列是时序图形，整列跳过
     if (right === 6)
       right = 5
     for (let vert = 0; vert < size; vert++) {
+      // 一组里先右列再左列
       for (let j = 0; j < 2; j++) {
         const col = right - j
         const upward = ((right + 1) & 2) === 0
         const row = upward ? size - 1 - vert : vert
+        // 功能格不放码字；bit 是数据格的序号，按铺放次序递增
         if (!reserved[row]![col]) {
           visit(row, col, bit)
           bit++
@@ -323,6 +344,7 @@ function forEachDataModule(
 function placeCodewords(grid: Grid, codewords: readonly number[]): void {
   const limit = codewords.length * 8
   forEachDataModule(grid.size, grid.reserved, (row, col, bit) => {
+    // 超过码字总位数的是余数位，留浅色
     if (bit < limit)
       grid.modules[row]![col] = bitAt(codewords[bit >>> 3]!, 7 - (bit & 7))
   })
@@ -341,6 +363,7 @@ function reservedModules(version: number): boolean[][] {
   }
   drawFunctionPatterns(grid, version)
   drawFormat(grid, 'M', 0)
+  // 7 版起才有版本信息
   if (version >= 7)
     drawVersion(grid, version)
   return grid.reserved
@@ -374,6 +397,7 @@ export function qrDamage(version: number, top: number, left: number, side: numbe
 
   const damaged = new Set<number>()
   forEachDataModule(size, reserved, (row, col, bit) => {
+    // 只算落在方框内的数据格，把它们所属的码字记进集合去重
     if (row < top || row >= bottom || col < left || col >= right)
       return
     const index = bit >>> 3
@@ -383,7 +407,9 @@ export function qrDamage(version: number, top: number, left: number, side: numbe
   })
 
   let hits = false
+  // 方框里只要压到一格功能图形（定位、时序、校正、格式与版本信息）就记下
   for (let row = top; row < bottom && !hits; row++) {
+    // 逐格查是否压到功能格，碰到一格就停
     for (let col = left; col < right; col++) {
       if (reserved[row]?.[col] === true) {
         hits = true
@@ -397,6 +423,7 @@ export function qrDamage(version: number, top: number, left: number, side: numbe
 
 /** 掩模条件：成立的格子翻色。 */
 function maskCondition(mask: number, row: number, col: number): boolean {
+  // 八种掩模公式，成立的格子翻色；行列都从 0 起算
   switch (mask) {
     case 0: return (row + col) % 2 === 0
     case 1: return row % 2 === 0
@@ -413,6 +440,7 @@ function maskCondition(mask: number, row: number, col: number): boolean {
 function applyMask(grid: Grid, mask: number): void {
   for (let row = 0; row < grid.size; row++) {
     for (let col = 0; col < grid.size; col++) {
+      // 功能格不翻
       if (!grid.reserved[row]![col] && maskCondition(mask, row, col))
         grid.modules[row]![col] = !grid.modules[row]![col]
     }
@@ -438,6 +466,7 @@ function countFinderLike(history: readonly number[]): number {
 /** 收尾一条扫描线：末段后面按浅色边界补一整边再数一次。 */
 function finishLine(size: number, runColor: boolean, runLength: number, history: number[]): number {
   let tail = runLength
+  // 末段是深色：先结清它，再把后面的浅色边界补成一整边
   if (runColor) {
     pushRun(size, tail, history)
     tail = 0
@@ -453,7 +482,9 @@ function scanLine(size: number, cellAt: (i: number) => boolean): number {
   let runColor = false
   let runLength = 0
   const history = [0, 0, 0, 0, 0, 0, 0]
+  // 逐格数连续同色的长度：满 5 个罚 3 分，之后每多一个罚 1 分；游程换色时把刚结束的游程记进历史
   for (let i = 0; i < size; i++) {
+    // 与进行中的游程同色：游程加长
     if (cellAt(i) === runColor) {
       runLength++
       if (runLength === 5)
@@ -463,6 +494,7 @@ function scanLine(size: number, cellAt: (i: number) => boolean): number {
     }
     else {
       pushRun(size, runLength, history)
+      // 浅色游程刚结束：此刻历史末端可能凑成疑似定位图形（深浅 1:1:3:1:1）
       if (!runColor)
         result += countFinderLike(history) * PENALTY_FINDER_LIKE
       runColor = cellAt(i)
@@ -477,20 +509,24 @@ function penaltyScore(grid: Grid): number {
   const { size, modules } = grid
   let result = 0
 
+  // 行、列各扫一遍：连续同色与疑似定位图形
   for (let row = 0; row < size; row++)
     result += scanLine(size, col => modules[row]![col]!)
   for (let col = 0; col < size; col++)
     result += scanLine(size, row => modules[row]![col]!)
 
+  // 2×2 同色块：每块罚 3 分
   for (let row = 0; row < size - 1; row++) {
     for (let col = 0; col < size - 1; col++) {
       const color = modules[row]![col]
+      // 四格同色
       if (color === modules[row]![col + 1] && color === modules[row + 1]![col] && color === modules[row + 1]![col + 1])
         result += PENALTY_BLOCK
     }
   }
 
   let dark = 0
+  // 数深色模块
   for (const line of modules) {
     for (const cell of line) {
       if (cell)
@@ -498,6 +534,7 @@ function penaltyScore(grid: Grid): number {
     }
   }
   const total = size * size
+  // 深色占比偏离 50% 超过 5% 起，每多偏 5% 罚 10 分
   result += (Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1) * PENALTY_BALANCE
   return result
 }
@@ -516,10 +553,12 @@ export function qrEncode(text: string, level: QrLevel = 'M', options: QrEncodeOp
 
   // （FNC1 首位）+ 模式指示符 + 字符计数 + 内容字节
   const bits: number[] = []
+  // GS1 模式在字节模式之前先写 FNC1 首位的模式指示符
   if (gs1)
     appendBits(bits, MODE_FNC1_FIRST, 4)
   appendBits(bits, MODE_BYTE, 4)
   appendBits(bits, bytes.length, charCountBits(version))
+  // 内容字节各占 8 位
   for (const byte of bytes)
     appendBits(bits, byte, 8)
 
@@ -528,14 +567,17 @@ export function qrEncode(text: string, level: QrLevel = 'M', options: QrEncodeOp
   appendBits(bits, 0, Math.min(4, capacity - bits.length))
   appendBits(bits, 0, (8 - bits.length % 8) % 8)
   let pad = 0xEC
+  // 0xEC、0x11 轮流填满数据码字
   while (bits.length < capacity) {
     appendBits(bits, pad, 8)
     pad = pad === 0xEC ? 0x11 : 0xEC
   }
 
   const dataCodewords: number[] = []
+  // 每 8 位合成一个数据码字
   for (let i = 0; i < bits.length; i += 8) {
     let byte = 0
+    // 8 位合成一个字节，高位在前
     for (let j = 0; j < 8; j++)
       byte = (byte << 1) | bits[i + j]!
     dataCodewords.push(byte)
@@ -549,16 +591,19 @@ export function qrEncode(text: string, level: QrLevel = 'M', options: QrEncodeOp
   drawFunctionPatterns(grid, version)
   // 先按 0 号掩模写一遍格式信息，把这 31 格占住；真正的编号选定后再覆写
   drawFormat(grid, level, 0)
+  // 7 版起才有版本信息
   if (version >= 7)
     drawVersion(grid, version)
   placeCodewords(grid, addEccAndInterleave(dataCodewords, version, level))
 
   let bestMask = 0
   let bestPenalty = Number.POSITIVE_INFINITY
+  // 八种掩模各试一遍：套上掩模、写格式信息、算罚分，再套一次还原；取罚分最低的
   for (let mask = 0; mask < 8; mask++) {
     applyMask(grid, mask)
     drawFormat(grid, level, mask)
     const score = penaltyScore(grid)
+    // 严格更低才换，罚分相同时取编号小的
     if (score < bestPenalty) {
       bestPenalty = score
       bestMask = mask

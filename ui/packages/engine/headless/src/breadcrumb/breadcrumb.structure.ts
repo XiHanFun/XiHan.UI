@@ -42,11 +42,14 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 /** 一层的链接：写着 value 与 href，当前页写着 current；有图标时图标在前、文字在后。 */
 function link(node: BreadcrumbNodeMeta): BreadcrumbStructureNode {
   const attrs: Record<string, string> = { value: node.value }
+  // 有链接地址才写 href
   if (node.href != null)
     attrs.href = node.href
+  // 当前页：写上 current 标记
   if (node.current)
     attrs.current = ''
   const base = { key: 'link', tag: 'a', part: 'link', attrs } as const
+  // 没有图标：链接里只有文字
   if (node.icon == null)
     return { ...base, text: node.label }
   return {
@@ -67,11 +70,13 @@ export function breadcrumbStructure(model: Pick<BreadcrumbApi, 'items'>, options
   const children = model.items.flatMap((item, index): BreadcrumbStructureNode[] => {
     const id = item.type === 'ellipsis' ? 'ellipsis' : item.node.value
     const out: BreadcrumbStructureNode[] = []
+    // 第一层之前不要分隔符，之后每一层前面铺一个；内容归作者时标成插槽
     if (index > 0) {
       out.push(slotted('separator', id)
         ? { key: `separator:${id}`, tag: 'li', part: 'separator', slot: { name: 'separator', key: id } }
         : { key: `separator:${id}`, tag: 'li', part: 'separator' })
     }
+    // 被折叠的一段：铺成折叠位，里面放展开按钮（内容归作者时标成插槽，并带上被折叠的层级）
     if (item.type === 'ellipsis') {
       out.push({
         key: 'ellipsis',

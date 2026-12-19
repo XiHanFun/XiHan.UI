@@ -53,6 +53,7 @@ export function xhConfigGeneration(): number {
  */
 export function notifyXhConfigChange(root?: Node): void {
   generation += 1
+  // 逐个订阅者：没指定 root 就全部通知；指定了只通知落在该 root 逻辑子树里的
   for (const [listener, host] of [...listeners]) {
     if (!root || !host || root === host || logicallyContains(root, host))
       listener()
@@ -69,6 +70,7 @@ export function setXhConfig(config: XhConfig): void {
   notifyXhConfigChange()
 }
 
+/** 读当前的全局配置。 */
 export function getXhConfig(): Readonly<XhConfig> {
   return current
 }
@@ -79,6 +81,7 @@ export function getXhConfig(): Readonly<XhConfig> {
  */
 export function onXhConfigChange(listener: () => void, host?: Element): () => void {
   listeners.set(listener, host ?? null)
+  // 给了 host 才需要盯它所在文档里的 fieldset 开关
   if (host)
     watchFieldsets(host.ownerDocument)
   return () => void listeners.delete(listener)
@@ -92,14 +95,17 @@ const watchedDocuments = new WeakSet<Document>()
  * 一份文档一个观察器，只认 fieldset 身上的 disabled；第一个 legend 的增删不在观察之内。
  */
 function watchFieldsets(doc: Document): void {
+  // 这份文档已经有观察器：不重复建
   if (watchedDocuments.has(doc))
     return
   const Observer = doc.defaultView?.MutationObserver
+  // 文档没有窗口（取不到 MutationObserver）：不盯
   if (!Observer)
     return
   watchedDocuments.add(doc)
   new Observer((records) => {
     const changed = new Set<Node>()
+    // 只收 fieldset 自己 disabled 的变化，再逐个叫醒它子树里的元素
     for (const record of records) {
       if ((record.target as Element).localName === 'fieldset')
         changed.add(record.target)
@@ -111,8 +117,10 @@ function watchFieldsets(doc: Document): void {
 
 /** 节点落在这个禁用的原生 fieldset 里：浏览器的判法，第一个 legend 子元素里的不算。 */
 function fencedBy(fieldset: Element, node: Element): boolean {
+  // 不是带 disabled 的 fieldset：不禁用
   if (fieldset.localName !== 'fieldset' || !fieldset.hasAttribute('disabled'))
     return false
+  // 第一个 legend 里的节点不受禁用，其余都算
   for (const child of fieldset.children) {
     if (child.localName === 'legend')
       return !logicallyContains(child, node)
@@ -140,6 +148,7 @@ export interface XhConfigScope extends Element {
   readonly visualEnvironmentController?: VisualEnvironmentController
 }
 
+/** 节点是否声明了 xhConfig，即充当配置作用域。 */
 function isConfigScope(node: Element): node is XhConfigScope {
   return 'xhConfig' in node
 }
@@ -174,10 +183,12 @@ export function resolveXhConfigFor(node: Element | null | undefined): { config: 
 
 /** 同 resolveXhConfig，只是禁用的原生 fieldset 不并进配置，另报 fenced。 */
 function resolveXhConfigScope(node: Element | null | undefined): { config: XhConfig, fenced: boolean } {
+  // 没给节点：只有全局配置，不在禁用的 fieldset 里
   if (!node)
     return { config: current, fenced: false }
   const chain: XhConfigScope[] = []
   let fenced = false
+  // 沿逻辑祖先链由内向外走：收集配置作用域，并判断是否落在禁用的 fieldset 里
   for (let el: Element | null = node; el; el = logicalParentElement(el)) {
     if (isConfigScope(el))
       chain.push(el)
@@ -201,6 +212,7 @@ function resolveXhConfigScope(node: Element | null | undefined): { config: XhCon
 export function withXhConfig<T extends object>(component: string, props: T, host?: Element | null): T {
   // 布尔属性交给机器前多半收成了 false：宿主上这个属性从没给过值时仍算没写，组件级缺省照样落下来
   const isSet = host ? (key: string): boolean => Reflect.get(host, key) !== undefined : undefined
+  // 没给宿主：只用全局配置
   if (host === undefined)
     return withXhConfigBase(component, props, current, isSet)
   const { config, fieldset } = resolveXhConfigFor(host)

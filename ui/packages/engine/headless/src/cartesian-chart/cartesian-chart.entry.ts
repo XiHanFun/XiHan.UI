@@ -14,10 +14,13 @@ import { createScene } from '@xihan-ui/viz'
  */
 export function cartesianEntryScene(target: Scene): Scene {
   const seed = (marks: readonly Mark[]): Mark[] => marks.flatMap((mark): Mark[] => {
+    // 分组：递归处理，保留分组结构
     if (mark.kind === 'group')
       return [{ ...mark, children: seed(mark.children) }]
+    // 折线与折线上的点：原样在场
     if (mark.kind === 'line' || mark.part === 'dot')
       return [mark]
+    // 面积：在场但全透明，随描线一起淡入；其余（柱等）不在场
     if (mark.kind === 'area')
       return [{ ...mark, opacity: 0 }]
     return []
@@ -40,21 +43,27 @@ export function cartesianRevealAt(target: Scene): ReadonlyMap<string, number> {
   const at = new Map<string, number>()
   // 系列 id → 折线上每个点（按点的 key）的位置
   const along = new Map<string, Map<string, number>>()
+  // 逐个系列分组，找出里面的折线
   for (const group of target.layers.data) {
+    // 不是系列分组：跳过
     if (group.kind !== 'group')
       continue
     const line = group.children.find((m): m is LineMark => m.kind === 'line')
+    // 这个系列没有折线（柱、散点等）：跳过
     if (!line)
       continue
     const id = group.key.slice('series:'.length)
     const lengths = new Map<string, number>()
     let total = 0
     let last: { x: number, y: number } | null = null
+    // 沿折线累计长度，记下每个点从起点量起的长度
     for (const p of line.points) {
+      // 断点（该处无定义）：笔断开，之后重新起笔
       if (p.defined === false) {
         last = null
         continue
       }
+      // 与上一个点相连才累加线段长度
       if (last)
         total += Math.hypot(p.x - last.x, p.y - last.y)
       lengths.set(p.key, total)
@@ -63,15 +72,20 @@ export function cartesianRevealAt(target: Scene): ReadonlyMap<string, number> {
     const fractions = new Map([...lengths].map(([key, length]) => [key, total > 0 ? length / total : 0]))
     along.set(id, fractions)
     const prefix = `${id}:m:`
+    // 折线上的数据点：笔尖扫到它所占的比例时出现
     for (const mark of group.children) {
+      // 只处理本系列的圆点
       if (mark.part === 'dot' && mark.key.startsWith(prefix)) {
         const fraction = fractions.get(mark.key.slice(prefix.length))
+        // 找得到对应的折线点才记
         if (fraction != null)
           at.set(mark.key, fraction)
       }
     }
   }
+  // 前景层的标签与注释：按种类定出现时机
   for (const mark of target.layers.front) {
+    // 合计标签最后出现；线尾标签、引导线与注释随笔尖扫完出现；数据标签跟着自己的折线点，否则跟着柱
     if (mark.part === 'total-label') {
       at.set(mark.key, TOTAL_LABEL_AT)
     }

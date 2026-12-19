@@ -41,14 +41,19 @@ export function cardStructure(options: CardStructureOptions = {}): CardNode[] {
   const slotted = (name: string): boolean => options.slotted?.(name) ?? false
   const nodes: CardNode[] = []
   const header: CardNode[] = []
+  // 作者给了标题：铺标题
   if (slotted('title'))
     header.push({ key: 'title', tag: 'h3', part: 'title', slot: { name: 'title' } })
+  // 作者给了说明：铺说明
   if (slotted('description'))
     header.push({ key: 'description', tag: 'p', part: 'description', slot: { name: 'description' } })
+  // 标题或说明至少有一个：铺页头把它们装在一起
   if (header.length > 0)
     nodes.push({ key: 'header', tag: 'div', part: 'header', children: header })
+  // 作者给了正文：铺正文
   if (slotted('content'))
     nodes.push({ key: 'content', tag: 'div', part: 'content', slot: { name: 'content' } })
+  // 作者给了页脚：铺页脚
   if (slotted('footer'))
     nodes.push({ key: 'footer', tag: 'div', part: 'footer', slot: { name: 'footer' } })
   return nodes

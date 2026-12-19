@@ -76,6 +76,7 @@ export function perScale(build: (scale: AxisScale) => (value: unknown) => string
   const built = new WeakMap<AxisScale, (value: unknown) => string>()
   return (scale) => {
     let format = built.get(scale)
+    // 同一比例尺只建一次
     if (!format) {
       format = build(scale)
       built.set(scale, format)
@@ -95,12 +96,14 @@ function keyNumber(key: ChartKey): number {
  */
 export function ratioOf(range: readonly [number, number], full: readonly [number, number], kind: 'linear' | 'log'): AxisWindow {
   const valid = (v: number): boolean => Number.isFinite(v) && (kind !== 'log' || v > 0)
+  // 任一端不是合法数（对数轴还要为正）、或整条轴只有一个值：没有比例可言，当作整条轴
   if (!range.every(valid) || !full.every(valid) || full[0] === full[1])
     return FULL_WINDOW
   const overlaps = Math.max(range[0], range[1]) >= Math.min(full[0], full[1]) && Math.min(range[0], range[1]) <= Math.max(full[0], full[1])
   return overlaps ? domainToWindow(range, full, kind) : FULL_WINDOW
 }
 
+/** 是不是类目比例尺（band 或 point）。 */
 export function isCategoryScale(scale: AxisScale): scale is BandScale<string | number> {
   return scale.kind === 'band' || scale.kind === 'point'
 }
@@ -110,6 +113,7 @@ function categoryKey(key: ChartKey): string | number {
   return key instanceof Date ? key.valueOf() : key
 }
 
+/** 直角坐标图的布局：先把缩放窗口换成露出的类目或定义域，再建自变量与数值两根轴的比例尺和刻度格式，交给求解器算出绘图区与坐标轴，最后整理成布局结果。 */
 export function layoutCartesian(
   domains: CartesianDomains,
   size: ChartSize,
@@ -173,14 +177,18 @@ export function layoutCartesian(
   let keyExtent: [number, number] | null = null
   let valueExtent: [number, number] = [domains.value[0], domains.value[1]]
   let windowY: AxisWindow = FULL_WINDOW
+  // 自变量轴的比例尺（绘图区尺寸定下来才算得出）：类目轴按露出的键排带或点，连续轴按定义域与窗口建
   const keyScaleOf = (plot: Rect): AxisScale => {
     const range = along(plot)
+    // 带状类目轴：柱的带，柱图留的间隙更大
     if (spec.keyScale === 'band')
       return scaleBand({ domain: shownKeys, range, paddingInner: barCount ? 0.2 : 0.1, paddingOuter: barCount ? 0.1 : 0.05 })
+    // 点状类目轴：点落在带的中心
     if (spec.keyScale === 'point')
       return scalePoint({ domain: shownKeys, range, paddingOuter: 0.5 })
     const [lo, hi] = domains.key ?? [0, 1]
     const inner = inset(range)
+    // 按给定的定义域建一把连续比例尺：时间轴按时区，其余按自变量轴的类型
     const make = ([a, b]: readonly [number, number]): AxisScale => {
       if (spec.keyScale === 'time' || spec.keyScale === 'utc') {
         // 给了时区：整点、整天与月初按那个时区的墙上时间排，标签也按它写
@@ -198,8 +206,10 @@ export function layoutCartesian(
     // 窗口按取整后的整条轴换算：越出整条轴的部分夹回来
     const extent = (full.domain as readonly (number | Date)[]).map(v => (v instanceof Date ? v.valueOf() : v)) as [number, number]
     keyExtent = extent
+    // 缩放了自变量：窗口换成整条轴上的比例
     if (zoomX && zoomWindow.x)
       windowX = ratioOf([keyNumber(zoomWindow.x[0]), keyNumber(zoomWindow.x[1])], extent, keyKind)
+    // 窗口盖满整条轴：直接用整条轴的比例尺
     if (isFullWindow(windowX))
       return full
     return make(windowToDomain(windowX, extent, keyKind))
@@ -224,8 +234,10 @@ export function layoutCartesian(
   // 数值轴只按窗口里露出的键取（fit: window）：连续轴两端各带一个相邻的键，折线从边上连进来时不出界；
   // 窗口里没有数据时仍按全部数据
   let fitted: readonly [number, number] | null = null
+  // 数值轴只按窗口里露出的键取（fit 为 window）；窗口里没有数据时仍按全部数据
   if (spec.yAxis.fit === 'window' && zoomX && zoomWindow.x) {
     let inWindow: (k: number) => boolean
+    // 类目轴：键的序号落在露出的区间里
     if (category) {
       inWindow = k => k >= keyRange[0] && k <= keyRange[1]
     }
@@ -236,17 +248,21 @@ export function layoutCartesian(
       let below = -1
       let above = -1
       numbers.forEach((v, k) => {
+        // 窗口左边最靠近的键
         if (v < a && (below < 0 || v > numbers[below]!))
           below = k
+        // 窗口右边最靠近的键
         if (v > b && (above < 0 || v < numbers[above]!))
           above = k
       })
       inWindow = k => (numbers[k]! >= a && numbers[k]! <= b) || k === below || k === above
     }
     const values = seriesValues(domains.derived, (s, j) => inWindow(s.keyAt ? s.keyAt[j]! : j))
+    // 窗口里有数据才收窄
     if (values.length > 0)
       fitted = valueDomainOf(domains.derived, values, annotations, domains.percent).value
   }
+  // 数值轴的比例尺（绘图区尺寸定下来才算得出）：先取整、记下整条轴的范围，再按纵向缩放窗口截出露出的一段
   const valueScaleOf = (plot: Rect): ContinuousScale => {
     const [r0, r1] = across(plot)
     const dir = Math.sign(r1 - r0) || 1
@@ -258,6 +274,7 @@ export function layoutCartesian(
     const valueKind = spec.valueScale === 'log' ? 'log' : 'linear'
     valueExtent = full.domain as [number, number]
     windowY = zoomY && zoomWindow.y ? ratioOf(zoomWindow.y, valueExtent, valueKind) : FULL_WINDOW
+    // 没有纵向缩放：整条轴
     if (isFullWindow(windowY))
       return full
     return make(windowToDomain(windowY, valueExtent, valueKind))
@@ -265,6 +282,7 @@ export function layoutCartesian(
 
   const valueTickFormat = perScale((scale) => {
     const own = spec.yAxis.format
+    // 作者给了格式函数就用它
     if (typeof own === 'function')
       return value => own(value)
     const continuous = scale as ContinuousScale
@@ -272,12 +290,16 @@ export function layoutCartesian(
     return value => format(value as number)
   })
   const keyTickFormat = perScale((scale) => {
+    // 类目轴：刻度标签写类目名
     if (isCategoryScale(scale))
       return value => formats.key(keyOf.get(value as string | number) ?? (value as ChartKey))
     const own = spec.xAxis.format
+    // 作者给了格式函数就用它
     if (typeof own === 'function')
       return value => own(value)
+    // 时间轴：作者给了日期格式按它写（有时区按那个时区），否则用比例尺自带的刻度格式
     if (scale.kind === 'time' || scale.kind === 'utc') {
+      // 日期格式选项
       if (isDateFormat(own)) {
         const dates = cachedDateTimeFormat(locale, { ...own, timeZone: axisTimeZone(spec.xAxis) ?? own.timeZone })
         return value => dates.format(value as Date)
@@ -358,25 +380,31 @@ export function layoutCartesian(
   const bandwidth = isCategoryScale(keyScale) ? keyScale.bandwidth : 0
   // 分箱的柱：每一箱在自变量方向上的两端像素，键的中心落在箱的正中
   const binSpans = new Map<number, readonly [number, number]>()
+  // 连续自变量轴上的分箱：每一箱的两端在轴上有位置
   if (!isCategoryScale(keyScale)) {
     const mapKey = (v: number): number => (keyScale.map as (v: unknown) => number | undefined)(spec.keyScale === 'time' || spec.keyScale === 'utc' ? new Date(v) : v) ?? Number.NaN
+    // 逐个系列的分箱止点
     for (const s of domains.derived.visible) {
       s.ends?.forEach((end, j) => {
         const key = spec.keys[j]!
+        // 缺止点、或这个键已记过：跳过
         if (end == null || binSpans.has(j))
           return
         const span = [mapKey(key instanceof Date ? key.valueOf() : Number(key)), mapKey(end)] as const
+        // 两端都算得出像素才记
         if (span.every(Number.isFinite))
           binSpans.set(j, span)
       })
     }
   }
   const keyCenters = spec.keys.map((key, j) => {
+    // 类目轴：键的中心是它那条带（或那个点）的中心
     if (isCategoryScale(keyScale)) {
       const at = (keyScale.map as (k: string | number) => number | undefined)(categoryKey(key))
       return at == null ? Number.NaN : at + bandwidth / 2
     }
     const span = binSpans.get(j)
+    // 分箱的柱：键的中心落在这一箱的正中
     if (span)
       return (span[0] + span[1]) / 2
     const at = (keyScale.map as (v: unknown) => number | undefined)(key)
@@ -412,14 +440,18 @@ export function layoutCartesian(
 export function stackTotals(derived: CartesianDerived): Map<string, { positive: (number | null)[], negative: (number | null)[], members: CartesianSeriesValues[] }> {
   const groups = new Map<string, { positive: (number | null)[], negative: (number | null)[], members: CartesianSeriesValues[] }>()
   const n = derived.spec.keys.length
+  // 逐个可见系列
   for (const s of derived.visible) {
+    // 只汇总堆叠的柱；百分比堆叠不写合计
     if (s.spec.mark !== 'bar' || s.spec.stack == null || s.spec.stackOffset === 'expand')
       continue
     const group = groups.get(s.spec.stack) ?? { positive: filled<number | null>(n, null), negative: filled<number | null>(n, null), members: [] }
     group.members.push(s)
     s.values.forEach((v, j) => {
+      // 缺失值不计
       if (v == null)
         return
+      // 非负的归到正的一侧，负的归到负的一侧
       if (v >= 0)
         group.positive[j] = (group.positive[j] ?? 0) + v
       else
@@ -432,8 +464,10 @@ export function stackTotals(derived: CartesianDerived): Map<string, { positive: 
 
 /** 线尾标签的文字：系列名与末值。 */
 export function endLabelText(s: CartesianSeriesValues, formats: CartesianFormats): { text: string, index: number } | null {
+  // 从尾往头找第一个有值的点
   for (let j = s.values.length - 1; j >= 0; j--) {
     const v = s.values[j]
+    // 有值就以它作线尾
     if (v != null)
       return { text: `${s.spec.name} ${formats.value(v)}`, index: j }
   }
@@ -458,6 +492,7 @@ function labelPadding(
   let high = 0
   let low = 0
   let end = 0
+  // 逐个系列收集标签要占的边距
   for (const s of derived.visible) {
     // 棒棒糖的点落在数值上：贴着定义域两端的点整个落在绘图区里，两端各收进一个点的半径加描边环
     if (s.spec.mark === 'bar' && s.spec.shape === 'lollipop') {
@@ -467,8 +502,11 @@ function labelPadding(
     }
     const outside = s.spec.mark === 'bar' && s.spec.labels === 'end' && s.spec.stack == null
     const onPoints = s.spec.mark === 'line' && s.spec.labels === 'end'
+    // 柱外侧的标签或折线点上的标签：按最长的数值标签留边
     if (outside || onPoints) {
+      // 逐个数值
       for (const v of s.values) {
+        // 缺失值不写标签
         if (v == null)
           continue
         const need = across(formats.value(v)) + (onPoints ? metrics.pointSize / 2 : 0)
@@ -479,11 +517,13 @@ function labelPadding(
           low = Math.max(low, need)
       }
     }
+    // 线尾标签：以写出来的宽度留边
     if (s.spec.endLabel) {
       const label = endLabelText(s, formats)
       if (label) {
         // 被推开时整列再往右挪出引导线的长度：按挪开的情形留足
         const width = measurer.measure(label.text, font).width + gap * 6 + metrics.pointSize / 2
+        // 竖向留在右边，横向留在数值轴的远端
         if (vertical)
           end = Math.max(end, width)
         else
@@ -491,13 +531,19 @@ function labelPadding(
       }
     }
   }
+  // 堆叠合计的标签：按正、负两侧最长的合计留边
   if (totals) {
+    // 逐个堆叠组
     for (const group of stackTotals(derived).values()) {
+      // 正的一侧
       for (const v of group.positive) {
+        // 缺失的位置没有合计
         if (v != null)
           high = Math.max(high, across(formats.value(v)))
       }
+      // 负的一侧
       for (const v of group.negative) {
+        // 缺失的位置没有合计
         if (v != null)
           low = Math.max(low, across(formats.value(v)))
       }

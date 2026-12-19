@@ -39,12 +39,14 @@ export interface BarRegistry {
   notify: () => void
 }
 
+/** 建滚动条登记表：记录各条轴的服务，供布局与角落判断读取；登记变化时通知订阅者。 */
 export function createRegistry(scope: Scope, options: () => ScrollbarsOptions): BarRegistry {
   const services = new Map<Orientation, Service<ScrollbarSchema>>()
   const axes = options().axes ?? DEFAULT_AXES
   const subscribers = new Set<() => void>()
   let version = 0
 
+  // 登记变化：版本号加一并通知订阅者
   const notify = (): void => {
     version += 1
     for (const fn of subscribers) fn()

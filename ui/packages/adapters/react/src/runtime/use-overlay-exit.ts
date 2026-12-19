@@ -55,8 +55,10 @@ export function useOverlayExit(options: OverlayExitOptions): boolean {
   // 闸门归提交生命周期所有；StrictMode 的清理与重建必须得到新的租约容器。
   const gateRef = useRef<ExitGate | null>(null)
   useIsomorphicLayoutEffect(() => {
+    // 没有运行时配置（服务端或无 DOM）：不建闸门，可见与否直接跟展开态
     if (!config)
       return
+    // 建闸门：以当前展开态起步；退场动画播完时把可见置为 false
     const gate = createExitGate({ open: latest.current.isOpen(), onExitComplete: () => setVisible(false) })
     gateRef.current = gate
     const onPresence = latest.current.onPresence
@@ -75,10 +77,12 @@ export function useOverlayExit(options: OverlayExitOptions): boolean {
   useIsomorphicLayoutEffect(() => {
     const open = latest.current.isOpen()
     const gate = gateRef.current
+    // 没有闸门：可见与否直接跟展开态
     if (!gate) {
       setVisible(open)
       return
     }
+    // 要展开：先让 presence 回到在场
     if (open)
       gate.presence.update(true)
     gate.track(latest.current.contentRef.current)

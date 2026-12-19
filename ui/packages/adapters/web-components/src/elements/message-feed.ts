@@ -99,7 +99,9 @@ export class XhMessageFeedElement extends XhElement {
     { scope: this.feedScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 惰性建运行时配置：粘底句柄创建时才需要它，只建一次。 */
   private ensureConfig(): void {
+    // 已经建过：复用
     if (this.config)
       return
     this.config = createRuntimeConfig({ scope: this.feedScope, idGenerator: this.idGen })
@@ -134,6 +136,7 @@ export class XhMessageFeedElement extends XhElement {
     service?.send({ type: 'SCROLL_TO_BOTTOM' })
   }
 
+  /** 把 connect 的属性写到各角色节点上；每次属性或机器状态变化后都会重跑。 */
   protected wire(): void {
     const api = connectMessageFeed(this.ctrl.service, wcNormalize)
 
@@ -145,19 +148,23 @@ export class XhMessageFeedElement extends XhElement {
     this.put('list', api.getListProps())
     this.put('scroll-to-end-trigger', api.getScrollToEndTriggerProps())
     this.put('live-region', api.getLiveRegionProps())
+    // 分隔线可有多条，逐条打属性
     for (const el of this.getParts('separator'))
       this.spreader.spread(el, api.getSeparatorProps())
     const unread = this.getPart('unread-count')
+    // 作者写了未读数节点才接线
     if (unread) {
       const props = api.getUnreadCountProps()
       this.spreader.spread(unread, props)
       // 条数是运行期才知道的：元素写进去
       const text = String(api.unreadCount)
+      // 文本没变就不写，避免无谓的 DOM 变动
       if (unread.textContent !== text)
         unread.textContent = text
       this.setPartHidden(unread, props.hidden === true)
     }
     const pending = this.getPart('pending-indicator')
+    // 作者写了等待指示节点才接线
     if (pending) {
       const props = api.getPendingIndicatorProps()
       this.spreader.spread(pending, props)
@@ -169,6 +176,7 @@ export class XhMessageFeedElement extends XhElement {
     this.getParts('item').forEach((el, index) => {
       const item = this.itemProps(el, index)
       this.spreader.spread(el, api.getItemProps(item))
+      // 条目内的标题节点同样打上属性，id 与条目对应
       for (const label of el.querySelectorAll<HTMLElement>('[data-xh-part="item-label"]'))
         this.spreader.spread(label, api.getItemLabelProps({ id: item.id }))
     })

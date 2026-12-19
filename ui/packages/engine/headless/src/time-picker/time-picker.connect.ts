@@ -52,12 +52,14 @@ function createTimeLabeler(locale: string | undefined, hourCycle: TimeHourCycle,
   })
   return (value) => {
     const time = parseTimeValue(value)
+    // 解析不了的串原样显示
     if (!time)
       return value
     return format.format(Date.UTC(1970, 0, 1, time.hour, time.minute, time.second ?? 0))
   }
 }
 
+/** 把状态机投影成时间选择器的 API 与各部件属性：派生单选 / 多选的值状态、列、快捷选项与标签，并接上输入行点击、触发钮、段与浮层里的键盘。 */
 export function connectTimePicker<T extends PropTypes>(
   service: Service<TimePickerSchema>,
   normalize: NormalizeProps<T>,
@@ -158,8 +160,10 @@ export function connectTimePicker<T extends PropTypes>(
 
   const presetAnchor = frame.presetAnchorOf(presets)
 
+  // 点快捷选项：多选切换选中、浮层不收；单选整份写入并收起
   const pickPreset = (next: string): void => {
     const preset = presets.find(p => p.value === next)
+    // 不可编辑、选项不存在、被禁用或时间解析不了：不写值
     if (!editable || !preset || preset.disabled || preset.time == null)
       return
     // 多选点一下切换选中，浮层不收；单选整份写入并收起
@@ -181,6 +185,7 @@ export function connectTimePicker<T extends PropTypes>(
   /** 列内移动，走到尽头回绕；被裁掉的那些格自报 aria-disabled，自动跳过。 */
   const moveInColumn = (content: HTMLElement, intent: NavIntent): void => {
     const unit = focusedColumn ?? columns[0]?.unit ?? null
+    // 没有可用的列
     if (unit == null)
       return
     const list = itemsIn(findTimePickerColumn(content, unit))
@@ -192,6 +197,7 @@ export function connectTimePicker<T extends PropTypes>(
     const live = queryItems(content, timePickerColumnQuery).filter(el => !el.hasAttribute('hidden'))
     const target = navigateItems(live, focusedColumn, intent, { loop: false, focusDisabled: true })
     const unit = itemValue(target) as TimePickerColumnUnit | null
+    // 没找到目标列（已走到头）
     if (!target || unit == null)
       return
     const list = itemsIn(target)
@@ -201,10 +207,12 @@ export function connectTimePicker<T extends PropTypes>(
 
   /** 确认键：认焦点当下所在的那一格，自报禁用的不认。 */
   const commitFocused = (content: HTMLElement): void => {
+    // 焦点不在任何格上
     if (focusedColumn == null || focusedItem == null)
       return
     const el = itemsIn(findTimePickerColumn(content, focusedColumn))
       .find(option => itemValue(option) === focusedItem)
+    // 格已不存在或自报禁用：不认
     if (!el || isItemDisabled(el))
       return
     send({ type: 'ITEM.SELECT', unit: focusedColumn, value: focusedItem })
@@ -372,6 +380,7 @@ export function connectTimePicker<T extends PropTypes>(
       'data-invalid': dataAttr(flagged),
     }),
 
+    // 单段的属性：身份、读屏数值范围与文字、禁用 / 只读 / 校验状态、Tab 锚点，以及焦点与键盘处理
     getSegmentProps: ({ segment }) => {
       // 这一段此刻参不参与显示；不参与的收起而不是卸载，granularity 改回去时要原地复现
       const active = segments.includes(segment)
@@ -403,6 +412,7 @@ export function connectTimePicker<T extends PropTypes>(
         // 整组只占一个 Tab 位，段之间靠左右键走；禁用时连 -1 都不给，整份控件退出 Tab 序列
         'tabindex': disabled || !active ? undefined : (segmentAnchor === segment ? 0 : -1),
         'onFocus': () => send({ type: 'SEGMENT.FOCUS', segment }),
+        // 失焦：只在本段仍是焦点锚点时才清掉锚点
         'onBlur': () => {
           // 判据是本段当下正持有焦点锚点：段间移动时旧段的 blur 先于新段的 focus 派发，
           // 无条件清会把刚记下的锚点抹掉
@@ -455,6 +465,7 @@ export function connectTimePicker<T extends PropTypes>(
           frame.triggerPointerDown(event)
           triggerPress.onPointerDown(event)
         },
+        // 触发钮键盘：先过按压通道；多选时退格摘掉最后一个选中值，其余交给展开 / 收起的通用处理
         'onKeyDown': (event: KeyboardEvent) => {
           // 按压通道先过：展开中按住触发钮收起浮层也该有回执
           triggerPress.onKeyDown(event)
@@ -482,6 +493,7 @@ export function connectTimePicker<T extends PropTypes>(
           pressed: pressed === 'clear',
           press: clearPress,
           label: translations.clearTrigger,
+          // 清空钮点击：清空选中值并通知 onClear，再把焦点送回入口（首段，多选时是触发钮）
           onClear: (event: MouseEvent) => {
             send({ type: 'VALUE.CLEAR' })
             // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -503,7 +515,6 @@ export function connectTimePicker<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -533,6 +544,7 @@ export function connectTimePicker<T extends PropTypes>(
       'aria-hidden': !open || undefined,
       // 收起时留在 DOM 只隐藏，不卸载作者节点
       'hidden': !open || undefined,
+      // 浮层键盘：只处理落在时间列（或浮层自身）上的按键，列内上下走、列间左右换、确认键提交焦点格
       'onKeyDown': (event: KeyboardEvent) => {
         const target = event.target as HTMLElement | null
 
@@ -562,6 +574,7 @@ export function connectTimePicker<T extends PropTypes>(
       'onKeyDown': (event: KeyboardEvent) => frame.presetGroupKeyDown(event, { onPick: pickPreset }),
     }),
 
+    // 快捷选项的属性：选项身份、选中与禁用状态、roving 锚点与按压通道，点击写值
     getPresetProps: ({ value: option }) => {
       const preset = presets.find(p => p.value === option)
       const presetDisabled = disabled || !!preset?.disabled
@@ -610,6 +623,7 @@ export function connectTimePicker<T extends PropTypes>(
       })
     },
 
+    // 时间格的属性：身份、选中与禁用状态、高亮与 roving 锚点、按压通道；点击选中，聚焦记锚点
     getItemProps: ({ unit, value: option }) => {
       const selected = itemSelected({ unit, value: option })
       const optionDisabled = itemDisabled({ unit, value: option })
@@ -634,7 +648,9 @@ export function connectTimePicker<T extends PropTypes>(
         'tabindex': anchorOf(unit) === option ? 0 : -1,
         // 按住的回执与选中同一道门：只读、越界与作者钩子判不可选的都不进
         ...press(`item:${unit}:${option}`, optionDisabled || readOnly),
+        // 禁用的格点击不选
         'onClick': () => {
+          // 格没被禁用才选中
           if (!optionDisabled)
             send({ type: 'ITEM.SELECT', unit, value: option })
         },
@@ -665,7 +681,9 @@ export function connectTimePicker<T extends PropTypes>(
       'disabled': !canAdd || undefined,
       'data-disabled': dataAttr(!canAdd),
       ...press('confirm', !canAdd),
+      // 草稿还不能添加时点了没有效果
       'onClick': () => {
+        // 草稿能添加才收进值
         if (canAdd)
           send({ type: 'VALUE.ADD' })
       },

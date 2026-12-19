@@ -20,6 +20,7 @@ const parts = colorSliderAnatomy.build()
 
 type Dict = Record<string, unknown>
 
+/** 把颜色滑块机器与内嵌滑杆连成 api：算出各部件的属性与状态投影，拖动与键盘交给内嵌滑杆。 */
 export function connectColorSlider<T extends PropTypes>(
   services: ColorSliderServices,
   normalize: NormalizeProps<T>,
@@ -119,7 +120,9 @@ export function connectColorSlider<T extends PropTypes>(
         ...stateAttrs(),
         // 不关掉默认手势，指针会被 pointercancel 收走
         style: { touchAction: 'none' },
+        // 按下整条控件：按下即跳，随后的跟手由内嵌滑杆接手，再把焦点转给拇指
         onPointerDown: (event: PointerEvent) => {
+          // 只读、禁用或不是主键：不处理
           if (!editable || event.button !== 0)
             return
           controlDown?.(event)

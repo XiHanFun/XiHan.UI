@@ -21,6 +21,11 @@ export interface ChartTipPlacement {
   readonly block: 'above' | 'below'
 }
 
+/**
+ * 提示框的落点：锚点加上视口相对根的偏移。
+ * side 与 block 说明提示框往锚点的哪边放：锚点在绘图区右半边取 start（提示框放左侧），左半边取 end（放右侧）；
+ * 在下半边取 above（放上方），上半边取 below（放下方），避免提示框被边缘挤出去。
+ */
 export function placeChartTooltip(anchor: { readonly x: number, readonly y: number }, size: ChartSize, offset: ChartOffset): ChartTipPlacement {
   return {
     x: offset.x + anchor.x,
@@ -38,11 +43,13 @@ const shownTooltips = new WeakMap<object, { tooltip: unknown, tip: unknown }>()
  * 露不露仍按当下有没有内容算，由调用方写进 data-state；owner 取图表的 service，每个实例各记各的
  */
 export function retainChartTooltip<M, P>(owner: object, tooltip: M | null, tip: P | null): { tooltip: M | null, tip: P | null } {
+  // 有内容：记下这一回的内容与落点（落点为空时不更新记忆），并原样返回
   if (tooltip != null) {
     if (tip != null)
       shownTooltips.set(owner, { tooltip, tip })
     return { tooltip, tip }
   }
+  // 没有内容（提示框正在隐去）：返回上一回露面的内容与落点，从没露过则都为空
   const last = shownTooltips.get(owner) as { tooltip: M, tip: P } | undefined
   return last ?? { tooltip: null, tip: null }
 }

@@ -19,7 +19,9 @@ export function useFormControlProps<T extends FormControlState>(props: T): T {
   const handle = useOptionalFormField()
   const field = useOptionalFieldContext()
 
+  // 最近一层 Field 合并过的状态；不在 Field 里返回 undefined
   const fieldState = (): FormControlState | undefined => {
+    // 在 Field 里：取它的四条状态轴
     if (field) {
       const api = field.api.value
       return {
@@ -31,7 +33,9 @@ export function useFormControlProps<T extends FormControlState>(props: T): T {
     }
     return undefined
   }
+  // 表单经字段容器下传的状态；不在表单的字段容器里返回 undefined
   const formState = (): FormControlState | undefined => {
+    // 缺表单或缺字段句柄：没有可继承的表单状态
     if (!form || !handle)
       return undefined
     const api = form.api.value
@@ -46,6 +50,7 @@ export function useFormControlProps<T extends FormControlState>(props: T): T {
   }
 
   return new Proxy(props, {
+    // 读四条状态轴时现算最终值（实例自己、最近 Field、表单三方按统一优先级解析），其余属性原样读
     get(target, key, receiver) {
       if (typeof key === 'string' && CONTROL_KEYS.has(key as keyof FormControlState))
         return resolveFormControlState(target, fieldState(), formState())[key as keyof FormControlState]

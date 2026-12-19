@@ -24,7 +24,9 @@ export function createLazyChunk<M>(load: () => Promise<M>, onLoaded?: (module: M
   let loaded: M | null = null
   let loading: Promise<M> | null = null
   const chunk: LazyChunk<M> = {
+    // 取得按需块：已经加载过直接给，加载中的共用同一次请求，失败后允许下次重试
     load() {
+      // 已经加载过
       if (loaded)
         return Promise.resolve(loaded)
       loading ??= load().then(
@@ -41,7 +43,9 @@ export function createLazyChunk<M>(load: () => Promise<M>, onLoaded?: (module: M
       return loading
     },
     get: () => loaded,
+    // 在文档第一次交互时后台预取，已经加载过就不用了
     prefetchOnInteraction(doc) {
+      // 还没加载才登记预取；预取失败不报，等真正用到时再取
       if (!loaded)
         onFirstInteraction(doc, () => void chunk.load().catch(() => {}))
     },

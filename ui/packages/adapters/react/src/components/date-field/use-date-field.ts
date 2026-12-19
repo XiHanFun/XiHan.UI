@@ -28,10 +28,12 @@ export interface DateFieldContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 创建日期输入：登记标题部件是否存在，启动机器，接上表单重置并生成 connect 接口。 */
 export function useDateField(props: DateFieldSchema['props']): DateFieldContext {
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
   const { present: labelled, register: registerLabel } = usePartPresence()
+  // labelled 告诉机器有没有标题节点，决定段位的 aria-labelledby 指不指过去
   const service = useMachine(dateFieldMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, host: rootRef, scope })
 
   // 值攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置什么都不会发生

@@ -19,6 +19,7 @@ export interface ColorFieldContext {
   api: ComputedRef<ColorFieldApi>
 }
 
+/** 建颜色字段：机器随 props 与回调更新，返回 api 与标题登记计数。 */
 export function useColorField(
   props: ColorFieldSchema['props'],
   onValueChange?: ColorFieldSchema['props']['onValueChange'],

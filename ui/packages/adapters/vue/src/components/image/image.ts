@@ -73,6 +73,7 @@ export const XhImageRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ImageRootSlotProps) => VNode[]
   }>,
+  // 转发状态变化事件，建机器并提供上下文，渲染根节点；开了预览就把预览层挂在根里
   setup(props, { slots, emit }) {
     const notify: ImageProps['onStatusChange'] = details => emit('status-change', details)
     const ctx = useImage(props as ImageProps, notify)
@@ -82,6 +83,7 @@ export const XhImageRoot = defineComponent({
     const previewAlt = computed(() => ctx.api.value.previewItem?.alt)
     const previewCollection = computed<ImageViewerItem[]>(() => {
       const src = previewSrc.value
+      // 没有可预览的地址：预览清单为空
       if (src === undefined)
         return []
       return previewAlt.value === undefined ? [{ src }] : [{ src, alt: previewAlt.value }]
@@ -104,6 +106,7 @@ export const XhImageRoot = defineComponent({
 
 export const XhImageImage = defineComponent({
   name: 'XhImageImage',
+  // 取上下文，渲染 img；加载中时给已就绪的图补报一次加载完成
   setup() {
     const ctx = useImageContext()
     const imageEl = ref<HTMLImageElement | null>(null)
@@ -111,9 +114,11 @@ export const XhImageImage = defineComponent({
     // 进入 loading 时为已就绪的图（如注水前就加载完的 SSR 图）补报一次加载完成
     watch(() => ctx.api.value.status, (status) => {
       const { service } = ctx
+      // 只在加载中且机器仍在运行时补报，其余阶段不需要
       if (status !== 'loading' || service.getStatus() !== 'Started')
         return
       const img = imageEl.value
+      // 图已解码完、有真实尺寸、且不是换图瞬间的旧图：才算新地址的图已就绪
       if (img?.complete && img.naturalWidth > 0 && img.currentSrc === img.src)
         service.send({ type: 'IMAGE.LOAD' })
     }, { immediate: true, flush: 'post' })
@@ -128,6 +133,7 @@ export const XhImageImage = defineComponent({
 
 export const XhImagePlaceholder = defineComponent({
   name: 'XhImagePlaceholder',
+  // 取上下文，渲染占位层
   setup(_, { slots }) {
     const ctx = useImageContext()
     // 节点常挂，靠 hidden 显隐
@@ -137,6 +143,7 @@ export const XhImagePlaceholder = defineComponent({
 
 export const XhImageFallback = defineComponent({
   name: 'XhImageFallback',
+  // 取上下文，渲染回退内容层
   setup(_, { slots }) {
     const ctx = useImageContext()
     // 节点常挂，靠 hidden 显隐

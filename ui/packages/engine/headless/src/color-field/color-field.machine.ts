@@ -19,18 +19,22 @@ type MachineParams = Params<ColorFieldSchema>
  */
 export function colorFieldNormalize(raw: string, format: string | undefined, alpha: boolean): string | null {
   const trimmed = raw.trim()
+  // 空串是合法的「没有颜色」
   if (trimmed === '')
     return ''
   const resolved = colorResolveFormat(format)
+  // 格式写错：收不了
   if (!resolved)
     return null
   const rgba = colorParse(trimmed) ?? colorHexToRgba(trimmed)
   return rgba ? colorToString(rgba, resolved, alpha) : null
 }
 
+/** 把一串字收成规范值串写进 context；收不了返回 false，值不动。 */
 function applyValue(params: MachineParams, raw: string): boolean {
   const { context, prop } = params
   const next = colorFieldNormalize(raw, prop('format') as string | undefined, prop('alpha') ?? false)
+  // 解析不出：不落值
   if (next === null)
     return false
   context.set('value', next)
@@ -79,12 +83,14 @@ export const colorFieldMachine = createMachine({
         !!prop('clearable') && !prop('disabled') && !prop('readOnly') && context.get('value') !== '',
     },
     actions: {
+      // 表单重置：值回到默认，同时丢掉草稿与无效标记
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         params.context.reset('draft')
         params.context.reset('draftInvalid')
       },
 
+      // 记下输入框里打的字，不落值
       setDraft: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'INPUT.CHANGE')
@@ -98,12 +104,15 @@ export const colorFieldMachine = createMachine({
       commitDraft: (params) => {
         const { context, prop } = params
         const draft = context.get('draft')
+        // 没有草稿：没有可收的
         if (draft == null)
           return
+        // 禁用或只读：丢掉草稿，不落值
         if (prop('disabled') || prop('readOnly')) {
           context.set('draft', null)
           return
         }
+        // 收下成功：落值并清掉草稿与无效标记
         if (applyValue(params, draft)) {
           context.set('draft', null)
           context.set('draftInvalid', false)
@@ -122,12 +131,14 @@ export const colorFieldMachine = createMachine({
         const e = params.event.current()
         if (e.type !== 'VALUE.SET')
           return
+        // 收得下：同时丢掉框里的草稿；收不下：值与草稿都不动
         if (applyValue(params, e.value)) {
           params.context.set('draft', null)
           params.context.set('draftInvalid', false)
         }
       },
 
+      // 清空：值、草稿与无效标记一并清掉
       clearValue: ({ context }) => {
         context.set('value', '')
         context.set('draft', null)
@@ -135,7 +146,9 @@ export const colorFieldMachine = createMachine({
       },
 
       ...pressChannelActions,
+      // 清空按钮已不可用时松开按压面
       releaseWhenInert: ({ context, prop }) => {
+        // 不可清空（关了 clearable、禁用、只读或值已空）：松开
         if (!prop('clearable') || prop('disabled') || prop('readOnly') || context.get('value') === '')
           context.set('pressed', false)
       },

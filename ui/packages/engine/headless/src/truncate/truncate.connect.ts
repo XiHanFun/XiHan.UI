@@ -47,7 +47,9 @@ export function connectTruncate<T extends PropTypes>(
   const translations = resolveTranslations(TRUNCATE_EN_US, prop('translations'))
   const triggerLabel = open ? translations.collapse : translations.expand
 
+  // 外部设置开合：与当前一致就不发事件
   const setOpen = (next: boolean): void => {
+    // 目标开合与当前一致：不用动
     if (next !== open)
       send({ type: 'TOGGLE' })
   }
@@ -92,6 +94,7 @@ export function connectTruncate<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'sm',
+      // 点展开按钮：切换展开与收起
       'onClick': () => {
         // 作者把这份 props 摊到非按钮节点上时收起态也点得到，守卫得自己带
         if (actionable)

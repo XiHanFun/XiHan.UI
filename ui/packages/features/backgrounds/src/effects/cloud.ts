@@ -93,6 +93,7 @@ vec3 displace(vec3 p, float seed, float t) {
 }
 `,
   },
+  // 每帧的 uniform：水平角 = 基础角 + 自动旋转时随时间累加的角度（时间 × 自转速度），其余参数直接对应着色器变量
   uniforms: (ctx: EffectContext): UniformMap => {
     const p = ctx.params
     const autorotate = p.autorotate === true
@@ -115,6 +116,7 @@ vec3 displace(vec3 p, float seed, float t) {
       u_alpha: num(p, 'opacity'),
     }
   },
+  // WebGL2 不可用时的降级：底色不透明度大于 0 就用底色，否则透明
   fallback: (params) => {
     const opacity = num(params, 'backgroundOpacity')
     return opacity > 0 ? (params.background as string) : 'transparent'

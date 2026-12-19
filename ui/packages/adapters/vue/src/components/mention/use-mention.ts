@@ -37,6 +37,7 @@ export interface MentionContext {
   syncItems: () => void
 }
 
+/** 建提及的机器与浮层：登记输入框 / 浮层壳 / 内容的 ref，把标题登记数与外部回调带进机器，注入定位引擎，返回给各部件共用的上下文。 */
 export function useMention(
   props: MentionSchema['props'],
   handlers: Pick<MentionSchema['props'], 'onValueChange' | 'onQueryChange' | 'onItemSelect' | 'onOpenChange'> = {},
@@ -66,6 +67,7 @@ export function useMention(
       branches: () => [inputRef.value, positionerRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 定位引擎由适配器注入，机器经 refs 读到输入框、浮层壳与内容节点
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点就是输入框本身
       service.refs.set('position', createDeferredPositionEngine())

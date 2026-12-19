@@ -48,11 +48,13 @@ function itemStructure(node: RadioGroupNodeMeta<unknown>, slotted: StructureSlot
     { key: 'hidden-input', tag: 'input', part: 'hidden-input' },
     { key: 'indicator', tag: 'span', part: 'indicator' },
   ]
+  // 条目带图标才铺图标格
   if (node.icon != null)
     children.push({ key: 'icon', tag: 'span', part: 'item-icon', text: node.icon })
   children.push(slotted('item', node.key)
     ? { key: 'text', tag: 'span', part: 'item-text', slot: { name: 'item', key: node.key }, data: node }
     : { key: 'text', tag: 'span', part: 'item-text', text: node.label })
+  // 条目带说明才铺说明格
   if (node.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: node.description })
   // 结构里一律用键：值可以是对象，拼不成节点的 key，也写不进 data-value；插槽数据 node 里照旧是原值
@@ -67,10 +69,12 @@ function itemStructure(node: RadioGroupNodeMeta<unknown>, slotted: StructureSlot
 export function radioGroupStructure(model: Pick<RadioGroupApi<PropTypes, unknown>, 'collection' | 'variant'>, options: RadioGroupStructureOptions = {}): RadioGroupNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: RadioGroupNode[] = []
+  // 标题：有插槽就占位交给适配器，没有就用文字
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
     nodes.push({ key: 'label', tag: 'span', part: 'label', text: options.label })
+  // segmented 形态才铺滑块，排在条目之前
   if (model.variant === 'segmented')
     nodes.push({ key: 'thumb', tag: 'span', part: 'thumb' })
   nodes.push(...model.collection.map(node => itemStructure(node, slotted)))

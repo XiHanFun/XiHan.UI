@@ -66,6 +66,7 @@ export const XhPinInputRoot = defineComponent({
     /** 不写默认插槽时标题的内容，代替 label 文字。 */
     label?: () => VNode[]
   }>,
+  // 依次：把值变化同时发成 value-change 与 update:value；建机器并提供给子部件；接上字段的标题与说明；渲染作者插槽或标准结构
   setup(props, { slots, emit }) {
     const onValueChange: PinInputProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -94,6 +95,7 @@ export const XhPinInputRoot = defineComponent({
 
 export const XhPinInputLabel = defineComponent({
   name: 'XhPinInputLabel',
+  // 标题部件：渲染原生 label，并登记「标题已渲染」，root 的 aria-labelledby 才会指向它
   setup(_, { slots }) {
     const ctx = usePinInputContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -106,6 +108,7 @@ export const XhPinInputLabel = defineComponent({
 /** 分段：相邻的几格圈为一段（123-456 这种分段写法）。 */
 export const XhPinInputGroup = defineComponent({
   name: 'XhPinInputGroup',
+  // 分段部件：把相邻的几格圈成一段，只渲染容器
   setup(_, { slots }) {
     const ctx = usePinInputContext()
     return () => h('div', ctx.api.value.getGroupProps(), slots.default?.())
@@ -115,6 +118,7 @@ export const XhPinInputGroup = defineComponent({
 /** 段与段之间的分隔；对读屏隐藏。 */
 export const XhPinInputSeparator = defineComponent({
   name: 'XhPinInputSeparator',
+  // 分隔部件：渲染一个对读屏隐藏的分隔节点
   setup(_, { slots }) {
     const ctx = usePinInputContext()
     return () => h('span', ctx.api.value.getSeparatorProps(), slots.default?.())
@@ -127,6 +131,7 @@ export const XhPinInputInput = defineComponent({
     // 下标由作者声明，兼收字符串以支持模板里写 index="0"
     index: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 单格输入：下标取整后交给 connect 取这一格的属性
   setup(props) {
     const ctx = usePinInputContext()
     return () => h('input', ctx.api.value.getInputProps({ index: Math.trunc(Number(props.index)) }))
@@ -135,6 +140,7 @@ export const XhPinInputInput = defineComponent({
 
 export const XhPinInputHiddenInput = defineComponent({
   name: 'XhPinInputHiddenInput',
+  // 表单影子输入：带 name 与拼接后的整串值，随表单提交
   setup() {
     const ctx = usePinInputContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

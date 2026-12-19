@@ -64,6 +64,7 @@ export const XhPasswordInputRoot = defineComponent({
     /** 不写默认插槽时标题的内容，代替 label 文字。 */
     label?: () => VNode[]
   }>,
+  // setup 按顺序：把值变更与明暗变更各转成 xxx-change 与 update:xxx 两个事件，建机器并向子部件注入，最后渲染根 div（有默认插槽按插槽，没有则铺标准结构）
   setup(props, { slots, emit }) {
     const onValueChange: PasswordInputProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -99,6 +100,7 @@ export const XhPasswordInputRoot = defineComponent({
 
 export const XhPasswordInputLabel = defineComponent({
   name: 'XhPasswordInputLabel',
+  // 标题部件：渲出 label 元素
   setup(_, { slots }) {
     const ctx = usePasswordInputContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -110,6 +112,7 @@ export const XhPasswordInputLabel = defineComponent({
 
 export const XhPasswordInputControl = defineComponent({
   name: 'XhPasswordInputControl',
+  // 控件盒部件：包住输入框、切换钮与大写锁定提示的视觉容器
   setup(_, { slots }) {
     const ctx = usePasswordInputContext()
     // 视觉盒：输入框、切换钮与大写锁定提示都排在它里面
@@ -119,6 +122,7 @@ export const XhPasswordInputControl = defineComponent({
 
 export const XhPasswordInputInput = defineComponent({
   name: 'XhPasswordInputInput',
+  // 输入框部件：并入字段的说明与标签接线，再挂 connect 给的属性
   setup() {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -133,6 +137,7 @@ export const XhPasswordInputInput = defineComponent({
 
 export const XhPasswordInputVisibilityTrigger = defineComponent({
   name: 'XhPasswordInputVisibilityTrigger',
+  // 明暗切换钮部件
   setup(_, { slots }) {
     const ctx = usePasswordInputContext()
     // 原生 <button>，Enter / Space 的激活交给平台
@@ -142,6 +147,7 @@ export const XhPasswordInputVisibilityTrigger = defineComponent({
 
 export const XhPasswordInputCapsLockIndicator = defineComponent({
   name: 'XhPasswordInputCapsLockIndicator',
+  // 大写锁定提示部件
   setup() {
     const ctx = usePasswordInputContext()
     // 区内文字由组件写：活区域播报的是内容，不是名字。关着时是空串，节点仍在场
@@ -152,6 +158,7 @@ export const XhPasswordInputCapsLockIndicator = defineComponent({
 /** 强度条：档位由调用方评分后经 strength 传入，未提供时收起。 */
 export const XhPasswordInputStrengthMeter = defineComponent({
   name: 'XhPasswordInputStrengthMeter',
+  // 强度条部件
   setup(_, { slots }) {
     const ctx = usePasswordInputContext()
     return () => h('div', ctx.api.value.getStrengthMeterProps(), slots.default?.())

@@ -44,12 +44,16 @@ export const DATE_PICKER_GRANULARITY: DateGranularity = 'day'
 export function datePickerSegmentSet(
   granularity: CalendarGranularity | undefined,
 ): DateSegmentSet | undefined {
+  // 周：年 + 周
   if (granularity === 'week')
     return ['year', 'week']
+  // 月：年 + 月
   if (granularity === 'month')
     return ['year', 'month']
+  // 季度：年 + 季度
   if (granularity === 'quarter')
     return ['year', 'quarter']
+  // 年：只有年
   if (granularity === 'year')
     return ['year']
   return undefined
@@ -76,6 +80,7 @@ function firstDate(values: readonly string[]): string | null {
   return first != null ? datePickerDatePart(first) : null
 }
 
+/** 取时区，没给就用本地时区 */
 function timeZoneOf(service: Service<DatePickerSchema>): string {
   return service.prop('timeZone') ?? getLocalTimeZone()
 }
@@ -145,7 +150,9 @@ export function datePickerCalendarProps(service: Service<DatePickerSchema>): Cal
     readOnly: prop('readOnly'),
     // 日历那几句读屏文案从同一份文案桶里取
     translations: prop('translations'),
+    // 日历选中后回写编排机：不带时间直接写入；showTime 下新选的日子接上原有的时间，没有时间就落零点
     onValueChange: ({ value }) => {
+      // 不带时间：选中值直接写入
       if (!withTime) {
         send({ type: 'VALUE.SET', value, src: 'calendar' })
         return
@@ -187,6 +194,7 @@ export function datePickerFieldProps(service: Service<DatePickerSchema>): DateFi
     required: prop('required'),
     name: prop('name'),
     placeholder: prop('placeholder'),
+    // 分段输入改了值：只替换首个选中值，多选下其余的原样保留
     onValueChange: ({ value }) => {
       // 段位只改首个选中值：多选下其余的原样留着
       const current = context.get('value')
@@ -201,7 +209,9 @@ export function datePickerFieldProps(service: Service<DatePickerSchema>): DateFi
  *
  * 不能改用 queryItems：容器是本组件的 content、格子属于 calendar scope，归属过滤会把格子全滤掉。
  */
+// 没有容器或没有值：找不到格子
 export function findDatePickerCellEl(container: HTMLElement | null, value: string | null): HTMLElement | null {
+  // 没有容器，或没有可找的值：找不到格子
   if (!container || value == null)
     return null
   const cells = [...container.querySelectorAll<HTMLElement>(CELL_TRIGGER_SELECTOR)]
@@ -257,6 +267,7 @@ export const datePickerMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // closed：浮层收起；OPEN 与 TOGGLE 把它转到 open（受控时只发意图）
     closed: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
@@ -266,6 +277,7 @@ export const datePickerMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setMoveFocusIn', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setMoveFocusIn', 'setReturnFocus', 'invokeOnOpen'] },
         ],
+        // 切换：收起态下等同打开，候选与 OPEN 相同
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setMoveFocusIn', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setMoveFocusIn', 'setReturnFocus', 'invokeOnOpen'] },
@@ -273,6 +285,7 @@ export const datePickerMachine = createMachine({
         'CONTROLLED.OPEN': { target: 'open' },
       },
     },
+    // open：浮层展开；写值按 closeOnSelect 决定是否收起，CLOSE 与 TOGGLE 收起
     open: {
       // 焦点域靠这个值去活 DOM 里找落点格子；钻到哪一层也一并拨回作者要的那一档
       entry: ['markOpened', 'focusSelectedDay', 'resetActiveView'],
@@ -281,10 +294,12 @@ export const datePickerMachine = createMachine({
       // 定位只服务逻辑展开；行为资源由顶层 effect 延后到真实退场释放。
       effects: ['trackPosition', 'trackColumnScroll'],
       on: {
+        // 关闭：受控只发意图，等宿主写回 open；非受控转到 closed。两条都先记下是否归还焦点
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
         ],
+        // 切换：展开态下等同关闭，候选与 CLOSE 相同
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
@@ -316,14 +331,19 @@ export const datePickerMachine = createMachine({
        */
       closesOnSelect: ({ prop, event }) => {
         const e = event.current()
+        // 只有日历与快捷选项这两路写值才可能收起浮层
         if (e.type !== 'VALUE.SET' || (e.src !== 'calendar' && e.src !== 'preset'))
           return false
+        // showTime 下选完日子还要挑时间：收口归确认按钮
         if (prop('showTime') && prop('multiple') !== true)
           return false
+        // 作者关掉了 closeOnSelect
         if ((prop('closeOnSelect') ?? true) === false)
           return false
+        // 多选要连续挑，不收起
         if (prop('multiple') === true)
           return false
+        // 单选且确实选中了值才收起
         return e.value.length >= 1
       },
 
@@ -340,13 +360,16 @@ export const datePickerMachine = createMachine({
       // 转入禁用一律松开；只读松开触发钮与确认钮以外的；清空钮在值清空时藏起，随之松开（与 connect 的 canClear 同口径）
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
+        // 没有正按着的部件
         if (pressed == null)
           return
         const readOnlyHit = prop('readOnly') && pressed !== 'trigger' && pressed !== 'confirm'
+        // 禁用；只读下按着的不是触发钮与确认钮；或清空钮已被收起：松开按压面
         if (prop('disabled') || readOnlyHit || (pressed === 'clear' && (context.get('value').length === 0 || prop('clearable') === false)))
           context.set('pressed', null)
       },
 
+      // 写入选中值：按单选 / 多选规整后落进 value
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -355,6 +378,7 @@ export const datePickerMachine = createMachine({
       },
 
       clearValue: ({ context }) => context.set('value', []),
+      // 摘掉一个选中值（删除标签、退格都走这里）
       removeValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.REMOVE')
@@ -369,9 +393,11 @@ export const datePickerMachine = createMachine({
        */
       syncFocusedValue: ({ context, event }) => {
         const e = event.current()
+        // 日历选中时已先同步过聚焦日，这里不重复
         if (e.type !== 'VALUE.SET' || e.src === 'calendar')
           return
         const next = firstDate(context.get('value'))
+        // 值被清空：聚焦日保持原样
         if (next != null)
           context.set('focusedValue', next)
       },
@@ -401,9 +427,11 @@ export const datePickerMachine = createMachine({
 
       // 落点显式指定为聚焦日那一格，交给 Tab 序列探测会停在第一个可聚焦元素
       trackLayer: pickerTrackLayer<DatePickerSchema>({
+        // 展开后的落焦点：先看有没有交接来的焦点，再落到聚焦日那一格；格子还没就绪时返回 null，让焦点域稍后重试
         initialFocus: (params) => {
           const { refs, context, scope } = params
           const handedOff = pickerHandOffFocus(params)
+          // 有交接来的焦点落点：优先用它
           if (handedOff)
             return handedOff
           const cell = findDatePickerCellEl(refs.get('getContentEl')(), context.get('focusedValue'))

@@ -68,6 +68,7 @@ function scatterPoints(spec: CartesianSpec, s: CartesianSeriesSpec): Omit<Cartes
   spec.rows.forEach((row, index) => {
     const key = cartesianKeyId(row[s.x])
     const at = key == null ? undefined : spec.keyIndex.get(key)
+    // x 不在键序里（缺失或不合法）：这一行不成点
     if (at === undefined)
       return
     // 出现次序按 x 合法的每一行数：某行的 y 由缺失变成有值时，别的点不换身份
@@ -75,6 +76,7 @@ function scatterPoints(spec: CartesianSpec, s: CartesianSeriesSpec): Omit<Cartes
     seen.set(at, occurrence + 1)
     const value = numberOf(row[s.y])
     const size = s.size == null ? 1 : numberOf(row[s.size])
+    // y 不是数，或气泡大小不是正数：没有可画的点
     if (value == null || size == null || size <= 0)
       return
     const own = s.datumId == null ? null : cartesianKeyId(row[s.datumId])
@@ -130,25 +132,32 @@ function boxplotValues(spec: CartesianSpec, s: CartesianSeriesSpec, issues: Char
   spec.rows.forEach((row, index) => {
     const id = cartesianKeyId(row[s.x])
     const at = id == null ? undefined : spec.keyIndex.get(id)
+    // x 不在键序里：这一行不用
     if (at === undefined)
       return
+    // 原始值模式：同一个键下的值归成一组，之后统一求统计量
     if (box.raw != null) {
       const v = numberOf(row[box.raw])
+      // 不是数的值不进组
       if (v == null)
         return
+      // 这个键第一次出现的行记为它的代表行
       if (rows[at] === -1)
         rows[at] = index
       groups[at]!.push(v)
       return
     }
+    // 给定五数模式：每个键只取第一行
     if (rows[at] !== -1)
       return
     rows[at] = index
     const f = box.stats!
     const five = [row[f.min], row[f.q1], row[f.median], row[f.q3], row[f.max]].map(numberOf)
+    // 五数有缺：这个键没有箱
     if (five.some(v => v == null))
       return
     const [min, q1, median, q3, max] = five as number[]
+    // 五数不依次不减：报数据问题，这个键没有箱
     if (!(min! <= q1! && q1! <= median! && median! <= q3! && q3! <= max!)) {
       issues.push({ code: DIAGNOSTIC_CODES.chartInvalidRange, message: '箱线的五数必须依次不减：最小 ≤ 下四分位 ≤ 中位数 ≤ 上四分位 ≤ 最大', detail: { series: s.id, row: index, five } })
       return
@@ -159,6 +168,7 @@ function boxplotValues(spec: CartesianSpec, s: CartesianSeriesSpec, issues: Char
     ? given
     : groups.map((values): CartesianBox | null => {
         const stats = boxplotStats(values)
+        // 这一组没有可用的值：没有箱
         if (!stats)
           return null
         // 不要离群点：须线直达最小与最大值
@@ -191,11 +201,14 @@ function candlestickValues(spec: CartesianSpec, s: CartesianSeriesSpec, rows: re
   const fields = s.ohlc!
   const ohlc = rows.map((r): CartesianOhlc | null => {
     const row = r < 0 ? undefined : spec.rows[r]
+    // 没有对应的数据行
     if (!row)
       return null
     const [open, high, low, close] = [row[fields.open], row[fields.high], row[fields.low], row[fields.close]].map(numberOf)
+    // 四个价有缺：这一根不画
     if (open == null || high == null || low == null || close == null)
       return null
+    // 最低价高于开盘或收盘、或最高价低于开盘或收盘：报数据问题，这一根不画
     if (low > Math.min(open, close) || high < Math.max(open, close)) {
       issues.push({ code: DIAGNOSTIC_CODES.chartOhlcRange, message: 'K 线的最低价不能高于开盘或收盘，最高价不能低于开盘或收盘', detail: { series: s.id, row: r, open, high, low, close } })
       return null
@@ -205,11 +218,13 @@ function candlestickValues(spec: CartesianSpec, s: CartesianSeriesSpec, rows: re
   return { spec: s, values: ohlc.map(o => o?.close ?? null), rows, keyAt: null, pointIds: null, sizes: null, colors: null, steps: null, ends: null, ohlc, boxes: null, lows: null }
 }
 
+/** 把规格与隐藏集算成各可见系列的派生值：先按标记种类取值，再处理堆叠，最后补上每个位置的下沿、上沿与「数据行 → 键位置」对照，规格里的数据问题一并记下。 */
 export function deriveCartesian(spec: CartesianSpec, hiddenSeries: readonly string[]): CartesianDerived {
   const hidden = new Set(hiddenSeries)
   const issues: ChartSpecIssue[] = []
   const n = spec.keys.length
   const base = spec.series.filter(s => !hidden.has(s.id)).map((s) => {
+    // 散点不按键对齐，每行各成一点
     if (s.mark === 'scatter')
       return scatterPoints(spec, s)
     const values = filled<number | null>(n, null)
@@ -224,12 +239,15 @@ export function deriveCartesian(spec: CartesianSpec, hiddenSeries: readonly stri
         return
       rows[at] = index
       values[at] = numberOf(row[s.y])
+      // 区间系列：下端写进 lows
       if (lows) {
         // 区间：下端不能高过上端；缺了一端这个键上没有区间
         const low = numberOf(row[s.yLow!])
         const high = values[at]
+        // 区间的下端高过上端：报数据问题（值仍保留）
         if (low != null && high != null && low > high)
           issues.push({ code: DIAGNOSTIC_CODES.chartInvalidRange, message: '区间的下端不能高于上端', detail: { series: s.id, row: index, low, high } })
+        // 缺了一端：这个键上没有区间
         if (low == null || high == null)
           values[at] = null
         else
@@ -239,16 +257,19 @@ export function deriveCartesian(spec: CartesianSpec, hiddenSeries: readonly stri
         // 分箱的止点必须在起点之后：区间倒过来或缺了止点，这一箱画不出宽度
         const start = timeValue(row[s.x])
         const end = timeValue(row[s.binEnd!])
+        // 止点缺失、不是数、或不在起点之后：报数据问题，这一箱没有终点
         if (end == null || start == null || end <= start)
           issues.push({ code: DIAGNOSTIC_CODES.chartInvalidRange, message: '分箱区间的止点必须是数，且在起点之后', detail: { series: s.id, row: index, start: row[s.x], end: row[s.binEnd!] } })
         else
           ends[at] = end
       }
     })
+    // K 线与箱线有各自的取值方式
     if (s.ohlc)
       return candlestickValues(spec, s, rows, issues)
     if (s.box)
       return boxplotValues(spec, s, issues)
+    // 不是瀑布：按键对齐的取值直接交出
     if (!s.waterfall)
       return { spec: s, values, rows, keyAt: null, pointIds: null, sizes: null, colors: null, steps: null, ends, ohlc: null, boxes: null, lows }
     // 瀑布：小计行的 y 被忽略，数值取算出来的累计值；缺失的一步不画、不改累计
@@ -259,14 +280,18 @@ export function deriveCartesian(spec: CartesianSpec, hiddenSeries: readonly stri
 
   const stacked = new Map<string, { low: (number | null)[], high: (number | null)[], outermost: boolean[] }>()
   const groups = new Map<string, typeof base>()
+  // 同一标记种类、同一堆叠名的系列归成一组
   for (const entry of base) {
+    // 没写堆叠的系列不进组
     if (entry.spec.stack == null)
       continue
     const group = `${entry.spec.mark}:${entry.spec.stack}`
     groups.set(group, [...(groups.get(group) ?? []), entry])
   }
+  // 逐组算堆叠：每个系列在每个键上得到下沿与上沿
   for (const members of groups.values()) {
     const offset = members[0]!.spec.stackOffset
+    // 堆叠计算可能因规格不合法抛出已知错误
     try {
       const result = stack(Array.from({ length: n }, (_, j) => j), {
         keys: members.map(m => m.spec.id),
@@ -275,6 +300,7 @@ export function deriveCartesian(spec: CartesianSpec, hiddenSeries: readonly stri
         // 流图的层按峰值出现的先后由内向外排：早出峰的在中间，整体摆动最小
         order: offset === 'wiggle' ? 'insideOut' : 'none',
       })
+      // 记下每个系列的下沿、上沿与是否最外层；没有定义的位置记 null
       for (const s of result) {
         stacked.set(s.key, {
           low: s.segments.map(seg => (seg.defined ? seg.y0 : null)),
@@ -284,6 +310,7 @@ export function deriveCartesian(spec: CartesianSpec, hiddenSeries: readonly stri
       }
     }
     catch (error) {
+      // 不是图表自己报的数据问题：属于缺陷，原样抛出
       if (!isVizError(error))
         throw error
       // 重复的系列 id 在归一那一段已经报过；这里只剩百分比堆叠的负值
@@ -294,8 +321,10 @@ export function deriveCartesian(spec: CartesianSpec, hiddenSeries: readonly stri
 
   const visible = base.map((entry): CartesianSeriesValues => {
     const s = stacked.get(entry.spec.id)
+    // 堆叠过的系列：用堆叠结果的下沿与上沿
     if (s)
       return { ...entry, ...s }
+    // 散点：下沿与上沿都是它自己的值
     if (entry.keyAt)
       return { ...entry, low: entry.values, high: entry.values, outermost: entry.values.map(() => true) }
     // 区间从下端画到上端
@@ -322,9 +351,11 @@ export function deriveCartesian(spec: CartesianSpec, hiddenSeries: readonly stri
     }
   })
   const keyOfRow = new Map<string, Map<number, number>>()
+  // 记下每个系列「数据行号 → 键位置」，只收有值的位置
   for (const s of visible) {
     const own = new Map<number, number>()
     s.rows.forEach((row, j) => {
+      // 有对应键且这一位置有值才记
       if (row >= 0 && s.values[j] != null)
         own.set(row, j)
     })

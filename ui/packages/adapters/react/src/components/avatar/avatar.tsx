@@ -25,6 +25,7 @@ export interface XhAvatarRootProps extends ComponentPropsWithRef<'span'> {
   onStatusChange?: AvatarProps['onStatusChange']
 }
 
+/** 头像根：起图片状态机，把根属性合到根节点。 */
 export function XhAvatarRoot({
   src,
   alt,
@@ -50,6 +51,7 @@ XhAvatarRoot.xhEvents = ['status-change'] as const
 /** 图片节点常驻，依靠 hidden 显隐；src / alt 由 connect 写入。 */
 export interface XhAvatarImageProps extends Omit<ComponentPropsWithRef<'img'>, 'children' | 'src' | 'alt'> {}
 
+/** 头像图片：接上 ref，并在进入 loading 时为已加载完的图补报一次加载完成。 */
 export function XhAvatarImage(props: XhAvatarImageProps): ReactNode {
   const ctx = useAvatarContext()
   const imageRef = useRef<HTMLImageElement | null>(null)
@@ -58,9 +60,11 @@ export function XhAvatarImage(props: XhAvatarImageProps): ReactNode {
 
   // 进入 loading 时为已就绪的图（如注水前就加载完的图）补报一次加载完成
   useEffect(() => {
+    // 只在载入中、且机器已启动时才补报
     if (status !== 'loading' || service.getStatus() !== 'Started')
       return
     const img = imageRef.current
+    // 图已加载完且没被换成别的来源：补发加载完成（load 事件可能早于接线）
     if (img?.complete && img.naturalWidth > 0 && img.currentSrc === img.src)
       service.send({ type: 'IMAGE.LOAD' })
   }, [status, service])

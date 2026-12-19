@@ -44,6 +44,7 @@ export function XhCardRoot({ variant, interactive, title, description, content, 
 
 export interface XhCardHeaderProps extends ComponentPropsWithRef<'div'> {}
 
+/** 页头：放标题与说明的容器。 */
 export function XhCardHeader({ children, ...rest }: XhCardHeaderProps): ReactNode {
   const ctx = useCardContext()
   return (
@@ -55,6 +56,7 @@ export function XhCardHeader({ children, ...rest }: XhCardHeaderProps): ReactNod
 
 export interface XhCardTitleProps extends ComponentPropsWithRef<'h3'> {}
 
+/** 标题：渲染为 h3。 */
 export function XhCardTitle({ children, ...rest }: XhCardTitleProps): ReactNode {
   const ctx = useCardContext()
   return (
@@ -80,6 +82,7 @@ export function XhCardTrigger({ children, asChild, ...rest }: XhCardTriggerProps
 
 export interface XhCardDescriptionProps extends ComponentPropsWithRef<'p'> {}
 
+/** 说明：渲染为 p。 */
 export function XhCardDescription({ children, ...rest }: XhCardDescriptionProps): ReactNode {
   const ctx = useCardContext()
   return (
@@ -91,6 +94,7 @@ export function XhCardDescription({ children, ...rest }: XhCardDescriptionProps)
 
 export interface XhCardContentProps extends ComponentPropsWithRef<'div'> {}
 
+/** 正文容器。 */
 export function XhCardContent({ children, ...rest }: XhCardContentProps): ReactNode {
   const ctx = useCardContext()
   return (
@@ -102,6 +106,7 @@ export function XhCardContent({ children, ...rest }: XhCardContentProps): ReactN
 
 export interface XhCardFooterProps extends ComponentPropsWithRef<'div'> {}
 
+/** 页脚容器。 */
 export function XhCardFooter({ children, ...rest }: XhCardFooterProps): ReactNode {
   const ctx = useCardContext()
   return (

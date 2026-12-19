@@ -57,6 +57,7 @@ export interface XhPasswordInputRootProps extends RootElementProps {
   children?: SlotChildren<PasswordInputRootSlotProps>
 }
 
+/** 根部件：把 props 汇成机器参数交给 usePasswordInput，经 Provider 分发给子部件；写了 children 时按渲染插槽摆放，没写时铺标准结构。 */
 export function XhPasswordInputRoot({
   label,
   ariaLabel,

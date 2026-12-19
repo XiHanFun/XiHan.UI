@@ -17,9 +17,11 @@ export const CHART_TRANSLATIONS: ChartTranslations = Object.freeze({ ...CHART_EN
 
 /** 合并作者给的部分文案；未给的条目取缺省。 */
 export function resolveChartTranslations<T extends ChartTranslations>(defaults: T, overrides: Partial<T> | undefined): T {
+  // 作者没给文案：全用缺省
   if (!overrides)
     return defaults
   const out = { ...defaults }
+  // 逐项覆盖：作者写成 undefined 的项当没写，保留缺省
   for (const [key, value] of Object.entries(overrides)) {
     if (value !== undefined)
       (out as Record<string, unknown>)[key] = value

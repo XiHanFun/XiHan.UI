@@ -147,6 +147,7 @@ export class XhImageViewerElement extends XhPortalHostElement {
     { scope: this.viewerScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性收成机器的 props，开合与翻页变化经 notify 回送给作者。 */
   private machineProps(): Partial<ImageViewerSchema['props']> {
     return {
       collection: this.collection,
@@ -169,6 +170,7 @@ export class XhImageViewerElement extends XhPortalHostElement {
     }
   }
 
+  /** 浮层搬走后的遮罩与定位层也算本元素的部件，查找部件时要把它们的根算进来。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -179,6 +181,7 @@ export class XhImageViewerElement extends XhPortalHostElement {
     svc.refs.set('getContentEl', () => this.contentNode)
   }
 
+  /** 接线：给各部件铺属性，代填计数器，按退场进度决定浮层是否收起并同步 Portal。 */
   protected wire(): void {
     const svc = this.ctrl.service
     const api = connectImageViewer(svc, wcNormalize)
@@ -208,11 +211,15 @@ export class XhImageViewerElement extends XhPortalHostElement {
 
     // counter 首帧为空才代填；作者写过内容就归作者
     const counter = this.getPart('counter')
+    // 计数器节点在场才处理
     if (counter) {
+      // 首次接线时定归属：节点为空就由库代填，作者写过内容就归作者
       if (this.counterOwned === null)
         this.counterOwned = (counter.textContent ?? '').trim() === ''
+      // 归库代填：文案变了才写
       if (this.counterOwned) {
         const text = imageViewerCounterText(this.translations, api.index, api.count)
+        // 文案没变不写，免得无谓改动 DOM
         if (counter.textContent !== text)
           counter.textContent = text
       }
@@ -234,12 +241,14 @@ export class XhImageViewerElement extends XhPortalHostElement {
     this.setPartHidden(this.contentNode, !visible, { attribute: true })
   }
 
+  /** 断开连接：结清浮层与 Portal，已收起的内容立刻藏起。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并把子树收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上。
     // 只在机器已经收起时才强收——元素被移动（remove 后立刻 append）时展开态不该被打断
     this.overlay.dispose()
     this.portal.dispose()
+    // 机器已收起才强收；展开态可能只是元素被移动，不打断
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.contentNode, true, { attribute: true })
   }

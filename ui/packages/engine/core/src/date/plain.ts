@@ -56,25 +56,32 @@ import { getLocalTimeZone, instantOf, toEpochMs, wallOf } from './zone'
 // —— 字段校验与越界处理 ——
 
 function checkEpochDay(epochDay: number): void {
+  // 日序号不在可表示的范围内：直接抛错
   if (!(epochDay >= MIN_EPOCH_DAY && epochDay <= MAX_EPOCH_DAY))
     throw new RangeError('[xh] 日期超出可表示的范围（-271821-04-19 至 +275760-09-13）')
 }
 
+/** 把字段值收进 [min, max]：合法原样返回；越界时 reject 抛错，constrain 夹到边界。 */
 function regulate(value: number, min: number, max: number, name: string, overflow: Overflow): number {
+  // 已在范围内
   if (value >= min && value <= max)
     return value
+  // 严格模式不容忍越界
   if (overflow === 'reject')
     throw new RangeError(`[xh] ${name} 须在 ${min}–${max} 之间，收到 ${value}`)
   return Math.min(Math.max(value, min), max)
 }
 
+/** 读出 overflow 选项：缺省 constrain，只接受 constrain 与 reject。 */
 function overflowOf(options: OverflowOptions | undefined): Overflow {
   const overflow = options?.overflow ?? 'constrain'
+  // 取值不是两个合法选项之一
   if (overflow !== 'constrain' && overflow !== 'reject')
     throw new RangeError(`[xh] overflow 只能是 constrain 或 reject，收到 ${String(overflow)}`)
   return overflow
 }
 
+/** 校验并收拢年月日：年只做整数校验，月夹进 1–12，日夹进当月实际天数。 */
 function regulateDate(fields: PlainDateLike, overflow: Overflow): [number, number, number] {
   const year = requireInteger(fields.year, 'year')
   const month = regulate(requireInteger(fields.month, 'month'), 1, 12, 'month', overflow)
@@ -82,6 +89,7 @@ function regulateDate(fields: PlainDateLike, overflow: Overflow): [number, numbe
   return [year, month, day]
 }
 
+/** 校验并收拢时分秒毫秒：缺省的字段按 0 算，各自夹进合法范围。 */
 function regulateTime(fields: PlainTimeLike, overflow: Overflow): [number, number, number, number] {
   return [
     regulate(optionalInteger(fields.hour, 'hour'), 0, 23, 'hour', overflow),
@@ -91,10 +99,12 @@ function regulateTime(fields: PlainTimeLike, overflow: Overflow): [number, numbe
   ]
 }
 
+/** 时分秒毫秒折成当天从零点起的毫秒数。 */
 function msOfDayOf(hour: number, minute: number, second: number, millisecond: number): number {
   return hour * MS_PER_HOUR + minute * MS_PER_MINUTE + second * MS_PER_SECOND + millisecond
 }
 
+/** 当天毫秒数拆回 [时, 分, 秒, 毫秒]，是 msOfDayOf 的逆运算。 */
 function timeOfMs(ms: number): [number, number, number, number] {
   return [
     Math.floor(ms / MS_PER_HOUR),
@@ -104,7 +114,7 @@ function timeOfMs(ms: number): [number, number, number, number] {
   ]
 }
 
-/** 去掉 -0：差值与时长字段里不出现 -0。 */
+/** 把 -0 统一成 0，免得时长字段出现 -0。 */
 function z(n: number): number {
   return n === 0 ? 0 : n
 }
@@ -114,9 +124,11 @@ function z(n: number): number {
 /** 先加年月（按 overflow 处理越界的日），再加天数，返回日序号。 */
 function addToDate(year: number, month: number, day: number, years: number, months: number, days: number, overflow: Overflow): number {
   let epochDay: number
+  // 有年或月的位移：先落到目标年月，再处理日号；没有则直接用原日期
   if (years !== 0 || months !== 0) {
     const [y, m] = balanceYearMonth(year + years, month + months)
     const limit = daysInMonth(y, m)
+    // 目标月没有这一天（如 1 月 31 日加一个月）：严格模式抛错，否则退到当月最后一天
     if (day > limit && overflow === 'reject')
       throw new RangeError(`[xh] ${y} 年 ${m} 月没有 ${day} 日`)
     epochDay = epochDayOf(y, m, Math.min(day, limit))
@@ -124,11 +136,13 @@ function addToDate(year: number, month: number, day: number, years: number, mont
   else {
     epochDay = epochDayOf(year, month, day)
   }
+  // 年月处理完之后再加天数，最后核对没超出可表示范围
   epochDay += days
   checkEpochDay(epochDay)
   return epochDay
 }
 
+/** 读日期时长：返回 [年, 月, 天]，周折成 7 天并入天数；缺省字段按 0 算。 */
 function readDateDuration(duration: DateDurationLike): [number, number, number] {
   return [
     optionalInteger(duration.years, 'years'),
@@ -137,6 +151,7 @@ function readDateDuration(duration: DateDurationLike): [number, number, number] 
   ]
 }
 
+/** 读时间时长并折成总毫秒数；缺省字段按 0 算。 */
 function readTimeDuration(duration: TimeDurationLike): number {
   return optionalInteger(duration.hours, 'hours') * MS_PER_HOUR
     + optionalInteger(duration.minutes, 'minutes') * MS_PER_MINUTE
@@ -144,8 +159,10 @@ function readTimeDuration(duration: TimeDurationLike): number {
     + optionalInteger(duration.milliseconds, 'milliseconds')
 }
 
+/** 时长每个数值字段取反（减法借用加法），-0 统一成 0。 */
 function negate<T extends object>(duration: T): T {
   const out: Record<string, unknown> = {}
+  // 只翻转数字字段，非数字的字段原样保留
   for (const [key, value] of Object.entries(duration))
     out[key] = typeof value === 'number' ? z(-value) : value
   return out as T
@@ -154,7 +171,9 @@ function negate<T extends object>(duration: T): T {
 const DATE_UNITS: readonly DateUnit[] = ['year', 'month', 'week', 'day']
 const TIME_UNITS: readonly TimeUnit[] = ['hour', 'minute', 'second', 'millisecond']
 
+/** 校验单位名在允许的集合里，不在就抛 RangeError，在就原样返回。 */
 function checkUnit<U extends string>(unit: unknown, allowed: readonly U[], name: string): U {
+  // 单位不在允许的集合里
   if (!allowed.includes(unit as U))
     throw new RangeError(`[xh] ${name} 只能是 ${allowed.join(' / ')}，收到 ${String(unit)}`)
   return unit as U
@@ -166,9 +185,11 @@ function checkUnit<U extends string>(unit: unknown, allowed: readonly U[], name:
  */
 function diffDate(a: PlainDateLike, b: PlainDateLike, largestUnit: DateUnit): DateDuration {
   const sign = compareFields([b.year, b.month, b.day], [a.year, a.month, a.day])
+  // 起止同一天：差为零
   if (sign === 0)
     return Object.freeze({ years: 0, months: 0, weeks: 0, days: 0 })
   const endDay = epochDayOf(b.year, b.month, b.day)
+  // 只要天或周：直接用日序号相减，周数向零取整，余数留作天
   if (largestUnit === 'day' || largestUnit === 'week') {
     const total = endDay - epochDayOf(a.year, a.month, a.day)
     const weeks = largestUnit === 'week' ? Math.trunc(total / 7) : 0
@@ -176,6 +197,7 @@ function diffDate(a: PlainDateLike, b: PlainDateLike, largestUnit: DateUnit): Da
   }
   let months = (b.year - a.year) * 12 + (b.month - a.month)
   const [y0, m0] = balanceYearMonth(a.year, a.month + months)
+  // 起点按原日号挪过 months 个月后越过了终点：少挪一个月
   if (sign * compareFields([y0, m0, a.day], [b.year, b.month, b.day]) > 0)
     months -= sign
   const [y, m] = balanceYearMonth(a.year, a.month + months)
@@ -189,7 +211,9 @@ function balanceTime(total: number, largestUnit: TimeUnit): TimeDuration {
   const sign = total < 0 ? -1 : 1
   let rest = Math.abs(total)
   const from = TIME_UNITS.indexOf(largestUnit)
+  // 取某一档的值：比最大单位更大的档记 0，其余档按本档长度整除，余数留给下一档
   const take = (index: number, size: number): number => {
+    // 比最大单位更大的档不使用
     if (index < from)
       return 0
     const value = Math.floor(rest / size)
@@ -218,6 +242,7 @@ const INCREMENT_LIMIT: Readonly<Record<TimeUnit, number>> = { hour: 24, minute: 
 function roundBy(value: number, step: number, mode: RoundingMode): number {
   const lower = Math.floor(value / step)
   const remainder = value - lower * step
+  // 恰好落在步长整数倍上，不需要取整
   if (remainder === 0)
     return value
   const upper = lower + 1
@@ -225,6 +250,7 @@ function roundBy(value: number, step: number, mode: RoundingMode): number {
   const toward = negative ? upper : lower
   const away = negative ? lower : upper
   let q: number
+  // 先按模式处理不看「一半」的四种；其余是四舍五入的几种，在下面按距离区分
   switch (mode) {
     case 'ceil': q = upper
       break
@@ -236,6 +262,7 @@ function roundBy(value: number, step: number, mode: RoundingMode): number {
       break
     default: {
       const twice = remainder * 2
+      // 离某一边更近：就近取整，与平局规则无关
       if (twice !== step) {
         q = twice < step ? lower : upper
         break
@@ -254,6 +281,7 @@ function roundBy(value: number, step: number, mode: RoundingMode): number {
   return q * step
 }
 
+/** 读取整选项：字符串简写等同只给 smallestUnit；返回以毫秒计的步长与取整模式。 */
 function readRound(
   options: TimeUnit | 'day' | TimeRoundOptions | DateTimeRoundOptions,
   allowDay: boolean,
@@ -263,12 +291,14 @@ function readRound(
   const unit = checkUnit(given.smallestUnit, units, 'smallestUnit')
   const increment = requireInteger(given.roundingIncrement ?? 1, 'roundingIncrement')
   const mode = checkUnit(given.roundingMode ?? 'halfExpand', ROUNDING_MODES, 'roundingMode')
+  // 按天取整：步长只能是 1
   if (unit === 'day') {
     if (increment !== 1)
       throw new RangeError('[xh] 按天取整的步长只能是 1')
   }
   else {
     const limit = INCREMENT_LIMIT[unit]
+    // 小于一天的单位：步长必须整除上一档的进位（如分钟的步长整除 60 且小于 60）
     if (increment < 1 || (increment > 1 && (increment >= limit || limit % increment !== 0)))
       throw new RangeError(`[xh] 按 ${unit} 取整的步长须整除 ${limit} 且小于它，收到 ${increment}`)
   }
@@ -281,50 +311,65 @@ const DATE_PATTERN = /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})$/
 const TIME_PATTERN = /^T?(\d{2})(?::(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?)?$/i
 const DATE_TIME_PATTERN = /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2})(?::(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?)?)?$/i
 
+/** 年份解析：-000000 是 ISO 明令禁止的写法，抛错；其余按数字读。 */
 function parseYear(text: string, source: string): number {
+  // ISO 8601 不允许把零年写成负号
   if (text === '-000000')
     throw new RangeError(`[xh] 年份不能写成 -000000：${source}`)
   return Number(text)
 }
 
+/** 小数秒文本转毫秒：补零或截断到三位，没有小数就是 0。 */
 function parseFraction(text: string | undefined): number {
   return text ? Number(text.padEnd(3, '0').slice(0, 3)) : 0
 }
 
+/** 构造「不是合法 ISO 8601」的 RangeError。 */
 function invalid(kind: string, value: unknown): RangeError {
   return new RangeError(`[xh] 不是合法的 ISO 8601 ${kind}：${JSON.stringify(value)}`)
 }
 
+/** 补零到两位。 */
 function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
+/** 年份写成 ISO 形式：0–9999 写四位，其余带正负号写六位。 */
 function yearString(year: number): string {
+  // 常规年份范围
   if (year >= 0 && year <= 9999)
     return String(year).padStart(4, '0')
   return `${year < 0 ? '-' : '+'}${String(Math.abs(year)).padStart(6, '0')}`
 }
 
+/** 年月日写成 YYYY-MM-DD。 */
 function dateString(year: number, month: number, day: number): string {
   return `${yearString(year)}-${pad2(month)}-${pad2(day)}`
 }
 
+/** 时间写成字符串：smallestUnit 指定精度，缺省时秒与毫秒为 0 的部分省略。 */
 function timeString(hour: number, minute: number, second: number, millisecond: number, options?: TimeToStringOptions): string {
   const unit = options?.smallestUnit
+  // 先校验精度选项
   if (unit !== undefined)
     checkUnit(unit, ['minute', 'second', 'millisecond'] as const, 'smallestUnit')
   const hm = `${pad2(hour)}:${pad2(minute)}`
+  // 只到分钟
   if (unit === 'minute')
     return hm
   const hms = `${hm}:${pad2(second)}`
+  // 只到秒
   if (unit === 'second')
     return hms
   const fraction = String(millisecond).padStart(3, '0')
+  // 固定写满三位毫秒
   if (unit === 'millisecond')
     return `${hms}.${fraction}`
+  // 缺省：毫秒为 0 就不写小数，否则去掉末尾多余的 0
   return millisecond === 0 ? hms : `${hms}.${fraction.replace(/0+$/, '')}`
 }
 
+/** valueOf 的统一报错：日期值不能直接比大小或做算术，提示改用 compare。 */
 function noValueOf(name: string): never {
   throw new TypeError(`[xh] ${name} 不能直接比大小或做算术，请用 ${name}.compare()`)
 }
@@ -354,14 +399,18 @@ export class PlainDate {
    */
   static from(item: string | PlainDateLike, options?: OverflowOptions): PlainDate {
     const overflow = overflowOf(options)
+    // 字符串一律严格解析，不合格式就抛错
     if (typeof item === 'string') {
       const m = DATE_PATTERN.exec(item)
+      // 不符合 YYYY-MM-DD
       if (!m)
         throw invalid('日期', item)
       return new PlainDate(parseYear(m[1]!, item), Number(m[2]), Number(m[3]))
     }
+    // 本来就是 PlainDate：不用重建
     if (item instanceof PlainDate)
       return item
+    // 既不是字符串也不是对象
     if (item === null || typeof item !== 'object')
       throw new TypeError(`[xh] PlainDate.from 需要字符串或 { year, month, day }，收到 ${String(item)}`)
     return new PlainDate(...regulateDate(item, overflow))
@@ -397,22 +446,27 @@ export class PlainDate {
     return isoWeekOf(this.year, this.month, this.day).year
   }
 
+  /** 一周的天数，恒为 7。 */
   get daysInWeek(): number {
     return 7
   }
 
+  /** 当月天数。 */
   get daysInMonth(): number {
     return daysInMonth(this.year, this.month)
   }
 
+  /** 当年天数。 */
   get daysInYear(): number {
     return daysInYear(this.year)
   }
 
+  /** 一年的月数，恒为 12。 */
   get monthsInYear(): number {
     return 12
   }
 
+  /** 是否闰年。 */
   get inLeapYear(): boolean {
     return isLeapYear(this.year)
   }
@@ -432,6 +486,7 @@ export class PlainDate {
     return plainDateOfEpochDay(addToDate(this.year, this.month, this.day, years, months, days, overflowOf(options)))
   }
 
+  /** 减去时长：等于加上取反后的时长。 */
   subtract(duration: DateDurationLike, options?: OverflowOptions): PlainDate {
     return this.add(negate(duration), options)
   }
@@ -446,6 +501,7 @@ export class PlainDate {
     return Object.freeze(negate(this.until(other, options)))
   }
 
+  /** 是否是同一天。 */
   equals(other: PlainDateLike): boolean {
     return PlainDate.compare(this, other) === 0
   }
@@ -466,6 +522,7 @@ export class PlainDate {
     return dateString(this.year, this.month, this.day)
   }
 
+  /** JSON 序列化成 ISO 字符串。 */
   toJSON(): string {
     return this.toString()
   }
@@ -475,11 +532,13 @@ export class PlainDate {
     return plainIntlFormat(locales, options, 'date').format(epochDayOf(this.year, this.month, this.day) * MS_PER_DAY)
   }
 
+  /** 禁止隐式转成数字，一律抛错，比较请用 compare。 */
   valueOf(): never {
     return noValueOf('PlainDate')
   }
 }
 
+/** 日序号转成 PlainDate。 */
 function plainDateOfEpochDay(epochDay: number): PlainDate {
   const [year, month, day] = civilOf(epochDay)
   return new PlainDate(year, month, day)
@@ -509,23 +568,29 @@ export class PlainTime {
    */
   static from(item: string | PlainTimeLike, options?: OverflowOptions): PlainTime {
     const overflow = overflowOf(options)
+    // 字符串严格解析
     if (typeof item === 'string') {
       const m = TIME_PATTERN.exec(item)
+      // 不符合时间格式
       if (!m)
         throw invalid('时间', item)
       return new PlainTime(Number(m[1]), Number(m[2] ?? 0), Number(m[3] ?? 0), parseFraction(m[4]))
     }
+    // 本来就是 PlainTime：不用重建
     if (item instanceof PlainTime)
       return item
+    // 既不是字符串也不是对象
     if (item === null || typeof item !== 'object')
       throw new TypeError(`[xh] PlainTime.from 需要字符串或 { hour, minute, second, millisecond }，收到 ${String(item)}`)
     return new PlainTime(...regulateTime(item, overflow))
   }
 
+  /** 比较时间先后：返回 -1 / 0 / 1；两边字段都按严格模式校验，越界抛错。 */
   static compare(a: PlainTimeLike, b: PlainTimeLike): -1 | 0 | 1 {
     return compareFields(regulateTime(a, 'reject'), regulateTime(b, 'reject'))
   }
 
+  /** 替换部分字段，没给的沿用当前值；越界按 overflow 处理。 */
   with(fields: PlainTimeLike, options?: OverflowOptions): PlainTime {
     return PlainTime.from({
       hour: fields.hour ?? this.hour,
@@ -541,16 +606,19 @@ export class PlainTime {
     return new PlainTime(...timeOfMs(((total % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY))
   }
 
+  /** 减去时长：等于加上取反后的时长。 */
   subtract(duration: TimeDurationLike): PlainTime {
     return this.add(negate(duration))
   }
 
+  /** 到 other 的时长，只在当天时刻上相减、不跨日回绕；最大单位缺省为小时。 */
   until(other: PlainTimeLike, options?: TimeDifferenceOptions): TimeDuration {
     const unit = checkUnit(options?.largestUnit ?? 'hour', TIME_UNITS, 'largestUnit')
     const [h, m, s, ms] = regulateTime(other, 'reject')
     return balanceTime(msOfDayOf(h, m, s, ms) - msOfDayOf(this.hour, this.minute, this.second, this.millisecond), unit)
   }
 
+  /** other 到当前的时长，即 until 取反。 */
   since(other: PlainTimeLike, options?: TimeDifferenceOptions): TimeDuration {
     return Object.freeze(negate(this.until(other, options)))
   }
@@ -562,6 +630,7 @@ export class PlainTime {
     return new PlainTime(...timeOfMs(rounded % MS_PER_DAY))
   }
 
+  /** 是否是同一时刻。 */
   equals(other: PlainTimeLike): boolean {
     return PlainTime.compare(this, other) === 0
   }
@@ -571,14 +640,17 @@ export class PlainTime {
     return timeString(this.hour, this.minute, this.second, this.millisecond, options)
   }
 
+  /** JSON 序列化成 ISO 字符串。 */
   toJSON(): string {
     return this.toString()
   }
 
+  /** 按 locale 格式化，只格式化时间部分。 */
   toLocaleString(locales?: string | readonly string[], options?: PlainDateFormatOptions): string {
     return plainIntlFormat(locales, options, 'time').format(msOfDayOf(this.hour, this.minute, this.second, this.millisecond))
   }
 
+  /** 禁止隐式转成数字，一律抛错，比较请用 compare。 */
   valueOf(): never {
     return noValueOf('PlainTime')
   }
@@ -617,8 +689,10 @@ export class PlainDateTime {
    */
   static from(item: string | PlainDateLike | PlainDateTimeLike, options?: OverflowOptions): PlainDateTime {
     const overflow = overflowOf(options)
+    // 字符串严格解析
     if (typeof item === 'string') {
       const m = DATE_TIME_PATTERN.exec(item)
+      // 不符合日期时间格式
       if (!m)
         throw invalid('日期时间', item)
       return new PlainDateTime(
@@ -631,8 +705,10 @@ export class PlainDateTime {
         parseFraction(m[7]),
       )
     }
+    // 本来就是 PlainDateTime：不用重建
     if (item instanceof PlainDateTime)
       return item
+    // 既不是字符串也不是对象
     if (item === null || typeof item !== 'object')
       throw new TypeError(`[xh] PlainDateTime.from 需要字符串或字段对象，收到 ${String(item)}`)
     return new PlainDateTime(...regulateDate(item, overflow), ...regulateTime(item as PlainDateTimeLike, overflow))
@@ -643,6 +719,7 @@ export class PlainDateTime {
     return plainDateTimeOfWall(wallOf(toEpochMs(instant), timeZone))
   }
 
+  /** 比较先后：先逐位比年月日，再比时分秒毫秒；返回 -1 / 0 / 1。 */
   static compare(a: PlainDateTimeLike, b: PlainDateTimeLike): -1 | 0 | 1 {
     return compareFields(
       [a.year, a.month, a.day, ...regulateTime(a, 'reject')],
@@ -650,42 +727,52 @@ export class PlainDateTime {
     )
   }
 
+  /** 星期几，1 是周一、7 是周日。 */
   get dayOfWeek(): number {
     return isoDayOfWeek(epochDayOf(this.year, this.month, this.day))
   }
 
+  /** 一年中的第几天。 */
   get dayOfYear(): number {
     return dayOfYearOf(this.year, this.month, this.day)
   }
 
+  /** ISO 周序号。 */
   get weekOfYear(): number {
     return isoWeekOf(this.year, this.month, this.day).week
   }
 
+  /** ISO 周年，年初年末的几天可能属于相邻的年份。 */
   get yearOfWeek(): number {
     return isoWeekOf(this.year, this.month, this.day).year
   }
 
+  /** 一周的天数，恒为 7。 */
   get daysInWeek(): number {
     return 7
   }
 
+  /** 当月天数。 */
   get daysInMonth(): number {
     return daysInMonth(this.year, this.month)
   }
 
+  /** 当年天数。 */
   get daysInYear(): number {
     return daysInYear(this.year)
   }
 
+  /** 一年的月数，恒为 12。 */
   get monthsInYear(): number {
     return 12
   }
 
+  /** 是否闰年。 */
   get inLeapYear(): boolean {
     return isLeapYear(this.year)
   }
 
+  /** 替换部分字段，没给的沿用当前值；越界按 overflow 处理。 */
   with(fields: Partial<PlainDateTimeLike>, options?: OverflowOptions): PlainDateTime {
     return PlainDateTime.from({
       year: fields.year ?? this.year,
@@ -713,6 +800,7 @@ export class PlainDateTime {
     return plainDateTimeOf(epochDay, total - carry * MS_PER_DAY)
   }
 
+  /** 减去时长：等于加上取反后的时长。 */
   subtract(duration: DateTimeDurationLike, options?: OverflowOptions): PlainDateTime {
     return this.add(negate(duration), options)
   }
@@ -727,11 +815,13 @@ export class PlainDateTime {
     const startDay = epochDayOf(this.year, this.month, this.day)
     let endDay = epochDayOf(other.year, other.month, other.day)
     let time = msOfDayOf(h, mi, s, ms) - msOfDayOf(this.hour, this.minute, this.second, this.millisecond)
+    // 最大单位是时间单位：两端整段折成毫秒差，再拆成该单位及以下
     if ((TIME_UNITS as readonly string[]).includes(unit)) {
       const total = (endDay - startDay) * MS_PER_DAY + time
       return Object.freeze({ years: 0, months: 0, weeks: 0, days: 0, ...balanceTime(total, unit as TimeUnit) })
     }
     const dateSign = Math.sign(endDay - startDay)
+    // 日期差与时间差方向相反（如后一天的更早时刻）：终点退一天，时间差补一天，保证两者同号
     if (dateSign !== 0 && Math.sign(time) === -dateSign) {
       endDay -= dateSign
       time += dateSign * MS_PER_DAY
@@ -741,6 +831,7 @@ export class PlainDateTime {
     return Object.freeze({ ...date, ...balanceTime(time, 'hour') })
   }
 
+  /** other 到当前的时长，即 until 取反。 */
   since(other: PlainDateTimeLike, options?: DateTimeDifferenceOptions): DateTimeDuration {
     return Object.freeze(negate(this.until(other, options)))
   }
@@ -755,14 +846,17 @@ export class PlainDateTime {
     return plainDateTimeOf(epochDay, rounded - carry * MS_PER_DAY)
   }
 
+  /** 是否是同一时刻。 */
   equals(other: PlainDateTimeLike): boolean {
     return PlainDateTime.compare(this, other) === 0
   }
 
+  /** 取日期部分。 */
   toPlainDate(): PlainDate {
     return new PlainDate(this.year, this.month, this.day)
   }
 
+  /** 取时间部分。 */
   toPlainTime(): PlainTime {
     return new PlainTime(this.hour, this.minute, this.second, this.millisecond)
   }
@@ -779,25 +873,30 @@ export class PlainDateTime {
     return `${dateString(this.year, this.month, this.day)}T${timeString(this.hour, this.minute, this.second, this.millisecond, options)}`
   }
 
+  /** JSON 序列化成 ISO 字符串。 */
   toJSON(): string {
     return this.toString()
   }
 
+  /** 按 locale 格式化日期与时间两部分，不带时区。 */
   toLocaleString(locales?: string | readonly string[], options?: PlainDateFormatOptions): string {
     const wall = epochDayOf(this.year, this.month, this.day) * MS_PER_DAY + msOfDayOf(this.hour, this.minute, this.second, this.millisecond)
     return plainIntlFormat(locales, options, 'datetime').format(wall)
   }
 
+  /** 禁止隐式转成数字，一律抛错，比较请用 compare。 */
   valueOf(): never {
     return noValueOf('PlainDateTime')
   }
 }
 
+/** 日序号加当天毫秒数拼成 PlainDateTime。 */
 function plainDateTimeOf(epochDay: number, msOfDay: number): PlainDateTime {
   const [year, month, day] = civilOf(epochDay)
   return new PlainDateTime(year, month, day, ...timeOfMs(msOfDay))
 }
 
+/** 墙上毫秒数（视作 UTC 时的毫秒数）拆成日序号与当天毫秒数，再转成 PlainDateTime；负数向下取整。 */
 function plainDateTimeOfWall(wall: number): PlainDateTime {
   const epochDay = Math.floor(wall / MS_PER_DAY)
   return plainDateTimeOf(epochDay, wall - epochDay * MS_PER_DAY)
@@ -805,6 +904,7 @@ function plainDateTimeOfWall(wall: number): PlainDateTime {
 
 /** 值对象的墙上时间编码（当它是 UTC 时的毫秒数），供格式化等同目录模块使用。 */
 export function wallMsOf(value: PlainDate | PlainTime | PlainDateTime): number {
+  // 只有时间：没有日期部分，只给当天毫秒数
   if (value instanceof PlainTime)
     return msOfDayOf(value.hour, value.minute, value.second, value.millisecond)
   const day = epochDayOf(value.year, value.month, value.day) * MS_PER_DAY

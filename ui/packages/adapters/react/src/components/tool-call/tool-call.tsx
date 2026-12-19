@@ -42,6 +42,7 @@ export interface XhToolCallRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: SlotChildren<ToolCallRootSlotProps>
 }
 
+/** 工具调用根：合并全局配置，建机器与连接并提供给后代，渲染根节点，并把状态与开合命令经 children 载荷交出。 */
 export function XhToolCallRoot({
   phase,
   startTime,
@@ -58,6 +59,7 @@ export function XhToolCallRoot({
   children,
   ...rest
 }: XhToolCallRootProps): ReactNode {
+  // 作者属性与全局缺省配置合并
   const configured = withXhConfig('tool-call', {
     phase,
     startTime,
@@ -72,6 +74,7 @@ export function XhToolCallRoot({
     translations,
     onOpenChange,
   }) as XhToolCallRootProps
+  // 机器属性（是否在跑、开合）与视图属性（阶段、时刻、外观、文案）分开传
   const ctx = useToolCall(
     {
       // 作者只写 phase，跑不跑由纯函数折出来交给机器
@@ -113,18 +116,21 @@ export function XhToolCallRoot({
 XhToolCallRoot.xhEvents = ['open-change'] as const
 
 export interface XhToolCallTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 开关按钮：接 connect 的触发器属性，点击切换开合。 */
 export function XhToolCallTrigger({ children, ...rest }: XhToolCallTriggerProps): ReactNode {
   const ctx = useToolCallContext()
   return <button {...mergeReactProps(ctx.api.getTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhToolCallIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 开合箭头：纯视觉部件，只接 connect 给的属性。 */
 export function XhToolCallIndicator({ children, ...rest }: XhToolCallIndicatorProps): ReactNode {
   const ctx = useToolCallContext()
   return <span {...mergeReactProps(ctx.api.getIndicatorProps(), rest)}>{children}</span>
 }
 
 export interface XhToolCallLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 工具名：排在开关按钮里，计入它的可访问名。 */
 export function XhToolCallLabel({ children, ...rest }: XhToolCallLabelProps): ReactNode {
   const ctx = useToolCallContext()
   return <span {...mergeReactProps(ctx.api.getLabelProps(), rest)}>{children}</span>
@@ -163,6 +169,7 @@ export function XhToolCallApproval({ children, ...rest }: XhToolCallApprovalProp
 }
 
 export interface XhToolCallContentProps extends ComponentPropsWithRef<'div'> {}
+/** 详情区：收起跟着退场闸门走，退场播完才真正隐藏，并登记节点供闸门读取退场动画。 */
 export function XhToolCallContent({ children, ...rest }: XhToolCallContentProps): ReactNode {
   const ctx = useToolCallContext()
   return (
@@ -185,12 +192,14 @@ export function XhToolCallContent({ children, ...rest }: XhToolCallContentProps)
 }
 
 export interface XhToolCallInputProps extends ComponentPropsWithRef<'div'> {}
+/** 入参区。 */
 export function XhToolCallInput({ children, ...rest }: XhToolCallInputProps): ReactNode {
   const ctx = useToolCallContext()
   return <div {...mergeReactProps(ctx.api.getInputProps(), rest)}>{children}</div>
 }
 
 export interface XhToolCallOutputProps extends ComponentPropsWithRef<'div'> {}
+/** 结果区。 */
 export function XhToolCallOutput({ children, ...rest }: XhToolCallOutputProps): ReactNode {
   const ctx = useToolCallContext()
   return <div {...mergeReactProps(ctx.api.getOutputProps(), rest)}>{children}</div>

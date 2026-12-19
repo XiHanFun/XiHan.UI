@@ -27,6 +27,7 @@ export interface TextFieldContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建出文本框的机器与 connect：接上字段集禁用、表单重置与标题登记，返回给各部件共用的上下文。 */
 export function useTextField(props: TextFieldSchema['props']): TextFieldContext {
   // connect 按 scope 派生 label 与 input 的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()

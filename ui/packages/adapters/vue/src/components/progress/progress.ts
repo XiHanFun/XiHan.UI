@@ -27,6 +27,7 @@ type Attrs = Record<string, unknown>
 
 /** 刻度值的容器：没开刻度时不渲染。线形里连刻度线一起放，环形的刻度线画在 canvas 里。 */
 function renderScale(a: ProgressApi, withTicks: boolean): VNode[] {
+  // 没开刻度：不渲染容器
   if (a.ticks.length === 0)
     return []
   const ticks = withTicks ? a.ticks.map(tick => h('span', { ...a.getScaleTickProps(tick) as Attrs, key: `t${tick.key}` })) : []
@@ -59,12 +60,14 @@ export const XhProgress = defineComponent({
     locale: { type: String },
     translations: { type: Object as PropType<Partial<ProgressTranslations>> },
   },
+  // 属性并入全局配置后，每次渲染都让 connect 重算一遍，再按形态画线形或环形
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('progress', props)
     return () => {
       const a = connectProgress(configured as ProgressProps, vueNormalize)
       const rootProps = a.getRootProps() as Attrs
+      // 线形：轨道里依次放分段色带、缓冲段与填充；目标线与刻度排在轨道之外
       if (a.variant === 'line') {
         return h('div', rootProps, [
           h('div', a.getTrackProps() as Attrs, [
@@ -90,6 +93,7 @@ export const XhProgress = defineComponent({
         ]),
         ...renderScale(a, false),
       ]
+      // 作者写了环心内容才渲染 label 层
       if (slotPaints(label))
         children.push(h('div', a.getLabelProps() as Attrs, label))
       return h('div', rootProps, children as never)

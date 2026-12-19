@@ -27,6 +27,7 @@ export function accordionSiblings(
   const index = indexTree(collection)
   const parent = index.get(opening)?.parent ?? null
   return expanded.filter((value) => {
+    // 就是正在展开的那一枝：保留
     if (value === opening)
       return true
     return (index.get(value)?.parent ?? null) !== parent
@@ -39,6 +40,7 @@ function clearPlacement(
   value: string,
 ): void {
   const placements = context.get('popoutPlacements')
+  // 这一枝没有旧坐标：不用清
   if (!(value in placements))
     return
   const { [value]: _dropped, ...rest } = placements
@@ -66,12 +68,14 @@ const CONTAINER_SIZE_PROPERTIES = new Set([
   'grid-template-columns',
 ])
 
+/** 判断动画是不是 CSS 过渡 */
 function isTransition(animation: Animation): animation is CSSTransition {
   return 'transitionProperty' in animation
 }
 
 /** 穿过 ShadowRoot 回到 host；Light DOM 直接取 parentElement */
 function composedParent(element: Element): Element | null {
+  // 有父元素直接用；没有就可能在 ShadowRoot 里
   if (element.parentElement)
     return element.parentElement
   const root = element.getRootNode()
@@ -85,11 +89,15 @@ function composedParent(element: Element): Element | null {
  * 只看根会当场落成图标栏：侧栏还宽着，行文字就被裁掉；展开时文字也不等侧栏长开就淡入
  */
 function collapseMoves(root: Element): Animation[] {
+  // 浏览器不支持读取动画：没有过渡可等
   if (typeof root.getAnimations !== 'function')
     return []
   const moves = root.getAnimations().filter(isTransition)
+  // 沿祖先链一路向上
   for (let el = composedParent(root); el; el = composedParent(el)) {
+    // 逐个看祖先上的动画
     for (const animation of el.getAnimations()) {
+      // 只收会改盒子宽高的过渡
       if (isTransition(animation) && CONTAINER_SIZE_PROPERTIES.has(animation.transitionProperty))
         moves.push(animation)
     }
@@ -177,6 +185,7 @@ export const sideNavMachine = createMachine({
     'POPOUT.HOVER_END': { actions: ['cancelPopoutHover'] },
   },
   states: {
+    // 平铺态：选中、展开与焦点事件在这里处理；允许弹出时 POPOUT.OPEN 转入 popout
     idle: {
       on: {
         'VALUE.SET': { guard: 'canChange', actions: ['setValue'] },
@@ -190,6 +199,7 @@ export const sideNavMachine = createMachine({
         'POPOUT.OPEN': { guard: 'canPopout', target: 'popout', actions: ['setPopout'] },
       },
     },
+    // 弹出态：折叠成图标栏后某一枝的面板开着；定位、层与悬停三个效应只在这期间存在，选中叶子或 POPOUT.CLOSE 回到 idle
     popout: {
       effects: ['trackPopoutPosition', 'trackPopoutLayer', 'trackPopoutHover'],
       // 收起即松开：面板里按住 Enter 选中叶子后面板随之收起，不会再来 keyup
@@ -219,6 +229,7 @@ export const sideNavMachine = createMachine({
       },
     },
     actions: {
+      // 记下按住的是哪个部件、哪一个入口
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -238,7 +249,9 @@ export const sideNavMachine = createMachine({
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 侧栏被禁用时松开按住的入口
       releaseWhenInert: ({ context, prop }) => {
+        // 没有按住任何入口，或侧栏仍可用：不用管
         if (context.get('pressedPart') == null || !prop('disabled'))
           return
         context.set('pressedPart', null)
@@ -253,12 +266,14 @@ export const sideNavMachine = createMachine({
         refs.get('popoutHoverCancel')?.()
         refs.set('popoutHoverCancel', null)
         const live = (): string | null => (state.get() === 'popout' ? context.get('popoutValue') : null)
+        // 这一枝已经是弹出中的那一枝：不用等
         if (live() === e.value)
           return
         const value = e.value
         refs.set('popoutHoverCancel', setTimeoutEffect(() => {
           refs.set('popoutHoverCancel', null)
           const current = live()
+          // 到点时已经是这一枝：不动
           if (current === value)
             return
           // 换分支先收再开：弹出期的效应随状态重挂、换到新锚点，与点按换枝同一条路
@@ -271,16 +286,19 @@ export const sideNavMachine = createMachine({
         refs.get('popoutHoverCancel')?.()
         refs.set('popoutHoverCancel', null)
       },
+      // 写入选中值
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET')
           context.set('value', e.value)
       },
+      // 选中一个链接
       selectLink: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'LINK.SELECT')
           context.set('value', e.value)
       },
+      // 整组替换展开集合（去重）
       setExpanded: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'EXPANDED.SET')
@@ -295,6 +313,7 @@ export const sideNavMachine = createMachine({
         const searching = isSideNavSearching(context.get('inputValue'), context.get('railed'))
         const key = searching ? 'searchExpanded' : 'expandedValue'
         const current = context.get(key)
+        // 已经是展开的：不用重复写
         if (current.includes(e.value))
           return
         const next = [...current, e.value]
@@ -303,6 +322,7 @@ export const sideNavMachine = createMachine({
           !searching && prop('accordion') ? accordionSiblings(prop('collection') ?? [], next, e.value) : next,
         )
       },
+      // 收起一枝：搜索视图改搜索展开集合，否则改作者的展开集合
       collapseBranch: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'BRANCH.COLLAPSE')
@@ -310,6 +330,7 @@ export const sideNavMachine = createMachine({
         const key = isSideNavSearching(context.get('inputValue'), context.get('railed')) ? 'searchExpanded' : 'expandedValue'
         context.set(key, context.get(key).filter(v => v !== e.value))
       },
+      // 切换一枝：已展开则收起，否则展开（手风琴只管作者的那份）
       toggleBranch: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'BRANCH.TOGGLE')
@@ -317,6 +338,7 @@ export const sideNavMachine = createMachine({
         const searching = isSideNavSearching(context.get('inputValue'), context.get('railed'))
         const key = searching ? 'searchExpanded' : 'expandedValue'
         const current = context.get(key)
+        // 已展开：收起
         if (current.includes(e.value)) {
           context.set(key, current.filter(v => v !== e.value))
           return
@@ -340,6 +362,7 @@ export const sideNavMachine = createMachine({
         })
         context.set('searchExpanded', search?.expanded ?? [])
       },
+      // 切换名称提示对着的那一行
       setTooltipTarget: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TOOLTIP.TARGET')
@@ -352,12 +375,14 @@ export const sideNavMachine = createMachine({
           return
         context.set('tooltipOpen', e.open && !!prop('collapsed') && context.get('railed'))
       },
+      // 记下焦点锚点
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'NODE.FOCUS')
           context.set('focusedValue', e.value)
       },
       clearFocusedValue: ({ context }) => context.set('focusedValue', null),
+      // 记下要弹出的那一枝与落焦意图
       setPopout: ({ context, event, state }) => {
         const e = event.current()
         if (e.type !== 'POPOUT.OPEN')
@@ -380,10 +405,12 @@ export const sideNavMachine = createMachine({
       // 折叠开关翻回平铺（或弹出被关掉）时收掉开着的面板；
       // 开关翻了而排布还是旧的：宿主把这一帧提交出去之后，等整栏宽度的过渡播完再换排布（根自己的，或驱动宽度的容器的），没有过渡即刻换
       syncCollapsed: ({ prop, state, send, context, refs, scope, flush }) => {
+        // 正弹出，但折叠开关翻回平铺或弹出被关掉：收掉面板
         if (state.get() === 'popout' && !(prop('collapsed') && (prop('collapsedPopout') ?? true)))
           send({ type: 'POPOUT.CLOSE' })
         // 名称提示只属于图标栏：开关一翻就收，行文字要么回来了，要么还没落成图标栏
         context.set('tooltipOpen', false)
+        // 落定的排布已经与折叠开关一致：不用等
         if (context.get('railed') === !!prop('collapsed'))
           return
         const round = refs.get('collapseRound') + 1
@@ -396,21 +423,26 @@ export const sideNavMachine = createMachine({
           })
         })
       },
+      // 折叠过渡播完：把落定的排布换成当前开关
       settleCollapse: ({ prop, context, refs, event }) => {
         const e = event.current()
+        // 只认最新一轮的结算；旧轮次已被后来的翻转作废
         if (e.type === 'COLLAPSE.SETTLED' && e.round === refs.get('collapseRound'))
           context.set('railed', !!prop('collapsed'))
       },
+      // 登记或撤销某一枝面板的退场闸门，并同步到弹出会话
       setPresence: ({ refs, event }) => {
         const e = event.current()
         if (e.type !== 'PRESENCE.SET')
           return
         const current = refs.get('presences').get(e.value)
+        // 闸门接入：登记并通知会话
         if (e.connected) {
           refs.get('presences').set(e.value, e.presence)
           refs.get('syncPopoutPresence')(e.value, e.presence, true)
           return
         }
+        // 撤销的不是当前登记的那份闸门：忽略
         if (current !== e.presence)
           return
         refs.get('presences').delete(e.value)
@@ -436,6 +468,7 @@ export const sideNavMachine = createMachine({
         track([() => context.get('inputValue'), () => context.get('railed')], () => motion.hold())
         return motion.stop
       },
+      // 管理各分支弹出面板的层与焦点会话：展开时开会话，逻辑关闭后等面板真实退场播完才结清
       trackPopoutSessions: ({ refs, context, state, send, flush }) => {
         interface Session {
           value: string
@@ -460,12 +493,16 @@ export const sideNavMachine = createMachine({
         let pendingOpen: { value: string, intent: 'first' | 'none' } | null = null
         const gate = createOverlayKitGate()
 
+        // 结清一个会话：释放层、焦点域，必要时把焦点还给触发按钮
         const releaseSession = (session: Session, force = false): void => {
+          // 会话已被别的会话取代：忽略
           if (sessions.get(session.value) !== session)
             return
           const registry = refs.get('config')?.layerRegistry
+          // 不是强制结清且这一层还没回到栈顶：等它成为栈顶再结清，免得压在别的层上面被抢先撤掉
           if (!force && registry && registry.top() !== session.layer) {
             session.releaseReadyDispose ??= registry.subscribe(() => {
+              // 已回到栈顶：放到微任务里再结清
               if (registry.top() === session.layer) {
                 refs.get('config')?.scope.getWin().queueMicrotask(() => releaseSession(session))
               }
@@ -490,39 +527,48 @@ export const sideNavMachine = createMachine({
             && active
             && (content.contains(active) || active === content.ownerDocument.body)) {
             content.ownerDocument.defaultView?.requestAnimationFrame(() => {
+              // 下一帧：机器没停机且已不在弹出态，才把焦点还给触发按钮
               if (!disposed && state.get() !== 'popout')
                 anchor.focus()
             })
           }
         }
 
+        // 关闭后等面板的退场动画播完再结清
         const bindExit = (session: Session): void => {
           session.exitDispose?.()
           session.exitDispose = null
           const presence = refs.get('presences').get(session.value)
+          // 面板没渲染出来或没有闸门：没有退场可等，立刻结清
           if (!presence || !presence.rendered) {
             releaseSession(session)
             return
           }
           const generation = session.generation
           session.exitDispose = presence.onExitComplete(() => {
+            // 仍是同一轮关闭才结清；期间被重开则不动
             if (session.closing && session.generation === generation)
               releaseSession(session)
           })
         }
 
+        // 把焦点落到面板第一行
         const focusFirstRow = (value: string): void => {
           flush(() => {
+            // 仍是当前弹出枝才落焦
             if (!disposed && isCurrent(value)) {
               const content = refs.get('getPopoutContentEl')(value)
+              // 面板节点在才落焦
               if (content)
                 focusItem(navigateItems(popoutRows(content), null, 'first'))
             }
           })
         }
 
+        // 开会话：取得层与焦点域资源
         const openSession = (value: string, intent: 'first' | 'none'): void => {
           let session = sessions.get(value)
+          // 同一枝已有会话（关闭中又被重开）：作废进行中的关闭，让面板重新进场；要求落焦则重新激活
           if (session) {
             session.generation += 1
             session.closing = false
@@ -532,6 +578,7 @@ export const sideNavMachine = createMachine({
             session.releaseReadyDispose?.()
             session.releaseReadyDispose = null
             refs.get('presences').get(value)?.update(true)
+            // 要求落焦：重新激活焦点域并落到第一行
             if (intent === 'first') {
               session.reactivate?.()
               focusFirstRow(value)
@@ -541,15 +588,18 @@ export const sideNavMachine = createMachine({
 
           const config = refs.get('config')
           const registerLayer = refs.get('registerLayer')
+          // 运行时配置或层登记函数没就位：不开
           if (!config || !registerLayer)
             return
           pendingOpen = { value, intent }
           const ready = gate.ready(() => {
             const next = pendingOpen
             pendingOpen = null
+            // 浮层按需块到了：仍是当前弹出枝才开
             if (next && !disposed && isCurrent(next.value))
               openSession(next.value, next.intent)
           })
+          // 浮层按需块还没就绪：先记下这一次，就绪后再开
           if (!ready)
             return
           pendingOpen = null
@@ -559,6 +609,7 @@ export const sideNavMachine = createMachine({
           const focusScoped = intent === 'first'
           const release = trackOverlayLayer({
             config,
+            // 登记层，并记下登记得到的层，供会话持有
             registerLayer: () => {
               const registration = registerLayer(value)
               ownedLayer = registration.layer
@@ -576,14 +627,17 @@ export const sideNavMachine = createMachine({
                   },
                   restoreFocus: () => !!created?.restoreFocus && !isCurrent(context.get('popoutValue') ?? ''),
                   restoreTarget: () => refs.get('getPopoutAnchorEl')(value),
+                  // 焦点域建好后交来重新激活的函数：留着，面板收起途中又展开时用它把焦点收回来
                   onReactivate: (next) => {
                     reactivate = next
+                    // 会话已建好就补上重新激活函数
                     if (created)
                       created.reactivate = next
                   },
                 }
               : null,
           })
+          // 层登记失败：不建会话
           if (!release || !ownedLayer)
             return
           session = {
@@ -602,12 +656,15 @@ export const sideNavMachine = createMachine({
           sessions.set(value, session)
         }
 
+        // 逻辑关闭：不立刻结清，等退场播完
         const closeSession = (value: string): void => {
           const session = sessions.get(value)
+          // 没有这一枝的会话：不用处理
           if (!session)
             return
           const generation = session.generation
           queueMicrotask(() => {
+            // 延到微任务再判：期间被重开、被替换或又成了当前弹出枝，就不关
             if (disposed || sessions.get(value) !== session || session.generation !== generation || isCurrent(value))
               return
             session.closing = true
@@ -620,15 +677,19 @@ export const sideNavMachine = createMachine({
         refs.set('closePopoutLayer', closeSession)
         refs.set('syncPopoutPresence', (value, _presence, connected) => {
           const session = sessions.get(value)
+          // 没有会话：面板接入且正是当前弹出枝时才开会话
           if (!session) {
+            // 面板接入且正是当前弹出枝：开会话
             if (connected && isCurrent(value))
               openSession(value, context.get('popoutIntent'))
             return
           }
+          // 面板离场：结清会话
           if (!connected) {
             releaseSession(session)
             return
           }
+          // 面板接入而会话处于关闭中：重新绑定退场结清
           if (session.closing)
             bindExit(session)
         })
@@ -639,6 +700,7 @@ export const sideNavMachine = createMachine({
           refs.set('openPopoutLayer', () => {})
           refs.set('closePopoutLayer', () => {})
           refs.set('syncPopoutPresence', () => {})
+          // 效应清理：逆序结清所有会话，不归还焦点
           for (const session of [...sessions.values()].reverse()) {
             session.restoreFocus = false
             releaseSession(session, true)
@@ -666,6 +728,7 @@ export const sideNavMachine = createMachine({
           // 记到正弹出的那一枝名下
           onResult: (result) => {
             const owner = context.get('popoutValue')
+            // 有正在弹出的枝才记坐标
             if (owner != null)
               context.set('popoutPlacements', { ...context.get('popoutPlacements'), [owner]: result })
           },
@@ -674,6 +737,7 @@ export const sideNavMachine = createMachine({
       // popout 状态效应只报告会话进出；资源本体由根级按身份管理并等待对应 Presence。
       trackPopoutLayer: ({ refs, context }) => {
         const value = context.get('popoutValue')
+        // 没有弹出的枝：这一轮不挂层
         if (value == null)
           return undefined
         refs.get('openPopoutLayer')(value, context.get('popoutIntent'))
@@ -682,26 +746,32 @@ export const sideNavMachine = createMachine({
       // 关闭侧的悬停意图：离开触发按钮与面板（经安全三角赶路除外）即收。
       // 键盘打开的会话不挂；焦点已进面板时指针路过也不拆台
       trackPopoutHover: ({ refs, context, send, flush }) => {
+        // 键盘打开的会话不挂悬停收起
         if (context.get('popoutIntent') === 'first')
           return undefined
         let cleanup: (() => void) | undefined
         let disposed = false
         flush(() => {
+          // 效应已清理：不再解析
           if (disposed)
             return
           const value = context.get('popoutValue')
+          // 弹出枝已经没了
           if (value == null)
             return
           const trigger = refs.get('getPopoutAnchorEl')(value)
           // 无渲染器或锚点未在场时没有可观察目标；下次状态效应建立时重新解析。
+          // 触发按钮不在场：没有可观察目标
           if (!trigger)
             return
           cleanup = trackHoverIntent({
             trigger,
             getContentEl: () => refs.get('getPopoutContentEl')(value),
             onOpenIntent: () => {},
+            // 指针离开触发按钮与面板并等满时长：收起这块面板
             onCloseIntent: () => {
               const content = refs.get('getPopoutContentEl')(value)
+              // 焦点还在面板里：指针离开也不收
               if (content && content.contains(content.ownerDocument.activeElement))
                 return
               send({ type: 'POPOUT.CLOSE', src: 'hover' })

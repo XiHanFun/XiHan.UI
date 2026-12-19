@@ -29,6 +29,7 @@ type BarsModule = typeof import('./scrollbar-bars')
 /** 条子的实现到了没有：整页共用一份，到了通知每个订阅的浮层重渲。 */
 const listeners = new Set<() => void>()
 const chunk = createLazyChunk<BarsModule>(() => import('./scrollbar-bars'), () => {
+  // 块加载完成：通知所有订阅者重渲，好拿到模块
   for (const listener of [...listeners])
     listener()
 })
@@ -38,6 +39,7 @@ export function loadOverlayScrollbars(): Promise<void> {
   return chunk.load().then(() => {})
 }
 
+/** 订阅块加载完成，返回取消订阅函数 */
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   return () => void listeners.delete(listener)
@@ -52,13 +54,16 @@ export function useOverlayScrollbars(options: OverlayScrollbarsOptions): Scrollb
   const latest = useLatest(options)
   const module = useSyncExternalStore(subscribe, loaded, serverLoaded)
   const registry = useRef<BarRegistry | null>(null)
+  // 模块已到：首次渲染就建登记表，之后复用同一份
   if (module)
     registry.current ??= module.createRegistry(scope, () => latest.current)
 
   // 每次提交后看一眼：浮层第一次呈现就开始取；还没呈现时只登记交互预取
   useEffect(() => {
+    // 块已到手：不用再取
     if (module)
       return
+    // 浮层已呈现就开始加载块；还没呈现只登记交互预取，用户有动作时再取
     if (latest.current.present())
       void loadOverlayScrollbars()
     else
@@ -67,6 +72,7 @@ export function useOverlayScrollbars(options: OverlayScrollbarsOptions): Scrollb
 
   return {
     render: () => (module && registry.current ? module.renderBars(registry.current) : []),
+    // 重新测量滚动条；模块或登记表还没就绪时什么也不做
     measure: () => {
       if (module && registry.current)
         module.measureBars(registry.current)

@@ -233,6 +233,7 @@ export class XhPopconfirmElement extends XhPortalHostElement {
     { scope: this.popconfirmScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素属性整理成 popover 机器的属性；确认挂起期间关掉 Escape 与层外交互收起。 */
   private machineProps(): Partial<PopoverSchema['props']> {
     return {
       open: this.open,
@@ -263,6 +264,7 @@ export class XhPopconfirmElement extends XhPortalHostElement {
     return this.configured('popconfirm', { translations: this.translations }).translations
   }
 
+  /** 搬到别处（portal 落点）的部件根节点，按角色查找部件时要把它们也算进来。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -289,6 +291,7 @@ export class XhPopconfirmElement extends XhPortalHostElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进 content 的描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 把连接层的属性写到各部件，再按退场闸门定 content 可见性、按挂载策略铺内容、同步滚动条与 portal。 */
   protected wire(): void {
     this.descriptionWatch.watch(this.getPart('description'))
     // 挂起布尔按 wire 那一刻现读
@@ -323,6 +326,7 @@ export class XhPopconfirmElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 元素断开：撤掉监听与 portal，清掉确认的挂起与出错状态，收束退场闸门。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     this.portal.dispose()
@@ -332,6 +336,7 @@ export class XhPopconfirmElement extends XhPortalHostElement {
     this.actionErrorState = null
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 机器不在展开态：直接把 content 隐藏，不等退场
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层由展开态的效应自己入栈出栈，断开时机器停机会一并撤掉，这里无需再管

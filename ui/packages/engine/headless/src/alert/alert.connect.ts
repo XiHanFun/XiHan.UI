@@ -28,6 +28,7 @@ function liveOf(tone: string): { role: 'alert' | 'status', live: 'assertive' | '
     : { role: 'status', live: 'polite' }
 }
 
+/** 提示的连接层：按开合状态、语气与退场进度产出各部件属性，并接好关闭按钮的点击与按压。 */
 export function connectAlert<T extends PropTypes>(
   service: Service<AlertSchema>,
   normalize: NormalizeProps<T>,
@@ -49,7 +50,9 @@ export function connectAlert<T extends PropTypes>(
   const exitBlockSize = context.get('exitBlockSize')
   const { role, live } = liveOf(tone)
 
+  // 程序化开合：按目标发 OPEN 或 CLOSE
   const setOpen = (next: boolean): void => {
+    // 与当前状态相同：什么都不发
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })
   }
@@ -138,6 +141,7 @@ export function connectAlert<T extends PropTypes>(
       'onPointerDown': press.onPointerDown,
       'onPointerUp': press.onPointerUp,
       'onPointerCancel': press.onPointerCancel,
+      // 点击关闭：交给机器；受控时机器只通知、不自改状态
       'onClick': () => {
         // 作者把这份 props 摊到非按钮节点上时原生 disabled 不生效，守卫得自己带
         if (!closable)

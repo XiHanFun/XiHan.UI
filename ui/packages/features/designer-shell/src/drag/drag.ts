@@ -69,6 +69,7 @@ const targets = new WeakMap<Element, DropTargetHandlers<never>>()
 export function registerDropTarget<P>(element: Element, handlers: DropTargetHandlers<P>): () => void {
   targets.set(element, handlers as DropTargetHandlers<never>)
   return () => {
+    // 只撤销自己登记的那份：同一元素后来换了新回调时，旧的取消函数不会误删新的
     if (targets.get(element) === handlers)
       targets.delete(element)
   }
@@ -83,9 +84,12 @@ interface Hovered {
 /** 指针下最内层的放置目标；跨过 shadow 边界往外找。 */
 function targetAt(doc: Document, point: Point): Omit<Hovered, 'over'> | undefined {
   let node: Node | null = doc.elementFromPoint?.(point.x, point.y) ?? null
+  // 从指针下的元素往外找：跨过 shadow 边界继续，直到找到登记过的目标或到顶
   while (node) {
+    // 只有元素节点才可能被登记为放置目标
     if (node instanceof Element) {
       const handlers = targets.get(node)
+      // 命中最内层的目标，立即返回
       if (handlers)
         return { element: node, handlers: handlers as DropTargetHandlers<unknown> }
     }
@@ -131,31 +135,39 @@ class DragRun<P> {
     this.#doc.addEventListener('selectstart', this.#onSelectStart)
     this.#doc.addEventListener('touchmove', this.#onTouchMove, { passive: false })
     this.#doc.addEventListener('contextmenu', this.#onContextMenu, true)
+    // 触屏要长按一阵才进入拖动，避免和页面滚动抢手势；鼠标与笔则靠位移超过阈值进入
     if (this.#touch)
       this.#timer = this.#view.setTimeout(this.#activate, LONG_PRESS_DELAY)
   }
 
+  /** 是否已经真正开始拖动（越过位移阈值或长按到点），还在等待时为 false。 */
   get active(): boolean {
     return this.#state === 'active'
   }
 
+  /** 中止拖动：通知当前目标离开，结束会话，不算放下。 */
   cancel(): void {
     this.#hovered?.handlers.leave?.()
     this.#hovered = undefined
     this.#finish(false)
   }
 
+  /** 等待态转为拖动态：建一个跟着指针走的预览，再问一次指针下的目标 */
   readonly #activate = (): void => {
+    // 只激活一次：长按计时与位移阈值都可能触发，已激活或已结束的不再处理
     if (this.#state !== 'pending')
       return
     this.#state = 'active'
     this.#view.clearTimeout(this.#timer)
+    // 作者没给 preview 就克隆源节点；给了就用作者的（给空值表示不显示预览）
     const shown = this.#options.preview === undefined ? this.#source.cloneNode(true) as Element : this.#options.preview
+    // 有预览内容才建浮层，浮层只用于视觉，对读屏隐藏
     if (shown) {
       const preview = this.#doc.createElement('div')
       preview.setAttribute(GEN_ATTR, '')
       preview.setAttribute(PREVIEW_ATTR, '')
       preview.setAttribute('aria-hidden', 'true')
+      // 克隆出来的预览按源节点宽度显示；作者给的预览用它自己的尺寸
       if (this.#options.preview === undefined)
         preview.style.inlineSize = `${this.#width}px`
       preview.append(shown)
@@ -168,18 +180,22 @@ class DragRun<P> {
   /** 问指针下的目标能否放下，更新预览，并按需要开始边缘平移。 */
   #ask(): void {
     const hit = targetAt(this.#doc, this.#point)
+    // 指针换到了别的目标：先通知旧目标离开
     if (this.#hovered && this.#hovered.element !== hit?.element) {
       this.#hovered.handlers.leave?.()
       this.#hovered = undefined
     }
+    // 指针下有目标：问它此刻能否放下，答案决定预览与后续的边缘平移
     if (hit)
       this.#hovered = { ...hit, over: hit.handlers.over(this.#point, this.#options.payload) }
     this.#placePreview()
     this.#schedulePan()
   }
 
+  /** 把预览跟到指针上：克隆预览按抓取点对齐并缩小；目标接受放下且要求隐藏幽灵时，预览先藏起来让位给目标自己的占位 */
   #placePreview(): void {
     const preview = this.#preview
+    // 没有预览（作者要求不显示）
     if (!preview)
       return
     const { x, y } = this.#point
@@ -189,6 +205,7 @@ class DragRun<P> {
     preview.hidden = this.#hovered?.over.accept === true && this.#hovered.over.ghost === 'hide'
   }
 
+  /** 算边缘平移量：只有指针下的目标接受放下时，才按指针离目标边缘的距离给出要滚动的量；否则为 0 */
   #panDelta(): Point {
     if (!this.#hovered?.over.accept)
       return { x: 0, y: 0 }
@@ -196,6 +213,7 @@ class DragRun<P> {
     return edgeScrollDelta({ bounds: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }, point: this.#point })
   }
 
+  /** 排下一帧的边缘平移：已经排过、还没进入拖动或此刻无需平移时不排 */
   #schedulePan(): void {
     if (this.#frame !== 0 || this.#state !== 'active')
       return
@@ -205,6 +223,7 @@ class DragRun<P> {
     this.#frame = this.#view.requestAnimationFrame(() => {
       this.#frame = 0
       const next = this.#panDelta()
+      // 下一帧时若已结束、目标没了或指针已离开边缘就放弃；否则请目标滚动（pan-request），再重新询问
       if (this.#state !== 'active' || !this.#hovered || (next.x === 0 && next.y === 0))
         return
       emitEvent(this.#hovered.element, 'pan-request', { dx: next.x, dy: next.y } satisfies PanRequestDetail)
@@ -212,13 +231,16 @@ class DragRun<P> {
     })
   }
 
+  /** 收尾（只执行一次）：撤掉会话与所有监听、计时和预览，再回调 onEnd 告知是否真的拖动过、是否放下 */
   #finish(dropped: boolean): void {
+    // 已经收过尾
     if (this.#state === 'done')
       return
     const dragged = this.#state === 'active'
     this.#state = 'done'
     this.#session.dispose()
     this.#view.clearTimeout(this.#timer)
+    // 还排着边缘平移的动画帧就取消
     if (this.#frame !== 0)
       this.#view.cancelAnimationFrame(this.#frame)
     this.#doc.removeEventListener('keydown', this.#onKeyDown, true)
@@ -230,29 +252,37 @@ class DragRun<P> {
     this.#options.onEnd?.({ dragged, dropped })
   }
 
+  /** 指针移动：等待态要先越过位移阈值；触屏越过阈值说明用户在滚动，放弃拖动，其它设备开始拖动；拖动态则重新问目标 */
   readonly #onMove = ({ point }: PointerSessionDetails): void => {
     this.#point = { x: point.clientX, y: point.clientY }
+    // 还在等待是否开始拖动
     if (this.#state === 'pending') {
+      // 位移还没到阈值，继续等
       if (!shouldActivate({ x: this.#point.x - this.#start.x, y: this.#point.y - this.#start.y }))
         return
+      // 触屏先动起来说明是在滚动页面，不是拖动
       if (this.#touch)
         this.#finish(false)
       else
         this.#activate()
       return
     }
+    // 拖动态：指针到了新位置，重新问目标
     if (this.#state === 'active')
       this.#ask()
   }
 
+  /** 指针结束：没进入拖动或不是正常抬起（如被取消）就中止；正常抬起则最后问一次，目标接受才触发 drop，否则中止 */
   readonly #onEnd = ({ reason, point }: PointerEndDetails): void => {
     this.#point = { x: point.clientX, y: point.clientY }
+    // 没进入过拖动，或结束原因不是抬起（例如系统取消）
     if (this.#state !== 'active' || reason !== 'pointerup') {
       this.cancel()
       return
     }
     this.#ask()
     const hovered = this.#hovered
+    // 目标不接受放下：当作取消
     if (!hovered?.over.accept) {
       this.cancel()
       return
@@ -262,6 +292,7 @@ class DragRun<P> {
     this.#finish(true)
   }
 
+  /** 拖动中按 Esc 取消拖动，并拦下事件，不让外层（如关闭面板）同时响应 */
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || this.#state !== 'active')
       return
@@ -270,21 +301,25 @@ class DragRun<P> {
     this.cancel()
   }
 
+  /** 指针移出了窗口（没有相关目标）：同一个指针的拖动中止 */
   readonly #onPointerOut = (event: PointerEvent): void => {
     if (event.relatedTarget === null && event.pointerId === this.#pointerId && this.#state === 'active')
       this.cancel()
   }
 
+  /** 拖动中不允许选中文字 */
   readonly #onSelectStart = (event: Event): void => {
     if (this.#state === 'active')
       event.preventDefault()
   }
 
+  /** 拖动中不让触摸滚动页面 */
   readonly #onTouchMove = (event: TouchEvent): void => {
     if (this.#state === 'active' && event.cancelable)
       event.preventDefault()
   }
 
+  /** 触屏长按会弹出上下文菜单，拦掉 */
   readonly #onContextMenu = (event: Event): void => {
     if (this.#touch)
       event.preventDefault()
@@ -295,6 +330,7 @@ class DragRun<P> {
 export function startDrag<P>(event: PointerEvent, options: DragOptions<P>): DragSession {
   const run = new DragRun(event, options)
   return {
+    /** 是否已经真正开始拖动。 */
     get active() {
       return run.active
     },

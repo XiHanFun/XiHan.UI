@@ -74,8 +74,10 @@ export function emptyFormatDraft(patterns: readonly string[] = FORMAT_INPUT_DATE
 
 /** 按格式说明改写草稿：说明里写到的参数覆盖草稿，没写到的照旧留着。 */
 export function draftFromFormat(value: FormatSpec | undefined, base: FormatInputDraft): FormatInputDraft {
+  // 没有格式：不选种类，其余参数保留
   if (value === undefined)
     return { ...base, kind: null }
+  // 按种类把格式说明里写到的参数覆盖进草稿
   switch (value.kind) {
     case 'number':
     case 'percent': {
@@ -109,10 +111,13 @@ export function switchFormatKind(draft: FormatInputDraft, kind: FormatInputKind 
 
 /** 换小数位写法，数字尽量带过去：固定 n 换成范围是 0 到 n，范围换成固定取上限；没有可带的取缺省。 */
 export function switchDecimalsMode(draft: FormatInputDraft, mode: FormatInputDecimalsMode): FormatInputDraft {
+  // 写法没变：原样返回
   if (draft.decimalsMode === mode)
     return draft
+  // 换成固定位数
   if (mode === 'fixed')
     return { ...draft, decimalsMode: mode, decimals: draft.decimalsMode === 'range' ? draft.maxDecimals ?? draft.minDecimals ?? DEFAULT_DECIMALS : draft.decimals ?? DEFAULT_DECIMALS }
+  // 换成范围
   if (mode === 'range') {
     const upper = draft.decimalsMode === 'fixed' ? draft.decimals ?? DEFAULT_DECIMALS : draft.maxDecimals ?? DEFAULT_DECIMALS
     return { ...draft, decimalsMode: mode, minDecimals: draft.decimalsMode === 'fixed' ? 0 : draft.minDecimals ?? 0, maxDecimals: upper }
@@ -123,12 +128,14 @@ export function switchDecimalsMode(draft: FormatInputDraft, mode: FormatInputDec
 /** 数字参数：小数位写法与位数、千分位、舍入；缺省值不写进格式说明。 */
 function numericOptions(draft: FormatInputDraft): FormatInputResult | Record<string, number | boolean | FormatRounding> {
   const options: Record<string, number | boolean | FormatRounding> = {}
+  // 固定位数：位数没填算不完整
   if (draft.decimalsMode === 'fixed') {
     if (draft.decimals === null)
       return { ok: false, issue: 'decimals-empty' }
     options.decimals = draft.decimals
   }
   else if (draft.decimalsMode === 'range') {
+    // 范围：上下限缺一个算不完整，下限大于上限算倒置
     if (draft.minDecimals === null || draft.maxDecimals === null)
       return { ok: false, issue: 'decimals-empty' }
     if (draft.minDecimals > draft.maxDecimals)
@@ -136,13 +143,16 @@ function numericOptions(draft: FormatInputDraft): FormatInputResult | Record<str
     options.minDecimals = draft.minDecimals
     options.maxDecimals = draft.maxDecimals
   }
+  // 开了千分位才写进格式说明
   if (draft.grouping)
     options.grouping = true
+  // 舍入不是缺省才写进格式说明
   if (draft.rounding !== FORMAT_ROUNDINGS[0])
     options.rounding = draft.rounding
   return options
 }
 
+/** 是否为问题结果：只有结果对象带 ok 字段，选项表没有。 */
 function isResult(value: object): value is FormatInputResult {
   return 'ok' in value
 }
@@ -153,18 +163,21 @@ function isResult(value: object): value is FormatInputResult {
  */
 export function formatFromDraft(draft: FormatInputDraft, kinds: readonly FormatInputKind[] = FORMAT_KINDS): FormatInputResult {
   let value: FormatSpec
+  // 按种类拼格式说明
   switch (draft.kind) {
     case null:
       return { ok: true, value: undefined }
     case 'number':
     case 'percent': {
       const options = numericOptions(draft)
+      // 数字参数不完整：直接把问题交回去
       if (isResult(options))
         return options
       value = { kind: draft.kind, ...options }
       break
     }
     case 'date':
+      // 日期模式不能为空
       if (draft.pattern === '')
         return { ok: false, issue: 'pattern-empty' }
       value = { kind: 'date', pattern: draft.pattern }
@@ -196,6 +209,7 @@ export function formatSample(kind: FormatInputKind): unknown {
 
 /** 样例文字；样例值套不上这份格式（如字形超出范围）时为 null。 */
 export function formatPreview(value: FormatSpec, sample: unknown = formatSample(value.kind), options: FormatOptions = {}): string | null {
+  // 样例值套不上这份格式（如字形超出范围）：给 null
   try {
     return formatValue(sample, value, options)
   }

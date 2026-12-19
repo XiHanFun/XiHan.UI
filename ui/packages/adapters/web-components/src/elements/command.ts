@@ -158,6 +158,7 @@ export class XhCommandElement extends XhPortalHostElement {
     name: 'Command 视口',
     config: () => this.overlay.currentConfig,
     source: () => this,
+    // 迁到浮层落点的节点：模态时的遮罩，加上定位层（没写定位层就是面板本身）
     roots: () => {
       const positioner = this.getPart('positioner')
       const content = this.getPart('content')
@@ -265,6 +266,7 @@ export class XhCommandElement extends XhPortalHostElement {
     this.api()?.select(value)
   }
 
+  /** 把元素上的属性整理成状态机的 props。 */
   private machineProps(): Partial<CommandSchema['props']> {
     return {
       collection: this.collection,
@@ -293,6 +295,7 @@ export class XhCommandElement extends XhPortalHostElement {
     }
   }
 
+  /** 被搬到浮层落点的根节点，同样归本元素管。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -315,18 +318,23 @@ export class XhCommandElement extends XhPortalHostElement {
 
   private visibilityList: HTMLElement | null = null
 
+  /** 部件节点离开本元素时：正被观察的列表离开了，就清掉机器里的列表引用并通知重算。 */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
+    // 离开的不是正被观察的列表：不处理
     if (!this.visibilityList || !nodes.includes(this.visibilityList))
       return
     this.visibilityList = null
+    // 机器已启动才通知
     if (this.ctrl.service.getStatus() === 'Started') {
       this.ctrl.service.refs.set('getListEl', () => null)
       this.ctrl.service.refs.get('syncListVisibility')?.()
     }
   }
 
+  /** 把 connect 给的属性打到作者写的部件上：先单实例部件，再分组与条目，最后同步浮层显隐与自绘滚动条。 */
   protected wire(): void {
     const list = this.getPart('list')
+    // 列表节点换了（出现、替换或消失）：重新发布列表引用，让可见性观察重绑
     if (list !== this.visibilityList) {
       this.visibilityList = list
       this.ctrl.service.refs.set('getListEl', () => list)
@@ -344,9 +352,11 @@ export class XhCommandElement extends XhPortalHostElement {
     this.put('loading', api.getLoadingProps())
     this.put('footer', api.getFooterProps())
 
+    // 分组：身份取 value 属性
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }
       this.spreader.spread(el, api.getGroupProps(group))
+      // 分组标题只在所属分组内找
       for (const label of this.partsIn(el, 'group-label'))
         this.spreader.spread(label, api.getGroupLabelProps(group))
     }
@@ -360,6 +370,7 @@ export class XhCommandElement extends XhPortalHostElement {
       }
       this.spreader.spread(el, api.getItemProps(item))
       this.declaredDisabled.commit(el)
+      // 条目内部的文字、副文本、快捷键、行首、行尾，各自带上同一个条目身份
       for (const text of this.partsIn(el, 'item-text'))
         this.spreader.spread(text, api.getItemTextProps(item))
       for (const description of this.partsIn(el, 'item-description'))
@@ -388,12 +399,14 @@ export class XhCommandElement extends XhPortalHostElement {
     this.bars.wire()
   }
 
+  /** 离开文档：先释放浮层落点，再结清退场，机器已收起时立刻收起内容节点。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并把子树收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上。
     // 只在机器已经收起时才强收——元素被移动（remove 后立刻 append）时展开态不该被打断
     this.overlay.dispose()
+    // 展开中被移走（remove 后立刻 append）不该被打断，只在机器已收起时才强收
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
   }

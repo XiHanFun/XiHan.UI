@@ -26,13 +26,17 @@ const watches = new WeakMap<Window, CoarseWatch>()
  * 环境没有 matchMedia 时返回 null，调用方按细指针处理。
  */
 export function watchCoarsePointer(win: Window, listener: (coarse: boolean) => void): Cleanup | null {
+  // 环境没有 matchMedia（如服务端）：无从监听
   if (typeof win.matchMedia !== 'function')
     return null
   let watch = watches.get(win)
+  // 这个窗口还没有共享的监听：建一份，所有订阅者共用
   if (!watch) {
     const query = win.matchMedia(QUERY)
     const listeners = new Set<(coarse: boolean) => void>()
+    // 设备切换时把最新判定广播给所有订阅者
     const onChange = (): void => {
+      // 先复制一份再遍历，回调里退订也不影响本轮
       for (const fn of [...listeners]) fn(query.matches)
     }
     watch = { query, listeners, onChange }
@@ -44,6 +48,7 @@ export function watchCoarsePointer(win: Window, listener: (coarse: boolean) => v
   listener(current.query.matches)
   return () => {
     current.listeners.delete(listener)
+    // 最后一个订阅者走了：拆掉共享监听，下次订阅再重建
     if (current.listeners.size === 0) {
       current.query.removeEventListener('change', current.onChange)
       watches.delete(win)

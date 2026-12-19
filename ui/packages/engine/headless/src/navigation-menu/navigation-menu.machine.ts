@@ -24,6 +24,7 @@ const { createMachine } = setup<NavigationMenuSchema>()
  */
 function indicatorPresenceOf({ refs, context, flush }: Params<NavigationMenuSchema>): IndicatorPresence<NavigationMenuIndicatorRect> {
   let presence = refs.get('indicatorPresence')
+  // 第一次用才建，之后复用 refs 里的同一份
   if (!presence) {
     presence = createIndicatorPresence<NavigationMenuIndicatorRect>({
       el: () => refs.get('getListEl')()?.querySelector<HTMLElement>(`[data-scope='navigation-menu'][data-part='indicator']`) ?? null,
@@ -123,6 +124,7 @@ export const navigationMenuMachine = createMachine({
   exit: ['dropLayer', 'dropBranchPopouts'],
   // 窗口尺寸变化时重量指示条
   effects: ['trackResize', 'trackIndicatorLayout', 'trackLiquidIndicator'],
+  // 监听展开项、子级路径、展开方式与禁用的变化，各自触发对应动作
   watch: ({ track, context, prop, action }) => {
     // 展开项一变就重量一次，层的进出栈也跟着这一条走；按住 Enter 激活链接后面板随之收起（或换到另一张），
     // 链接与子级开关藏进 inert 的面板里不会再来 keyup，按压面由机器收；入口仍在场，它的按压不动。
@@ -149,6 +151,7 @@ export const navigationMenuMachine = createMachine({
     'BRANCH.FOCUS': { guard: 'hasValue', actions: ['focusBranch'] },
   },
   states: {
+    // 空闲：没有计时在跑；此时可能有展开项，也可能全收着
     idle: {
       on: {
         'TRIGGER.POINTER': ENTER_FROM_IDLE,
@@ -160,6 +163,7 @@ export const navigationMenuMachine = createMachine({
         'DISMISS': { guard: 'hasValue', target: 'skipping', actions: ['clearValue'] },
       },
     },
+    // 等待展开：悬停或聚焦某个入口后等 openDelay；等待期内换入口只改待展开项，不重新计时
     opening: {
       effects: ['waitForOpenDelay'],
       on: {
@@ -174,6 +178,7 @@ export const navigationMenuMachine = createMachine({
         'DISMISS': { target: 'idle', actions: ['clearPendingValue'] },
       },
     },
+    // 等待收起：指针离开整个导航后等 closeDelay；期间指针回来即撤销
     closing: {
       effects: ['waitForCloseDelay'],
       on: {
@@ -183,6 +188,7 @@ export const navigationMenuMachine = createMachine({
         // 指针还在外面时焦点进了某个入口（键盘 Tab 回来）：与展开着时同一条，当场换到这一项
         'TRIGGER.FOCUS': { target: 'idle', actions: ['setValue'] },
         'TRIGGER.POINTER': { target: 'idle', actions: ['setValue'] },
+        // 收起等待中点击入口，三条候选：点到的是自动弹出那一项则保持展开；点到的是展开着的那一项则收起并进静默窗口；其余当场展开点到的项
         'TRIGGER.TOGGLE': [
           { guard: 'shouldKeepOpen', target: 'idle', actions: ['clearAutoValue'] },
           { guard: 'isCurrent', target: 'skipping', actions: ['clearValue'] },
@@ -191,6 +197,7 @@ export const navigationMenuMachine = createMachine({
         'DISMISS': { target: 'skipping', actions: ['clearValue'] },
       },
     },
+    // 静默窗口：刚收起后的 skipDelay 内，再碰入口当场展开、不再等延时
     skipping: {
       effects: ['waitForSkipDelay'],
       on: {
@@ -244,6 +251,7 @@ export const navigationMenuMachine = createMachine({
         if (next == null)
           context.set('openedAtMount', false)
       },
+      // 记下正按住的部件与它的 value
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -262,6 +270,7 @@ export const navigationMenuMachine = createMachine({
       // 子级开关与链接都住在面板里：面板收起或换张后它们藏进 inert，不会再来 keyup
       releasePanelPress: ({ context }) => {
         const part = context.get('pressedPart')
+        // 按住的是入口：它仍在场，不松开
         if (part !== 'link' && part !== 'branch-trigger')
           return
         context.set('pressedPart', null)
@@ -276,15 +285,19 @@ export const navigationMenuMachine = createMachine({
         refs.get('branchHoverCancel')?.()
         refs.set('branchHoverCancel', null)
         refs.set('branchExit', null)
+        // 面板没展开：子级不动，退场途中先塌子级会让面板淡出时变矮
         if ((context.get('value') ?? null) == null)
           return
         context.set('branchAuto', null)
+        // 侧向弹出：子级全收着，悬停或点按才弹出来
         if (prop('branchPopout')) {
           context.set('branchPath', [])
           return
         }
+        // 按当前页链接所在的各层落定展开路径（要读 DOM）
         const run = (): void => {
           const value = context.get('value') ?? null
+          // 两次落定之间面板可能已收起：不再落定
           if (value != null)
             context.set('branchPath', currentBranchPathIn(scope, value))
         }
@@ -302,6 +315,7 @@ export const navigationMenuMachine = createMachine({
         const path = context.get('branchPath') ?? []
         const trigger = scope.getById(navigationMenuPartId(scope, 'branch-trigger', e.value))
         const open = path.includes(e.value)
+        // 侧向弹出时点到刚被悬停自动弹出的那一枝：不收，只认下它并清掉自动记录
         if (open && prop('branchPopout') && context.get('branchAuto') === e.value) {
           context.set('branchAuto', null)
           return
@@ -320,6 +334,7 @@ export const navigationMenuMachine = createMachine({
         if (e.type !== 'BRANCH.DISMISS')
           return
         const path = context.get('branchPath') ?? []
+        // 路径里没有这一枝：无事可做
         if (path.includes(e.value))
           context.set('branchPath', path.slice(0, path.indexOf(e.value)))
       },
@@ -342,16 +357,19 @@ export const navigationMenuMachine = createMachine({
           refs.set('branchExit', null)
         if (sameArray(target, current))
           return
+        // 到点后真正落定展开路径
         const commit = (): void => {
           refs.get('branchHoverCancel')?.()
           refs.set('branchHoverCancel', null)
           const path = context.get('branchPath') ?? []
+          // 面板已收起、路径已经就是目标、或要收起的枝里装着焦点：不动
           if ((context.get('value') ?? null) == null || sameArray(target, path) || closingHoldsFocus(scope, path, target))
             return
           const opened = target.at(-1)
           const auto = context.get('branchAuto')
           context.set('branchAuto', opened != null && !path.includes(opened) ? opened : (auto != null && target.includes(auto) ? auto : null))
           context.set('branchPath', target)
+          // 目标路径里已没有刚离开的那一枝：这一程走完，清掉记录
           if (!target.includes(refs.get('branchExit')?.value ?? ''))
             refs.set('branchExit', null)
         }
@@ -366,6 +384,7 @@ export const navigationMenuMachine = createMachine({
          * 还看不出方向，不算
          */
         const heading = (point: HoverPoint | undefined): boolean => {
+          // 没有坐标，或与离开点重合（同一下移动先离开再进入）：看不出方向
           if (!point || Math.hypot(point.x - exit.point.x, point.y - exit.point.y) < 1)
             return false
           const box = scope.getById(navigationMenuPartId(scope, 'branch-content', exit.value))?.getBoundingClientRect()
@@ -375,6 +394,7 @@ export const navigationMenuMachine = createMachine({
         let stalling = heading(e.point)
         let wait = setTimeoutEffect(commit, stalling ? HOVER_INTENT_CLOSE_DELAY : HOVER_INTENT_OPEN_DELAY)
         const doc = scope.getDoc()
+        // 指针在文档上移动：朝子级赶路时续上停滞上限，不再朝它去就回到悬停意图的等待
         const onMove = (move: PointerEvent): void => {
           if (heading({ x: move.clientX, y: move.clientY })) {
             wait()
@@ -406,10 +426,13 @@ export const navigationMenuMachine = createMachine({
           return
         const path = context.get('branchPath') ?? []
         let kept = 0
+        // 数出目标路径与现有路径共同的前缀长度
         while (kept < path.length && path[kept] === e.path[kept])
           kept++
+        // 现有路径比共同前缀长：把多出来的枝收起
         if (kept < path.length) {
           context.set('branchPath', path.slice(0, kept))
+          // 自动弹出的那一枝也被收起了：清掉自动记录
           if (!path.slice(0, kept).includes(context.get('branchAuto') ?? ''))
             context.set('branchAuto', null)
         }
@@ -421,12 +444,14 @@ export const navigationMenuMachine = createMachine({
       syncBranchPopouts: ({ context, prop, refs, scope, flush }) => {
         const trackers = refs.get('branchTrackers')
         const open = prop('branchPopout') && (context.get('value') ?? null) != null ? (context.get('branchPath') ?? []) : []
+        // 撤掉已不在展开路径上的枝的定位跟踪
         for (const [value, stop] of trackers) {
           if (open.includes(value))
             continue
           stop()
           trackers.delete(value)
         }
+        // 给新进入展开路径的枝挂定位跟踪
         for (const value of open) {
           if (trackers.has(value))
             continue
@@ -442,10 +467,12 @@ export const navigationMenuMachine = createMachine({
             },
             onResult: result => context.set('branchPlacements', { ...context.get('branchPlacements'), [value]: result }),
           })
+          // 拿到撤销句柄才登记：之后这一枝收起时据此撤下
           if (stop)
             trackers.set(value, stop)
         }
       },
+      // 停机时调用：撤掉悬停等待、离开记录与所有枝的定位跟踪
       dropBranchPopouts: ({ refs }) => {
         refs.get('branchHoverCancel')?.()
         refs.set('branchHoverCancel', null)
@@ -455,12 +482,14 @@ export const navigationMenuMachine = createMachine({
           stop()
         trackers.clear()
       },
+      // 按住途中整套导航被禁用：替它松开按压
       releaseWhenInert: ({ context, prop }) => {
         if (context.get('pressedPart') == null || !prop('disabled'))
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 写入展开项，并按事件来源记下它是不是悬停或聚焦自动弹出的
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'TRIGGER.POINTER' && e.type !== 'TRIGGER.FOCUS' && e.type !== 'TRIGGER.TOGGLE' && e.type !== 'VALUE.SET')
@@ -475,13 +504,16 @@ export const navigationMenuMachine = createMachine({
         context.set('autoValue', null)
       },
       clearAutoValue: ({ context }) => context.set('autoValue', null),
+      // 记下等待展开的入口
       setPendingValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.POINTER' || e.type === 'TRIGGER.FOCUS')
           context.set('pendingValue', e.value)
       },
+      // 等待期满：把待展开项正式展开，并记为自动展开
       commitPendingValue: ({ context }) => {
         const pending = context.get('pendingValue')
+        // 没有待展开项（已被取消）：不动
         if (pending == null)
           return
         context.set('value', pending)
@@ -501,8 +533,10 @@ export const navigationMenuMachine = createMachine({
         const presences = refs.get('presences')
         const current = presences.get(e.value)
         if (e.connected) {
+          // 面板接入：登记句柄，并撤掉它之前的脱离标记
           presences.set(e.value, e.presence)
           refs.get('detachedValues').delete(e.value)
+          // 面板换了新句柄、而层正等它退场：撤掉对旧句柄的退场订阅
           if (current !== e.presence
             && context.get('exitPending')
             && refs.get('layerValue') === e.value) {
@@ -512,10 +546,12 @@ export const navigationMenuMachine = createMachine({
           }
           return
         }
+        // 迟到的注销：登记的已经是别的句柄，不能误删新句柄
         if (current !== e.presence)
           return
         presences.delete(e.value)
         refs.get('detachedValues').add(e.value)
+        // 被注销的正是持有层的面板：已全收起则等层释放，否则直接撤层
         if (refs.get('layerValue') === e.value)
           action([(context.get('value') ?? null) == null ? 'releaseLayer' : 'dropLayer'])
       },
@@ -547,22 +583,26 @@ export const navigationMenuMachine = createMachine({
           }
           // 首帧尚未登记 Presence 时维持既有入层行为；只有适配器明确报告卸载才不保留空 Layer。
           if (refs.get('detachedValues').has(value)) {
+            // 面板已被适配器报告卸载：不保留空层，已有的层撤掉
             if (live || refs.get('layerValue') != null)
               action(['dropLayer'])
             return
           }
           refs.set('layerValue', value)
+          // 层已在栈里：沿用，不重复入栈
           if (live)
             return
         }
         else {
           const layerValue = refs.get('layerValue')
+          // 没有层归属任何面板：清掉退场标记，栈里若仍有层就释放
           if (layerValue == null) {
             context.set('exitPending', false)
             if (live)
               action(['releaseLayer'])
             return
           }
+          // 已经在等退场了：不重复订阅
           if (refs.get('exitDispose'))
             return
           const presence = refs.get('presences').get(layerValue)
@@ -573,10 +613,13 @@ export const navigationMenuMachine = createMachine({
           }
           context.set('exitPending', true)
           let exitDispose: Cleanup | null = null
+          // 退场播完的回调
           const finish = (): void => {
+            // 订阅已被作废（重开或换了新的订阅）：忽略这次迟到的回调
             if (refs.get('exitDispose') !== exitDispose)
               return
             refs.set('exitDispose', null)
+            // 播完时仍没有展开项、层仍属于同一个面板：释放层
             if ((context.get('value') ?? null) == null && refs.get('layerValue') === layerValue)
               action(['releaseLayer'])
           }
@@ -591,6 +634,7 @@ export const navigationMenuMachine = createMachine({
           return
         // 消解层在浮层按需块里：还没到就等它，到了重走一遍本动作，以那一刻的展开项为准
         if (!overlayKit()) {
+          // 只挂一个等待，浮层块到了重走一遍入层
           if (!refs.get('layerKitWait')) {
             refs.set('layerKitWait', whenOverlayKit(() => {
               refs.set('layerKitWait', null)
@@ -603,6 +647,7 @@ export const navigationMenuMachine = createMachine({
         /** 当前展开项对应的 trigger，集合现查不缓存。 */
         const openTrigger = (): HTMLElement | null => {
           const current = context.get('value') ?? null
+          // 没有展开项就没有对应入口
           if (current == null)
             return null
           return queryItems(refs.get('getListEl')(), navigationMenuTriggerQuery)
@@ -613,6 +658,7 @@ export const navigationMenuMachine = createMachine({
           const dismiss = requireOverlayKit().createDismissLayer({
             config,
             layer,
+            // 消解层判定该收起时：先尝试只收子级，否则收起面板，并按需把焦点还给入口
             onDismiss: (reason) => {
               // 焦点在展开的子级里按 Escape：只收焦点所在的那一枝、焦点还给它的开关，外面几层与面板仍开着，
               // 一层层按回去才收起面板
@@ -641,6 +687,7 @@ export const navigationMenuMachine = createMachine({
        */
       releaseLayer: ({ refs, context, action }) => {
         const nested = refs.get('layerDispose')?.nested
+        // 没有开在面板里的层压在上面：直接撤层
         if (!nested?.pending()) {
           action(['dropLayer'])
           return
@@ -650,6 +697,7 @@ export const navigationMenuMachine = createMachine({
         exitDispose?.()
         refs.set('layerValue', null)
         context.set('exitPending', false)
+        // 已经在等嵌套层退栈：不重复订阅
         if (refs.get('layerReleaseWait'))
           return
         let stop: Cleanup | null = null
@@ -660,6 +708,7 @@ export const navigationMenuMachine = createMachine({
         })
         refs.set('layerReleaseWait', stop)
       },
+      // 立即撤层：取消各种等待、退场订阅与登记值，最后调用层的清理函数
       dropLayer: ({ refs, context }) => {
         const kitWait = refs.get('layerKitWait')
         refs.set('layerKitWait', null)
@@ -680,6 +729,7 @@ export const navigationMenuMachine = createMachine({
       /** 量指示条；同步与推迟各量一遍，后者补上 WC 侧首帧才写入的身份标记。 */
       measureIndicator: (params) => {
         const { refs, prop, context, flush } = params
+        // 找到展开项对应的入口，量出落点交给指示条
         const run = (): void => {
           const list = refs.get('getListEl')()
           const value = context.get('value') ?? null
@@ -695,11 +745,13 @@ export const navigationMenuMachine = createMachine({
               context.set('indicatorInstant', true)
             }
           }
+          // 列表没挂上或没有展开项：指示条落到「无」
           if (!list || value == null) {
             place(null)
             return
           }
           const trigger = queryItems(list, navigationMenuTriggerQuery).find(el => itemValue(el) === value)
+          // 找不到展开项对应的入口：同样落到「无」
           if (!trigger) {
             place(null)
             return
@@ -719,6 +771,7 @@ export const navigationMenuMachine = createMachine({
         const liquid = createLiquidIndicator({
           axis: () => (prop('orientation') === 'vertical' ? 'block' : 'inline'),
           host: () => refs.get('getListEl')(),
+          // 液态指示器每一帧回调：写入落点、拉伸比例与是否直接到位
           onFrame: (box, stretch, instant) => {
             indicatorPresenceOf(params).set(box)
             context.set('indicatorStretch', stretch)
@@ -742,9 +795,11 @@ export const navigationMenuMachine = createMachine({
         // React 的祖先 ref 在子组件 layout effect 之后才附着，延到提交后的微任务再取
         flush(() => {
           win.queueMicrotask(() => {
+            // 已卸载：不再接入量测
             if (disposed)
               return
             const list = refs.get('getListEl')()
+            // 列表节点还没渲出来：不接入量测
             if (!list)
               return
             stop = trackIndicatorLayout(win, {
@@ -763,7 +818,9 @@ export const navigationMenuMachine = createMachine({
       trackResize: ({ scope, action }) => {
         let disposed = false
         const win = scope.getWin()
+        // 窗口尺寸变了：重量指示条
         const onResize = (): void => {
+          // 已卸载后迟到的那一次：忽略
           if (!disposed)
             action(['measureIndicator'])
         }

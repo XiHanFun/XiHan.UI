@@ -64,6 +64,7 @@ export const XhNotificationRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: NotificationRootSlotProps) => VNode[]
   }>,
+  // 转发队列变化事件，建立队列机器并提供给子部件；渲染根 div，把队列与增删改命令交给默认插槽
   setup(props, { slots, emit }) {
     const notify: NotificationProps['onItemsChange'] = (details) => {
       emit('items-change', details)
@@ -99,6 +100,7 @@ export const XhNotificationGroup = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: NotificationGroupSlotProps) => VNode[]
   }>,
+  // 取出这个位置上的条目，逐条交给默认插槽渲染
   setup(props, { slots }) {
     const ctx = useNotificationContext()
     return () => {
@@ -149,6 +151,7 @@ export const XhNotificationItem = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: NotificationItemSlotProps) => VNode[]
   }>,
+  // 建立单条卡片机器并提供给子部件；渲染卡片根节点
   setup(props, { slots, emit }) {
     const ctx = useNotificationItem(
       withXhConfig('notification', props) as NotificationItemProps,
@@ -167,6 +170,7 @@ export const XhNotificationItem = defineComponent({
 /** 语气指示符。作者未写内容时由皮肤按 data-tone 绘制兜底字形，data-loading 时换为加载环。 */
 export const XhNotificationItemIndicator = defineComponent({
   name: 'XhNotificationItemIndicator',
+  // 渲染语气指示符
   setup(_, { slots }) {
     const ctx = useNotificationItemContext()
     return () => h('span', ctx.api.value.getItemIndicatorProps(), slots.default?.())
@@ -176,6 +180,7 @@ export const XhNotificationItemIndicator = defineComponent({
 /** 标题与说明的文本列。 */
 export const XhNotificationItemContent = defineComponent({
   name: 'XhNotificationItemContent',
+  // 渲染标题与说明的文本列
   setup(_, { slots }) {
     const ctx = useNotificationItemContext()
     return () => h('div', ctx.api.value.getItemContentProps(), slots.default?.())
@@ -184,6 +189,7 @@ export const XhNotificationItemContent = defineComponent({
 
 export const XhNotificationItemTitle = defineComponent({
   name: 'XhNotificationItemTitle',
+  // 渲染标题；向所在卡片登记「标题在场」，没写内容就用记录里的标题
   setup(_, { slots }) {
     const ctx = useNotificationItemContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -198,6 +204,7 @@ export const XhNotificationItemTitle = defineComponent({
 
 export const XhNotificationItemDescription = defineComponent({
   name: 'XhNotificationItemDescription',
+  // 渲染说明；向所在卡片登记「说明在场」，没写内容就用记录里的说明
   setup(_, { slots }) {
     const ctx = useNotificationItemContext()
     // 读不出一句话的说明不进描述链：记录没写 description 时它是空的
@@ -212,6 +219,7 @@ export const XhNotificationItemDescription = defineComponent({
 
 export const XhNotificationItemActionTrigger = defineComponent({
   name: 'XhNotificationItemActionTrigger',
+  // 渲染动作按钮
   setup(_, { slots }) {
     const ctx = useNotificationItemContext()
     // 原生 <button>，激活行为交给平台
@@ -221,6 +229,7 @@ export const XhNotificationItemActionTrigger = defineComponent({
 
 export const XhNotificationItemProgress = defineComponent({
   name: 'XhNotificationItemProgress',
+  // 渲染倒计时条
   setup(_, { slots }) {
     const ctx = useNotificationItemContext()
     return () => h('div', ctx.api.value.getItemProgressProps(), slots.default?.())
@@ -229,6 +238,7 @@ export const XhNotificationItemProgress = defineComponent({
 
 export const XhNotificationItemCloseTrigger = defineComponent({
   name: 'XhNotificationItemCloseTrigger',
+  // 渲染关闭按钮
   setup(_, { slots }) {
     const ctx = useNotificationItemContext()
     return () => h('button', ctx.api.value.getItemCloseTriggerProps(), slots.default?.())

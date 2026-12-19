@@ -26,9 +26,11 @@ interface Track {
   readonly end: KeyedPoint | null
 }
 
+/** 按键建索引；同一序列里键重复时报错，side 标明是起点序列还是终点序列。 */
 function indexByKey(points: readonly KeyedPoint[], side: 'from' | 'to'): Map<string, KeyedPoint> {
   const index = new Map<string, KeyedPoint>()
   points.forEach((point, i) => {
+    // 键重复
     if (index.has(point.key))
       throw new VizError('XH_VIZ_DUPLICATE_KEY', '点序列里有重复的键', { side, key: point.key, index: i })
     index.set(point.key, point)
@@ -49,10 +51,13 @@ export function interpolatePoints(from: readonly KeyedPoint[], to: readonly Keye
   const placed = new Set<string>()
   let i = 0
   let j = 0
+  // 把新旧两个序列合并成一串轨迹：次序按新序列，被删的键插在它原来的前驱之后
   while (i < from.length || j < to.length) {
+    // 跳过旧序列里已经安置过的键
     while (i < from.length && placed.has((from[i] as KeyedPoint).key))
       i++
     const old = from[i]
+    // 旧点在新序列里没有了（被删除）：安排一条只有起点的轨迹，终点由邻点代替
     if (old && !toIndex.has(old.key)) {
       tracks.push({ key: old.key, start: old, end: null })
       placed.add(old.key)
@@ -60,6 +65,7 @@ export function interpolatePoints(from: readonly KeyedPoint[], to: readonly Keye
       continue
     }
     const next = to[j]
+    // 轮到新序列的点：旧序列里有的就是移动，没有的就是新增（起点由邻点代替）
     if (next) {
       tracks.push({ key: next.key, start: fromIndex.get(next.key) ?? null, end: next })
       placed.add(next.key)
@@ -71,13 +77,17 @@ export function interpolatePoints(from: readonly KeyedPoint[], to: readonly Keye
 
   /** 离第 k 条轨迹最近、且在 side 这一侧有位置的邻居：先找前驱，没有再找后继。 */
   const neighbour = (k: number, side: 'start' | 'end'): KeyedPoint | null => {
+    // 先往前找最近的、这一侧有位置的轨迹
     for (let n = k - 1; n >= 0; n--) {
       const point = (tracks[n] as Track)[side]
+      // 找到了
       if (point)
         return point
     }
+    // 前面没有，再往后找
     for (let n = k + 1; n < tracks.length; n++) {
       const point = (tracks[n] as Track)[side]
+      // 找到了
       if (point)
         return point
     }
@@ -109,11 +119,13 @@ export function interpolatePoints(from: readonly KeyedPoint[], to: readonly Keye
       y: start.y + (end.y - start.y) * t,
       defined,
     }
+    // 有基线（面积的下沿）：起止各自缺省取自己的 y，再插值
     if (hasBaseline) {
       const b0 = start.y0 ?? start.y
       const b1 = end.y0 ?? end.y
       point.y0 = b0 + (b1 - b0) * t
     }
+    // 有侧向基线（横向区间的另一端）：同理按 x
     if (hasSideBaseline) {
       const b0 = start.x0 ?? start.x
       const b1 = end.x0 ?? end.x

@@ -22,7 +22,9 @@ function noteNear(from: EventTarget | null): HTMLElement | null {
   return el?.closest?.(ROOT_SELECTOR)?.querySelector<HTMLElement>(NOTE_SELECTOR) ?? null
 }
 
+/** 判定状态对应的播报文案；待决与未识别的状态都按待决念。 */
 function announcementOf(status: ApprovalStatus, translations: typeof APPROVAL_EN_US): string {
+  // 三种终态各念各自的话，其余按待决
   switch (status) {
     case 'approved':
       return translations.approved
@@ -35,6 +37,7 @@ function announcementOf(status: ApprovalStatus, translations: typeof APPROVAL_EN
   }
 }
 
+/** 审批的连接层：产出各部件属性，把批准、拒绝、勾选、备注与按压接到机器；缺理由时拒绝要先要理由。 */
 export function connectApproval<T extends PropTypes>(
   service: Service<ApprovalSchema>,
   normalize: NormalizeProps<T>,
@@ -65,6 +68,7 @@ export function connectApproval<T extends PropTypes>(
    */
   const denyByUser = (from: EventTarget | null, source: 'user' | 'escape'): void => {
     const field = reasonMissing ? noteNear(from) : null
+    // 缺理由且备注框在场：标出无效、把焦点带过去，这次不发判定
     if (field) {
       send({ type: 'REASON.PROMPT' })
       field.focus()
@@ -113,6 +117,7 @@ export function connectApproval<T extends PropTypes>(
       'data-variant': prop('variant') ?? 'outline',
       'data-tone': prop('tone'),
       'data-size': prop('size'),
+      // Escape 等价于点拒绝（缺理由时同样先要理由）；已落定、判定在途、关了 denyOnEscape 或其他键都放过
       'onKeyDown': (event: KeyboardEvent) => {
         // 备注框在根内，组合期间的 Escape 是收候选词框，不是拒绝
         if (isComposingEvent(event))
@@ -173,13 +178,16 @@ export function connectApproval<T extends PropTypes>(
         'tabindex': settled ? -1 : 0,
         // Space 与触屏按住投影 data-pressed，皮肤的按下面同时认它与指针 :active（row 档只换面）；与勾选互相独立
         'data-pressed': dataAttr(pressed === `item:${item.value}`),
+        // 点击勾选或取消勾选；已落定、判定在途或该项禁用时不响应
         'onClick': () => {
+          // 该项可操作才翻转
           if (!scopeDisabled(item))
             send({ type: 'SCOPE.TOGGLE', value: item.value })
         },
         // 只认 Space，Enter 刻意不参与——与原生复选框一致；role=checkbox 没有 Enter 这条激活键，Enter 也不进按压面。
         // 同一个 keydown 先过跟踪器再翻转
         'onKeyDown': (event: KeyboardEvent) => {
+          // 只认 Space，其他键放过；Enter 刻意不参与
           if (event.key !== ' ' && event.key !== 'Spacebar')
             return
           handlers.onKeyDown(event)
@@ -292,7 +300,9 @@ export function connectApproval<T extends PropTypes>(
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；在途与没勾满不进
       'data-pressed': dataAttr(pressed === 'approve'),
       ...press('approve'),
+      // 点批准：交给机器，机器还会按必选项与在途状态再把一道关
       'onClick': () => {
+        // 已落定或批不了：忽略
         if (!settled && canApprove)
           send({ type: 'APPROVE' })
       },
@@ -321,7 +331,9 @@ export function connectApproval<T extends PropTypes>(
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；在途不进
       'data-pressed': dataAttr(pressed === 'deny'),
       ...press('deny'),
+      // 点拒绝：缺理由时先要理由，否则直接拒绝
       'onClick': (event?: MouseEvent) => {
+        // 已落定或判定在途：忽略
         if (!settled && !loading)
           denyByUser(event?.currentTarget ?? null, 'user')
       },

@@ -78,6 +78,7 @@ export class XhNumberAnimationElement extends XhElement {
   // 机器的副作用只有一个逐帧循环（自身自足）：不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<NumberAnimationSchema>(this, numberAnimationMachine, () => this.machineProps())
 
+  /** 汇总当前的元素属性，作为机器的 props 来源；每次属性变化都会重新取。 */
   private machineProps(): Partial<NumberAnimationSchema['props']> {
     return {
       from: this.from,
@@ -97,9 +98,11 @@ export class XhNumberAnimationElement extends XhElement {
     }
   }
 
+  /** 把 connect 的属性写到根节点上，并把格式化后的数字写成它的文本；机器每帧推进都会重跑。 */
   protected wire(): void {
     const api = connectNumberAnimation(this.ctrl.service, wcNormalize)
     const root = this.getPart('root')
+    // 没有根节点：不接线
     if (!root)
       return
     this.spreader.spread(root, api.getRootProps())

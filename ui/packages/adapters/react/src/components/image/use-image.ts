@@ -15,6 +15,7 @@ export interface ImageContext {
   api: ImageApi
 }
 
+/** 起图片状态机，返回服务与连接层 api。 */
 export function useImage(props: ImageSchema['props']): ImageContext {
   // 占位层与回退节点带 scope 派生的 id：撤下时按它找到节点，等淡出播完再藏起
   const service = useMachine(imageMachine, () => props, { scope: useReactScope() })

@@ -119,6 +119,7 @@ vec3 travel(vec3 from, vec3 to, vec2 presence, float morph, float seed, float t,
 }
 `,
   },
+  // 每帧的 uniform：风向角换成单位向量，其余参数直接对应；沙是平面一层，不转、不做景深
   uniforms: (ctx: EffectContext): UniformMap => {
     const p = ctx.params
     const angle = num(p, 'windAngle')

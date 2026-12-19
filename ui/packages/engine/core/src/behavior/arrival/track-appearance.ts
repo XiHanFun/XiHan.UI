@@ -33,6 +33,7 @@ function rendered(el: Element): boolean {
  * release 只调用一次。返回停止观察的函数。
  */
 export function trackAppearance(el: HTMLElement, release: () => void, options: TrackAppearanceOptions = {}): () => void {
+  // 节点当前没有盒，或页面早已加载完且不是水合来的：不属于首屏，当场放行
   if (!rendered(el) || (!options.adopted && el.ownerDocument.readyState === 'complete')) {
     release()
     return () => {}
@@ -40,6 +41,7 @@ export function trackAppearance(el: HTMLElement, release: () => void, options: T
   // 首屏就可见：收起时盒的尺寸归零，观察器在那一刻回调。生成盒就说明在某个窗口的文档里
   const win = el.ownerDocument.defaultView!
   const observer = new win.ResizeObserver(() => {
+    // 仍有盒：还在首屏展示着，继续等；盒没了（收起）才放行并停止观察
     if (rendered(el))
       return
     observer.disconnect()

@@ -18,6 +18,7 @@ const EMPTY_SCENE: Scene = createScene({ version: 0, layers: {}, bounds: { x: 0,
 
 const NO_MARKERS: ReadonlyMap<number, SparklineMarkerKind> = new Map()
 
+/** 连接迷你图机器与 DOM：按当前场景（过渡中取正在显示的那一帧）算出根、摘要与各标记的属性。 */
 export function connectSparkline<T extends PropTypes>(
   service: Service<SparklineSchema>,
   normalize: NormalizeProps<T>,
@@ -58,6 +59,7 @@ export function connectSparkline<T extends PropTypes>(
       id: ids.summary,
     }),
 
+    // 每个标记按所属部件取属性：路径来自场景，折线首次出现描线，标记点在描线到达后淡入，柱带涨跌与标记类别
     getMarkProps: (mark: Mark) => {
       const part = parts[mark.part as keyof typeof parts]
       const props: Record<string, unknown> = {
@@ -75,6 +77,7 @@ export function connectSparkline<T extends PropTypes>(
         props['data-marker'] = index == null ? undefined : markers.get(index)
         // 标记点等描线的笔尖到了才淡入：内核换算出它占入场时长的比例，样式乘上时长得到延迟
         const at = frame?.revealAt.get(mark.key)
+        // 首次出现时才有淡入时刻：等描线的笔尖到了再显示
         if (at != null) {
           props['data-drawing'] = ''
           props.style = { '--xh-_chart-reveal-at': at.toFixed(3) }

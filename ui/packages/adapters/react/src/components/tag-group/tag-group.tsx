@@ -152,6 +152,7 @@ export function XhTagGroupRoot({
 XhTagGroupRoot.xhEvents = ['value-change', 'item-delete'] as const
 
 export interface XhTagGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 标签组标题：渲染后向上下文登记，让列表的 aria-labelledby 指向它。 */
 export function XhTagGroupLabel({ children, ...rest }: XhTagGroupLabelProps): ReactNode {
   const ctx = useTagGroupContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -198,11 +199,14 @@ export function XhTagGroupItem({ value, disabled, deletable, children, ...rest }
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // value 没变：不用重报
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器还没启动或已停机：不发事件
     if (svc.getStatus() !== 'Started')
       return
+    // 只有本标签正持有焦点才重报，免得把焦点条目错记成别的
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.FOCUS', value })
   }, [ctx.service, value])
@@ -210,8 +214,10 @@ export function XhTagGroupItem({ value, disabled, deletable, children, ...rest }
   // 卸载时上报整组失焦：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器还没启动或已停机：不发事件
     if (svc.getStatus() !== 'Started')
       return
+    // 被卸掉的标签正持有焦点：通知整组失焦，免得 focusedValue 指向已不存在的节点
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'LIST.BLUR' })
   }, [ctx.service])
@@ -285,6 +291,7 @@ export function XhTagGroupHiddenInput({ ...rest }: XhTagGroupHiddenInputProps): 
   )
 }
 
+/** 什么也不做的占位回调。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件；标签、标签文字与摘除钮委派给 tag，按「tag/部件名」找。 */
@@ -321,6 +328,7 @@ function renderDefaultStructure(api: TagGroupApi, content: TagGroupStructureCont
   })
   return renderStructure(nodes, TAG_GROUP_PARTS, (node) => {
     const meta = node.data as TagGroupNodeMeta
+    // 按槽位名取作者提供的内容：标题取 label，标签取 renderItem（没给就用条目文字），其余不接管
     switch (node.slot?.name) {
       case 'label':
         return label

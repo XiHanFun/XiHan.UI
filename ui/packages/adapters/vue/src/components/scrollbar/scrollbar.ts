@@ -63,6 +63,7 @@ export const XhScrollbarRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ScrollbarRootSlotProps) => VNode[]
   }>,
+  // 按序：并入全局配置建机器（四个事件同时发成组件事件）→ 下发上下文 → 渲染根并登记节点引用，默认插槽拿到显隐与滚动状态
   setup(props, { slots, emit }) {
     const ctx = useScrollbar(withXhConfig('scrollbar', props) as ScrollbarSource, {
       onScrollStart: details => emit('scroll-start', details),
@@ -93,6 +94,7 @@ export const XhScrollbarRoot = defineComponent({
 
 export const XhScrollbarTrack = defineComponent({
   name: 'XhScrollbarTrack',
+  // 渲染轨道，节点引用登记给机器
   setup(_, { slots }) {
     const ctx = useScrollbarContext()
     // 轨道节点交给机器，长度在按下滑块时现量
@@ -105,6 +107,7 @@ export const XhScrollbarTrack = defineComponent({
 
 export const XhScrollbarThumb = defineComponent({
   name: 'XhScrollbarThumb',
+  // 渲染滑块
   setup(_, { slots }) {
     const ctx = useScrollbarContext()
     return () => h('div', ctx.api.value.getThumbProps(), slots.default?.())
@@ -114,6 +117,7 @@ export const XhScrollbarThumb = defineComponent({
 /** 交叉口补丁：写在其中一条的根中，贴在它末端之外的一格，跟随该条显隐。 */
 export const XhScrollbarCorner = defineComponent({
   name: 'XhScrollbarCorner',
+  // 渲染交叉口补丁
   setup(_, { slots }) {
     const ctx = useScrollbarContext()
     return () => h('div', ctx.api.value.getCornerProps(), slots.default?.())

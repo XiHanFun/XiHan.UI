@@ -14,6 +14,7 @@ import { promptInputAnatomy } from './prompt-input.anatomy'
 
 const parts = promptInputAnatomy.build()
 
+/** 提示输入的连接层：值、组合态与禁用来自机器，产出根、控制层、输入框与发送 / 停止钮的属性。 */
 export function connectPromptInput<T extends PropTypes>(
   service: Service<PromptInputSchema>,
   normalize: NormalizeProps<T>,
@@ -91,6 +92,7 @@ export function connectPromptInput<T extends PropTypes>(
       'onCompositionEnd': () => {
         send({ type: 'COMPOSITION.END' })
       },
+      // 键盘提交：按 submitKey 档位决定 Enter 提交还是放行换行；输入法组合中、Shift+Enter、已被别处理过的按键都不提交
       'onKeyDown': (event: KeyboardEvent) => {
         // 同一个输入框上叠了别的处理器且它已经处理过，就让位。
         // mergeProps 对 onXxx 是顺序链式组合，前一个 preventDefault 挡不住后一个，

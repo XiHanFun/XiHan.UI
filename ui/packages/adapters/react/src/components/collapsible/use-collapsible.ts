@@ -23,6 +23,7 @@ export interface CollapsibleContext {
   visible: boolean
 }
 
+/** 建折叠面板：机器与 connect，再接退场闸门；返回 api、服务、内容引用与是否仍需渲出（visible）。 */
 export function useCollapsible(props: CollapsibleSchema['props']): CollapsibleContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()

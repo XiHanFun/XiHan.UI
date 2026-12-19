@@ -55,6 +55,7 @@ function axis(prop: PropReader): AxisBounds {
 function normalizeValues(values: readonly number[], o: Bounds): number[] {
   const gap = (o.minStepsBetweenThumbs ?? 0) * o.step
   const out: number[] = []
+  // 从左往右归位：吸到步长（有刻度时再吸刻度），并不得小于前一个拇指加最小间隔
   for (let i = 0; i < values.length; i++) {
     const stepped = snapToStep(values[i]!, o.min, o.max, o.step)
     const snapped = o.markValues?.length ? snapToMarkValues(stepped, o.markValues) : stepped
@@ -98,12 +99,14 @@ export const sliderMachine = createMachine({
     'THUMB.FOCUS': { actions: ['setActiveIndex'] },
   },
   states: {
+    // 空闲：等待按下。按下成功进入 dragging
     idle: {
       on: {
         // 按下就先跳过去：点轨道任意位置，最近的滑块应当当场跟过来，而不是等拖动
         'DRAG.START': { guard: 'canDrag', target: 'dragging', actions: ['grabNearestThumb'] },
       },
     },
+    // 拖动中：指针会话接管移动与抬起，抬起回到 idle 并发一次收尾通知
     dragging: {
       effects: ['trackPointer'],
       on: {
@@ -120,6 +123,7 @@ export const sliderMachine = createMachine({
     actions: {
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 命令式整组赋值：先归位再写入
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -129,9 +133,11 @@ export const sliderMachine = createMachine({
       // 带下标的事件一律先过这里，后面几个动作直接读 activeIndex，不再碰事件上的原值
       setActiveIndex: ({ context, event }) => {
         const e = event.current()
+        // 事件带下标的先记成活动拇指，下标收进合法范围
         if ('index' in e && typeof e.index === 'number')
           context.set('activeIndex', clampIndex(e.index, context.get('value').length))
       },
+      // 键盘推动一步：只认刻度落点时走下一档刻度，否则按 step 或 largeStep 加减，再由 setThumbValue 夹进邻居允许的范围
       stepThumb: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'THUMB.STEP')
@@ -147,6 +153,7 @@ export const sliderMachine = createMachine({
           : current + e.direction * size
         context.set('value', setThumbValue(values, index, target, o))
       },
+      // 把活动拇指推到它允许的最小值
       thumbToMin: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'THUMB.TO_MIN')
@@ -154,6 +161,7 @@ export const sliderMachine = createMachine({
         const o = bounds(prop)
         context.set('value', setThumbValue(context.get('value'), context.get('activeIndex'), o.min, o))
       },
+      // 把活动拇指推到它允许的最大值
       thumbToMax: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'THUMB.TO_MAX')
@@ -161,6 +169,7 @@ export const sliderMachine = createMachine({
         const o = bounds(prop)
         context.set('value', setThumbValue(context.get('value'), context.get('activeIndex'), o.max, o))
       },
+      // 把活动拇指设成指定值（点刻度文案时用）
       setThumb: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'THUMB.SET')
@@ -169,11 +178,13 @@ export const sliderMachine = createMachine({
         context.set('value', setThumbValue(context.get('value'), context.get('activeIndex'), e.value, o))
       },
       // 轨道矩形在事件发生的那一刻现量：connect 不许读 DOM，量尺子这件事只能落在这里
+      // 按下：把指针位置换算成值，整段平移或让最近的拇指跳到该处
       grabNearestThumb: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'DRAG.START')
           return
         const target = valueAtPoint(e.point, refs.get('getTrackEl')(), axis(prop))
+        // 轨道还没就位：这一下不动
         if (target == null)
           return
         const values = context.get('value')
@@ -190,6 +201,7 @@ export const sliderMachine = createMachine({
         context.set('activeIndex', index)
         context.set('value', setThumbValue(values, index, target, o))
       },
+      // 拖动中的移动：整段平移时按按下时的原始值整体位移，否则活动拇指跟着指针
       dragThumb: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'DRAG.MOVE')
@@ -197,6 +209,7 @@ export const sliderMachine = createMachine({
         // 一挪动就跟手：按下时点到轨道上的那一跳已经交给过渡，之后每一帧都直接落到指针下
         context.set('following', true)
         const target = valueAtPoint(e.point, refs.get('getTrackEl')(), axis(prop))
+        // 轨道还没就位：不动
         if (target == null)
           return
         const origin = context.get('rangeOrigin')
@@ -208,6 +221,7 @@ export const sliderMachine = createMachine({
         const index = context.get('activeIndex')
         context.set('value', setThumbValue(context.get('value'), index, target, bounds(prop)))
       },
+      // 拖动结束：清掉拖动模式、整段平移的起点与跟手标记
       clearDrag: ({ context }) => {
         context.set('dragMode', null)
         context.set('rangeOrigin', null)
@@ -236,6 +250,7 @@ export const sliderMachine = createMachine({
 
 /** 轨道还没就位（无 DOM 的纯逻辑测试、或首帧还没布局）时返回 null，让调用方原地不动。 */
 function valueAtPoint(point: SliderPoint, track: HTMLElement | null, o: AxisBounds): number | null {
+  // 轨道节点还没挂上：量不了
   if (!track)
     return null
   return pointToValue(point, track.getBoundingClientRect(), o)

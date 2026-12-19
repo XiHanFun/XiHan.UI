@@ -71,15 +71,18 @@ export class XhDescriptionsElement extends XhElement {
     } satisfies DescriptionsProps), wcNormalize)
   }
 
+  /** 连接：用 props 算出 api，把属性铺到作者写的根、每一格、标签、取值与头部三个节点上。 */
   protected wire(): void {
     const api = this.api()
 
     const root = this.getPart('root')
+    // 作者没写根节点就跳过
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
     // 每一组都会出现多次，逐个打
     const putAll = (name: string, attrs: Record<string, unknown>): void => {
+      // 没有这一类部件时什么也不做
       for (const el of this.getParts(name))
         this.spreader.spread(el, attrs)
     }
@@ -95,12 +98,15 @@ export class XhDescriptionsElement extends XhElement {
 
     // 头部排在根之外（根常写成 dl），作者把它写成根的前一个兄弟
     const header = this.getPart('header')
+    // 没有头部就不铺
     if (header)
       this.spreader.spread(header, api.getHeaderProps())
     const title = this.getPart('title')
+    // 没有标题就不铺
     if (title)
       this.spreader.spread(title, api.getTitleProps())
     const extra = this.getPart('extra')
+    // 没有附加内容区就不铺
     if (extra)
       this.spreader.spread(extra, api.getExtraProps())
   }

@@ -13,6 +13,7 @@
  */
 import { cachedNumberFormat } from '@xihan-ui/core'
 
+/** 按语言与 Intl.NumberFormat 选项把数值格式化成文字，格式器有缓存。 */
 export function formatStatisticValue(value: number, locale: string, options?: Intl.NumberFormatOptions): string {
   return cachedNumberFormat(locale, options).format(value)
 }

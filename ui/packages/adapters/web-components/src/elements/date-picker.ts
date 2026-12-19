@@ -383,6 +383,7 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
     props: () => ({ dir: this.direction, size: 'sm' }),
   })
 
+  /** 把三台机器（编排机、内嵌日历机、分段输入机）收成 connect 要的一组。 */
   private services(): DatePickerServices {
     return {
       root: this.rootCtrl.service,
@@ -391,6 +392,7 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
     }
   }
 
+  /** 汇总元素属性、控件状态（含 fieldset 继承的禁用）与回调成编排机的 props；defaultOpen 缺省为 false。 */
   private machineProps(): Partial<DatePickerSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -511,6 +513,7 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
   /** 多选时一个选中值一份同名隐藏输入：首值用作者的节点，其余由元素补在它后面。 */
   private readonly hiddenInputs = createRepeatedHiddenInputs(this.spreader)
 
+  /** 部件离场时，通知隐藏输入的登记簿释放随之消失的那几份。 */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     this.hiddenInputs.release(nodes)
   }
@@ -546,6 +549,7 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
     return this.api()?.timeColumns ?? []
   }
 
+  /** 把 connect 的属性打到各部件上：输入行、标签、浮层、快捷选项、时间列、分段与内嵌日历，并同步展开 / 收起的可见性；每次更新都重跑一遍。 */
   protected wire(): void {
     const api = connectDatePicker(this.services(), wcNormalize)
 
@@ -555,9 +559,11 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
     this.putPart('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
+    // 每个 tag 部件接 tag 的根属性，身份取自己的 value；只有文字的补一层 label
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
       const label = this.tagLabels.ensure(el)
+      // 补出的或自带的 label 接上截断规则
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -571,9 +577,11 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
     }
     // +N 那一枚：属性先落，文字填进 label；作者写了子节点就归作者
     const overflowTag = this.getPart('overflow-tag')
+    // 作者写了 +N 标签才接
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
       const label = this.tagLabels.ensure(overflowTag)
+      // +N 文字落在它的 label 上；作者写了子节点则归作者
       if (label) {
         this.spreader.spread(label, tagLabelProps)
         this.ownsText.fill(label, api.overflowText)
@@ -606,6 +614,7 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
 
     // segment-group 可缺省，作者没写就拿宿主自身当归组容器
     const segmentGroup = this.getPart('segment-group')
+    // 作者写了段位容器就给它接属性
     if (segmentGroup)
       this.spreader.spread(segmentGroup, api.getSegmentGroupProps())
     this.wireSegments(segmentGroup ?? (this as unknown as HTMLElement), api.field, resolveDatePickerPanelIndex)

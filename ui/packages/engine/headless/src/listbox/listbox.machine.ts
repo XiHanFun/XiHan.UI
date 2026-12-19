@@ -63,12 +63,14 @@ export const listboxMachine = createMachine({
       // 整列禁用一票否决；条目改不了选中值的只读态不进，取下一页在途中不进；条目自身的禁用随事件带入
       canPress: ({ prop, event }) => {
         const e = event.current()
+        // 事件不对、整列禁用或条目自己禁用：不进按压态
         if (e.type !== 'PRESS.START' || prop('disabled') || e.disabled)
           return false
         return e.part === 'item' ? !prop('readOnly') : !prop('loading')
       },
     },
     actions: {
+      // 记下按住的是哪个部件；条目还要记住是哪一条
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -84,9 +86,11 @@ export const listboxMachine = createMachine({
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 按着的途中整列变得不可操作：替它松开
       releaseWhenInert: ({ context, prop }) => {
         const part = context.get('pressedPart')
         const inert = prop('disabled') || (part === 'item' ? prop('readOnly') : prop('loading'))
+        // 没按着任何部件，或部件仍可操作：不用管
         if (!part || !inert)
           return
         context.set('pressedPart', null)
@@ -100,6 +104,7 @@ export const listboxMachine = createMachine({
         context.set('value', normalizeSelection(e.value, prop('selectionMode') ?? 'single'))
       },
       clearValue: ({ context }) => context.set('value', []),
+      // 单选一项：值设为它，并把区间起点与焦点锚点都移到它
       selectItem: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.SELECT')
@@ -108,6 +113,7 @@ export const listboxMachine = createMachine({
         context.set('anchorValue', e.value)
         context.set('focusedValue', e.value)
       },
+      // 切换一项：单选退化为选中，多选加入或去掉；区间起点与焦点锚点随之移到它
       toggleItem: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.TOGGLE')
@@ -121,6 +127,7 @@ export const listboxMachine = createMachine({
         context.set('anchorValue', e.value)
         context.set('focusedValue', e.value)
       },
+      // 记下焦点所在的条目
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.FOCUS')

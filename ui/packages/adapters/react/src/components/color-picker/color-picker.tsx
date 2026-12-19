@@ -34,6 +34,7 @@ import { useColorPicker } from './use-color-picker'
 
 type ColorPickerProps = ColorPickerSchema['props']
 
+/** 影子输入的 onChange 占位：值攥在机器里，这份输入没有自己的变更出口。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：展开态、当前颜色的各种表示、预设色板、屏幕取色状态，以及修改展开与修改值两个动作。 */
@@ -109,6 +110,7 @@ export interface XhColorPickerRootProps extends RootElementProps {
   children?: SlotChildren<ColorPickerRootSlotProps>
 }
 
+/** 取色器根部件：建立机器与上下文；写了 children 由作者铺结构并收到当前颜色等载荷，否则按标准结构铺出标题、盒与浮层。 */
 export function XhColorPickerRoot({
   label,
   ariaLabel,
@@ -226,6 +228,7 @@ XhColorPickerRoot.xhEvents = ['clear', 'value-change', 'open-change', 'color-err
 
 export interface XhColorPickerLabelProps extends ComponentPropsWithRef<'label'> {}
 
+/** 标题：渲出来才登记，可聚焦部件的 aria-labelledby 才会指向它。 */
 export function XhColorPickerLabel({ children, ...rest }: XhColorPickerLabelProps): ReactNode {
   const ctx = useColorPickerContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -298,6 +301,7 @@ export function XhColorPickerValueText({ children, ...rest }: XhColorPickerValue
 
 export interface XhColorPickerSwatchProps extends ComponentPropsWithRef<'span'> {}
 
+/** 触发钮里的当前色块，只投影当前颜色。 */
 export function XhColorPickerSwatch({ children, ...rest }: XhColorPickerSwatchProps): ReactNode {
   const ctx = useColorPickerContext()
   return (
@@ -335,6 +339,7 @@ export function XhColorPickerPositioner({ children, container, ...rest }: XhColo
 
 export interface XhColorPickerContentProps extends ComponentPropsWithRef<'div'> {}
 
+/** 浮层内容：节点常驻，收起跟着退场闸门走，里面的面板挂不挂由 headless 判定。 */
 export function XhColorPickerContent({ children, ...rest }: XhColorPickerContentProps): ReactNode {
   const ctx = useColorPickerContext()
   return (
@@ -377,6 +382,7 @@ export function XhColorPickerSaturationArea({ children, ...rest }: XhColorPicker
 
 export interface XhColorPickerAreaThumbProps extends ComponentPropsWithRef<'div'> {}
 
+/** 取色区的拇指：把节点交给机器，展开时焦点落在它上面。 */
 export function XhColorPickerAreaThumb({ children, ...rest }: XhColorPickerAreaThumbProps): ReactNode {
   const ctx = useColorPickerContext()
   return (
@@ -459,6 +465,7 @@ export function XhColorPickerChannelInput({ channel, ...rest }: XhColorPickerCha
 
 export interface XhColorPickerEyeDropperTriggerProps extends ComponentPropsWithRef<'button'> {}
 
+/** 屏幕取色按钮：属性与点击都由 connect 给，环境没有这个接口时已被禁用。 */
 export function XhColorPickerEyeDropperTrigger({ children, ...rest }: XhColorPickerEyeDropperTriggerProps): ReactNode {
   const ctx = useColorPickerContext()
   return (
@@ -590,6 +597,7 @@ export interface XhColorPickerHiddenInputProps extends Omit<ComponentPropsWithRe
 /** 表单出口：颜色随该原生输入提交，对键盘与读屏不可见；多选时一个选中值一份同名输入。 */
 export function XhColorPickerHiddenInput({ ...rest }: XhColorPickerHiddenInputProps): ReactNode {
   const ctx = useColorPickerContext()
+  // 多选时一个选中值一份同名影子输入，表单按原生多值收；单选只有一份
   if (ctx.api.multiple) {
     return ctx.api.value.map(value => (
       <input
@@ -648,8 +656,10 @@ const COLOR_PICKER_PARTS = {
 /** 色板的每一格自己铺表单影子、色块与选中标记，铺结构时去掉这几格。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.map((node): StructureChild => {
+    // 不是带部件名的结构节点，或没有子节点：原样保留
     if (!('part' in node) || !node.children)
       return node
+    // 色板的每一格自己铺表单影子、色块与选中标记：这一格的子节点清空
     if (node.component === 'color-swatch-picker' && node.part === 'item')
       return { ...node, children: [] }
     return { ...node, children: withoutSelfAssembled(node.children) }

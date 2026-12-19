@@ -20,6 +20,7 @@ export interface LabellingResult {
   'aria-describedby'?: string
 }
 
+/** 算出标签与描述相关的 ARIA 属性：渲染了标题就用 aria-labelledby，否则退回 aria-label；描述合并渲染出的与显式给的。 */
 export function resolveLabelling(input: LabellingInput): LabellingResult {
   const result: LabellingResult = {}
 
@@ -34,6 +35,7 @@ export function resolveLabelling(input: LabellingInput): LabellingResult {
     input.descriptionCount > 0 ? input.descriptionId : undefined,
     input.ariaDescribedby,
   ].filter(Boolean).join(' ')
+  // 没有任何描述就不写这个属性
   if (describedby)
     result['aria-describedby'] = describedby
 

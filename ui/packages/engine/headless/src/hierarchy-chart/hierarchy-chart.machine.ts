@@ -41,6 +41,8 @@ export const hierarchyChartMachine = createMachine({
   // 建机器就核一遍规格：watch 只在依赖变化时跑，挂载那一刻的不合法组合得在这里报
   entry: ['reportIssues'],
   effects: ['trackViewport'],
+  // 三组依赖：激活节点由悬停、焦点、激活键、根与数据合成，任一变就重新通知；
+  // 规格相关的 props 变了就重新核诊断；目标场景或 animated 变了就安排过渡
   watch: ({ track, context, action, prop, computed }) => {
     // 激活的节点由这几处合成，任一变都要重算；合成结果没变时 notifyActive 自己会闭嘴
     track([
@@ -71,6 +73,7 @@ export const hierarchyChartMachine = createMachine({
     'ROOT.SET': { actions: ['setRoot'] },
   },
   states: {
+    // 只有 idle 一个状态：事件只改 context（悬停、焦点、根与过渡），不引起状态流转
     idle: {},
   },
   implementations: {
@@ -92,6 +95,7 @@ export const hierarchyChartMachine = createMachine({
         context.set('rootKey', e.key)
         context.set('hover', null)
       },
+      // 合成当前激活的节点并通知；联动来的键不算本图的激活
       notifyActive: (params) => {
         const model = hierarchyModelOf(params)
         const active = hierarchyActive(model, {
@@ -105,6 +109,7 @@ export const hierarchyChartMachine = createMachine({
         const details = active == null || active.source === 'linked' ? null : hierarchyDetails(model, active.ref)
         notifyChartActive(params, details)
       },
+      // 把规格里的问题逐条报到诊断通道
       reportIssues: (params) => {
         const model = hierarchyModelOf(params)
         for (const issue of model.issues)

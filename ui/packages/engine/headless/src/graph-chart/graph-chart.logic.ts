@@ -27,9 +27,11 @@ const translationsCache = new WeakMap<object, GraphChartTranslations>()
 
 /** 合并作者给的文案；同一个覆盖对象只合并一次，管线的无障碍段才不会因为文案对象每次新建而重算。 */
 export function graphTranslations(overrides: Partial<GraphChartTranslations> | undefined): GraphChartTranslations {
+  // 作者没给覆盖：直接用缺省文案
   if (!overrides)
     return GRAPH_TRANSLATIONS
   let hit = translationsCache.get(overrides)
+  // 这个覆盖对象还没合并过：合并后记下，下次直接取
   if (!hit) {
     hit = resolveChartTranslations(GRAPH_TRANSLATIONS, overrides)
     translationsCache.set(overrides, hit)
@@ -82,12 +84,14 @@ export function graphModelOf(source: GraphModelSource): GraphModel {
 
 /** 引用指着的看得见的节点。 */
 export function graphNodeOf(model: GraphModel, ref: ChartDatumRef | null | undefined): GraphNodeGeometry | undefined {
+  // 不是节点引用：没有对应节点
   if (ref?.seriesId !== 'node')
     return undefined
   const spec = model.spec.nodes[ref.index]
   return spec ? model.scene?.layout.byId.get(spec.id) : undefined
 }
 
+/** 节点 → 数据引用：序列名固定是 node，序号取节点在原数据里的次序。 */
 export function graphNodeRef(g: GraphNodeGeometry): ChartDatumRef {
   return { seriesId: 'node', index: g.node.index }
 }
@@ -101,6 +105,7 @@ export function graphMarkKey(model: GraphModel, ref: ChartDatumRef): string | nu
 /** 阅读序里第一个画出来的节点：Tab 首次进来落在它上面。 */
 export function graphFirstRef(model: GraphModel): ChartDatumRef | null {
   const layout = model.scene?.layout
+  // 按阅读序找第一个真画出来的节点，隐藏的或没排版的跳过
   for (const n of model.derived.nodes) {
     const g = layout?.byId.get(n.id)
     if (g)
@@ -112,6 +117,7 @@ export function graphFirstRef(model: GraphModel): ChartDatumRef | null {
 /** 悬停、聚焦或点击到某个节点时报告的内容：数值、连线数，有向时分出入。 */
 export function graphDetails(model: GraphModel, ref: ChartDatumRef): ChartDatumDetails | null {
   const g = graphNodeOf(model, ref)
+  // 节点不在图里：没有可报告的内容
   if (!g)
     return null
   const degree = model.derived.degree.get(g.node.id) ?? { in: 0, out: 0 }
@@ -122,6 +128,7 @@ export function graphDetails(model: GraphModel, ref: ChartDatumRef): ChartDatumD
     incoming: model.formats.count(degree.in),
     outgoing: model.formats.count(degree.out),
   }
+  // 节点有数值才写入 value
   if (g.node.value != null)
     formatted.value = model.formats.value(g.node.value)
   return {
@@ -147,12 +154,16 @@ export interface GraphActive {
 /** 激活的节点：指针优先，其次键盘，都没有时看受控的 activeKey（节点的身份）。 */
 export function graphActive(model: GraphModel, context: Pick<ChartBaseContext, 'hover' | 'focused' | 'focusWithin' | 'dismissed' | 'activeKey'>): GraphActive | null {
   const source = chartActiveSource(context)
+  // 指针悬停优先：悬停的节点还在图里才算
   if (source === 'pointer' && context.hover && graphNodeOf(model, context.hover.ref))
     return { ref: context.hover.ref, source }
+  // 其次是键盘焦点的节点
   if (source === 'keyboard' && context.focused && graphNodeOf(model, context.focused))
     return { ref: context.focused, source }
+  // 都没有时看外部联动：没被收起、给了 activeKey 才查，按节点 id 找
   if (source == null && !context.dismissed && context.activeKey != null) {
     const g = model.scene?.layout.byId.get(String(context.activeKey))
+    // 找得到才算（来源记为 linked）
     if (g)
       return { ref: graphNodeRef(g), source: 'linked' }
   }
@@ -171,8 +182,10 @@ const DIRECTIONS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] } a
 export function graphNavTarget(model: GraphModel, from: ChartDatumRef, intent: GraphNavIntent): ChartDatumRef | null {
   const layout = model.scene?.layout
   const here = graphNodeOf(model, from)
+  // 还没排好版，或起点节点已不在图里：没处可走
   if (!layout || !here)
     return null
+  // Home / End：到阅读序里的第一个 / 最后一个节点，已经在那里就不动
   if (intent === 'first' || intent === 'last') {
     const order = model.derived.nodes.map(n => layout.byId.get(n.id)).filter((g): g is GraphNodeGeometry => g != null)
     const target = intent === 'first' ? order[0] : order[order.length - 1]
@@ -181,6 +194,7 @@ export function graphNavTarget(model: GraphModel, from: ChartDatumRef, intent: G
   const [ux, uy] = DIRECTIONS[intent]
   let best: GraphNodeGeometry | null = null
   let score = Number.POSITIVE_INFINITY
+  // 在方向锥形里挑最合适的节点：along 是沿方向前进的距离，across 是偏离方向的距离
   for (const g of layout.nodes) {
     if (g === here)
       continue
@@ -188,9 +202,11 @@ export function graphNavTarget(model: GraphModel, from: ChartDatumRef, intent: G
     const dy = g.y - here.y
     const along = dx * ux + dy * uy
     const across = Math.abs(dx * uy - dy * ux)
+    // 在身后，或偏得比前进的还多（超出 45°）：不在锥形里
     if (along <= 0 || across > along)
       continue
     const s = along + across * 2
+    // 得分更低（更近、更正）的取代当前候选
     if (s < score) {
       score = s
       best = g
@@ -202,11 +218,13 @@ export function graphNavTarget(model: GraphModel, from: ChartDatumRef, intent: G
 /** 指针命中：离指针最近、且在节点半径与最小命中尺寸（粗指针取粗指针那一档）一半里较大者之内的节点。 */
 export function graphHitTest(model: GraphModel, x: number, y: number, pointerType?: string): ChartDatumRef | null {
   const layout = model.scene?.layout
+  // 还没排版：命中不了
   if (!layout)
     return null
   const reach = chartHitSize(layout.metrics, pointerType) / 2
   let best: GraphNodeGeometry | null = null
   let closest = Number.POSITIVE_INFINITY
+  // 在命中半径内、且离节点边缘最近的取胜
   for (const g of layout.nodes) {
     const d = Math.hypot(x - g.x, y - g.y)
     if (d <= Math.max(g.r, reach) && d - g.r < closest) {
@@ -223,6 +241,7 @@ const EMPTY_OVERLAY: GraphOverlay = Object.freeze({ over: [] })
 export function graphOverlay(model: GraphModel, focused: { ref: ChartDatumRef, ring: boolean } | null): GraphOverlay {
   const layout = model.scene?.layout
   const g = focused?.ring ? graphNodeOf(model, focused.ref) : undefined
+  // 没排版，或不需要画焦点环，或聚焦的节点不在图里：不画
   if (!layout || !g)
     return EMPTY_OVERLAY
   const inset = layout.metrics.gap + 1
@@ -232,11 +251,14 @@ export function graphOverlay(model: GraphModel, focused: { ref: ChartDatumRef, r
 /** 提示框的内容：头部是名字，下面是数值（有的话）与连线数，有向时分出入。 */
 export function graphTooltip(model: GraphModel, active: GraphActive | null, translations: GraphChartTranslations): GraphTooltipModel | null {
   const details = active ? graphDetails(model, active.ref) : null
+  // 没有激活的节点：没有提示框
   if (!details)
     return null
   const rows: GraphTooltipRow[] = []
+  // 节点有数值才加「数值」行
   if (details.formatted.value)
     rows.push({ key: 'value', name: translations.valueLabel, value: details.formatted.value })
+  // 有向图分入边、出边两行；无向图只给连线数一行
   if (model.directed) {
     rows.push({ key: 'incoming', name: translations.incomingLabel, value: details.formatted.incoming! })
     rows.push({ key: 'outgoing', name: translations.outgoingLabel, value: details.formatted.outgoing! })

@@ -40,6 +40,7 @@ export interface RatingStructureOptions {
 /** 评分在 root 里的标准结构，次序是标题、星星带（每档一颗星，按档位带 key 与 value）、表单影子。 */
 export function ratingStructure(model: Pick<RatingApi, 'items'>, options: RatingStructureOptions = {}): RatingNode[] {
   const nodes: RatingNode[] = []
+  // 标题：有插槽就占位交给适配器，没有就用文字
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -50,6 +51,7 @@ export function ratingStructure(model: Pick<RatingApi, 'items'>, options: Rating
     part: 'control',
     children: model.items.map((value): RatingNode => ({ key: `item:${value}`, tag: 'span', part: 'item', attrs: { value: String(value) } })),
   })
+  // 要表单影子才铺隐藏输入
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

@@ -35,6 +35,7 @@ export function resolveNotificationDuration(
   duration: number | undefined,
   preset?: NotificationPreset,
 ): number {
+  // 加载中一律不自动消失
   if (loading)
     return Number.POSITIVE_INFINITY
   return positiveOr(duration ?? notificationPresetOf(preset).duration, Number.POSITIVE_INFINITY)
@@ -52,6 +53,7 @@ export const notificationItemMachine = createMachine({
   refs: () => ({ presence: null, getRootEl: () => null }),
   // 建出来就被宿主按住的那种直接落 paused 子态：watch 只在值变了才响，起手为真的这一条它看不见
   initialState: ({ prop }) => (prop('paused') ? 'visible.paused' : 'visible'),
+  // 监听加载态 / 时长 / 预设、宿主整摞暂停与可关闭性的变化，各自触发对应动作
   watch: ({ track, prop, action }) => {
     // 加载态、时长或预设被改写要重算预算，否则 loading 收尾成 success 后仍带着永不消失的预算
     track(
@@ -73,6 +75,7 @@ export const notificationItemMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 卡片在台上：running 里计时，被暂停（指针、焦点、整摞、页面空闲、接口）时进 paused；时间到、关闭、点动作按钮都转入退场
     visible: {
       initial: 'running',
       // 进入退场即松开：按住 Enter 关掉卡片，按钮随条目一起离场，不会再来 keyup 或 blur
@@ -85,6 +88,7 @@ export const notificationItemMachine = createMachine({
         'PRESS.START': { guard: 'canPress', actions: ['startPress'] },
       },
       states: {
+        // 计时中：trackDuration 挂着倒计时；来了任何一个暂停来源就转到 paused
         running: {
           effects: ['trackDuration'],
           on: {
@@ -94,10 +98,12 @@ export const notificationItemMachine = createMachine({
             'ITEM.RESET': { target: 'visible.running', reenter: true, actions: ['resetDuration'] },
           },
         },
+        // 暂停中：计时器已拆、剩余预算保留；暂停来源是集合，全部撤销才回到 running
         paused: {
           on: {
             // 已经暂停时再来一个来源只是登记，不必重入
             'ITEM.PAUSE': { actions: ['addPauseSource'] },
+            // 摘掉一个暂停来源：它是最后一个就回到计时中，否则仍保持暂停
             'ITEM.RESUME': [
               { guard: 'isLastPauseSource', target: 'visible.running', actions: ['removePauseSource'] },
               { actions: ['removePauseSource'] },
@@ -107,6 +113,7 @@ export const notificationItemMachine = createMachine({
         },
       },
     },
+    // 退场中：等宿主的退场动画播完，收到 EXIT.COMPLETE 后转入 unmounted
     dismissing: {
       entry: ['invokeDismissing'],
       effects: ['waitForExit'],
@@ -136,6 +143,7 @@ export const notificationItemMachine = createMachine({
       },
     },
     actions: {
+      // 登记一个暂停来源
       addPauseSource: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.PAUSE')
@@ -146,6 +154,7 @@ export const notificationItemMachine = createMachine({
           return
         context.set('pausedBy', [...current, e.src])
       },
+      // 撤销一个暂停来源
       removePauseSource: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.RESUME')
@@ -164,6 +173,7 @@ export const notificationItemMachine = createMachine({
         prop('onStatusChange')?.({ id: resolveNotificationItemId(prop('id'), scope), status: 'dismissing' }),
       invokeUnmounted: ({ prop, scope }) =>
         prop('onStatusChange')?.({ id: resolveNotificationItemId(prop('id'), scope), status: 'unmounted' }),
+      // 记下被按住的是哪颗按钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -176,6 +186,7 @@ export const notificationItemMachine = createMachine({
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 关闭钮被按住时转成不可关闭：替它松开按压
       releaseWhenInert: ({ context, prop }) => {
         if (!(prop('closable') ?? true) && context.get('pressed') === 'close')
           context.set('pressed', null)
@@ -205,6 +216,7 @@ export const notificationItemMachine = createMachine({
       // 减弱动效下那段动画只剩淡变，同样等它播完
       waitForExit: ({ refs, send }) => {
         const presence = refs.get('presence')
+        // 没有宿主的退场闸门（服务端或纯逻辑宿主）：下一拍直接视为退场完成
         if (!presence)
           return setTimeoutEffect(() => send({ type: 'EXIT.COMPLETE' }), 0)
         return presence.onExitComplete(() => send({ type: 'EXIT.COMPLETE' }))
@@ -214,6 +226,7 @@ export const notificationItemMachine = createMachine({
        * 关掉这个开关时连监听器都不挂，无 document 的环境下也就不会碰 DOM。
        */
       trackPageIdle: ({ prop, scope, send }) => {
+        // 没开页面空闲暂停：不挂监听器
         if (!(prop('pauseOnPageIdle') ?? notificationPresetOf(prop('preset')).pauseOnPageIdle))
           return undefined
         const doc = scope.getDoc()
@@ -236,9 +249,11 @@ export const notificationItemMachine = createMachine({
         flush(() => {
           queueMicrotask(() => {
             const group = refs.get('getRootEl')()?.closest<HTMLElement>('[data-scope="notification"][data-part="group"]')
+            // 已卸载，或卡片不在任何一摞里：不接
             if (disposed || !group)
               return
             let held = false
+            // 同步所在摞的展开态：展开就按住计时，收起就放开；与上次相同不重复发
             const sync = (): void => {
               const expanded = group.hasAttribute('data-expanded')
               if (disposed || expanded === held)

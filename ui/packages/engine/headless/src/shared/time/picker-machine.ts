@@ -72,6 +72,7 @@ export function timePickerBaseActions<S extends TimePickerBaseSchema, E extends 
 }): Record<'setFocusIntent' | 'clearFocusedItem' | 'clearFocusedSegment' | 'stepSegment' | 'typeDigit' | 'clearSegment' | 'setPeriod', ActionFn<S>> {
   const { draftOf, commit } = options
   return {
+    // 展开 / 切换时记下焦点要去哪：事件带了 focus 就用它，缺省落到选中项
     setFocusIntent: ({ context, event }) => {
       const e = event.current() as TimePickerBaseEvent
       if (e.type === 'OPEN' || e.type === 'TOGGLE')
@@ -88,6 +89,7 @@ export function timePickerBaseActions<S extends TimePickerBaseSchema, E extends 
       context.set('typeBuffer', '')
     },
 
+    // 上下键加减一段（SEGMENT.STEP）：在该段取值范围内循环，改完经 commit 写回
     stepSegment: (params) => {
       const e = params.event.current() as E
       if (e.type !== 'SEGMENT.STEP')
@@ -97,6 +99,7 @@ export function timePickerBaseActions<S extends TimePickerBaseSchema, E extends 
       commit(params, e, cycleTimeSegment(draftOf(params, e), e.segment, e.delta, timePickerHourCycle(params)))
     },
 
+    // 直填数字（SEGMENT.DIGIT）：数字先进缓冲，凑成合法值才写到段上
     typeDigit: (params) => {
       const e = params.event.current() as E
       if (e.type !== 'SEGMENT.DIGIT')
@@ -114,6 +117,7 @@ export function timePickerBaseActions<S extends TimePickerBaseSchema, E extends 
       commit(params, e, setTimeSegment(draftOf(params, e), e.segment, result.value, hourCycle))
     },
 
+    // 清掉一段（SEGMENT.CLEAR）：同时清空敲了一半的缓冲
     clearSegment: (params) => {
       const e = params.event.current() as E
       if (e.type !== 'SEGMENT.CLEAR')
@@ -122,6 +126,7 @@ export function timePickerBaseActions<S extends TimePickerBaseSchema, E extends 
       commit(params, e, clearTimeSegment(draftOf(params, e), e.segment))
     },
 
+    // 直接指定上午 / 下午（SEGMENT.PERIOD）
     setPeriod: (params) => {
       const e = params.event.current() as E
       if (e.type !== 'SEGMENT.PERIOD')

@@ -21,6 +21,7 @@ export function markForwarded(element: Element): void {
 /** 搬进区域：转来的节点排在区域里第一个没转过的节点前面，其余排到末尾。 */
 function place(region: HTMLElement, child: Element): void {
   const own = forwarded.has(child) ? Array.from(region.children).find(node => !forwarded.has(node)) : undefined
+  // 转来的节点排在宿主自己的节点前面
   if (own !== undefined)
     region.insertBefore(child, own)
   else
@@ -32,7 +33,9 @@ function place(region: HTMLElement, child: Element): void {
  * 搬进 fallback（给了时）；给了 park 时，其余作者子节点收进 park，park 里的对上了再领走。返回停止观察的函数。
  */
 export function adoptSlots(host: HTMLElement, regions: Readonly<Record<string, HTMLElement>>, fallback?: HTMLElement, park?: HTMLElement): () => void {
+  // 扫一遍宿主与停放处的子节点，按 slot 归位
   const adopt = (): void => {
+    // 对每个子节点：slot 对上某个区域就搬进去；没有 slot 的生成节点不动；没有 slot 的作者节点进 fallback；其余收进停放处
     for (const child of [...Array.from(host.children), ...Array.from(park?.children ?? [])]) {
       const name = child.getAttribute('slot')
       if (name !== null && Object.hasOwn(regions, name))
@@ -46,6 +49,7 @@ export function adoptSlots(host: HTMLElement, regions: Readonly<Record<string, H
     }
   }
   adopt()
+  // 环境没有 MutationObserver：只归位一次，不跟随后续变化
   if (typeof MutationObserver === 'undefined')
     return () => {}
   const observer = new MutationObserver(adopt)

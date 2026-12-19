@@ -21,6 +21,7 @@ export interface FormatInputContext {
   translations: FormatInputTranslations
 }
 
+/** 建格式输入的机器与连接层，并登记标题在场与否，让根节点只在有标题时引用它。 */
 export function useFormatInput(props: FormatInputSchema['props']): FormatInputContext {
   // connect 按 scope 派生 label、样例与说明的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()

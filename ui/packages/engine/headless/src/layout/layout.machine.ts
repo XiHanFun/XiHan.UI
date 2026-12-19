@@ -20,6 +20,7 @@ export function resolveSiderPresentation(
   breakpoint: LayoutBreakpoint | undefined,
   narrow: boolean,
 ): LayoutSiderPresentation {
+  // 只有显式写 sheet 才是覆盖档，其余一律按占位档
   if (presentation !== 'sheet')
     return 'inline'
   return breakpoint && !narrow ? 'inline' : 'sheet'
@@ -57,6 +58,7 @@ export const layoutMachine = createMachine({
           { guard: 'isSiderCollapsedControlled', actions: ['markSiderSource', 'invokeOnCollapse'] },
           { target: 'collapsed', actions: ['markSiderSource', 'invokeOnCollapse'] },
         ],
+        // 展开时切换 = 收起：分支与 SIDER.COLLAPSE 相同
         'SIDER.TOGGLE': [
           { guard: 'isSiderCollapsedControlled', actions: ['markSiderSource', 'invokeOnCollapse'] },
           { target: 'collapsed', actions: ['markSiderSource', 'invokeOnCollapse'] },
@@ -64,12 +66,15 @@ export const layoutMachine = createMachine({
         'CONTROLLED.COLLAPSE': { target: 'collapsed' },
       },
     },
+    // 收起态：只认展开，没有 Escape 收起的 effect
     collapsed: {
       on: {
+        // 受控命中只发意图，等宿主回写 CONTROLLED.EXPAND；非受控直接转到 expanded
         'SIDER.EXPAND': [
           { guard: 'isSiderCollapsedControlled', actions: ['markSiderSource', 'invokeOnExpand'] },
           { target: 'expanded', actions: ['markSiderSource', 'invokeOnExpand'] },
         ],
+        // 收起时切换 = 展开：分支与 SIDER.EXPAND 相同
         'SIDER.TOGGLE': [
           { guard: 'isSiderCollapsedControlled', actions: ['markSiderSource', 'invokeOnExpand'] },
           { target: 'expanded', actions: ['markSiderSource', 'invokeOnExpand'] },
@@ -94,6 +99,7 @@ export const layoutMachine = createMachine({
       // 只在受控（siderCollapsed 为布尔）时回写；变回 undefined = 转非受控，不强制展开
       syncSiderCollapsed: ({ prop, send }) => {
         const collapsed = prop('siderCollapsed')
+        // 非受控：没有可回写的值，不处理
         if (collapsed === undefined)
           return
         send(collapsed ? { type: 'CONTROLLED.COLLAPSE' } : { type: 'CONTROLLED.EXPAND' })
@@ -109,12 +115,14 @@ export const layoutMachine = createMachine({
       settleSiderInstant: ({ state, prop, context, scope, flush, track }) => {
         let disposed = false
         const settle = (): void => flush(() => {
+          // 已经销毁或标记已撤：不用再处理
           if (disposed || !context.get('siderInstant'))
             return
           const sider = scope.getById(scope.partId('layout', 'sider'))
           if (sider) {
             // 同一批回调里开合刚变、宿主还没提交：留给提交之后由开合的跟踪再排的那一轮
             const presentation = resolveSiderPresentation(prop('siderPresentation'), prop('siderBreakpoint'), context.get('siderNarrow'))
+            // 开合或呈现形态还没跟上宿主：这一轮先放过，等提交之后的跟踪再排一轮
             if (sider.hasAttribute('data-collapsed') !== state.matches('collapsed') || sider.getAttribute('data-presentation') !== presentation)
               return
             void scope.getComputedStyle(sider).translate
@@ -144,9 +152,11 @@ export const layoutMachine = createMachine({
        */
       dismissSiderSheet: ({ prop, context, send, scope, refs }) => {
         const config = refs.get('config')
+        // 覆盖档的 Escape 兜底要靠运行时配置接入层栈；没有说明适配器没接线，直接报错
         if (!config)
           throw new Error('[xh] Layout 覆盖式侧栏缺少 RuntimeConfig')
         const doc = scope.getDoc()
+        // 配置里的 Scope 与层注册表必须和机器同属一个 Document，否则 Escape 会落到别的文档上
         if (config.scope.getDoc() !== doc || config.layerRegistry.ownerDocument !== doc)
           throw new Error('[xh] Layout 的 RuntimeConfig、LayerRegistry 与机器 Scope 必须属于同一 Document')
         const fallback = createEscapeFallback({

@@ -79,6 +79,7 @@ export const calendarPickerMachine = createMachine({
       // 整张禁用一票否决；只读只挡日期格（翻页与钻层照常）；到界 / 到顶 / 不可选的事实随事件带入
       canPress: ({ prop, event }) => {
         const e = event.current()
+        // 不是按下事件，整张禁用，或这个部件自己不可用（随事件带入）：不进按压态
         if (e.type !== 'PRESS.START' || prop('disabled') || e.disabled)
           return false
         return !(prop('readOnly') && isCellKey(e.key))
@@ -91,6 +92,7 @@ export const calendarPickerMachine = createMachine({
     actions: {
       ...calendarBaseActions({ cellTriggerQuery: calendarPickerCellTriggerQuery }),
 
+      // 记下正按住的是哪个部件（翻页钮、标题的年月钮或某个日期格）
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -99,21 +101,27 @@ export const calendarPickerMachine = createMachine({
       // 只收自己那一下：另一颗钮的 keyup 不该把正按着的这颗松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 只松开自己那一个：别的部件的松开事件不动它
         if (e.type === 'PRESS.END' && context.get('pressed') === e.key)
           context.set('pressed', null)
       },
+      // 按住的部件已不可操作时替它松开
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
+        // 整张禁用，或只读时按住的是日期格：松开
         if (pressed != null && (prop('disabled') || (prop('readOnly') && isCellKey(pressed))))
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 视窗翻页后只松开按住的日期格，正按着的翻页钮留着
       releaseCellPress: ({ context }) => {
         const pressed = context.get('pressed')
+        // 按住的是日期格才松开
         if (pressed != null && isCellKey(pressed))
           context.set('pressed', null)
       },
 
+      // 外部整组设值：按单选 / 多选规则归一后替换
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -127,12 +135,14 @@ export const calendarPickerMachine = createMachine({
         if (e.type !== 'CELL.SELECT')
           return
         const multiple = prop('multiple') === true
+        // 单选：新值直接顶掉旧值
         if (!multiple) {
           context.set('value', [e.value])
           return
         }
         const current = context.get('value')
         const max = calendarPickerMaxSelected(prop('maxSelected'), multiple)
+        // 多选已选满且这一个还没选中：不再加；点已选中的不受上限限制
         if (!current.includes(e.value) && max != null && current.length >= max)
           return
         const next = toggleArrayValue(current, e.value)

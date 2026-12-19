@@ -64,6 +64,7 @@ export interface XhVirtualizerRootProps extends Omit<ComponentPropsWithRef<'div'
   children?: SlotChildren<VirtualizerRootSlotProps>
 }
 
+/** 虚拟化根：把配置交给机器，经提供者让子部件共享，并经 children 载荷交出窗口条目、总长与命令式方法。 */
 export function XhVirtualizerRoot({
   count,
   estimateSize,
@@ -143,6 +144,7 @@ export function XhVirtualizerViewport({ children, ...rest }: XhVirtualizerViewpo
 }
 
 export interface XhVirtualizerContentProps extends ComponentPropsWithRef<'div'> {}
+/** 内容层：撑出总长的那一层，节点引用交给机器以观察它长高。 */
 export function XhVirtualizerContent({ children, ...rest }: XhVirtualizerContentProps): ReactNode {
   const ctx = useVirtualizerContext()
   return (
@@ -165,6 +167,7 @@ export interface XhVirtualizerItemProps extends Omit<ComponentPropsWithRef<'div'
   measure?: boolean
 }
 
+/** 条目外壳：按下标取 connect 的定位属性，向机器登记自己的节点；开了 measure 时每次提交后回传真实尺寸。 */
 export function XhVirtualizerItem({ value, measure, children, ...rest }: XhVirtualizerItemProps): ReactNode {
   const ctx = useVirtualizerContext()
   const el = useRef<HTMLElement | null>(null)
@@ -172,6 +175,7 @@ export function XhVirtualizerItem({ value, measure, children, ...rest }: XhVirtu
   // 不给依赖数组：每次提交后都量一次，此刻节点已落进 DOM
   const { api } = ctx
   useEffect(() => {
+    // 没开 measure：尺寸按估算值计算，不回传
     if (measure)
       api.measureElement(el.current)
   })

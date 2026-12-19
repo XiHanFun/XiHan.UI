@@ -32,8 +32,10 @@ export const CONTEXT_MENU_MOVE_TOLERANCE = 10
 
 /** 坐标按分量比；按引用比会把同一坐标的重复写入判成变了，定位白重挂一次。 */
 function samePoint(a: ContextMenuPoint | null, b: ContextMenuPoint | null | undefined): boolean {
+  // 同一个引用（含同为 null）视为相等
   if (a === b)
     return true
+  // 只有一边为空：必然不等
   if (!a || !b)
     return false
   return a.x === b.x && a.y === b.y
@@ -41,6 +43,7 @@ function samePoint(a: ContextMenuPoint | null, b: ContextMenuPoint | null | unde
 
 /** 触发区的起始角。没有光标坐标时的锚点，与键盘入口（ContextMenu / Shift+F10）同一条规则。 */
 function triggerOrigin(el: HTMLElement | null): ContextMenuPoint | null {
+  // 没有触发区节点：取不到起始角
   if (!el)
     return null
   const rect = el.getBoundingClientRect()
@@ -69,6 +72,7 @@ export const contextMenuMachine = createMachine({
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解与焦点资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
   effects: ['trackLayer', 'trackInnerTabStop'],
+  // 监听属性与坐标的变化，驱动受控同步、禁用收起与坐标重挂
   watch: ({ track, prop, context, action }) => {
     // 受控（open 给定）时用户事件只发意图、不自改状态，由这条 track 派发 CONTROLLED.* 回写
     track([() => prop('open')], () => action(['syncOpen']))
@@ -85,6 +89,7 @@ export const contextMenuMachine = createMachine({
     'RADIO.VALUE.SET': { actions: ['setRadioValue'] },
   },
   states: {
+    // closed：菜单收起，等右键、菜单键、命令式展开或长按开始
     closed: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
@@ -96,6 +101,7 @@ export const contextMenuMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setPoint', 'setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setPoint', 'setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
         ],
+        // 命令式展开（openAt / setOpen）：禁用则忽略；受控只发意图；非受控才转到 open，候选与 CONTEXT.MENU 一致
         'OPEN': [
           { guard: 'isDisabled' },
           { guard: 'isOpenControlled', actions: ['setPoint', 'setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
@@ -113,6 +119,7 @@ export const contextMenuMachine = createMachine({
     pressing: {
       effects: ['trackLongPress'],
       on: {
+        // 长按计时走完：禁用则放弃回到 closed；受控只发意图；非受控以按下那一刻的坐标展开
         'after.longPressDelay': [
           { guard: 'isDisabled', target: 'closed' },
           { guard: 'isOpenControlled', actions: ['setPointFromPress', 'setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
@@ -144,6 +151,7 @@ export const contextMenuMachine = createMachine({
         // 定位由 watch 追着坐标重挂，层与焦点域全程不动
         'CONTEXT.MENU': { actions: ['setPoint'] },
         'OPEN': { actions: ['setPoint'] },
+        // 关闭：受控只发意图，等宿主写回 open；非受控转到 closed。两条都先记下是否归还焦点
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
@@ -172,6 +180,7 @@ export const contextMenuMachine = createMachine({
         return !(e.type === 'ITEM.PRESS.START' && e.disabled)
       },
       ...menuMachineGuards<ContextMenuSchema>(),
+      // 长按期间手指滑出容差范围才算滑走；起点丢失也当作已滑走
       movedBeyondTolerance: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.MOVE')
@@ -193,10 +202,12 @@ export const contextMenuMachine = createMachine({
       startItemPress: itemPress.start,
       endItemPress: itemPress.end,
       releaseItemPress: itemPress.release,
+      // 展开途中被禁用：展开态发 CLOSE，长按计时态发 PRESS.END，让状态自己退回 closed
       closeWhenDisabled: ({ prop, context, state, send }) => {
         if (!prop('disabled'))
           return
         context.set('pressedValue', null)
+        // 按当前所处状态选退出方式
         if (state.get() === 'open')
           send({ type: 'CLOSE' })
         else if (state.get() === 'pressing')
@@ -205,6 +216,7 @@ export const contextMenuMachine = createMachine({
       // 展开期外坐标也照记：受控时状态要等宿主写回 open 才转移，届时读的就是这里存下的这一份
       setPoint: ({ context, event }) => {
         const e = event.current()
+        // 右键必带坐标；OPEN 只有给了坐标才更新，命令式展开不带坐标时沿用旧锚点
         if (e.type === 'CONTEXT.MENU')
           context.set('point', { x: e.x, y: e.y })
         else if (e.type === 'OPEN' && e.x != null && e.y != null)
@@ -213,9 +225,11 @@ export const contextMenuMachine = createMachine({
       // 长按走完时手指还停在起点上：锚点取按下那一刻的坐标，不取计时到点时的
       setPointFromPress: ({ context }) => {
         const from = context.get('pressPoint')
+        // 按下时没记到起点：保持原坐标
         if (from)
           context.set('point', { x: from.x, y: from.y })
       },
+      // 记下长按的起点，供判断滑走与到点时定位用
       setPressPoint: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -236,15 +250,18 @@ export const contextMenuMachine = createMachine({
         const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside')
         context.set('returnFocus', !handedOff)
       },
+      // 挑选展开后的初始焦点锚点；条目离场（ITEM.LOST）后也用它重挑
       setInitialFocusedValue: ({ refs, context, state, event, flush }) => {
         // 锚点条目离场后的重挑：只在此前真有过锚点时补，判据取自机器自己的状态而不是事件类型——
         // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的条目并把 Tab 位从容器上摘走
         const repick = event.current().type === 'ITEM.LOST'
+        // 重挑：此前没有锚点就不补；有锚点则先清掉，再按下面的规则重新挑
         if (repick) {
           if (context.get('focusedValue') == null)
             return
           context.set('focusedValue', null)
         }
+        // 按意图找第一个或最后一个可停留条目写进锚点；意图为 none 且不是重挑时不挑
         const pick = (): void => {
           const intent = context.get('focusIntent')
           // intent 为 none 时锚点留空，焦点由焦点域兜底落到 content 上
@@ -262,6 +279,7 @@ export const contextMenuMachine = createMachine({
         pick()
         // 初始即展开时 WC 侧条目的身份标记要等首次 wire() 才写上，这一刻查不到条目，推迟一拍再挑一次
         flush(() => {
+          // 推迟一拍后条目已挂上而锚点仍空：再挑一次
           if (state.get() === 'open' && context.get('focusedValue') == null)
             pick()
         })
@@ -280,6 +298,7 @@ export const contextMenuMachine = createMachine({
         let disposed = false
         flush(() => {
           const trigger = refs.get('getTriggerEl')()
+          // 宿主已卸载，或没有触发区节点：不盯
           if (disposed || !trigger)
             return
           stop = watchInnerTabStop(trigger, OWN_OVERLAY_SELECTOR, value => context.set('innerTabStop', value))
@@ -300,10 +319,12 @@ export const contextMenuMachine = createMachine({
         clear: () => context.set('position', null),
         // 坐标变了由 watch 调这个钩子重挂一轮，层与焦点域原地不动
         onSchedule: schedule => refs.set('reanchor', schedule),
+        // 返回菜单的虚拟锚点：光标坐标，缺省退回触发区起始角
         getAnchor: () => {
           // 受控 open、defaultOpen 直接进展开态、命令式 setOpen 未给坐标：三条路都没有光标坐标，
           // 锚点退回触发区的起始角
           const point = context.get('point') ?? triggerOrigin(refs.get('getTriggerEl')())
+          // 光标坐标与触发区都拿不到：告警并放弃定位
           if (!point) {
             reportDiagnostic({
               code: DIAGNOSTIC_CODES.overlayMissingAnchor,
@@ -351,9 +372,11 @@ export const contextMenuMachine = createMachine({
               // 显式指定落焦点，两种落点都不交给 Tab 序列探测。
               initialFocus: () => {
                 const content = refs.get('getContentEl')()
+                // 内容节点还没挂上：没有可落焦点的元素
                 if (!content)
                   return null
                 const anchor = context.get('focusedValue')
+                // 有锚点就落到该条目；条目还没挂上时返回 null，让焦点域稍后重试
                 if (anchor != null)
                   return queryItems(content, contextMenuItemQuery).find(el => itemValue(el) === anchor) ?? null
                 // 本轮该有锚点却还没挑出来时让焦点域重试；指针打开则焦点歇在菜单容器。

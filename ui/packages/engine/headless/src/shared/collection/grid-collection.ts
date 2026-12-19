@@ -27,8 +27,10 @@ export function normalizeGridSelection(next: readonly string[], mode: GridSelect
  * 单选下点已选中的那一条仍是选中它——单选集合里「一条都不选」不是用户点得出来的状态。
  */
 export function toggleGridSelection(current: readonly string[], value: string, mode: GridSelectionMode): string[] {
+  // 不可选：选中集原样返回
   if (mode === 'none')
     return [...current]
+  // 单选：直接换成这一条
   if (mode === 'single')
     return [value]
   return toggleArrayValue(current, value)
@@ -61,18 +63,24 @@ export interface GridKeyOptions {
  */
 export function readGridKey(event: KeyboardEvent, options: GridKeyOptions): GridKey | null {
   const command = event.ctrlKey || event.metaKey
+  // Ctrl / Cmd + A（不带 Alt）：全选
   if (command && !event.altKey && (event.key === 'a' || event.key === 'A'))
     return { kind: 'select-all' }
   const intent = command || event.altKey ? null : navIntentFromKey(event.key, { axis: options.axis, dir: options.dir })
+  // 方向键：导航，按着 Shift 表示扩选
   if (intent)
     return { kind: 'navigate', intent, extend: event.shiftKey }
+  // Delete / Backspace：摘除
   if (event.key === 'Delete' || event.key === 'Backspace')
     return { kind: 'delete' }
+  // Enter：确认
   if (event.key === 'Enter')
     return { kind: 'enter' }
   const query = !command && !event.altKey ? options.typeahead?.push(event.key) ?? null : null
+  // 连打检索：缓冲区里有字符才命中
   if (query != null)
     return { kind: 'typeahead', query }
+  // 空格：缓冲区为空时才落到这里，当选中键用
   if (event.key === ' ')
     return { kind: 'space', extend: event.shiftKey }
   return null
@@ -117,9 +125,14 @@ export interface GridCollection {
   selectAll: (container: HTMLElement, current: readonly string[]) => string[]
 }
 
+/**
+ * 网格类集合（网格列表、标签组）共用的焦点辅助：把焦点搬到某一条、
+ * 按导航意图或连打检索移动、整体获得焦点时落到合适的一条，以及全选。
+ */
 export function createGridCollection(options: GridCollectionOptions): GridCollection {
   const { items, anchor } = options
 
+  // 把焦点交给这个元素并通知 onFocus，返回它的 value；元素没有 value 时返回 null
   const focusValue = (el: HTMLElement | null): string | null => {
     const next = itemValue(el)
     if (next == null)
@@ -129,6 +142,7 @@ export function createGridCollection(options: GridCollectionOptions): GridCollec
     return next
   }
 
+  // 选择次序：调用方给了就用它，否则现查活 DOM 的条目顺序与禁用状态
   const order = (container: HTMLElement): SelectionOrder => {
     if (options.order)
       return options.order
@@ -150,8 +164,10 @@ export function createGridCollection(options: GridCollectionOptions): GridCollec
         skip: isItemDisabled,
       }))
     },
+    // 容器本身获得焦点：落到第一个已选中且可用的条目，没有就落第一个可用的
     enter: (event) => {
       const container = event.currentTarget as HTMLElement
+      // 焦点不是落在容器本身，或是从容器内部移过来的：不处理
       if (event.target !== container || contains(container, event.relatedTarget as Node | null))
         return
       const all = items(container)

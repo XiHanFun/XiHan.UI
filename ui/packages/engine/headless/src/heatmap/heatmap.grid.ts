@@ -58,6 +58,7 @@ export function heatmapCellKey(ref: HeatmapCellRef): string {
 
 /** 两个身份是不是同一格。 */
 export function sameHeatmapCell(a: HeatmapCellRef | null | undefined, b: HeatmapCellRef | null | undefined): boolean {
+  // 任一边为空：只有两边都空才算同一格
   if (a == null || b == null)
     return a == null && b == null
   return a.date === b.date && a.row === b.row && a.column === b.column
@@ -95,6 +96,7 @@ export function heatmapDatumDetails(
  */
 export function heatmapDetailsOf(options: HeatmapGridOptions, ref: HeatmapCellRef): HeatmapDatumDetails {
   const format = heatmapValueFormat(options)
+  // 矩阵形态按行列查，其余形态按日期查
   if ((options.variant ?? 'calendar') === 'matrix') {
     const row = ref.row ?? ''
     const column = ref.column ?? ''
@@ -110,6 +112,7 @@ export function heatmapDetailsOf(options: HeatmapGridOptions, ref: HeatmapCellRe
  */
 export function heatmapHasData(options: HeatmapGridOptions): boolean {
   const items = options.value ?? []
+  // 矩阵形态：行列都在轴上的数据才算
   if ((options.variant ?? 'calendar') === 'matrix') {
     const rows = new Set(buildHeatmapAxis(options.rows).map(item => item.value))
     const columns = new Set(buildHeatmapAxis(options.columns).map(item => item.value))
@@ -117,9 +120,11 @@ export function heatmapHasData(options: HeatmapGridOptions): boolean {
   }
   const startTime = parseHeatmapDate(options.startDate)
   const endTime = parseHeatmapDate(options.endDate)
+  // 区间不合法：没有任何一天能落进来
   if (startTime == null || endTime == null)
     return false
   return items.some((item) => {
+    // 按行列写的数据不属于日期形态
     if (!isDateDatum(item))
       return false
     const time = parseHeatmapDate(item.date)

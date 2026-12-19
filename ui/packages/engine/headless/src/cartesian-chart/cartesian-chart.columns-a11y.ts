@@ -24,11 +24,15 @@ export const COLUMNS_TABLE_RANGES = 100
 function endsOf(y: Float64Array, n: number): [number, number] {
   let first = -1
   let last = -1
+  // 从头找第一个有限值的位置；一直没有就保持 -1
   for (let i = 0; i < n && first < 0; i++) {
+    // 有限数才算有值
     if (Number.isFinite(y[i] as number))
       first = i
   }
+  // 从尾找最后一个有限值的位置
   for (let i = n - 1; i >= 0 && last < 0; i--) {
+    // 有限数才算有值
     if (Number.isFinite(y[i] as number))
       last = i
   }
@@ -42,13 +46,16 @@ export interface CartesianColumnsA11y {
   readonly aggregated: { readonly rows: number, readonly ranges: number } | null
 }
 
+/** 列存储数据的摘要与数据表：摘要按系列统计个数、极值、首末与涨跌；行数过多时数据表按自变量区间聚合。 */
 export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats, translations: CartesianChartTranslations): CartesianColumnsA11y {
   const n = columns.length
   const keyText = (s: CartesianColumnSeries | null, p: number): string => formats.key(columnsKeyAt(columns, s, p))
   const point = (s: CartesianColumnSeries, p: number, value: number): ChartSummaryPoint => ({ key: keyText(s, p), value: formats.value(value) })
   const series = columns.visible.map((s) => {
     let count = 0
+    // 统计有值的点数
     for (let i = 0; i < n; i++) {
+      // 有限数才计入
       if (Number.isFinite(s.y[i] as number))
         count++
     }
@@ -79,8 +86,11 @@ export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats
   const ohlcFields = ['open', 'high', 'low', 'close'] as const
   const columnsOf: TableModel['columns'][number][] = [{ id: 'key', label: translations.keyLabel }]
   const many = columns.visible.length > 1
+  // 逐系列定列：K 线开高低收各一列，其余一系列一列
   for (const s of columns.visible) {
+    // K 线系列：开高低收各占一列
     if (s.ohlc) {
+      // 一个系列多个字段时，多系列图的列名前加系列名
       for (const f of ohlcFields)
         columnsOf.push({ id: `${s.spec.id}:${f}`, label: many ? `${s.spec.name} ${translations.ohlcColumns[f]}` : translations.ohlcColumns[f] })
     }
@@ -90,6 +100,7 @@ export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats
   }
   const missing = { value: null, text: translations.missingValue }
   const cell = (v: number): TableModel['rows'][number]['cells'][number] => (Number.isFinite(v) ? { value: v, text: formats.value(v) } : missing)
+  // 行数在上限内：一个键一行，逐点写出
   if (n <= COLUMNS_TABLE_ROWS || !primary) {
     const rows = Array.from({ length: n }, (_, p) => ({
       key: columnsKeyAt(columns, primary, p),
@@ -105,27 +116,34 @@ export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats
   const rows: TableModel['rows'][number][] = []
   const x = primary.x
   const sorted = columns.key === primary.x
+  // 行数太多：按自变量区间聚合，每个区间一行
   for (let r = 0; r + 1 < edges.length; r++) {
     const lo = edges[r] as number
     const hi = edges[r + 1] as number
     const a = sorted ? bisectLeft(x, lo) : 0
     const b = sorted ? bisectLeft(x, hi) : n
+    // 自变量有序时，区间内没有点就不出这一行
     if (sorted && a >= b)
       continue
+    // 一个系列在这个区间里的取值范围，写成一格「最小 – 最大」；没有值记为缺失
     const range = (s: CartesianColumnSeries): TableModel['rows'][number]['cells'][number] => {
       let min = Number.POSITIVE_INFINITY
       let max = Number.NEGATIVE_INFINITY
+      // 自变量有序：二分得到的位置范围上直接取范围
       if (sorted) {
         const e = createYRange(s, a, b)
+        // 有范围就取其最小最大
         if (e) {
           min = e[0]
           max = e[1]
         }
       }
       else {
+        // 自变量无序：整列扫一遍，只取落在区间内的有限值
         for (let i = 0; i < n; i++) {
           const xi = s.x[i] as number
           const v = s.y[i] as number
+          // 落在 [lo, hi) 里且有值的点才计入
           if (xi >= lo && xi < hi && Number.isFinite(v)) {
             min = Math.min(min, v)
             max = Math.max(max, v)
@@ -135,6 +153,7 @@ export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats
       return Number.isFinite(min) ? { value: [min, max], text: min === max ? formats.value(min) : `${formats.value(min)} – ${formats.value(max)}` } : missing
     }
     const cells = columns.visible.flatMap((s) => {
+      // 非 K 线系列，或自变量无序：只给范围一格；K 线系列在有序时合并成区间的开高低收
       if (!s.ohlc || !sorted)
         return [range(s)]
       const merged = bucketOhlc(s.ohlc.open, s.ohlc.high, s.ohlc.low, s.ohlc.close, a, b, b - a)
@@ -155,6 +174,7 @@ export function createYExtent(s: CartesianColumnSeries, n: number): { min: numbe
   let max = Number.NEGATIVE_INFINITY
   let minAt = -1
   let maxAt = -1
+  // 逐点比较，记下最小与最大及其位置；缺失值（NaN）的比较恒为假，自然被跳过
   for (let i = 0; i < n; i++) {
     const v = s.y[i] as number
     if (v < min) {
@@ -181,20 +201,24 @@ function rangeEdges(columns: CartesianColumns, primary: CartesianColumnSeries): 
   const x = primary.x
   let lo = Number.POSITIVE_INFINITY
   let hi = Number.NEGATIVE_INFINITY
+  // 自变量列本身有序：定义域直接取首末两个值
   if (columns.key === x) {
     lo = x[0] as number
     hi = x[n - 1] as number
   }
   else {
     const e = primary.xExtent?.extent(0, n)
+    // 否则取该系列自变量的范围
     if (e) {
       lo = e.min
       hi = e.max
     }
   }
+  // 范围取不到、或只有一个值：没有可切的区间，给出单个区间 [lo, lo + 1]
   if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo === hi)
     return [lo, lo + 1]
   let edges: number[]
+  // 时间轴：按时间刻度的整边界切，并补上盖住最大值的终点边界
   if (columns.spec.time) {
     const { intervals } = intervalsOf(columns.spec)
     const chosen = timeTickInterval(new Date(lo), new Date(hi), COLUMNS_TABLE_RANGES, intervals)
@@ -206,6 +230,7 @@ function rangeEdges(columns: CartesianColumns, primary: CartesianColumnSeries): 
     const scale = scaleLinear({ domain: [lo, hi], range: [0, 1] }).nice(COLUMNS_TABLE_RANGES)
     edges = scale.ticks(COLUMNS_TABLE_RANGES)
     const step = edges.length > 1 ? (edges[1] as number) - (edges[0] as number) : 1
+    // 最后一个边界还没盖住最大值时再补一格
     if ((edges.at(-1) as number) <= hi)
       edges.push((edges.at(-1) as number) + step)
   }

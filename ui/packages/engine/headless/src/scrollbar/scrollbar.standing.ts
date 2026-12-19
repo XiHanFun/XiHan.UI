@@ -35,6 +35,7 @@ export function scrollbarsShareCorner(
   axisCount: number,
   given?: ScrollbarStandingProps,
 ): boolean {
+  // 少于两条轴，或有轴还没建起：不让出交叉口
   if (axisCount < 2 || services.length !== axisCount)
     return false
   return services.every(service => service != null && scrollbarStanding(service, given))

@@ -49,8 +49,10 @@ function renderDefs(api: RadarChartApi): VNode {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: RadarChartApi, mark: ChartMark): VNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 系列分组：递归画里面的面积、轮廓与顶点
   if (mark.kind === 'group')
     return h('g', props, mark.children.map(child => renderMark(api, child)))
+  // 文字标记（指标名、圈数值）
   if (mark.kind === 'text')
     return h('text', props, mark.text)
   return h('path', props)
@@ -59,6 +61,7 @@ function renderMark(api: RadarChartApi, mark: ChartMark): VNode {
 /** 缺省的提示框内容：头部是指标名，每个可见实体一行（色标、数值、实体名）。 */
 function renderTooltipContent(api: RadarChartApi): VNode[] {
   const tooltip = api.tooltip
+  // 没有激活的顶点：不显示提示框内容
   if (!tooltip)
     return []
   return [
@@ -74,6 +77,7 @@ function renderTooltipContent(api: RadarChartApi): VNode[] {
 /** 标题：图表的可及名来源。 */
 export const XhRadarChartCaption = defineComponent({
   name: 'XhRadarChartCaption',
+  // 渲染标题
   setup(_, { slots }) {
     const ctx = useRadarChartContext()
     return () => h('figcaption', ctx.api.value.getCaptionProps(), slots.default?.())
@@ -83,6 +87,7 @@ export const XhRadarChartCaption = defineComponent({
 /** 图例：项由组件按实体生成；只有一个实体时整条收起。 */
 export const XhRadarChartLegend = defineComponent({
   name: 'XhRadarChartLegend',
+  // 渲染图例：每个实体一个开关按钮，色标与名字各一格
   setup() {
     const ctx = useRadarChartContext()
     return () => {
@@ -99,6 +104,7 @@ export const XhRadarChartLegend = defineComponent({
 /** 视口：尺寸观测的宿主，块尺寸由组件槽决定。 */
 export const XhRadarChartViewport = defineComponent({
   name: 'XhRadarChartViewport',
+  // 渲染视口，并把节点登记给机器去量尺寸
   setup(_, { slots }) {
     const ctx = useRadarChartContext()
     return () => h('div', {
@@ -111,6 +117,7 @@ export const XhRadarChartViewport = defineComponent({
 /** 绘图区：网格与指标名在下，准线其次，各实体的面积、轮廓与顶点再上，焦点环最上。 */
 export const XhRadarChartPlot = defineComponent({
   name: 'XhRadarChartPlot',
+  // 按层叠次序收齐标记，画成一个 SVG：网格与指标名在下，准线其次，数据层再上，焦点环最上
   setup() {
     const ctx = useRadarChartContext()
     return () => {
@@ -127,6 +134,7 @@ export const XhRadarChartTooltip = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: RadarChartTooltipSlotProps) => VNode[]
   }>,
+  // 渲染提示框：作用域插槽优先，否则用缺省内容
   setup(_, { slots }) {
     const ctx = useRadarChartContext()
     return () => {
@@ -141,6 +149,7 @@ export const XhRadarChartTooltip = defineComponent({
 /** 空态：没有可画的数据时显示，缺省文字取文案。 */
 export const XhRadarChartEmpty = defineComponent({
   name: 'XhRadarChartEmpty',
+  // 渲染空态：插槽优先，否则用文案
   setup(_, { slots }) {
     const ctx = useRadarChartContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.() ?? ctx.api.value.emptyText)
@@ -191,6 +200,7 @@ export const XhRadarChartRoot = defineComponent({
     /** 缺省结构里的空态内容。 */
     empty?: () => VNode[]
   }>,
+  // 按顺序：建机器并把变化转成事件（含 v-model 用的 update:*）→ 经 provide 交给子部件 → 渲染 figure：默认插槽优先，否则铺缺省结构，末尾追加摘要与数据表
   setup(props, { slots, emit }) {
     const ctx = useRadarChart(withXhConfig('radar-chart', props) as RadarChartProps, {
       onHiddenSeriesChange: (details) => {

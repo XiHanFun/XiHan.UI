@@ -85,6 +85,7 @@ export class XhWatermarkElement extends XhElement {
     }
   }
 
+  /** 把 connect 的属性铺到作者写的 root 与 content 节点上。 */
   protected wire(): void {
     const api = connectWatermark(this.ctrl.service, wcNormalize)
 

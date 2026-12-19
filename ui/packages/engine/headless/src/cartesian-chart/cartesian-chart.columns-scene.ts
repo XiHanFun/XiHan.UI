@@ -42,13 +42,17 @@ function templatesOf(s: CartesianSeriesSpec): Mark[] {
   const paint = paintOf(s)
   const rect = (part: string, trend?: 'rise' | 'fall'): Mark => ({ kind: 'rect', key: part, part, x: 0, y: 0, width: 0, height: 0, paint: trend ? { ...paint, trend } : paint })
   const path = (part: string, trend?: 'rise' | 'fall'): Mark => ({ kind: 'path', key: part, part, d: '', paint: trend ? { ...paint, trend } : paint })
+  // 按标记种类生成样式探针：折线（区间带只有面）、散点、K 线（蜡烛或美国线）、柱
   switch (s.mark) {
     case 'line': {
+      // 区间带：只要填充面
       if (s.yLow)
         return [{ kind: 'area', key: 'area', part: 'area-fill', points: [], curve: 'linear', paint }]
       const out: Mark[] = [{ kind: 'line', key: 'line', part: 'line', points: [], curve: 'linear', paint }]
+      // 带面积的折线再加一块面
       if (s.area)
         out.push({ kind: 'area', key: 'area', part: 'area-fill', points: [], curve: 'linear', paint })
+      // 自动圆点的折线再加一个点
       if (s.symbols === 'auto')
         out.push({ kind: 'symbol', key: 'dot', part: 'dot', x: 0, y: 0, size: 0, symbol: 'circle', paint })
       return out
@@ -68,6 +72,7 @@ function templatesOf(s: CartesianSeriesSpec): Mark[] {
 
 /** 数据引用对应的位置：引用的 index 是行的序号。滑出窗口、这一行没有值时为 −1。 */
 export function columnsPositionOf(columns: CartesianColumns, s: CartesianColumnSeries | undefined, ref: ChartDatumRef | null): number {
+  // 没有引用或系列：没有位置
   if (!ref || !s)
     return -1
   const p = ref.index - columns.start
@@ -77,6 +82,7 @@ export function columnsPositionOf(columns: CartesianColumns, s: CartesianColumnS
 /** 某个位置在绘图区里的锚点：柱顶、点、线上的点、K 线的收盘、区间带的正中；没有值为 null。 */
 export function columnsAnchorAt(columns: CartesianColumns, layout: CartesianColumnsLayout, s: CartesianColumnSeries, p: number): { x: number, y: number } | null {
   const v = s.y[p] as number
+  // 这一行没有值：没有锚点
   if (!Number.isFinite(v))
     return null
   const along = columns.spec.ordinal && s.x === columns.key ? p : s.x[p] as number
@@ -93,6 +99,7 @@ export function columnsKeyAt(columns: CartesianColumns, s: CartesianColumnSeries
   return columns.spec.time ? new Date(v) : v
 }
 
+/** 列式数据的场景：只造网格、坐标轴、注释与系列分组（子标记只是样式探针）；系列的真实图形由画布栅格化另画。 */
 export function columnsScene(columns: CartesianColumns, layout: CartesianColumnsLayout, annotations: readonly CartesianAnnotation[], version: number): CartesianColumnsScene {
   const { plot, metrics, formats, font, measurer } = layout
   const { base } = columns.spec
@@ -102,14 +109,20 @@ export function columnsScene(columns: CartesianColumns, layout: CartesianColumns
 
   // —— 网格与坐标轴 ——
   const gridLines: Mark[] = []
+  // —— 网格与坐标轴 ——  数值轴的网格线缺省画，自变量轴的网格线要作者打开
   if (base.yAxis.grid !== false) {
+    // 逐个刻度画一条横线
     for (const tick of layout.valueAxis.ticks) {
+      // 刻度位置算不出来的跳过
       if (Number.isFinite(tick.offset))
         gridLines.push(gridLine(`grid:v:${String(tick.value)}`, plot.x, crisp(tick.offset), plot.x + plot.width, crisp(tick.offset)))
     }
   }
+  // 自变量轴的网格线要作者打开才画
   if (base.xAxis.grid) {
+    // 逐个刻度画一条竖线
     for (const tick of layout.keyAxis.ticks) {
+      // 刻度位置算不出来的跳过
       if (Number.isFinite(tick.offset))
         gridLines.push(gridLine(`grid:k:${String(tick.value instanceof Date ? tick.value.valueOf() : tick.value)}`, crisp(tick.offset), plot.y, crisp(tick.offset), plot.y + plot.height))
     }
@@ -124,10 +137,13 @@ export function columnsScene(columns: CartesianColumns, layout: CartesianColumns
     const n = v instanceof Date ? v.valueOf() : v
     return typeof n === 'number' && Number.isFinite(n) ? layout.valueScale.map(n) ?? Number.NaN : Number.NaN
   }
+  // 自变量轴上的一个键（或数值）→ 像素；不在轴上返回 NaN
   const keyAt = (k: unknown): number => {
     const n = k instanceof Date ? k.valueOf() : k
+    // 不是有限数：不在轴上
     if (typeof n !== 'number' || !Number.isFinite(n))
       return Number.NaN
+    // 等距轴：先按键二分找到最近的行再取它的位置
     if (columns.spec.ordinal) {
       const key = columns.key
       return key && columns.length > 0 ? layout.keyToPixel(nearestIndex(key, n)) : Number.NaN
@@ -139,9 +155,11 @@ export function columnsScene(columns: CartesianColumns, layout: CartesianColumns
   annotations.forEach((a, index) => {
     const key = `annotation:${index}`
     const labelKey = `annotation-label:${index}`
+    // 参考线：横跨（纵贯）绘图区的一条线，标签写在线端
     if (a.kind === 'line') {
       const onValueAxis = a.axis === 'y'
       const at = onValueAxis ? valueAt(a.value) : keyAt(a.value)
+      // 值落在轴外：不画
       if (!Number.isFinite(at))
         return
       const c = crisp(at)
@@ -154,9 +172,11 @@ export function columnsScene(columns: CartesianColumns, layout: CartesianColumns
       info.set(labelKey, { kind: 'line', seriesId: null })
       return
     }
+    // 参考带：盖住 from 到 to 之间的整条带，超出绘图区的部分裁掉
     if (a.kind === 'band') {
       const onValueAxis = a.axis === 'y'
       const ends = onValueAxis ? [valueAt(a.from), valueAt(a.to)] : [keyAt(a.from), keyAt(a.to)]
+      // 任一端落在轴外：不画
       if (!ends.every(Number.isFinite))
         return
       const lo = Math.min(...ends)
@@ -166,18 +186,22 @@ export function columnsScene(columns: CartesianColumns, layout: CartesianColumns
         : { x: Math.max(plot.x, lo), y: plot.y, width: Math.max(0, Math.min(plot.x + plot.width, hi) - Math.max(plot.x, lo)), height: plot.height }
       back.push({ kind: 'rect', key, part: 'annotation', ...rect })
       info.set(key, { kind: 'band', seriesId: null })
+      // 带只有作者写了标签才标
       if (a.label != null) {
         front.push(text(labelKey, rect.x + gap, rect.y + gap, a.label, 'start', 'top'))
         info.set(labelKey, { kind: 'band', seriesId: null })
       }
       return
     }
+    // 剩下只处理标出的点
     if (a.kind !== 'point')
       return
     const s = columns.visible.find(v => v.spec.id === a.series)
+    // 系列不存在（已隐藏）或没有数据：不画
     if (!s || columns.length === 0)
       return
     let p = -1
+    // 按 at 选中一行：last 取最后一个有值的行，max / min 取极值所在行，{ x } 取离该键最近的行
     if (a.at === 'last') {
       for (let i = columns.length - 1; i >= 0 && p < 0; i--) {
         if (Number.isFinite(s.y[i] as number))
@@ -191,6 +215,7 @@ export function columnsScene(columns: CartesianColumns, layout: CartesianColumns
     else if (typeof a.at === 'object' && columns.key) {
       p = nearestIndex(columns.key, columnsKeyNumber(a.at.x))
     }
+    // 选不到位置（该行没有值）：不画
     const anchor = p < 0 ? null : columnsAnchorAt(columns, layout, s, p)
     if (!anchor)
       return

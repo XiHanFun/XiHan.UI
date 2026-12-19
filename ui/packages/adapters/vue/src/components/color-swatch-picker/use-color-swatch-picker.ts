@@ -24,6 +24,7 @@ export interface ColorSwatchPickerContext {
   labelCount: Ref<number>
 }
 
+/** 建立色板：建立机器，并算出 connect 的 api。 */
 export function useColorSwatchPicker(
   props: ColorSwatchPickerSchema['props'],
   onValueChange?: ColorSwatchPickerSchema['props']['onValueChange'],

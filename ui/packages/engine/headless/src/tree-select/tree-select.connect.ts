@@ -26,6 +26,7 @@ import { resolveTreeSelectSearch } from './tree-select.search'
 
 const parts = treeSelectAnatomy.build()
 
+/** 把树选择机器的当前状态连成各部件的属性、事件与命令式方法；每次状态变化后重算一遍。 */
 export function connectTreeSelect<T extends PropTypes>(
   service: Service<TreeSelectSchema>,
   normalize: NormalizeProps<T>,
@@ -79,6 +80,7 @@ export function connectTreeSelect<T extends PropTypes>(
   // 虚拟窗口：键盘与检索按这份可见行算，DOM 只承载窗口里那几行。搜索视图的可见行由组件自己裁，
   // 外部 Virtualizer 的 count 对不上，两者不能同开
   const virtualizer = prop('virtualizer')
+  // 外部 Virtualizer 的行数与搜索裁剪后的行数对不上：两者不能同开
   if (virtualizer && searchable)
     throw new Error('[xh] TreeSelect 的 virtualizer 与 searchable 不能同时开启：搜索视图的可见行由组件裁剪，Virtualizer.count 无从对齐')
   assertCollectionVirtualizer('TreeSelect', virtualizer, rows.length, prop('collection') != null)
@@ -105,8 +107,10 @@ export function connectTreeSelect<T extends PropTypes>(
   const checkMarkOf = (v: string): 'checked' | 'indeterminate' | 'unchecked' =>
     isSelected(v) ? 'checked' : isIndeterminate(v) ? 'indeterminate' : 'unchecked'
   const isExpanded = (v: string): boolean => viewExpanded.includes(v)
+  // 分支的按需加载快照：不是 collection 里的节点或没有懒加载入口返回 null；有入口但还没发起过是 idle
   const branchLoadState = (v: string): TreeSelectBranchLoadSnapshot | null => {
     const node = findTreeSelectNode(sourceCollection, v, context.get('loadedChildren'))
+    // 找不到节点，或这个分支不是懒加载分支（没有可取的子项）
     if (!node || !isTreeSelectLazyBranch(node))
       return null
     return context.get('branchLoads')[v] ?? { status: 'idle' as const }
@@ -221,12 +225,15 @@ export function connectTreeSelect<T extends PropTypes>(
   })
   /** 只认落在自己身上的事件：branch 裹着整棵子树，子节点上的按键与失焦会冒泡（React 的 onBlur 挂 focusout）上来。 */
   const onSelf = <E extends Event>(handler: (event: E) => void) => (event: E): void => {
+    // 冒泡上来的子节点事件不算：只认落在自己身上的
     if (event.target === event.currentTarget)
       handler(event)
   }
 
+  // 把 DOM 焦点和机器锚点一起落到这个节点上
   const focusValue = (el: HTMLElement | null): void => {
     const next = itemValue(el)
+    // 不是节点元素（取不到 value）：不动
     if (next == null)
       return
     focusItem(el)
@@ -235,6 +242,7 @@ export function connectTreeSelect<T extends PropTypes>(
 
   /** 虚拟窗口里的落点：先记锚点，再由桥把那一行滚进窗口、挂上后交接焦点。 */
   const focusVirtualTarget = (target: { index: number, value: string } | null): void => {
+    // 目标行不存在或没接 Virtualizer：不动
     if (!target || !virtualizer)
       return
     send({ type: 'NODE.FOCUS', value: target.value })
@@ -243,6 +251,7 @@ export function connectTreeSelect<T extends PropTypes>(
 
   /** 方向键落点：起点用锚点，终点在可见行上算，禁用节点自动跳过。 */
   const focusBy = (container: HTMLElement, intent: NavIntent): void => {
+    // 接了 Virtualizer：按可见行算落点，由桥去滚动与交接焦点
     if (virtualizer) {
       focusVirtualTarget(virtualCollectionTarget(rows, focusedValue, intent, {
         value: row => row.value,
@@ -257,6 +266,7 @@ export function connectTreeSelect<T extends PropTypes>(
 
   /** 按值把焦点搬到某一行。 */
   const focusOn = (container: HTMLElement, v: string): void => {
+    // 接了 Virtualizer：按值查它在可见行里的位次再滚过去
     if (virtualizer) {
       const index = rowIndex.get(v)
       focusVirtualTarget(index == null ? null : { index, value: v })
@@ -273,6 +283,7 @@ export function connectTreeSelect<T extends PropTypes>(
 
   /** 连打检索落点：从当前锚点的下一个绕一圈找，禁用节点跳过；未命中保持原状。 */
   const focusMatch = (container: HTMLElement, query: string): void => {
+    // 接了 Virtualizer：在可见行里按检索词找落点，绕一圈
     if (virtualizer) {
       focusVirtualTarget(virtualCollectionMatch(rows, focusedValue, query, {
         value: row => row.value,
@@ -291,12 +302,15 @@ export function connectTreeSelect<T extends PropTypes>(
 
   /** 确认键与点行的落点：只改选中值，展开态另由左右方向键与 branch-trigger 处理。 */
   const activate = (row: TreeVisibleNode): void => {
+    // 整个控件禁用或这一行自己禁用：忽略
     if (disabled || row.disabled)
       return
+    // 取子项失败的分支：确认键变成重试，不改选中
     if (row.branch && branchLoadState(row.value)?.status === 'error') {
       send({ type: 'BRANCH.RETRY', value: row.value })
       return
     }
+    // 只读，或多选已选满且这一行没被选中：不改选中值
     if (readOnly || blockedByLimit(row.value))
       return
     send({ type: 'NODE.SELECT', value: row.value })
@@ -336,7 +350,9 @@ export function connectTreeSelect<T extends PropTypes>(
     isIndeterminate,
     isExpanded,
     branchLoadState,
+    // 外部开合：状态已经一致就不发事件
     setOpen: (next) => {
+      // 目标开合与当前一致：不发事件
       if (next !== open)
         send(next ? { type: 'OPEN', focus: 'selected' } : { type: 'CLOSE' })
     },
@@ -421,15 +437,19 @@ export function connectTreeSelect<T extends PropTypes>(
       'data-placeholder': dataAttr(value.length === 0),
       // 只读仍可展开浮层；禁用守卫防程序化派发
       'onClick': () => {
+        // 禁用时拦掉程序化触发的点击
         if (!disabled)
           send({ type: 'TOGGLE', focus: 'selected' })
       },
+      // 触发按钮的键盘：清空、方向键展开、Enter / 空格展开
       'onKeydown': (event: KeyboardEvent) => {
+        // 禁用：按键不处理
         if (disabled)
           return
         // 清空钮不占 Tab 位，键盘在 trigger 上清值：Delete 清空全部，Backspace 单选清空、多选去掉最后一个
         if (canClear && (event.key === 'Delete' || event.key === 'Backspace')) {
           event.preventDefault()
+          // Delete 清空全部；Backspace 单选清空，多选只去掉最后一个
           if (event.key === 'Delete' || !multiple)
             send({ type: 'VALUE.CLEAR' })
           else
@@ -438,6 +458,7 @@ export function connectTreeSelect<T extends PropTypes>(
         }
         // 纵向轴且不收 Home/End；返回 null 时不 preventDefault
         const intent = navIntentFromKey(event, { axis: 'vertical', home: false })
+        // 上下键展开并把焦点落到对应位置，不收 Home / End
         if (intent) {
           event.preventDefault()
           send({ type: 'OPEN', focus: intent })
@@ -511,6 +532,7 @@ export function connectTreeSelect<T extends PropTypes>(
           pressed: pressedPart === 'clear-trigger',
           press: handlers,
           label: translations.clearTrigger,
+          // 点清空钮：清值、单独通知 onClear，再把焦点送回触发按钮
           onClear: () => {
             send({ type: 'VALUE.CLEAR' })
             // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -532,7 +554,6 @@ export function connectTreeSelect<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点滚出可视区时引擎置 hidden
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -566,6 +587,7 @@ export function connectTreeSelect<T extends PropTypes>(
       'aria-hidden': !open || undefined,
       // 收起时留在 DOM 只隐藏
       'hidden': !open || undefined,
+      // 浮层内键盘总入口：Tab 收起；上下键 / Home / End 移动高亮；左右键展开收起或进出分支；Enter / 空格选中；* 展开同级；可打印字符走搜索或连打检索
       'onKeyDown': (event: KeyboardEvent) => {
         // 收起态不响应按键
         if (!open || disabled)
@@ -587,6 +609,7 @@ export function connectTreeSelect<T extends PropTypes>(
 
         // 上下键与 Home/End 走可见行；轴固定 vertical，左右键另有展开/收起语义
         const intent = navIntentFromKey(event, { axis: 'vertical' })
+        // 上下键、Home、End：移动焦点到可见行
         if (intent) {
           event.preventDefault()
           focusBy(container, intent)
@@ -600,9 +623,11 @@ export function connectTreeSelect<T extends PropTypes>(
         // 往里：收起的分支展开、展开的分支进首个子节点；往外：展开的分支收起、其余回父节点。禁用分支展不开也收不起，无事可做就放行
         if (key === forward || key === backward) {
           const arrow = treeArrowIntent(key === forward ? 'forward' : 'backward', row, value => rows.find(r => r.parent === value)?.value)
+          // 当前行无事可做（叶子往里、根往外、禁用分支）：放行按键
           if (!arrow)
             return
           event.preventDefault()
+          // 要换焦点（进首个子节点、回父节点）就搬焦点；否则展开或收起当前分支
           if (arrow.kind === 'focus')
             focusOn(container, arrow.value)
           else
@@ -610,7 +635,9 @@ export function connectTreeSelect<T extends PropTypes>(
           return
         }
 
+        // 确认键：有锚点行才选中，没有就放行
         if (key === 'Enter') {
+          // 没有锚点行：不处理
           if (!row)
             return
           event.preventDefault()
@@ -620,6 +647,7 @@ export function connectTreeSelect<T extends PropTypes>(
 
         // '*' 展开当前层全部同级分支，须抢在连打检索之前判定
         if (key === '*') {
+          // 没有锚点行：不处理
           if (!row)
             return
           const siblings = rows
@@ -631,6 +659,7 @@ export function connectTreeSelect<T extends PropTypes>(
           event.preventDefault()
           // 搜索视图里逐个展开：改的是它自己的展开集合，不动作者的 expandedValue
           if (searching) {
+            // 搜索视图里的展开集合独立维护，只能逐个分支发展开事件
             for (const sibling of siblings)
               send({ type: 'BRANCH.EXPAND', value: sibling })
             return
@@ -642,6 +671,7 @@ export function connectTreeSelect<T extends PropTypes>(
         // 开了搜索：可打印字符接到检索词末尾、焦点回到搜索框，不做连打检索；空格仍是确认键
         if (searchable && key.length === 1 && key !== ' ') {
           const input = inputElOf(container)
+          // 找到搜索框：把字符接到检索词末尾，焦点交给搜索框
           if (input) {
             event.preventDefault()
             send({ type: 'INPUT.CHANGE', value: inputValue + key })
@@ -652,12 +682,15 @@ export function connectTreeSelect<T extends PropTypes>(
 
         // 连打检索只搬焦点、不改选中；缓冲区空时空格落到下方按确认键处理
         const query = refs.get('typeahead').push(key)
+        // 连打检索命中：只搬焦点，不改选中
         if (query != null) {
           event.preventDefault()
           focusMatch(container, query)
           return
         }
+        // 缓冲区空时的空格：当确认键用
         if (key === ' ') {
+          // 没有锚点行：不处理
           if (!row)
             return
           event.preventDefault()
@@ -685,6 +718,7 @@ export function connectTreeSelect<T extends PropTypes>(
       'onInput': (event: Event) => {
         send({ type: 'INPUT.CHANGE', value: (event.target as HTMLInputElement).value })
       },
+      // 搜索框的键盘：组合输入与带修饰键的放行；Tab 收起；Esc 先清词；下键 / Enter 把焦点交回树
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的按键属于输入法候选框，组件一律不接；带修饰键的组合归浏览器
         if (isComposingEvent(event) || hasCommandModifier(event))
@@ -706,8 +740,10 @@ export function connectTreeSelect<T extends PropTypes>(
         if (event.key === 'ArrowDown' || event.key === 'Enter') {
           event.preventDefault()
           const container = (event.currentTarget as HTMLElement).closest<HTMLElement>(parts.content.selector)
+          // 找不到所在的浮层内容：无处可落焦
           if (!container)
             return
+          // 已有锚点就落回锚点，没有就落到首个可用行
           if (focusedValue != null)
             focusOn(container, focusedValue)
           else
@@ -784,7 +820,9 @@ export function connectTreeSelect<T extends PropTypes>(
         'data-tone': nodeTone(node.value),
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
         'data-pressed': dataAttr(pressedPart === 'item' && pressedValue === node.value),
+        // 点叶子行：落焦并选中
         'onClick': (event: MouseEvent) => {
+          // 控件只读 / 禁用，或这一行不能选：忽略
           if (!interactive || cannotPick(node.value))
             return
           // 叶子本身就是 treeitem，直接认 currentTarget
@@ -871,11 +909,14 @@ export function connectTreeSelect<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 点分支行：落焦到分支并选中，不展开（展开归箭头与左右键）
         'onClick': (event: MouseEvent) => {
+          // 控件只读 / 禁用，或这个分支自己禁用：忽略
           if (!interactive || isDisabled(node.value))
             return
           // 分支行只是 treeitem 里的一层内容，焦点落在 branch 上
           const branchEl = branchElOf(event.currentTarget as HTMLElement)
+          // 找到所在分支才落焦
           if (branchEl)
             focusValue(branchEl)
           // 选满后选不进去：焦点照样落过来，方向键从这里接着走
@@ -896,6 +937,7 @@ export function connectTreeSelect<T extends PropTypes>(
       // 箭头与 branch 的左右方向键语义重复，退出可及树与 Tab 序列
       'aria-hidden': true,
       'tabindex': -1,
+      // 点展开箭头：切换展开，不改选中值
       'onClick': (event: MouseEvent) => {
         // 箭头位于 branch-control 内，掐断冒泡以免再跑一遍「点行」
         event.stopPropagation()
@@ -956,12 +998,15 @@ export function connectTreeSelect<T extends PropTypes>(
       'aria-label': translations.retry,
       'disabled': disabled || undefined,
       'hidden': (!isExpanded(node.value) || branchLoadState(node.value)?.status !== 'error') || undefined,
+      // 重试按钮：左键按下时阻止默认行为，避免点它时焦点被带走
       'onPointerDown': (event: PointerEvent) => {
         if (event.button === 0)
           event.preventDefault()
       },
+      // 点重试：只重发该分支的取数，不让点击冒泡成「点行」
       'onClick': (event: MouseEvent) => {
         event.stopPropagation()
+        // 控件禁用：不重试
         if (!disabled)
           send({ type: 'BRANCH.RETRY', value: node.value })
       },

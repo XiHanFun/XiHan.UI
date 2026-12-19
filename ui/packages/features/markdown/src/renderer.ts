@@ -31,6 +31,7 @@ type BlockState = Omit<RenderContext, 'inlines'>
 
 /** 只有 code 与 math 两种块带正文原文，其余块的 html 就是全部产出。 */
 function blockSource(kind: 'markdown' | 'code' | 'math', src: string): string | undefined {
+  // 代码块取围栏正文
   if (kind === 'code')
     return fenceBody(src)
   return kind === 'math' ? mathBody(src) : undefined
@@ -54,19 +55,24 @@ function refLabels(src: string): ReadonlySet<string> {
   const body = splitDefinitions(src).rest
   const labels = new Set<string>()
   const opens: number[] = []
+  // 扫出每一对方括号的内容
   for (let i = 0; i < body.length; i++) {
     const ch = body[i]
+    // 反斜杠转义下一个字符：连同它跳过
     if (ch === '\\') {
       i++
       continue
     }
+    // 左方括号入栈
     if (ch === '[') {
       opens.push(i)
       continue
     }
+    // 不是右方括号：跳过
     if (ch !== ']')
       continue
     const open = opens.pop()
+    // 配成一对且不超长度上限才记下
     if (open !== undefined && i - open - 1 <= MAX_LABEL)
       labels.add(normalizeLabel(unescapeBackslash(body.slice(open + 1, i))))
   }
@@ -102,6 +108,7 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
   let lastEnded = false
   let disposed = false
 
+  /** 清空所有缓存，回到刚创建的状态。 */
   const reset = (): void => {
     frozen = []
     frozenLineCount = 0
@@ -120,8 +127,11 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
    */
   const absorbDefs = (sources: readonly string[]): ReadonlyMap<string, LinkDef | undefined> => {
     const before = new Map<string, LinkDef | undefined>()
+    // 只收这一轮已定型的块里的定义
     for (const src of sources) {
+      // 一个块开头可以连着写好几条定义
       for (const [label, def] of blockDefinitions(src)) {
+        // 同一标签本轮第一次出现时，记下收之前的取值
         if (!before.has(label))
           before.set(label, defs.get(label))
         defs.set(label, def)
@@ -132,13 +142,17 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
 
   /** 把取值变了的标签所涉及的冻结块就地重渲，key 保持不变。 */
   const refreshFrozen = (before: ReadonlyMap<string, LinkDef | undefined>): void => {
+    // 遍历本轮取值有变化的标签
     for (const [label, prev] of before) {
       const targets = frozenByLabel.get(label)
+      // 没有冻结块用到这个标签
       if (targets === undefined)
         continue
       const now = defs.get(label)!
+      // 取值其实没变：不用重渲
       if (prev !== undefined && prev.dest === now.dest && prev.title === now.title)
         continue
+      // 重渲所有用到这个标签的冻结块
       for (const index of targets) {
         const entry = frozen[index]!
         // 这块首次引用的脚注重渲时仍是首次引用，不能因为标签已经记过就丢掉回链 id
@@ -151,8 +165,10 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
   /** 冻结一个块，并记下它引用到的标签。 */
   const freeze = (src: string): void => {
     const index = frozen.length
+    // 登记这块用到的每个标签，以后定义变了好找到它
     for (const label of refLabels(src)) {
       const targets = frozenByLabel.get(label)
+      // 这个标签第一次被用到
       if (targets === undefined)
         frozenByLabel.set(label, [index])
       else
@@ -163,12 +179,15 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
     frozen.push({ src, block, firstRefs: new Set([...referenced].filter(label => !before.has(label))) })
   }
 
+  /** 渲染一轮：只解析冻结线之后的尾段，旧块直接取缓存，返回全部块的产出。 */
   const run = (lines: readonly string[], ended: boolean): readonly RenderedBlock[] => {
     const tail = lines.slice(frozenLineCount).join('\n')
+    // 尾段没有内容：只返回冻结块
     if (tail.trim() === '')
       return frozen.map(entry => entry.block)
 
     const ranges = topLevelRanges(tail)
+    // 尾段里切不出块：同样只返回冻结块
     if (ranges.length === 0)
       return frozen.map(entry => entry.block)
 
@@ -183,6 +202,7 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
     // 先收齐定义再渲染，本轮靠前的块才查得到靠后的定义；还在生长的最后一块不收
     const settledCount = ended ? ranges.length : ranges.length - 1
     const settled: string[] = []
+    // 流还没结束时，最后一块还在生长，不算定型
     for (let i = 0; i < settledCount; i++) settled.push(srcAt(i))
     refreshFrozen(absorbDefs(settled))
 
@@ -202,10 +222,13 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
     // 冻结线之后的块每轮重渲，边界还可能被后续行改写；脚注编号在冻结表的副本上接着分
     const out: RenderedBlock[] = frozen.map(entry => entry.block)
     const state: BlockState = { defs, bareLinks, idPrefix, footnotes: new Map(footnotes), referenced: new Set(referenced) }
+    // 冻结线之后的块逐个重渲
     for (let i = freezeCount; i < ranges.length; i++) {
       const src = srcAt(i)
+      // 流没结束时的最后一块仍在生长
       const live = i === ranges.length - 1 && !ended
       // 围栏一闭合这块就不会再变了，消费方可以立刻上高亮，不必等整个流结束
+      // 已定型的块、或围栏已闭合的代码块都算完整
       const complete = !live || (blockKind(src) === 'code' && isFenceClosed(src))
       out.push(renderBlock(src, state, live ? LIVE_BLOCK_KEY : `${out.length}:${cheapHash(src)}`, complete, live))
     }
@@ -213,7 +236,9 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
   }
 
   return {
+    // 渲染全文：先判断是不是上一轮的延长，是就复用缓存，不是就清空重来
     render(fullText: string, opts: RenderOpts = {}): readonly RenderedBlock[] {
+      // 已销毁：不再产出
       if (disposed)
         return []
       const text = fullText.replace(/\r\n?/g, '\n')
@@ -221,6 +246,7 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
       // 这一轮不是上一轮的延长，或者上一轮已经收尾而文本又变了，都当成换了一条消息。
       // 没冻结块也没定义时无缓存可作废，跳过这趟前缀比对
       const cached = frozen.length > 0 || defs.size > 0
+      // 有缓存但全文不是上一轮的延长，或上一轮已收尾而文本又变了：当成换了一条消息
       if (cached && (!text.startsWith(lastText) || (lastEnded && text !== lastText)))
         reset()
       lastText = text
@@ -228,6 +254,7 @@ export function createStreamRenderer(options: StreamRendererOptions = {}): Strea
       return run(text.split('\n'), ended)
     },
 
+    // 销毁：之后 render 一律返回空，缓存清空
     dispose() {
       disposed = true
       lastText = ''

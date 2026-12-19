@@ -27,6 +27,10 @@ export interface SideNavContext {
   tooltip: ShallowRef<Service<TooltipSchema> | null>
 }
 
+/**
+ * 建侧栏的机器：启动机器，有 DOM 时建运行时配置并注入弹出面板的层登记、定位引擎与取节点函数，
+ * 再建名称提示机器占位，返回 api、机器、配置与浮层落点。
+ */
 export function useSideNav(
   props: SideNavSchema['props'],
   handlers: Pick<SideNavSchema['props'], 'onValueChange' | 'onExpandedValueChange'> = {},
@@ -40,6 +44,7 @@ export function useSideNav(
   // 服务端没有 DOM、也就没有落点：config 为 null 时浮层退回 body
   let runtimeConfig: RuntimeConfig | null = null
 
+  // 没有 DOM（服务端）：不接弹出面板的资源
   if (typeof document !== 'undefined') {
     const config: RuntimeConfig = createRuntimeConfig({ scope, idGenerator: idGen })
     runtimeConfig = config

@@ -97,6 +97,7 @@ export const XhMenuRoot = /* @__PURE__ */ defineComponent({
     /** 只接管行尾那一格（计数、徽标、次级图标），其余槽照旧由数据铺 */
     'item-suffix'?: (node: MenuNodeMeta) => VNode[]
   }>,
+  // 先把 emits 接成机器的回调，建好菜单上下文并下发；渲染时有默认插槽就把开合与勾选状态交给它，没有则按标准结构铺整套
   setup(props, { slots, emit }) {
     const notifyOpen: MenuProps['onOpenChange'] = (details) => {
       emit('open-change', details)
@@ -135,6 +136,7 @@ export const XhMenuTrigger = /* @__PURE__ */ defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 合并触发器属性并登记为定位锚点与焦点归还目标；asChild 时合到作者的子节点上，否则渲染 button
   setup(props, { slots, attrs }) {
     const ctx = useMenuContext()
     return () => {
@@ -146,6 +148,7 @@ export const XhMenuTrigger = /* @__PURE__ */ defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'menu')
+        // 子节点不是恰好一个时 mergeIntoChild 会直接抛错；这里只是兜底，没拿到合并结果就退回自己的 button
         if (merged)
           return merged
       }
@@ -162,6 +165,7 @@ export const XhMenuPositioner = /* @__PURE__ */ defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 把定位层搬到浮层落点并挂条目列表的自绘滚动条；作者写的 class 与 style 落到 positioner 上
   setup(props, { slots, attrs }) {
     const ctx = useMenuContext()
     // 条目列表的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner；浮层里的条子走 4px 档
@@ -178,6 +182,7 @@ export const XhMenuPositioner = /* @__PURE__ */ defineComponent({
 
 export const XhMenuContent = /* @__PURE__ */ defineComponent({
   name: 'XhMenuContent',
+  // 渲染内容面：收起跟着退场闸门走，退场播完才真正隐藏；里面的条目挂不挂由 headless 判定
   setup(_, { slots }) {
     const ctx = useMenuContext()
     return () => h('div', {
@@ -211,11 +216,14 @@ function menuItemSetup(kind: 'item' | 'checkbox' | 'radio'): (props: Readonly<Ex
     // 本条目持有焦点时，value 变更按新值重报焦点条目，卸载时上报焦点丢失
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const svc = ctx.service
+      // 根机器已停机（整棵菜单一起卸载）：不再送事件
       if (svc.getStatus() !== 'Started')
         return
+      // 只有本节点此刻持有焦点才按新 value 重报，别的条目的焦点不受影响
       if (itemEl.value && svc.scope.getActiveElement() === itemEl.value)
         svc.send({ type: 'ITEM.FOCUS', value: next })
     })
@@ -291,6 +299,7 @@ export const XhMenuSub = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{
     default?: (props: MenuSubSlotProps) => VNode[]
   }>,
+  // 起一台子菜单模式的机器挂在父层逻辑树下，用它覆盖本子树的菜单上下文；父层收起时本层跟着收；没写默认插槽就铺子层的标准结构
   setup(props, { slots, emit }) {
     const parent = useMenuContext()
     const ctx = useMenuWithParent(
@@ -313,6 +322,7 @@ export const XhMenuSub = /* @__PURE__ */ defineComponent({
     provideMenuSub({ parent, value: props.value, disabled: props.disabled })
     // 父层收起（Escape、外点、选中）时本层跟着收，层层传导
     watch(() => parent.api.value.open, (open) => {
+      // 父层已经收起：把本层也收掉
       if (!open)
         ctx.api.value.setOpen(false)
     })
@@ -325,6 +335,7 @@ export const XhMenuSub = /* @__PURE__ */ defineComponent({
 
 export const XhMenuSubTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhMenuSubTrigger',
+  // 触发条目既是父菜单里的一条，又是本子菜单的触发器：两份属性合并，并作为子菜单的定位锚点
   setup(_, { slots }) {
     const sub = useMenuSubContext()
     const ctx = useMenuContext()
@@ -346,6 +357,7 @@ export const XhMenuSubTrigger = /* @__PURE__ */ defineComponent({
 /** 条目中的文字载体：连打检索取它，图标与副文本的文字因此不进入检索串 */
 export const XhMenuItemText = /* @__PURE__ */ defineComponent({
   name: 'XhMenuItemText',
+  // 取所属条目的声明，渲染成条目文字格
   setup(_, { slots }) {
     const ctx = useMenuContext()
     const { item } = useMenuItemContext()
@@ -356,6 +368,7 @@ export const XhMenuItemText = /* @__PURE__ */ defineComponent({
 /** 勾选与单选条目的对号，排在条目最后，纯装饰；行首的图标写在 XhMenuItemIcon 里 */
 export const XhMenuItemIndicator = /* @__PURE__ */ defineComponent({
   name: 'XhMenuItemIndicator',
+  // 取所属条目的声明，渲染成选中对号格
   setup(_, { slots }) {
     const ctx = useMenuContext()
     const { item } = useMenuItemContext()
@@ -366,6 +379,7 @@ export const XhMenuItemIndicator = /* @__PURE__ */ defineComponent({
 /** 条目中的副文本，排在文字下一行 */
 export const XhMenuItemDescription = /* @__PURE__ */ defineComponent({
   name: 'XhMenuItemDescription',
+  // 取所属条目的声明，渲染成说明格
   setup(_, { slots }) {
     const ctx = useMenuContext()
     const { item } = useMenuItemContext()
@@ -376,6 +390,7 @@ export const XhMenuItemDescription = /* @__PURE__ */ defineComponent({
 /** 条目文字之前的图标格；装饰态，读屏从条目文字取意 */
 export const XhMenuItemIcon = /* @__PURE__ */ defineComponent({
   name: 'XhMenuItemIcon',
+  // 取所属条目的声明，渲染成行首图标格
   setup(_, { slots }) {
     const ctx = useMenuContext()
     const { item } = useMenuItemContext()
@@ -386,6 +401,7 @@ export const XhMenuItemIcon = /* @__PURE__ */ defineComponent({
 /** 条目中的快捷键提示，贴行尾；纯装饰，读屏从条目文字取意 */
 export const XhMenuItemShortcut = /* @__PURE__ */ defineComponent({
   name: 'XhMenuItemShortcut',
+  // 取所属条目的声明，渲染成快捷键提示格
   setup(_, { slots }) {
     const ctx = useMenuContext()
     const { item } = useMenuItemContext()
@@ -396,6 +412,7 @@ export const XhMenuItemShortcut = /* @__PURE__ */ defineComponent({
 /** 条目行尾的作者内容（计数、徽标、次级图标）；家族只管落位，不规定字号与颜色 */
 export const XhMenuItemSuffix = /* @__PURE__ */ defineComponent({
   name: 'XhMenuItemSuffix',
+  // 取所属条目的声明，渲染成行尾格
   setup(_, { slots }) {
     const ctx = useMenuContext()
     const { item } = useMenuItemContext()
@@ -408,6 +425,7 @@ export const XhMenuGroup = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 把组标识放进上下文，渲染成分组容器
   setup(props, { slots }) {
     const ctx = useMenuContext()
     const group = computed<MenuGroupProps>(() => ({ value: props.value }))
@@ -421,6 +439,7 @@ export const XhMenuRadioGroup = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 把组标识放进上下文，渲染成单选分组容器（多带 data-value）
   setup(props, { slots }) {
     const ctx = useMenuContext()
     const group = computed<MenuGroupProps>(() => ({ value: props.value }))
@@ -431,6 +450,7 @@ export const XhMenuRadioGroup = /* @__PURE__ */ defineComponent({
 
 export const XhMenuGroupLabel = /* @__PURE__ */ defineComponent({
   name: 'XhMenuGroupLabel',
+  // 取所属分组的标识，渲染成分组标题
   setup(_, { slots }) {
     const ctx = useMenuContext()
     const { group } = useMenuGroupContext()
@@ -440,6 +460,7 @@ export const XhMenuGroupLabel = /* @__PURE__ */ defineComponent({
 
 export const XhMenuSeparator = /* @__PURE__ */ defineComponent({
   name: 'XhMenuSeparator',
+  // 渲染分隔线
   setup() {
     const ctx = useMenuContext()
     return () => h('div', ctx.api.value.getSeparatorProps())
@@ -448,6 +469,7 @@ export const XhMenuSeparator = /* @__PURE__ */ defineComponent({
 
 export const XhMenuArrow = /* @__PURE__ */ defineComponent({
   name: 'XhMenuArrow',
+  // 渲染箭头
   setup() {
     const ctx = useMenuContext()
     return () => h('div', ctx.api.value.getArrowProps())
@@ -460,6 +482,7 @@ const MenuStructureItem = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 按 collection 里这一条的 kind 选勾选、单选或普通条目部件，并带上 closeOnSelect
   setup(props, { slots }) {
     const ctx = useMenuContext()
     return () => {
@@ -476,6 +499,7 @@ const MenuStructureGroup = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 组里有单选条目就用单选分组，否则用普通分组
   setup(props, { slots }) {
     const ctx = useMenuContext()
     return () => {
@@ -488,6 +512,7 @@ const MenuStructureGroup = /* @__PURE__ */ defineComponent({
 /** 根菜单借作者节点当触发器（triggerAsChild）。 */
 const MenuAsChildTrigger = /* @__PURE__ */ defineComponent({
   name: 'MenuAsChildTrigger',
+  // 把作者节点借来当触发器：转给 XhMenuTrigger 的 asChild 路径
   setup(_, { slots }) {
     return () => h(XhMenuTrigger, { asChild: true }, slots)
   },
@@ -497,6 +522,7 @@ const MenuAsChildTrigger = /* @__PURE__ */ defineComponent({
 const MenuStructureSubTrigger = /* @__PURE__ */ defineComponent({
   name: 'MenuStructureSubTrigger',
   inheritAttrs: false,
+  // 子菜单触发条目：身份取子菜单上下文，转给 XhMenuSubTrigger 渲染
   setup(_, { slots }) {
     return () => h(XhMenuSubTrigger, null, slots)
   },
@@ -526,6 +552,7 @@ const MENU_INSTANCES = { menu: XhMenuSub, icon: XhIcon }
 function itemContent(slots: MenuItemSlots, lookup: (value: string) => MenuNodeMeta | undefined): (node: StructureNode) => VNode[] | undefined {
   return (node) => {
     const name = node.slot?.name
+    // 不是三个可接管的槽名：交回默认铺法
     if (name !== 'item' && name !== 'item-prefix' && name !== 'item-suffix')
       return undefined
     const meta = (node.data as MenuNodeMeta | undefined) ?? lookup(node.slot!.key ?? '')
@@ -533,6 +560,7 @@ function itemContent(slots: MenuItemSlots, lookup: (value: string) => MenuNodeMe
   }
 }
 
+/** 判断某一格是否有作者插槽接管，结构铺设时据此决定要不要为它留出位置。 */
 function slottedBy(slots: MenuItemSlots): (name: string) => boolean {
   return name => slots[name as keyof MenuItemSlots] != null
 }
@@ -574,6 +602,7 @@ export const MenuDefaultNodes = /* @__PURE__ */ defineComponent({
   props: {
     itemSlots: { type: Object as PropType<MenuItemSlots>, default: () => ({}) },
   },
+  // 把本层的条目插槽继续下传给更深的子菜单；渲染时按本层 collection 现铺条目
   setup(props) {
     const ctx = useMenuContext()
     // 再往下的子菜单与本层同用这几个插槽

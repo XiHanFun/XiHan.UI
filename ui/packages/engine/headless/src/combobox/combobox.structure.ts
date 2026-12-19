@@ -78,13 +78,16 @@ type ComboboxStructureModel = Pick<ComboboxApi<PropTypes, unknown>, 'collection'
 /** 一个条目：行首、文字、副文本、行尾、选中标记；带 slot 的格子的 data 是这一条的元信息。 */
 function itemStructure(node: ComboboxNodeMeta<unknown>, slotted: StructureSlotted): ComboboxNode {
   const children: ComboboxNode[] = []
+  // 作者给了行首内容才铺这一格
   if (slotted('item-prefix', node.key))
     children.push({ key: 'prefix', tag: 'span', part: 'item-prefix', slot: { name: 'item-prefix', key: node.key }, data: node })
   children.push(slotted('item', node.key)
     ? { key: 'text', tag: 'span', part: 'item-text', slot: { name: 'item', key: node.key }, data: node }
     : { key: 'text', tag: 'span', part: 'item-text', text: node.label })
+  // 有副文本才铺
   if (node.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: node.description })
+  // 作者给了行尾内容才铺这一格
   if (slotted('item-suffix', node.key))
     children.push({ key: 'suffix', tag: 'span', part: 'item-suffix', slot: { name: 'item-suffix', key: node.key }, data: node })
   children.push({ key: 'indicator', tag: 'span', part: 'item-indicator' })
@@ -102,6 +105,7 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 export function comboboxStructure(model: ComboboxStructureModel, options: ComboboxStructureOptions = {}): ComboboxNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const control: ComboboxNode[] = []
+  // 多选才有标签行：每枚可见标签带文字与删除钮，末尾是折叠的 +N
   if (model.multiple) {
     control.push({
       key: 'tag-list',
@@ -124,11 +128,13 @@ export function comboboxStructure(model: ComboboxStructureModel, options: Combob
     })
   }
   control.push({ key: 'input', tag: 'input', part: 'input' })
+  // 要清空钮才铺
   if (options.clearable)
     control.push({ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' })
   control.push({ key: 'trigger', tag: 'button', part: 'trigger' })
 
   const nodes: ComboboxNode[] = []
+  // 标题：作者给了插槽就留插槽位，否则只在给了文字时铺
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -149,6 +155,7 @@ export function comboboxStructure(model: ComboboxStructureModel, options: Combob
       ],
     },
   )
+  // 给了表单名或必填才铺表单影子输入
   if (options.name != null || model.required)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

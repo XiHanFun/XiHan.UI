@@ -28,6 +28,7 @@ export interface RadioGroupContext {
   labelCount: Ref<number>
 }
 
+/** 建立单选组机器，接入 fieldset 禁用；返回响应式 api、service、根 ref 与标题计数。 */
 export function useRadioGroup(
   props: RadioGroupSchema['props'],
   onValueChange?: RadioGroupSchema['props']['onValueChange'],

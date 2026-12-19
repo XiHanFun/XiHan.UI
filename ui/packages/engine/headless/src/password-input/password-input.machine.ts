@@ -28,6 +28,7 @@ function applyRevealed(
   context.set('revealed', next)
   // 等宿主把新的 type 提交到 DOM 之后再放光标：早一步放会被这次重建抹掉
   flush(() => {
+    // 输入框不在场，或没取到原来的选区：没得还原
     if (!input || start == null || end == null)
       return
     // 这一帧里值被改过就不放了，原来那段文字已经不在那个位置上
@@ -89,24 +90,28 @@ export const passwordInputMachine = createMachine({
         // 大写锁定不动——它是键盘上的物理事实，重置表单改不了它
         resetDeclaredValue(params, 'revealed', 'revealed', 'defaultRevealed')
       },
+      // 写入输入框敲出的值
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
           return
         context.set('value', e.value)
       },
+      // 把明暗设成指定值（REVEALED.SET）
       setRevealed: (params) => {
         const e = params.event.current()
         if (e.type !== 'REVEALED.SET')
           return
         applyRevealed(params, e.revealed)
       },
+      // 把明暗翻到相反态（REVEALED.TOGGLE）
       toggleRevealed: (params) => {
         const e = params.event.current()
         if (e.type !== 'REVEALED.TOGGLE')
           return
         applyRevealed(params, !params.context.get('revealed'))
       },
+      // 记下大写锁定的开关
       setCapsLock: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'CAPS_LOCK.SET')
@@ -114,7 +119,9 @@ export const passwordInputMachine = createMachine({
         context.set('capsLock', e.on)
       },
       ...pressChannelActions,
+      // 按住途中被禁用：撤掉按压面
       releaseWhenInert: ({ context, prop }) => {
+        // 只有禁用才撤下按压面，仍可用时保持
         if (prop('disabled'))
           context.set('pressed', false)
       },

@@ -82,6 +82,7 @@ type TreeSelectStructureModel = Pick<TreeSelectApi, 'collection' | 'multiple' | 
 /** 一个节点：带 children（或声明了 hasChildren 的懒分支）的是分支，其余是条目；文字取 label，没有时取 value。 */
 function nodeStructure(node: TreeSelectNode): TreeSelectStructureNode {
   const text = node.label ?? node.value
+  // 带 children 或声明了 hasChildren（懒分支）的是分支，其余是条目
   if (node.children || node.hasChildren) {
     return {
       key: `branch:${node.value}`,
@@ -146,6 +147,7 @@ export function treeSelectStructure(model: TreeSelectStructureModel, options: Tr
     ],
   }
   const nodes: TreeSelectStructureNode[] = []
+  // 标题：作者给了 label 插槽就用插槽，否则用 label 文字，都没有就不出标题
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

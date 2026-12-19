@@ -20,23 +20,29 @@ const pending = new WeakMap<Document, Set<() => void> | true>()
  */
 export function onFirstInteraction(doc: Document, run: () => void): void {
   const state = pending.get(doc)
+  // 这个文档已经有过交互：当场执行
   if (state === true) {
     run()
     return
   }
+  // 已经在排队等第一次交互：并入同一队列（同一个函数只会执行一次）
   if (state) {
     state.add(run)
     return
   }
   const queue = new Set([run])
   pending.set(doc, queue)
+  // 第一次交互到来：撤掉所有监听，标记「已交互」，再执行队列
   const fire = (): void => {
+    // 撤掉全部监听，之后不再有开销
     for (const type of INTERACTION_EVENTS)
       doc.removeEventListener(type, fire, true)
     pending.set(doc, true)
+    // 依次执行排队的任务
     for (const task of queue)
       task()
   }
+  // 在捕获阶段监听各类交互事件
   for (const type of INTERACTION_EVENTS)
     doc.addEventListener(type, fire, { capture: true, passive: true })
 }

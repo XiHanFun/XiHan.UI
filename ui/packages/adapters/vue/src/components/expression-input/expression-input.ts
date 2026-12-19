@@ -81,6 +81,7 @@ export const XhExpressionInputRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ExpressionInputRootSlotProps) => VNode[]
   }>,
+  // 依次：接上字段集禁用，建上下文并把机器事件转成 emit，提供给子部件，同步 multiline，最后渲染
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const ctx = useExpressionInput(withXhConfig('expression-input', useFormControlProps(props)) as ExpressionInputProps, {
@@ -126,6 +127,7 @@ export const XhExpressionInputRoot = defineComponent({
 /** 标题；必须是原生 label，getLabelProps 的 for 恒指向输入框。 */
 export const XhExpressionInputLabel = defineComponent({
   name: 'XhExpressionInputLabel',
+  // 登记标题部件在场，输入框的 aria-labelledby 才会引用它
   setup(_, { slots }) {
     const ctx = useExpressionInputContext()
     usePartRegistration(ctx.labelCount)
@@ -136,6 +138,7 @@ export const XhExpressionInputLabel = defineComponent({
 /** 字段视觉盒：输入框与镜像层叠在里面。 */
 export const XhExpressionInputControl = defineComponent({
   name: 'XhExpressionInputControl',
+  // 取上下文，渲染字段视觉盒
   setup(_, { slots }) {
     const ctx = useExpressionInputContext()
     return () => h('div', ctx.api.value.getControlProps(), slots.default?.())
@@ -148,6 +151,7 @@ export const XhExpressionInputInput = defineComponent({
   props: {
     as: { type: String as PropType<ExpressionInputHost> },
   },
+  // 按写的 as 或根上的 multiline 选单行 / 多行宿主，并回写给根；字段接线与标签接线并入输入框属性
   setup(props) {
     const fieldWiring = useFieldStateWiring()
     const fieldLabel = useFieldLabelWiring()
@@ -168,6 +172,7 @@ export const XhExpressionInputInput = defineComponent({
 /** 镜像层：把问题区间画成波浪下划线，对读屏隐藏。 */
 export const XhExpressionInputHighlight = defineComponent({
   name: 'XhExpressionInputHighlight',
+  // 取上下文，渲染镜像层并记下节点供机器同步位置
   setup(_, { slots }) {
     const ctx = useExpressionInputContext()
     return () => h('div', {
@@ -183,6 +188,7 @@ export const XhExpressionInputHighlightSegment = defineComponent({
   props: {
     index: { type: String, required: true },
   },
+  // 序号对不上当前分段：渲染空
   setup(props, { slots }) {
     const ctx = useExpressionInputContext()
     return () => {
@@ -199,6 +205,7 @@ export const XhExpressionInputPositioner = defineComponent({
     container: { type: Object as PropType<Element> },
   },
   inheritAttrs: false,
+  // 经 Portal 把定位容器搬到落点，并给内容挂上浮层滚动条
   setup(props, { slots, attrs }) {
     const ctx = useExpressionInputContext()
     const bars = useOverlayScrollbars({ present: () => ctx.visible.value, scrollable: () => ctx.contentRef.value, props: { size: 'sm' } })
@@ -213,6 +220,7 @@ export const XhExpressionInputPositioner = defineComponent({
 
 export const XhExpressionInputContent = defineComponent({
   name: 'XhExpressionInputContent',
+  // 取上下文，渲染补全列表；浮层不在场时收起并记下节点
   setup(_, { slots }) {
     const ctx = useExpressionInputContext()
     return () => h('div', {
@@ -230,6 +238,7 @@ export const XhExpressionInputItem = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 按 value（条目 key）找当前条目并提供给条目内部部件；条目已被筛掉就不渲染
   setup(props, { slots }) {
     const ctx = useExpressionInputContext()
     const item = computed(() => ctx.api.value.items.find(candidate => candidate.key === props.value))
@@ -262,6 +271,7 @@ export const XhExpressionInputItemDescription = defineComponent({ name: 'XhExpre
 /** 没有匹配的补全时显示的空态；与 content 同级。 */
 export const XhExpressionInputEmpty = defineComponent({
   name: 'XhExpressionInputEmpty',
+  // 取上下文，渲染空态
   setup(_, { slots }) {
     const ctx = useExpressionInputContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.())
@@ -271,6 +281,7 @@ export const XhExpressionInputEmpty = defineComponent({
 /** 问题列表；渲染了它，输入框的描述链才引用它。 */
 export const XhExpressionInputIssues = defineComponent({
   name: 'XhExpressionInputIssues',
+  // 渲染了问题列表就计数加一，卸载时减回去，输入框据此决定描述链是否引用它
   setup(_, { slots }) {
     const ctx = useExpressionInputContext()
     ctx.issuesCount.value++
@@ -287,6 +298,7 @@ export const XhExpressionInputIssue = defineComponent({
   props: {
     index: { type: String, required: true },
   },
+  // 序号对不上当前清单：渲染空
   setup(props, { slots }) {
     const ctx = useExpressionInputContext()
     return () => {

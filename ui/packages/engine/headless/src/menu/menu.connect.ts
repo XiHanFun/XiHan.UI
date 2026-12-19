@@ -15,6 +15,7 @@ import { menuFallbackPlacement } from './menu.machine'
 
 const parts = menuAnatomy.build()
 
+/** 把菜单机器的状态投影成各部件的属性与事件处理器，并给出命令式 API（开合、勾选值与单选值）。 */
 export function connectMenu<T extends PropTypes>(
   service: Service<MenuSchema>,
   normalize: NormalizeProps<T>,
@@ -80,11 +81,14 @@ export function connectMenu<T extends PropTypes>(
     'data-highlighted': dataAttr(anchor === item.value),
   })
 
+  // 命令式开合：打开时焦点落在首项
   const setOpen = (next: boolean): void => {
+    // 已经是目标状态：不发事件
     if (next !== open)
       send(next ? { type: 'OPEN', focus: 'first' } : { type: 'CLOSE' })
   }
 
+  // 普通、勾选、单选三种条目共用的属性：role、选中态、禁用、高亮、按压与各类事件都在这里给
   const getChoiceItemProps = (item: MenuAnyItemProps, kind: 'item' | 'checkbox' | 'radio', group?: string): T['element'] => {
     const handlers = press(item)
     const checked = choiceChecked(item, kind, group)
@@ -148,15 +152,20 @@ export function connectMenu<T extends PropTypes>(
       'disabled': nativeDisabled || undefined,
       'data-state': stateAttr,
       'data-disabled': dataAttr(menuDisabled),
+      // 点触发器切换开合，打开后焦点落首项
       'onClick': () => {
+        // 整个菜单禁用：点击无效
         if (!menuDisabled)
           send({ type: 'TOGGLE', focus: 'first' })
       },
+      // 触发器上的键盘：上下方向键打开并落到首项或末项，Enter 与空格打开并落首项
       'onKeydown': (event: KeyboardEvent) => {
+        // 整个菜单禁用：忽略按键
         if (menuDisabled)
           return
         // 纵向轴且不收 Home/End：ArrowDown 从首个条目进、ArrowUp 从末个进
         const intent = navIntentFromKey(event, { axis: 'vertical', home: false })
+        // 按的是上下方向键：向上从末项进，向下从首项进
         if (intent) {
           event.preventDefault()
           send({ type: 'OPEN', focus: intent === 'prev' ? 'last' : 'first' })
@@ -214,12 +223,14 @@ export function connectMenu<T extends PropTypes>(
       'hidden': !open || undefined,
       // content 自身拿到焦点＝没有活动条目：锚点清空，Tab 停靠点回容器兜底
       'onFocus': (event: FocusEvent) => {
+        // 只认 content 自己得焦；条目得焦由条目自己上报
         if (event.target === event.currentTarget)
           send({ type: 'FOCUS.CLEAR' })
       },
       'onKeydown': (event: KeyboardEvent) => contentKeyDown(event, {
         // 子菜单：朝触发器方向的横向键收回本层，焦点还给触发条目
         crossKey: (key) => {
+          // 根菜单，或按的不是朝触发器方向的横向键：不处理，交回通用键盘处理
           if (!submenu || key.key !== inlineArrowKeys(dir).backward)
             return false
           key.preventDefault()
@@ -264,8 +275,8 @@ export function connectMenu<T extends PropTypes>(
       'data-xh-collection-slot': 'description',
     }),
 
-    // 快捷键提示落家族的 shortcut 列（行尾、suffix 之前）。纯装饰：可及名由条目文字承担，
-    // 条目文字之前的图标格：装饰态，读屏只念条目文字；勾选与单选的勾在 item-indicator，两格互不相让
+    // 条目文字之前的图标格：装饰态，读屏只念条目文字；
+    // 勾选与单选的勾在 item-indicator，两格互不相让
     getItemIconProps: item => normalize.element({
       ...parts['item-icon'].attrs,
       ...itemStateAttrs(item),
@@ -273,7 +284,7 @@ export function connectMenu<T extends PropTypes>(
       'aria-hidden': true,
     }),
 
-    // 读屏念到的是命令本身；连打检索也只取 item-text，这串按键记号不进检索串
+    // 快捷键提示落家族的 shortcut 列（行尾、suffix 之前）。纯装饰：读屏念到的是命令本身，连打检索也只取 item-text，按键记号不进检索串
     getItemShortcutProps: item => normalize.element({
       ...parts['item-shortcut'].attrs,
       ...itemStateAttrs(item),
@@ -310,7 +321,9 @@ export function connectMenu<T extends PropTypes>(
         // 子层开着时这一条是打开路径：家族按 data-in-path 给与 hover 同档的中性面；data-state 留给箭头
         'data-in-path': dataAttr(open),
         'data-pressed': dataAttr(pressedValue === item.value),
+        // 点击触发条目：先把焦点落到这一条上，再切换子菜单开合（不预选子层条目）
         'onClick': (event: MouseEvent) => {
+          // 条目被禁用：点击无效
           if (itemDisabled(item))
             return
           // 点按先把焦点落在触发条目上：活动项跟随交互，父层随后的焦点归位
@@ -319,16 +332,21 @@ export function connectMenu<T extends PropTypes>(
           triggerEl.focus()
           send({ type: 'TOGGLE', focus: 'none' })
         },
+        // 指针划过触发条目：把焦点搬到它上面
         'onPointerenter': (event: PointerEvent) => {
           const el = event.currentTarget as HTMLElement
+          // 禁用的条目不抢焦点
           if (!isItemDisabled(el))
             focusSafely(el)
         },
+        // 键盘：先走按压跟踪；前进方向键、Enter、空格展开子菜单并落在首项
         'onKeyDown': (event: KeyboardEvent) => {
           handlers.onKeyDown(event)
+          // 已被按压跟踪处理，或条目被禁用：不展开
           if (event.defaultPrevented || itemDisabled(item))
             return
           const expandKey = inlineArrowKeys(prop('dir')).forward
+          // 前进方向键（从左到右为右键，从右到左为左键）、Enter、空格都展开子层
           if (event.key === expandKey || event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
             send({ type: 'OPEN', focus: 'first' })

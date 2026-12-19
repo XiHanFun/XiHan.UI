@@ -42,6 +42,7 @@ export const XhStatisticRoot = defineComponent({
     /** 数值后的单位或百分号。 */
     suffix?: () => VNode[]
   }>,
+  // 依次做：读全局配置默认值、建 connect、提供给子部件、渲染根（写了默认插槽照写，否则铺标准结构）
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('statistic', props)
@@ -59,6 +60,7 @@ export const XhStatisticRoot = defineComponent({
 // 标签渲染为 span 而不是 label：它不关联任何表单控件
 export const XhStatisticLabel = defineComponent({
   name: 'XhStatisticLabel',
+  // 取统计上下文，渲染带标签属性的 span
   setup(_, { slots }) {
     const ctx = useStatisticContext()
     return () => h('span', ctx.api.value.getLabelProps(), slots.default?.())
@@ -68,6 +70,7 @@ export const XhStatisticLabel = defineComponent({
 // 插槽里写了内容就照写的显示；没写时铺 root 的 value 按语言格式化好的那串字
 export const XhStatisticValue = defineComponent({
   name: 'XhStatisticValue',
+  // 取统计上下文，渲染带数值属性的 span
   setup(_, { slots }) {
     const ctx = useStatisticContext()
     return () => {
@@ -80,6 +83,7 @@ export const XhStatisticValue = defineComponent({
 
 export const XhStatisticPrefix = defineComponent({
   name: 'XhStatisticPrefix',
+  // 取统计上下文，渲染带前缀属性的 span
   setup(_, { slots }) {
     const ctx = useStatisticContext()
     return () => h('span', ctx.api.value.getPrefixProps(), slots.default?.())
@@ -88,6 +92,7 @@ export const XhStatisticPrefix = defineComponent({
 
 export const XhStatisticSuffix = defineComponent({
   name: 'XhStatisticSuffix',
+  // 取统计上下文，渲染带后缀属性的 span
   setup(_, { slots }) {
     const ctx = useStatisticContext()
     return () => h('span', ctx.api.value.getSuffixProps(), slots.default?.())
@@ -97,6 +102,7 @@ export const XhStatisticSuffix = defineComponent({
 // 涨跌那一段：方向由 root 的 trend 给，箭头由皮肤画，比数（同比、环比）由作者写进来
 export const XhStatisticTrend = defineComponent({
   name: 'XhStatisticTrend',
+  // 取统计上下文，渲染带涨跌属性的 span
   setup(_, { slots }) {
     const ctx = useStatisticContext()
     return () => h('span', ctx.api.value.getTrendProps(), slots.default?.())

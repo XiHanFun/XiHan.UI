@@ -50,6 +50,7 @@ export interface ExpressionInputStructureOptions {
 
 type ExpressionInputStructureModel = Pick<ExpressionInputApi, 'items' | 'segments' | 'issues' | 'emptyText' | 'kindText'>
 
+/** 一条补全条目的结构：种类小标、名字，有细节与说明时再各加一个。 */
 function itemStructure(model: ExpressionInputStructureModel, item: ExpressionInputItem): ExpressionInputNode {
   return {
     key: `item:${item.key}`,
@@ -65,6 +66,7 @@ function itemStructure(model: ExpressionInputStructureModel, item: ExpressionInp
   }
 }
 
+/** 表达式输入框的标准结构：可选标题、字段盒（输入框与镜像层分段）、问题列表、浮层（补全内容与空态）。 */
 export function expressionInputStructure(model: ExpressionInputStructureModel, options: ExpressionInputStructureOptions = {}): ExpressionInputNode[] {
   return [
     ...(options.label === undefined ? [] : [{ key: 'label', tag: 'label', part: 'label', text: options.label } satisfies ExpressionInputNode]),

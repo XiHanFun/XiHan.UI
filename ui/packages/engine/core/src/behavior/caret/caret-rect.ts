@@ -48,6 +48,7 @@ const MIRRORED_PROPERTIES = [
 /** 零宽空格：光标在末尾时给标记一个行盒。 */
 const ZERO_WIDTH = '​'
 
+/** 解析像素值，空值与非有限数记 0。 */
 function px(value: string): number {
   const parsed = Number.parseFloat(value)
   return Number.isFinite(parsed) ? parsed : 0
@@ -70,6 +71,7 @@ function px(value: string): number {
 export function caretClientRect(element: HTMLInputElement | HTMLTextAreaElement, index: number): PositionRect | null {
   const doc = element.ownerDocument
   const view = doc.defaultView
+  // 不在文档里、没有 Window、或没有布局盒：量不出，返回 null
   if (!element.isConnected || view === null || element.getClientRects().length === 0)
     return null
   const style = view.getComputedStyle(element)
@@ -78,6 +80,7 @@ export function caretClientRect(element: HTMLInputElement | HTMLTextAreaElement,
   const at = Math.min(Math.max(Number.isFinite(index) ? Math.trunc(index) : 0, 0), value.length)
 
   const mirror = doc.createElement('div')
+  // 镜像复制字体、内边距、边框与换行相关的计算样式，让文字排得与输入框一致
   for (const name of MIRRORED_PROPERTIES)
     mirror.style.setProperty(name, style.getPropertyValue(name))
   const paddingInline = px(style.paddingLeft) + px(style.paddingRight)
@@ -88,6 +91,7 @@ export function caretClientRect(element: HTMLInputElement | HTMLTextAreaElement,
   mirror.style.setProperty('overflow', 'hidden')
   mirror.style.setProperty('white-space', multiline ? 'pre-wrap' : 'pre')
   mirror.style.setProperty('inline-size', multiline ? `${Math.max(element.clientWidth - paddingInline, 0)}px` : 'max-content')
+  // textarea 的 overflow-wrap 为 normal 时改成 break-word，长串也会折行，与输入框的断行一致
   if (multiline && style.getPropertyValue('overflow-wrap') === 'normal')
     mirror.style.setProperty('overflow-wrap', 'break-word')
 
@@ -102,6 +106,7 @@ export function caretClientRect(element: HTMLInputElement | HTMLTextAreaElement,
   const box = element.getBoundingClientRect()
   const height = style.lineHeight.endsWith('px') ? px(style.lineHeight) : mark.height
   const x = box.left + mark.left - frame.left - element.scrollLeft
+  // 多行：纵向取标记所在行，再扣掉输入框自己的纵向滚动；单行（下面）：取内容区里居中的那一行
   if (multiline)
     return { x, y: box.top + mark.top - frame.top - (height - mark.height) / 2 - element.scrollTop, width: 0, height }
   const content = element.clientHeight - px(style.paddingTop) - px(style.paddingBottom)

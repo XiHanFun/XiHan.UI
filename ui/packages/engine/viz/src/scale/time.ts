@@ -30,15 +30,18 @@ export interface TimeScaleOptions {
   readonly firstDayOfWeek?: number
 }
 
+/** 把定义域里的日期转成时间值；有无效日期时报错。 */
 function timesOf(domain: readonly Date[]): number[] {
   return domain.map((date) => {
     const time = date instanceof Date ? +date : Number.NaN
+    // 无效日期
     if (Number.isNaN(time))
       throw invalidArgument('时间比例尺的定义域必须是有效日期', { domain })
     return time
   })
 }
 
+/** 建时间比例尺：日期转成时间值后交给线性比例尺，刻度按粒度候选表挑选。 */
 function createTime(kind: 'time' | 'utc', options: TimeScaleOptions): TimeScale {
   const intervals = options.intervals ?? (kind === 'utc' ? utcIntervals : localIntervals)
   const timeZone = options.timeZone ?? (kind === 'utc' ? 'UTC' : undefined)
@@ -61,13 +64,17 @@ function createTime(kind: 'time' | 'utc', options: TimeScaleOptions): TimeScale 
     domain: domainDates,
     range: linear.range,
     clamp: linear.clamp,
+    // 日期映射到像素；无效日期没有映射
     map(value: Date): number | undefined {
+      // 不是日期或是无效日期
       if (!(value instanceof Date) || Number.isNaN(+value))
         return undefined
       return linear.map(+value)
     },
     invert: pixel => new Date(linear.invert(pixel)),
+    // 刻度：给数量就按候选粒度挑；给间隔就枚举间隔内的整点
     ticks(countOrInterval: number | TimeInterval = 10): Date[] {
+      // 给的是数量：按约 count 个挑粒度
       if (typeof countOrInterval === 'number')
         return timeTicks(start, stop, countOrInterval, intervals, { firstDayOfWeek })
       const reverse = +stop < +start
@@ -75,6 +82,7 @@ function createTime(kind: 'time' | 'utc', options: TimeScaleOptions): TimeScale 
       const out = countOrInterval.range(low, new Date(+high + 1))
       return reverse ? out.reverse() : out
     },
+    // 刻度标签的格式：给数量就推出刻度所用的粒度（推不出时用毫秒级），给名字就直接用
     tickFormat(locale: string, countOrName: number | TimeIntervalName = 10): (value: Date) => string {
       const format = createTimeFormat(locale, timeZone)
       const name = typeof countOrName === 'number'
@@ -82,12 +90,14 @@ function createTime(kind: 'time' | 'utc', options: TimeScaleOptions): TimeScale 
         : countOrName
       return value => format.tick(value, name)
     },
+    // 把定义域两端取整到刻度间隔上，中间的分段点不变
     nice(countOrInterval: number | TimeInterval = 10): TimeScale {
       const reverse = +stop < +start
       const [low, high] = reverse ? [stop, start] : [start, stop]
       const interval = typeof countOrInterval === 'number'
         ? timeTickInterval(low, high, countOrInterval, intervals, { firstDayOfWeek })?.interval
         : countOrInterval
+      // 没有合适的间隔：原样返回
       if (!interval)
         return scale
       const niceLow = interval.floor(low)

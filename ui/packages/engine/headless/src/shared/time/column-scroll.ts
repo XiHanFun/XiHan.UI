@@ -43,6 +43,7 @@ export function columnScrollTargetOf(params: ColumnScrollParams, columns: (conte
 /** 每一列上次对齐时选中的是哪一格；还没对齐过的列不在表里。 */
 const alignedOption = new WeakMap<HTMLElement, HTMLElement | null>()
 
+/** 这一列里被选中的选项 */
 function selectedOption(column: HTMLElement): HTMLElement | null {
   return column.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')
 }
@@ -57,6 +58,7 @@ function alignedTop(column: HTMLElement, option: HTMLElement): number {
   return first ? option.offsetTop - first.offsetTop : 0
 }
 
+/** 当前可见的各列（跳过被收起的）；浮层内容还没挂上则为空 */
 function liveColumns(target: ColumnScrollTarget): HTMLElement[] {
   const content = target.content()
   return content ? target.columns(content).filter(column => !column.hidden) : []
@@ -71,6 +73,7 @@ function alignAll(target: ColumnScrollTarget): boolean {
   for (const column of columns) {
     const option = selectedOption(column)
     alignedOption.set(column, option)
+    // 有选中项才滚过去；记下这次对齐的是哪一项
     if (option)
       column.scrollTop = alignedTop(column, option)
   }
@@ -85,13 +88,16 @@ export function alignColumnsOnOpen(target: ColumnScrollTarget): () => void {
   let disposed = false
   let observer: ResizeObserver | undefined
   target.flush(() => {
+    // 已卸载，或这次已对齐成功：不用等
     if (disposed || alignAll(target))
       return
     const content = target.content()
     const Observer = target.scope.getWin().ResizeObserver
+    // 没有内容节点，或没有 ResizeObserver：没法等尺寸，放弃
     if (!content || typeof Observer !== 'function')
       return
     observer = new Observer(() => {
+      // 已卸载，或仍量不出尺寸：继续等；对齐成功后停止观察
       if (disposed || !alignAll(target))
         return
       observer?.disconnect()
@@ -108,16 +114,21 @@ export function alignColumnsOnOpen(target: ColumnScrollTarget): () => void {
 /** 选中值变了之后调用：选中换了格的列平滑滚过去，减弱动效下直接到位；打开时还没对齐过的列不管。 */
 export function followColumnSelection(target: ColumnScrollTarget): void {
   target.flush(() => {
+    // 逐列看选中项换没换
     for (const column of liveColumns(target)) {
+      // 打开时还没对齐过的列：不管
       if (!alignedOption.has(column))
         continue
       const option = selectedOption(column)
+      // 选中项没变：不动
       if (option === alignedOption.get(column))
         continue
       alignedOption.set(column, option)
+      // 现在没有选中项：不滚
       if (!option)
         continue
       const top = alignedTop(column, option)
+      // 有 scrollTo 就平滑滚过去（减弱动效下直接到位），否则直接写 scrollTop
       if (typeof column.scrollTo === 'function')
         column.scrollTo({ top, behavior: resolveScrollBehavior('smooth', target.scope, column) })
       else

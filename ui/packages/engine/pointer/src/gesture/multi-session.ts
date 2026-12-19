@@ -49,17 +49,21 @@ export function createMultiPointerSession(options: MultiPointerSessionOptions): 
   const points: TrackedPoint[] = []
   // 每根指针各自的移动采样：[时间戳, x, y]，只留速度窗口内用得上的那一截
   const samples = new Map<number, Array<[number, number, number]>>()
+  // 给这根指针记一次采样，窗口外的旧采样丢掉，供抬起时算松手速度
   const record = (event: PointerEvent): void => {
     let list = samples.get(event.pointerId)
+    // 这根指针第一次出现：建采样表
     if (!list) {
       list = []
       samples.set(event.pointerId, list)
     }
     list.push([event.timeStamp, event.clientX, event.clientY])
+    // 旧采样超出速度窗口就丢，但至少留两个才算得出速度
     while (list.length > 2 && event.timeStamp - list[0]![0] > VELOCITY_WINDOW_MS)
       list.shift()
   }
 
+  // 没有文档（如服务端渲染）：不挂监听，只维护登记的指针列表
   if (!doc) {
     return {
       add: point => void points.push(point),
@@ -79,10 +83,13 @@ export function createMultiPointerSession(options: MultiPointerSessionOptions): 
 
   const indexOf = (pointerId: number): number => points.findIndex(p => p.pointerId === pointerId)
 
+  // 指针移动：更新这根指针的位置并回送全部指针
   const handleMove = (event: PointerEvent): void => {
+    // 会话已作废，或本场已收尾：忽略杂散事件
     if (disposed || ended)
       return
     const at = indexOf(event.pointerId)
+    // 不是登记过的指针：忽略
     if (at < 0)
       return
     points[at] = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY }
@@ -90,14 +97,18 @@ export function createMultiPointerSession(options: MultiPointerSessionOptions): 
     onChange([...points])
   }
 
+  // 指针抬起或被系统收走：移除这根指针，必要时结束本场
   const finish = (reason: PointerEndReason) => (event: PointerEvent): void => {
+    // 会话已作废，或本场已收尾：忽略
     if (disposed || ended)
       return
     const at = indexOf(event.pointerId)
+    // 不是登记过的指针：忽略
     if (at < 0)
       return
     points.splice(at, 1)
     let velocity: PointerVelocity = { x: 0, y: 0 }
+    // 只有正常抬起才算松手速度，被取消的不算
     if (reason === 'pointerup') {
       record(event)
       velocity = releaseVelocity(samples.get(event.pointerId) ?? [], event.timeStamp)
@@ -106,6 +117,7 @@ export function createMultiPointerSession(options: MultiPointerSessionOptions): 
     // 少了一根之后先回送一次：从双指退回单指时，调用方要拿这一下重新拍起始快照，
     // 否则剩下那根手指会带着上一段的缩放基准继续走，图会跳一下
     onChange([...points])
+    // 最后一根也没了：本场结束，回送结束原因与松手速度
     if (points.length === 0) {
       ended = true
       onEnd({ reason, velocity })
@@ -119,20 +131,25 @@ export function createMultiPointerSession(options: MultiPointerSessionOptions): 
   doc.addEventListener('pointercancel', handleCancel)
 
   return {
+    // 登记一根指针：由调用方在自己的 pointerdown 里调用
     add: (point) => {
+      // 会话已作废：不再受理
       if (disposed)
         return
       // 上一场已经收尾、手也都抬干净了：这一下是新的一场
       if (ended && points.length === 0)
         ended = false
       const at = indexOf(point.pointerId)
+      // 已登记的指针更新位置，没有就加入
       if (at < 0)
         points.push(point)
       else
         points[at] = point
+      // 重新登记意味着重新开始，旧采样清掉
       samples.delete(point.pointerId)
     },
     points: () => [...points],
+    // 作废会话：清空状态并撤掉文档上的监听
     dispose: () => {
       disposed = true
       ended = true

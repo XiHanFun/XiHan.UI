@@ -24,6 +24,7 @@ export interface ImageViewerContext {
   backdropRef: Ref<HTMLElement | null>
 }
 
+/** 起看片层状态机，并接入浮层机制（进出场、层叠登记、模态资源），返回服务、api 与节点引用。 */
 export function useImageViewer(
   props: ImageViewerSchema['props'],
   handlers: Pick<ImageViewerSchema['props'], 'onOpenChange' | 'onIndexChange'> = {},

@@ -35,6 +35,7 @@ export const XhTimestamp = defineComponent({
     refreshInterval: { type: Number },
     translations: { type: Object as PropType<Partial<TimestampTranslations>> },
   },
+  // 建出机器与 api；渲染 time 节点，插槽有内容用作者的文字，否则用组件格式化的文本
   setup(props, { slots }) {
     const merged = withXhConfig('timestamp', props)
     const service = useMachine(timestampMachine, () => ({

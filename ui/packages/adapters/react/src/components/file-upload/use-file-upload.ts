@@ -27,6 +27,7 @@ export interface FileUploadContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建出文件上传的状态机并连成 api：登记标题部件是否在场，把根节点交给机器作宿主，原生表单重置时同步清理。 */
 export function useFileUpload(props: FileUploadSchema['props']): FileUploadContext {
   // scope id 走 React 的 useId，保证同页多实例的 IDREF 与隐藏输入不相撞
   const scope = useReactScope()

@@ -67,6 +67,7 @@ export const XhFloatingPanelRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FloatingPanelRootSlotProps) => VNode[]
   }>,
+  // 按顺序：接原生 fieldset 的禁用，建机器并把语义事件转成 emit（同时发 update:*），提供给后代部件，最后渲染根节点并把状态与命令交给默认插槽
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const ctx = useFloatingPanel(withXhConfig('floating-panel', props) as FloatingPanelProps, {
@@ -109,6 +110,7 @@ export const XhFloatingPanelRoot = defineComponent({
 
 export const XhFloatingPanelTrigger = defineComponent({
   name: 'XhFloatingPanelTrigger',
+  // 开合触发器：渲染成原生 button，点击切换开合
   setup(_, { slots }) {
     const ctx = useFloatingPanelContext()
     // 用原生 button，激活交给平台
@@ -124,6 +126,7 @@ export const XhFloatingPanelPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 定位层搬到 portal 落点，随退场闸门显隐，并把作者写的 class 与 style 落到它身上
   setup(props, { slots, attrs }) {
     const ctx = useFloatingPanelContext()
     // 定位层搬到 portal 落点，逃开祖先的层叠上下文
@@ -149,6 +152,7 @@ export const XhFloatingPanelPositioner = defineComponent({
 
 export const XhFloatingPanelContent = defineComponent({
   name: 'XhFloatingPanelContent',
+  // 内容面：节点引用交给机器，跟手期间的指针监听要挂在它所在的文档上
   setup(_, { slots }) {
     const ctx = useFloatingPanelContext()
     // 节点交给机器：跟手期间的指针监听要挂在它所在的那个文档上
@@ -162,6 +166,7 @@ export const XhFloatingPanelContent = defineComponent({
 
 export const XhFloatingPanelHeader = defineComponent({
   name: 'XhFloatingPanelHeader',
+  // 标题栏容器
   setup(_, { slots }) {
     const ctx = useFloatingPanelContext()
     return () => h('div', ctx.api.value.getHeaderProps(), slots.default?.())
@@ -170,6 +175,7 @@ export const XhFloatingPanelHeader = defineComponent({
 
 export const XhFloatingPanelTitle = defineComponent({
   name: 'XhFloatingPanelTitle',
+  // 面板标题：渲出来就登记在场，内容面的 aria-labelledby 只在标题真在场时才指过来
   setup(_, { slots }) {
     const ctx = useFloatingPanelContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -179,6 +185,7 @@ export const XhFloatingPanelTitle = defineComponent({
 
 export const XhFloatingPanelDragTrigger = defineComponent({
   name: 'XhFloatingPanelDragTrigger',
+  // 拖动把手：按下开始拖动，聚焦后方向键推动面板，Enter / Space 送回初始落点
   setup(_, { slots }) {
     const ctx = useFloatingPanelContext()
     return () => h('button', ctx.api.value.getDragTriggerProps(), slots.default?.())
@@ -191,6 +198,7 @@ export const XhFloatingPanelResizeTrigger = defineComponent({
     /** 该把手负责哪条边：n / e / s / w 四条边与 ne / nw / se / sw 四个角。 */
     edge: { type: String as PropType<FloatingPanelResizeEdge>, required: true },
   },
+  // 改尺寸把手：edge 指明守哪条边，连接层据此写 role、方向与可读数值
   setup(props, { slots }) {
     const ctx = useFloatingPanelContext()
     // 把手是 role=separator 的元素而不是按钮：方向键推边，按钮的激活键在这里没有语义
@@ -208,6 +216,7 @@ export const XhFloatingPanelWindowStateTrigger = defineComponent({
     /** 按下它切换到哪个形态；已处于该形态时再按一次回到常规。 */
     windowState: { type: String as PropType<FloatingPanelWindowState>, required: true },
   },
+  // 窗口形态按钮：按下切到 windowState 指定的形态，已处于该形态时再按回到常规
   setup(props, { slots }) {
     const ctx = useFloatingPanelContext()
     return () => h(
@@ -220,6 +229,7 @@ export const XhFloatingPanelWindowStateTrigger = defineComponent({
 
 export const XhFloatingPanelCloseTrigger = defineComponent({
   name: 'XhFloatingPanelCloseTrigger',
+  // 关闭按钮：按下收起面板
   setup(_, { slots }) {
     const ctx = useFloatingPanelContext()
     return () => h('button', ctx.api.value.getCloseTriggerProps(), slots.default?.())
@@ -228,6 +238,7 @@ export const XhFloatingPanelCloseTrigger = defineComponent({
 
 export const XhFloatingPanelBody = defineComponent({
   name: 'XhFloatingPanelBody',
+  // 正文区：收拢时连同其中可聚焦元素一起收起
   setup(_, { slots }) {
     const ctx = useFloatingPanelContext()
     return () => h('div', ctx.api.value.getBodyProps(), slots.default?.())

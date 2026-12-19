@@ -70,6 +70,7 @@ export interface XhNumberFieldRootProps extends RootElementProps {
   children?: SlotChildren<NumberFieldRootSlotProps>
 }
 
+/** 根部件：把 props 交给 useNumberField 建机器，经 Provider 分发给子部件；写了 children 时按渲染插槽摆放，没写时铺标准结构。 */
 export function XhNumberFieldRoot({
   ariaLabel,
   label,
@@ -161,6 +162,7 @@ export function XhNumberFieldRoot({
 XhNumberFieldRoot.xhEvents = ['value-change'] as const
 
 export interface XhNumberFieldLabelProps extends ComponentPropsWithRef<'label'> {}
+/** 标题部件：渲出来就登记，输入框的 aria-labelledby 才会指向它。 */
 export function XhNumberFieldLabel({ children, ...rest }: XhNumberFieldLabelProps): ReactNode {
   const ctx = useNumberFieldContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -184,6 +186,7 @@ export function XhNumberFieldControl({ children, ...rest }: XhNumberFieldControl
 }
 
 export interface XhNumberFieldPrefixProps extends ComponentPropsWithRef<'span'> {}
+/** 前缀装饰段（货币符、图标等），只投影属性，不进名字链。 */
 export function XhNumberFieldPrefix({ children, ...rest }: XhNumberFieldPrefixProps): ReactNode {
   const ctx = useNumberFieldContext()
   return (
@@ -194,6 +197,7 @@ export function XhNumberFieldPrefix({ children, ...rest }: XhNumberFieldPrefixPr
 }
 
 export interface XhNumberFieldSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 后缀装饰段（单位等），只投影属性，不进名字链。 */
 export function XhNumberFieldSuffix({ children, ...rest }: XhNumberFieldSuffixProps): ReactNode {
   const ctx = useNumberFieldContext()
   return (
@@ -204,6 +208,7 @@ export function XhNumberFieldSuffix({ children, ...rest }: XhNumberFieldSuffixPr
 }
 
 export interface XhNumberFieldInputProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue' | 'type'> {}
+/** 输入框部件：并入字段的说明与标签接线，再挂上 connect 给的属性；focus 走原生监听。 */
 export function XhNumberFieldInput({ ...rest }: XhNumberFieldInputProps): ReactNode {
   // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
   const fieldWiring = useFieldStateWiring()
@@ -274,6 +279,7 @@ export function XhNumberFieldHiddenInput({ ...rest }: XhNumberFieldHiddenInputPr
   )
 }
 
+/** 空函数，给标准结构里用不到的回调占位。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件。 */

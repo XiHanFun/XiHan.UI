@@ -51,8 +51,10 @@ function renderDefs(api: SankeyChartApi): ReactNode {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: SankeyChartApi, mark: ChartMark): ReactNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 分组标记：递归画出子标记
   if (mark.kind === 'group')
     return createElement('g', props, mark.children.map(child => renderMark(api, child)))
+  // 文字标记：带上文字内容；其余按路径画
   if (mark.kind === 'text')
     return createElement('text', props, mark.text)
   return createElement('path', props)
@@ -61,6 +63,7 @@ function renderMark(api: SankeyChartApi, mark: ChartMark): ReactNode {
 /** 缺省的提示框内容：节点写合计与流入流出的明细，流带写流量与占比。 */
 function TooltipContent({ api }: { api: SankeyChartApi }): ReactNode {
   const tooltip = api.tooltip
+  // 没有激活的节点或流带：不出提示框
   if (!tooltip)
     return null
   return (
@@ -219,6 +222,7 @@ export interface XhSankeyChartRootProps extends Omit<ComponentPropsWithRef<'figu
   children?: SlotChildren<SankeyChartRootSlotProps>
 }
 
+/** 桑基图根：并入全局配置后建机器，经上下文下发；没给 children 就铺开缺省结构，给了就交给插槽自己摆，末尾追加读屏摘要与数据表。 */
 export function XhSankeyChartRoot({
   nodes,
   links,

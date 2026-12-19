@@ -26,6 +26,7 @@ let devChecksStarted = false
 
 /** 锁步版本检查与宿主登记，全进程只跑一次；服务自持的机器也从这里过。 */
 export function ensureDevChecks(): void {
+  // 已经跑过：整个进程只做一次
   if (devChecksStarted)
     return
   devChecksStarted = true
@@ -69,6 +70,7 @@ export interface UseMachineOptions<T extends MachineSchema> {
 /** 机器的对外句柄 → 接它节点引用的回调；没交 host 的组件经 machineHostRef 把根元素交进来。 */
 const hostSetters = new WeakMap<object, (node: Element | null) => void>()
 
+/** 没有对应服务时的空回调，保证 machineHostRef 总能返回一个函数。 */
 function noHost(): void {}
 
 /**
@@ -87,6 +89,7 @@ interface Instance<T extends MachineSchema> {
   unmount: () => void
 }
 
+/** 建一个机器实例：运行时、服务与对外不变的门面；mount / unmount 对应提交后的挂载与卸载，StrictMode 下可重复挂载。 */
 function createInstance<T extends MachineSchema>(
   machine: MachineConfig<T>,
   props: ServiceOptions<T>['props'],
@@ -97,6 +100,7 @@ function createInstance<T extends MachineSchema>(
   let service = build()
   let disposeRefs = options.onCreate?.(service) ?? undefined
 
+  // 门面：每个成员都转发给当前的 service，整台重建后外部拿着的引用仍然有效
   const facade: Service<T> = {
     get machine() {
       return service.machine
@@ -133,6 +137,7 @@ function createInstance<T extends MachineSchema>(
   return {
     runtime,
     facade,
+    // 挂载：正常直接挂；上一轮已停机（StrictMode 重复挂载）则整台重建后再挂
     mount() {
       // 上一轮已停机（StrictMode 的 mount→cleanup→mount 会走到这里）就整台重建：
       // 停机后的 service 会静默丢弃一切事件，且状态与上下文只能一起回到初始才不分叉
@@ -147,6 +152,7 @@ function createInstance<T extends MachineSchema>(
       }
       runtime.mount()
     },
+    // 卸载：先走运行时清理，再释放 onCreate 登记的资源
     unmount() {
       runtime.unmount()
       disposeRefs?.()
@@ -200,6 +206,7 @@ export function useMachine<T extends MachineSchema>(
     (() => {
       const version = machineVersion()
       const cache = memo.current
+      // 渲染轮次或机器版本变了才重新展开 props（并入全局配置、禁用围栏、表单字段值），否则复用上次结果
       if (cache.render !== renderEpoch.current || cache.machine !== version) {
         cache.render = renderEpoch.current
         cache.machine = version
@@ -213,6 +220,7 @@ export function useMachine<T extends MachineSchema>(
     },
   ))
   const { runtime } = instance
+  // 首次渲染时登记宿主节点的写入口，供 machineHostRef 取用
   if (!hostSetters.has(instance.facade)) {
     hostSetters.set(instance.facade, (node) => {
       ownHost.current = node
@@ -224,8 +232,10 @@ export function useMachine<T extends MachineSchema>(
   // 必须排在 useSyncExternalStore 之前，两处读到的是同一个版本号
   runtime.beginRender()
 
+  // 订阅运行时版本：任一 cell 变化就重渲；服务端取固定的服务端版本
   useSyncExternalStore(runtime.subscribe, runtime.getVersion, getServerVersion)
 
+  // 提交后挂载运行时，卸载或重建时清理
   useIsomorphicLayoutEffect(() => {
     instance.mount()
     return () => instance.unmount()

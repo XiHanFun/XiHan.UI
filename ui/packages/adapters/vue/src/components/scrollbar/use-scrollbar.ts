@@ -30,6 +30,7 @@ type ScrollbarProps = ScrollbarSchema['props']
 /** 作者提供的 props 连同滚动容器；`scrollable` 不进入状态机，由这里解析为节点交给 refs。 */
 export type ScrollbarSource = ScrollbarProps & { scrollable?: ScrollbarTarget }
 
+/** 建上下文：起机器（把四个事件回调并进属性）、登记三处节点取值口（滚动容器、轨道、根）并连出 api。 */
 export function useScrollbar(
   source: MaybeRefOrGetter<ScrollbarSource>,
   callbacks: Pick<ScrollbarProps, 'onScrollStart' | 'onScrollEnd' | 'onDragStart' | 'onDragEnd'> = {},
@@ -51,10 +52,13 @@ export function useScrollbar(
    */
   const resolveScrollable = (): HTMLElement | null => {
     const { scrollable: given, controls: id } = toValue(source)
+    // 作者给了取节点的函数：现取
     if (typeof given === 'function')
       return given()
+    // 作者直接给了节点
     if (given)
       return given
+    // 没给 controls，或在没有 document 的环境：找不到
     if (!id || typeof document === 'undefined')
       return null
     const found = document.getElementById(id)

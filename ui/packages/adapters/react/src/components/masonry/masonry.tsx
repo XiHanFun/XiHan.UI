@@ -20,12 +20,16 @@ import { reactNormalize } from '../../runtime/normalize-props'
  */
 function masonryItems(children: ReactNode): ReactNode[] {
   const out: ReactNode[] = []
+  // 把 children 摊平成项：丢掉纯空白文本，片段展开成它的子项，其余原样保留
   for (const node of Children.toArray(children)) {
+    // 文本节点
     if (typeof node === 'string') {
+      // 纯空白不渲染任何像素，不占格位
       if (node.trim() !== '')
         out.push(node)
       continue
     }
+    // 片段：递归摊平它的子项
     if (isValidElement(node) && node.type === Fragment) {
       out.push(...masonryItems((node.props as { children?: ReactNode }).children))
       continue
@@ -67,6 +71,7 @@ export function XhMasonry({ columns, gap, sequential, children, ...rest }: XhMas
   /** 测量一遍容器宽度与每一项的高度。测得的与上一遍一样则不写入，否则每测一次重排一次无法终止。 */
   const measure = useCallback((): void => {
     const el = rootRef.current
+    // 容器还没挂上：无从量起
     if (!el)
       return
     publishMeasurement(measureMasonry(el))
@@ -75,14 +80,17 @@ export function XhMasonry({ columns, gap, sequential, children, ...rest }: XhMas
   /** 项增删后把观察器挂载到新的一批节点上，再测量一遍。节点未变则不重新挂载：重新挂载会多运行一轮回调。 */
   const sync = useCallback((): void => {
     const el = rootRef.current
+    // 容器还没挂上：无从量起
     if (!el)
       return
     const measurement = measureMasonry(el)
     const next = [el, ...measurement.items]
     const changed = next.length !== observedRef.current.length
       || next.some((node, index) => node !== observedRef.current[index])
+    // 在场的节点变了：重新挂观察器
     if (observerRef.current && changed) {
       observerRef.current.disconnect()
+      // 容器与每一项都要观察，项高变化才会触发重排
       for (const node of next) observerRef.current.observe(node)
       observedRef.current = next
     }
@@ -114,9 +122,11 @@ export function XhMasonry({ columns, gap, sequential, children, ...rest }: XhMas
   const api = connectMasonry({ columns, gap, sequential } satisfies MasonryProps, reactNormalize)
 
   const rendered: ReactNode[] = []
+  // 按列数逐列生成列容器，每列放分到它的项
   for (let column = 0; column < columnCount; column++) {
     const kids: ReactNode[] = []
     items.forEach((child, index) => {
+      // 不属于当前这一列：跳过
       if (assign[index] !== column)
         return
       // 项各包一层：量高度要有个稳定的盒子，作者写什么内容都不影响

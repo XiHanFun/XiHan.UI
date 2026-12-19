@@ -17,6 +17,7 @@ import { POPOVER_DEFAULT_PLACEMENT } from './popover.machine'
 
 const parts = popoverAnatomy.build()
 
+/** 气泡的连接层：开合与位置来自机器，产出触发器、定位层、内容面、标题、说明、关闭钮与箭头的属性。 */
 export function connectPopover<T extends PropTypes>(
   service: Service<PopoverSchema>,
   normalize: NormalizeProps<T>,
@@ -37,7 +38,9 @@ export function connectPopover<T extends PropTypes>(
   const arrowAt = position?.arrow
   const placement = position?.placement ?? prop('placement') ?? POPOVER_DEFAULT_PLACEMENT
 
+  // 程序化开合：与当前状态相同就不发事件
   const setOpen = (next: boolean): void => {
+    // 要的状态与当前一致：不发事件
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })
   }
@@ -77,6 +80,7 @@ export function connectPopover<T extends PropTypes>(
       'disabled': nativeDisabled || undefined,
       'data-disabled': dataAttr(disabled),
       ...press('trigger'),
+      // 点击触发器切换开合；禁用时不响应
       'onClick': () => {
         // 作者把这份 props 摊到非按钮节点上时原生 disabled 不生效，守卫得自己带
         if (!disabled)
@@ -89,7 +93,6 @@ export function connectPopover<T extends PropTypes>(
       'dir': prop('dir'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的

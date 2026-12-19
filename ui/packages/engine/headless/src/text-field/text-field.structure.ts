@@ -46,16 +46,20 @@ export interface TextFieldStructureOptions {
  */
 export function textFieldStructure(model: Pick<TextFieldApi, 'clearable' | 'showCount' | 'loading'>, options: TextFieldStructureOptions = {}): TextFieldNode[] {
   const nodes: TextFieldNode[] = []
+  // 作者给了 label 插槽就用插槽；否则有 label 文字才铺文字标题
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
     nodes.push({ key: 'label', tag: 'label', part: 'label', text: options.label })
   const control: TextFieldNode[] = [{ key: 'input', tag: options.multiline ? 'textarea' : 'input', part: 'input' }]
+  // 开了 loading 才铺在途指示
   if (model.loading)
     control.push({ key: 'loading', tag: 'span', part: 'loading' })
+  // 开了 clearable 才铺清空按钮
   if (model.clearable)
     control.push({ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' })
   nodes.push({ key: 'control', tag: 'div', part: 'control', children: control })
+  // 开了 showCount 才铺字数
   if (model.showCount)
     nodes.push({ key: 'count', tag: 'span', part: 'count' })
   return nodes

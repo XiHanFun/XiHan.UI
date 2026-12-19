@@ -23,6 +23,7 @@ export interface FieldArrayContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建字段数组上下文：建机器并接上最近的 Form，另起一台 sortable 机器负责拖动换序，并接表单重置。 */
 export function useFieldArray(props: FieldArraySchema['props'], form?: Service<FormSchema>): FieldArrayContext {
   // 删完、挪完由机器按把手的 id 捞回节点还焦点，那份 id 从 scope 派生
   const scope = useReactScope()

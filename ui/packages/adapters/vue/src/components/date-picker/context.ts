@@ -45,10 +45,12 @@ export const provideDatePickerTag = tagCtx.provide
 
 export const useDatePickerTagContext = tagCtx.use
 
+/** 向后代提供所在日历面板的序号。 */
 export function provideDatePickerPanel(ctx: DatePickerPanelContext): void {
   provide(PANEL_KEY, ctx)
 }
 
+/** 读取所在日历面板的序号；不在日历里时取首个面板。 */
 export function useDatePickerPanelContext(): DatePickerPanelContext {
   return inject(PANEL_KEY, FIRST_PANEL)
 }

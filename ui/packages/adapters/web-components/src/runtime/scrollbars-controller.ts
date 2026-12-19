@@ -86,17 +86,21 @@ export class ScrollbarsController {
 
   /** 宿主在自己的 wire() 末尾调用一次：建节点、建状态机、把 connect 产出接上。 */
   wire(): void {
+    // 多路模式：按各成员层逐个接线
     if (this.options.scrollables) {
       this.wireMembers(this.options.scrollables())
       return
     }
+    // 外壳或贴层还没就位：不建
     if (!this.ensureNodes())
       return
     this.ensureMachines()
     const both = this.both()
+    // 逐条轴铺属性；贴层锚定时每轮重量偏移盒
     for (const axis of this.axes) {
       const service = this.serviceOf(axis)
       const nodes = this.nodes.get(axis)
+      // 机器或节点缺一个：跳过
       if (!service || !nodes)
         continue
       const api = connectScrollbar(service, wcNormalize)
@@ -118,10 +122,12 @@ export class ScrollbarsController {
 
   /** 拆掉整套：节点摘掉、机器停下并从宿主注销；多路模式连成员一起拆。 */
   dispose(): void {
+    // 逐个拆掉成员
     for (const member of this.members.values())
       member.dispose()
     this.members.clear()
     this.releaseNodes()
+    // 停掉各条轴的机器并从宿主注销
     for (const ctrl of this.ctrls.values()) {
       ctrl.hostDisconnected()
       this.host.removeController(ctrl)
@@ -134,12 +140,14 @@ export class ScrollbarsController {
   /** 多路模式：按此刻在场的层对一遍成员，新层建一套、离场的拆掉，在场的逐个接线。 */
   private wireMembers(layers: readonly HTMLElement[]): void {
     const live = new Set(layers)
+    // 已离场的层：拆掉它的成员
     for (const [layer, member] of this.members) {
       if (!live.has(layer)) {
         member.dispose()
         this.members.delete(layer)
       }
     }
+    // 在场的层：没有成员就建一套，再接线
     for (const layer of layers) {
       let member = this.members.get(layer)
       if (!member) {
@@ -163,8 +171,10 @@ export class ScrollbarsController {
    * 外壳不在场时一条自绘滚动条都未建立，这两件事都不应发生。
    */
   private ensureMachines(): void {
+    // 机器已建过：不重复建
     if (this.ctrls.size)
       return
+    // 每条轴一台机器
     for (const axis of this.axes) {
       this.ctrls.set(axis, new MachineController<ScrollbarSchema>(
         this.host,
@@ -180,6 +190,7 @@ export class ScrollbarsController {
     return (this.ctrls.get(axis)?.service as Service<ScrollbarSchema> | undefined) ?? null
   }
 
+  /** 机器的 props：外部给的，加上方向、锚定方式与「两条轴并存」时的让位。 */
   private machineProps(axis: Orientation): Partial<ScrollbarSchema['props']> {
     return {
       ...this.options.props?.(),
@@ -194,6 +205,7 @@ export class ScrollbarsController {
     return scrollbarsShareCorner(this.axes.map(axis => this.serviceOf(axis)), this.axes.length, this.options.props?.())
   }
 
+  /** 把滚动容器、轨道与根的取节点函数交给机器。 */
   private injectRefs(service: Service<ScrollbarSchema>, axis: Orientation): void {
     // 传 getter 而非节点：节点在 wire() 里才建出来，量尺寸与挂监听都在机器的效应里进行
     service.refs.set('getScrollableEl', this.options.scrollable ?? (() => null))
@@ -203,10 +215,12 @@ export class ScrollbarsController {
 
   /** 摘掉现有的节点并释放它们身上的 spread。 */
   private releaseNodes(): void {
+    // 逐条轴释放并摘掉节点
     for (const nodes of this.nodes.values()) {
       this.spreader.release(nodes.root)
       this.spreader.release(nodes.track)
       this.spreader.release(nodes.thumb)
+      // 有角落节点才释放
       if (nodes.corner)
         this.spreader.release(nodes.corner)
       nodes.root.remove()
@@ -220,6 +234,7 @@ export class ScrollbarsController {
    */
   private ensureNodes(): boolean {
     const shell = this.options.shell()
+    // 壳还没到：不建
     if (!shell)
       return false
     const layer = this.options.anchor === 'layer' ? (this.options.scrollable?.() ?? null) : null
@@ -233,6 +248,7 @@ export class ScrollbarsController {
 
     const doc = this.host.ownerDocument
     let tail: HTMLElement | null = layer
+    // 逐条轴建节点：贴层锚定时紧跟在层之后，否则追加进壳
     for (const axis of this.axes) {
       const root = doc.createElement('div')
       const track = doc.createElement('div')
@@ -240,8 +256,10 @@ export class ScrollbarsController {
       track.append(thumb)
       root.append(track)
       const corner = this.axes.length > 1 && axis === 'vertical' ? doc.createElement('div') : null
+      // 两条轴并存时，竖条带一块角落补丁
       if (corner)
         root.append(corner)
+      // 有前一个节点就排在它后面，否则追加进壳
       if (tail) {
         tail.after(root)
         tail = root

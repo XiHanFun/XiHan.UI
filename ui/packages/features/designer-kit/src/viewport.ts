@@ -29,6 +29,7 @@ export const DEFAULT_VIEWPORT: Viewport = /* @__PURE__ */ Object.freeze({ x: 0, 
 /** 缺省缩放范围 0.1–4。 */
 export const DEFAULT_ZOOM_LIMITS: ZoomLimits = /* @__PURE__ */ Object.freeze({ min: 0.1, max: 4 })
 
+/** 校验缩放上下限必须满足 0 < min ≤ max < Infinity；合法就原样返回。 */
 function checkLimits(limits: ZoomLimits): ZoomLimits {
   if (!(limits.min > 0) || !(limits.max >= limits.min) || !Number.isFinite(limits.max))
     throw new RangeError(`[designer-kit] zoom limits must satisfy 0 < min <= max < Infinity, got ${limits.min}–${limits.max}`)
@@ -38,6 +39,7 @@ function checkLimits(limits: ZoomLimits): ZoomLimits {
 /** 把缩放倍数夹进上下限。 */
 export function clampZoom(zoom: number, limits: ZoomLimits = DEFAULT_ZOOM_LIMITS): number {
   const { min, max } = checkLimits(limits)
+  // 缩放倍数必须为正
   if (!(zoom > 0))
     throw new RangeError(`[designer-kit] zoom must be a positive number, got ${zoom}`)
   return Math.min(max, Math.max(min, zoom))
@@ -84,6 +86,7 @@ export function zoomTo(viewport: Viewport, zoom: number, anchor: Point, limits: 
 
 /** 按倍数缩放，屏幕上 anchor 处对着的世界点保持不动。 */
 export function zoomBy(viewport: Viewport, factor: number, anchor: Point, limits: ZoomLimits = DEFAULT_ZOOM_LIMITS): Viewport {
+  // 倍数必须是正的有限数
   if (!(factor > 0) || !Number.isFinite(factor))
     throw new RangeError(`[designer-kit] zoom factor must be a positive finite number, got ${factor}`)
   return zoomTo(viewport, viewport.zoom * factor, anchor, limits)
@@ -108,14 +111,20 @@ export function fitRect(content: Rect, size: Size, options: FitOptions = {}): Vi
   const padding = options.padding ?? 24
   const limits = options.limits ?? DEFAULT_ZOOM_LIMITS
   const maxZoom = options.maxZoom ?? 1
+  // 扣掉两侧留白后的可用尺寸
   const availableWidth = Math.max(0, size.width - padding * 2)
   const availableHeight = Math.max(0, size.height - padding * 2)
+  // 候选倍数：不超过 maxZoom（小内容不被放大），以及宽、高方向各自刚好放下的倍数，取最小的
   const scales = [maxZoom]
+  // 内容宽度为 0 时，这个方向不限制
   if (bounds.width > 0)
     scales.push(availableWidth / bounds.width)
+  // 内容高度为 0 时，这个方向不限制
   if (bounds.height > 0)
     scales.push(availableHeight / bounds.height)
+  // 夹进缩放上下限；至少取一个极小正数，避免可用空间为 0 时得到 0 倍
   const zoom = clampZoom(Math.max(Math.min(...scales), Number.MIN_VALUE), limits)
+  // 把内容的中心移到视口中心
   return centerOn({ x: 0, y: 0, zoom }, { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }, size)
 }
 
@@ -140,6 +149,7 @@ export function revealRect(viewport: Viewport, target: Rect, size: Size, padding
  */
 export function constrainViewport(viewport: Viewport, content: Rect, size: Size, keep = 48): Viewport {
   const screen = worldRectToScreen(viewport, rotatedBounds(content))
+  // 把内容在这一轴上的屏幕区间挪进视口：至少留 visible 像素在视口内，太靠前就往后推，太靠后就往前拉
   const clampAxis = (offset: number, start: number, length: number, extent: number): number => {
     const visible = Math.min(keep, length, extent)
     const low = visible - (start + length)

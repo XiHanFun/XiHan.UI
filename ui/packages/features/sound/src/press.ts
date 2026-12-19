@@ -18,6 +18,7 @@ export type ResolvedSoundPressOptions = SoundPressOptions & { sound: string }
 
 /** 字符串简写与对象声明共用的默认语义归一。 */
 export function resolveSoundPressOptions(value: SoundPressValue): ResolvedSoundPressOptions {
+  // 简写字符串就是声音名
   if (typeof value === 'string')
     return { sound: value }
   return { sound: 'click', ...value }
@@ -38,8 +39,10 @@ export function attachDocumentSoundUnlock(
   unlock: () => void,
   target: Pick<Document, 'addEventListener' | 'removeEventListener'> | null = typeof document === 'undefined' ? null : document,
 ): Cleanup {
+  // 没有可挂的目标（如服务端渲染）：什么都不做
   if (!target)
     return () => undefined
+  // 第一次手势到来：解锁，并立刻摘掉两个监听，只触发一次
   const listener = (): void => {
     unlock()
     target.removeEventListener('pointerdown', listener)

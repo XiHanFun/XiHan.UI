@@ -45,26 +45,31 @@ export interface ColorOklch {
   a: number
 }
 
+/** 夹到 [min, max] 区间内。 */
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
 }
 
+/** 颜色通道取整并夹到 0–255，非有限数记 0。 */
 function toChannel255(n: number): number {
   return Number.isFinite(n) ? clamp(Math.round(n), 0, 255) : 0
 }
 
+/** 透明度夹到 0–1，非有限数记 1（不透明）。 */
 function toAlpha01(n: number): number {
   return Number.isFinite(n) ? clamp(n, 0, 1) : 1
 }
 
 /** 角度归一到 [0, 360)。负角与超过一圈的角都收得回来。 */
 function toDegree(n: number): number {
+  // 非有限数：记 0
   if (!Number.isFinite(n))
     return 0
   const wrapped = n % 360
   return wrapped < 0 ? wrapped + 360 : wrapped
 }
 
+/** 百分量（饱和度、明度等）夹到 0–100，非有限数记 0。 */
 function toPercent(n: number): number {
   return Number.isFinite(n) ? clamp(n, 0, 100) : 0
 }
@@ -79,6 +84,7 @@ export function colorNormalizeRgba(rgba: ColorRgba): ColorRgba {
   }
 }
 
+/** 把 HSVA 各分量收进合法范围：色相归一到 [0, 360)，饱和度与明度夹到 0–100，透明度夹到 0–1。 */
 export function colorNormalizeHsva(hsva: ColorHsva): ColorHsva {
   return {
     h: toDegree(hsva.h),
@@ -94,10 +100,12 @@ export function colorNormalizeHsva(hsva: ColorHsva): ColorHsva {
  */
 export function colorHexToRgba(input: string): ColorRgba | null {
   const matched = /^#?([0-9a-f]+)$/i.exec(input.trim())
+  // 含有十六进制以外的字符：不合法
   if (!matched)
     return null
   const hex = matched[1]!
   const short = hex.length === 3 || hex.length === 4
+  // 位数不是 3、4、6、8：不合法
   if (!short && hex.length !== 6 && hex.length !== 8)
     return null
   // 三/四位是每位重复一次的简写：#f0a → #ff00aa
@@ -111,6 +119,7 @@ export function colorHexToRgba(input: string): ColorRgba | null {
   }
 }
 
+/** 一个颜色通道转成两位十六进制。 */
 function hexPair(n: number): string {
   return toChannel255(n).toString(16).padStart(2, '0')
 }
@@ -123,10 +132,13 @@ export function colorRgbaToHex(rgba: ColorRgba, withAlpha = false): string {
 
 /** 三个 0-1 分量算色相角。灰度（最大与最小相等）时色相无定义，此时交回 hint。 */
 function hueOf(r: number, g: number, b: number, max: number, delta: number, hint: number): number {
+  // 灰度：色相无定义，沿用 hint
   if (delta === 0)
     return toDegree(hint)
+  // 红色分量最大：色相落在红色一侧
   if (max === r)
     return toDegree(60 * (((g - b) / delta) % 6))
+  // 绿色分量最大：色相落在绿色一侧
   if (max === g)
     return toDegree(60 * ((b - r) / delta + 2))
   return toDegree(60 * ((r - g) / delta + 4))
@@ -152,6 +164,7 @@ export function colorRgbaToHsva(rgba: ColorRgba, hueHint = 0): ColorHsva {
   }
 }
 
+/** HSVA 转 RGBA：按色相所在的六个扇区之一取三个分量的排布，再加上明度余量。 */
 export function colorHsvaToRgba(hsva: ColorHsva): ColorRgba {
   const { h, s, v, a } = colorNormalizeHsva(hsva)
   const sat = s / 100
@@ -177,6 +190,7 @@ export function colorHsvaToRgba(hsva: ColorHsva): ColorRgba {
   }
 }
 
+/** RGBA 转 HSLA；灰度没有色相，此时沿用 hueHint。 */
 export function colorRgbaToHsla(rgba: ColorRgba, hueHint = 0): ColorHsla {
   const { r, g, b, a } = colorNormalizeRgba(rgba)
   const rr = r / 255
@@ -214,6 +228,7 @@ function hslToRgb255(h: number, s: number, l: number): [number, number, number] 
   return [(r + m) * 255, (g + m) * 255, (b + m) * 255]
 }
 
+/** HSLA 转 RGBA，输入先收进合法范围。 */
 export function colorHslaToRgba(hsla: ColorHsla): ColorRgba {
   const [r, g, b] = hslToRgb255(toDegree(hsla.h), toPercent(hsla.s) / 100, toPercent(hsla.l) / 100)
   return {
@@ -336,12 +351,15 @@ export function colorInSrgbGamut(color: ColorOklch): boolean {
 
 /** 固定 L 与 H，把 C 收到 sRGB 色域内的最大可用值（二分 32 次）；本就在色域内时原样返回。 */
 export function colorClampChroma(l: number, c: number, h: number): number {
+  // 本来就在 sRGB 色域内：原样返回
   if (colorInSrgbGamut({ l, c, h, a: 1 }))
     return c
   let lo = 0
   let hi = c
+  // 二分 32 次：在色域内就往大处找，否则往小处找
   for (let i = 0; i < 32; i++) {
     const mid = (lo + hi) / 2
+    // 在色域内：下界上移
     if (colorInSrgbGamut({ l, c: mid, h, a: 1 }))
       lo = mid
     else hi = mid
@@ -361,12 +379,15 @@ type ComponentKind = 'number' | 'percent' | 'angle' | 'none'
 
 /** 一个分量记号：数、百分数、带单位的角度或 none；写法不合 CSS 返回 null。 */
 function readToken(token: string): { readonly kind: ComponentKind, readonly value: number } | null {
+  // none：值记 0
   if (token === 'none')
     return { kind: 'none', value: 0 }
+  // 百分数
   if (token.endsWith('%')) {
     const digits = token.slice(0, -1)
     return CSS_NUMBER.test(digits) ? { kind: 'percent', value: Number(digits) } : null
   }
+  // 带单位的角度：按单位折成度
   for (const [unit, degrees] of ANGLE_UNITS) {
     if (token.endsWith(unit)) {
       const digits = token.slice(0, -unit.length)
@@ -379,6 +400,7 @@ function readToken(token: string): { readonly kind: ComponentKind, readonly valu
 /** 读一个分量：accepts 列出这一位认的种类，百分数乘 percentScale 折算，none 取 0；不认返回 NaN。 */
 function readComponent(token: string, accepts: readonly ComponentKind[], percentScale = 1): number {
   const read = readToken(token)
+  // 写法不合，或这一位不认这种记号：返回 NaN
   if (!read || !accepts.includes(read.kind))
     return Number.NaN
   return read.kind === 'percent' ? read.value * percentScale : read.value
@@ -396,15 +418,19 @@ interface FunctionArgs {
  * 只切不验：每一项还要经 readToken 按 CSS 的记号校验，两种分隔混写、空项、斜杠后面空着都在那一步过不了。
  */
 function splitFunctionArgs(body: string, allowLegacy: boolean): FunctionArgs | null {
+  // 有逗号：旧式写法
   if (body.includes(',')) {
+    // 这个函数不认旧式写法：不合法
     if (!allowLegacy)
       return null
     const parts = body.split(',').map(part => part.trim())
+    // 旧式写法必须是三项（分量）或四项（含透明度）
     if (parts.length !== 3 && parts.length !== 4)
       return null
     return { channels: parts.slice(0, 3), alpha: parts[3], legacy: true }
   }
   const [main, alpha, ...rest] = body.split('/')
+  // 斜杠多于一个：不合法
   if (rest.length > 0)
     return null
   return { channels: main!.trim().split(/\s+/).filter(Boolean), alpha: alpha?.trim(), legacy: false }
@@ -412,6 +438,7 @@ function splitFunctionArgs(body: string, allowLegacy: boolean): FunctionArgs | n
 
 /** 透明度：数或百分数（新式写法另认 none），落在 0-1 之外返回 NaN；不写时为 1。 */
 function readAlpha(args: FunctionArgs): number {
+  // 没写透明度：不透明
   if (args.alpha === undefined)
     return 1
   const alpha = readComponent(args.alpha, args.legacy ? ['number', 'percent'] : ['number', 'percent', 'none'], 0.01)
@@ -429,16 +456,20 @@ type ParsedColor
     | { readonly space: 'oklab', readonly l: number, readonly a: number, readonly b: number, readonly alpha: number }
     | { readonly space: 'oklch', readonly l: number, readonly c: number, readonly h: number, readonly alpha: number }
 
+/** 把颜色字符串解析成带色彩空间标记的分量，大小写不敏感；写法不合法返回 null。 */
 function parseColorParts(input: string): ParsedColor | null {
   const raw = input.trim().toLowerCase()
+  // 十六进制写法
   if (/^#[0-9a-f]+$/.test(raw)) {
     const hex = colorHexToRgba(raw)
     return hex && { space: 'rgb', r: hex.r, g: hex.g, b: hex.b, alpha: hex.a }
   }
   const call = /^([a-z]+)\(([^()]*)\)$/.exec(raw)
+  // 不是「函数名(参数)」的形式：不合法
   if (!call)
     return null
   const [, name, body] = call as unknown as [string, string, string]
+  // 按函数名交给对应的解析，不认识的函数名返回 null
   if (name === 'rgb' || name === 'rgba')
     return parseRgb(splitFunctionArgs(body, true))
   if (name === 'hsl' || name === 'hsla')
@@ -454,15 +485,19 @@ function parseColorParts(input: string): ParsedColor | null {
 
 /** rgb()：分量是 0-255 的数或百分数（100% 即 255）；旧式写法三路必须同为数或同为百分数，新式写法可混用、可写 none。 */
 function parseRgb(args: FunctionArgs | null): ParsedColor | null {
+  // 不是三个分量：不合法
   if (!args || args.channels.length !== 3)
     return null
   const tokens = args.channels.map(readToken)
+  // 分量读不出，或写成了角度：不合法
   if (tokens.some(token => !token || token.kind === 'angle'))
     return null
+  // 旧式写法不能写 none，且三个分量必须同为数或同为百分数
   if (args.legacy && (tokens.some(token => token!.kind === 'none') || new Set(tokens.map(token => token!.kind)).size !== 1))
     return null
   const [r, g, b] = tokens.map(token => token!.kind === 'percent' ? token!.value * 2.55 : token!.value) as [number, number, number]
   const alpha = readAlpha(args)
+  // 分量超出 0–255，或透明度不合法
   if ([r, g, b].some(n => n < 0 || n > 255) || Number.isNaN(alpha))
     return null
   return { space: 'rgb', r, g, b, alpha }
@@ -470,6 +505,7 @@ function parseRgb(args: FunctionArgs | null): ParsedColor | null {
 
 /** hsl()：色相写数或角度；饱和度与明度旧式写法只认百分数，新式写法另认 0-100 的数与 none。 */
 function parseHsl(args: FunctionArgs | null): ParsedColor | null {
+  // 不是三个分量：不合法
   if (!args || args.channels.length !== 3)
     return null
   const [hueToken, satToken, lightToken] = args.channels as [string, string, string]
@@ -478,6 +514,7 @@ function parseHsl(args: FunctionArgs | null): ParsedColor | null {
   const s = readComponent(satToken, level)
   const l = readComponent(lightToken, level)
   const alpha = readAlpha(args)
+  // 有分量读不出或超出范围：不合法
   if (![h, s, l, alpha].every(Number.isFinite) || s < 0 || s > 100 || l < 0 || l > 100)
     return null
   const [r, g, b] = hslToRgb255(toDegree(h), s / 100, l / 100)
@@ -486,6 +523,7 @@ function parseHsl(args: FunctionArgs | null): ParsedColor | null {
 
 /** oklch()：明度写百分数或 0-1 的数，彩度写数或百分数（100% 即 0.4），色相写数或角度；三路都可写 none。 */
 function parseOklch(args: FunctionArgs | null): ParsedColor | null {
+  // 不是三个分量：不合法
   if (!args || args.channels.length !== 3)
     return null
   const [lToken, cToken, hToken] = args.channels as [string, string, string]
@@ -493,6 +531,7 @@ function parseOklch(args: FunctionArgs | null): ParsedColor | null {
   const c = readComponent(cToken, ['number', 'percent', 'none'], 0.004)
   const h = readComponent(hToken, ['number', 'angle', 'none'])
   const alpha = readAlpha(args)
+  // 有分量读不出，或明度、彩度越界：不合法
   if (![l, c, h, alpha].every(Number.isFinite) || l < 0 || l > 1 || c < 0)
     return null
   return { space: 'oklch', l, c, h, alpha }
@@ -500,6 +539,7 @@ function parseOklch(args: FunctionArgs | null): ParsedColor | null {
 
 /** oklab()：明度写百分数或 0-1 的数，a、b 两轴写数或百分数（100% 即 0.4）；三路都可写 none。 */
 function parseOklab(args: FunctionArgs | null): ParsedColor | null {
+  // 不是三个分量：不合法
   if (!args || args.channels.length !== 3)
     return null
   const [lToken, aToken, bToken] = args.channels as [string, string, string]
@@ -507,6 +547,7 @@ function parseOklab(args: FunctionArgs | null): ParsedColor | null {
   const a = readComponent(aToken, ['number', 'percent', 'none'], 0.004)
   const b = readComponent(bToken, ['number', 'percent', 'none'], 0.004)
   const alpha = readAlpha(args)
+  // 有分量读不出，或明度越界：不合法
   if (![l, a, b, alpha].every(Number.isFinite) || l < 0 || l > 1)
     return null
   return { space: 'oklab', l, a, b, alpha }
@@ -514,15 +555,19 @@ function parseOklab(args: FunctionArgs | null): ParsedColor | null {
 
 /** color()：色彩空间只认 srgb 与 srgb-linear，三路写数或百分数（100% 即 1）、可写 none，不限 0-1。 */
 function parseColorFunction(args: FunctionArgs | null): ParsedColor | null {
+  // 不是「色彩空间 + 三个分量」：不合法
   if (!args || args.channels.length !== 4)
     return null
   const [space, ...channels] = args.channels as [string, string, string, string]
+  // 只认 srgb 与 srgb-linear 两个色彩空间
   if (space !== 'srgb' && space !== 'srgb-linear')
     return null
   const [r, g, b] = channels.map(token => readComponent(token, ['number', 'percent', 'none'], 0.01)) as [number, number, number]
   const alpha = readAlpha(args)
+  // 有分量读不出：不合法
   if (![r, g, b, alpha].every(Number.isFinite))
     return null
+  // 线性光空间单独标记，其余按 srgb 折成 0–255
   if (space === 'srgb-linear')
     return { space: 'linear', r, g, b, alpha }
   return { space: 'rgb', r: r * 255, g: g * 255, b: b * 255, alpha }
@@ -541,8 +586,10 @@ function parseColorFunction(args: FunctionArgs | null): ParsedColor | null {
  */
 export function colorParse(input: string): ColorRgba | null {
   const parsed = parseColorParts(input)
+  // 解析不出
   if (!parsed)
     return null
+  // 按解析出的色彩空间换算成 RGBA：rgb 直接用，linear、oklab、oklch 各自换算
   if (parsed.space === 'rgb')
     return colorNormalizeRgba({ r: parsed.r, g: parsed.g, b: parsed.b, a: parsed.alpha })
   if (parsed.space === 'linear')
@@ -558,8 +605,10 @@ export function colorParse(input: string): ColorRgba | null {
  */
 export function colorParseOklch(input: string): ColorOklch | null {
   const parsed = parseColorParts(input)
+  // 解析不出
   if (!parsed)
     return null
+  // rgb 先经 sRGB 转线性光再换算成 OKLCH；linear、oklab 各自换算；其余本就是 oklch，原样读
   if (parsed.space === 'rgb') {
     return colorLinearRgbToOklch(
       colorSrgbToLinear(parsed.r / 255),
@@ -611,6 +660,7 @@ function alphaText(a: number): string {
 /** RGBA → 对外的值串。alpha 关掉时透明度恒按 1 输出。 */
 export function colorToString(rgba: ColorRgba, format: ColorFormat, alpha: boolean): string {
   const color = colorNormalizeRgba({ ...rgba, a: alpha ? rgba.a : 1 })
+  // 按目标格式输出：rgba、hsla、oklch，其余是十六进制
   if (format === 'rgba')
     return `rgba(${color.r}, ${color.g}, ${color.b}, ${alphaText(color.a)})`
   if (format === 'hsla') {
@@ -633,6 +683,7 @@ export function colorCss(rgba: ColorRgba): string {
   return `rgba(${color.r}, ${color.g}, ${color.b}, ${alphaText(color.a)})`
 }
 
+/** 两个颜色是否相同：各通道归一后再比，透明度允许千分之一以内的浮点误差。 */
 export function colorSameRgba(a: ColorRgba, b: ColorRgba): boolean {
   const x = colorNormalizeRgba(a)
   const y = colorNormalizeRgba(b)

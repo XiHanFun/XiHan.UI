@@ -32,6 +32,7 @@ export const citationAnatomy = createAnatomy('citation', [
 export const citationSourceQuery: ItemQuery = { scope: citationAnatomy.name, part: 'source-link' }
 const parts = citationAnatomy.build()
 
+/** 来源行的文字：优先取标题部件，没有标题部件就取整行文字，去掉首尾空白。 */
 export function citationSourceText(source: HTMLElement): string {
   return (source.querySelector<HTMLElement>(parts['source-title'].selector)?.textContent ?? source.textContent ?? '').trim()
 }

@@ -15,6 +15,7 @@ export interface ToggleContext {
   service: Service<ToggleSchema>
 }
 
+/** 建出切换按钮的机器（自动跟随外层 fieldset 的禁用）与 connect 产出的 api。 */
 export function useToggle(props: ToggleSchema['props']): ToggleContext {
   const service = useMachine(toggleMachine, () => props, { fieldset: useFieldsetDisabled })
   return { api: connectToggle(service, reactNormalize), service }

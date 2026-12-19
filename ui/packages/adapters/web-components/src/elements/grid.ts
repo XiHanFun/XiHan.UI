@@ -83,6 +83,7 @@ export class XhGridElement extends XhElement {
   declare justifyItems?: string
   declare split?: boolean
 
+  /** 每轮渲染：按元素属性写回根的属性，再为每个格子按作者写的占位声明写回属性。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectGrid({
@@ -98,6 +99,7 @@ export class XhGridElement extends XhElement {
     } satisfies GridProps, wcNormalize)
 
     const root = this.getPart('root')
+    // 根部件在场才写
     if (root)
       this.spreader.spread(root, api.getRootProps())
 

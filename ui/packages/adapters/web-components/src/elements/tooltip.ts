@@ -178,6 +178,7 @@ export class XhTooltipElement extends XhPortalHostElement {
     { scope: this.tooltipScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素属性收成机器 props；defaultOpen、disabled、followCursor 没写时补成 false。 */
   private machineProps(): Partial<TooltipSchema['props']> {
     return {
       open: this.open,
@@ -204,6 +205,7 @@ export class XhTooltipElement extends XhPortalHostElement {
     }
   }
 
+  /** 告诉基类：被搬进 Portal 的那几个根里也有本元素的部件，查找部件时要一并看。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -238,6 +240,7 @@ export class XhTooltipElement extends XhPortalHostElement {
     this.ctrl.service.refs.set('group', this.findGroup())
   }
 
+  /** 接线：先给各部件打上 connect 的属性，再让退场闸门决定 content 何时真正隐藏，随后挂卸内容、同步委托节点与 Portal。 */
   protected wire(): void {
     const api = connectTooltip(this.ctrl.service, wcNormalize)
 
@@ -262,11 +265,13 @@ export class XhTooltipElement extends XhPortalHostElement {
     // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const content = this.getPart('content')
     const visible = this.overlay.sync(api.open, content)
+    // 按退场闸门的可见态隐藏或露出 content
     if (content)
       this.setPartHidden(content, !visible, { attribute: true })
     // 写在 content 里 <template> 中的内容与委托模式下铺的文字、快捷键，都按 headless 的判定挂上或撤走
     const mounted = api.isContentMounted(visible)
     this.lazyContent.sync(content, mounted)
+    // 委托模式下铺文字与快捷键
     if (content)
       this.syncDelegated(content, api, mounted)
     this.portal.sync(visible)
@@ -286,11 +291,13 @@ export class XhTooltipElement extends XhPortalHostElement {
     }, DELEGATE_MARK)
   }
 
+  /** 断开时依次收掉 Portal、走基类清理，再立刻结清退场；没在展开就把 content 标成隐藏。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 没在展开态：content 直接隐藏
     if (!this.ctrl.service.state.matches('visible'))
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
   }
@@ -301,6 +308,7 @@ interface TooltipGroupScope extends Element {
   readonly tooltipGroup: TooltipGroup
 }
 
+/** 节点是否是提示组的作用域元素（带 tooltipGroup）。 */
 function isTooltipGroupScope(node: Element): node is TooltipGroupScope {
   return 'tooltipGroup' in node
 }
@@ -310,6 +318,7 @@ function isTooltipGroupScope(node: Element): node is TooltipGroupScope {
  * 自己跑一台提示机的宿主（侧栏图标栏的名称提示）也经这里认组，与 `<xh-tooltip>` 同一个判据。
  */
 export function findTooltipGroup(from: Element): TooltipGroup | null {
+  // 向上找带 tooltipGroup 的最近祖先
   for (let el = from.parentElement; el; el = el.parentElement) {
     if (isTooltipGroupScope(el))
       return el.tooltipGroup
@@ -348,10 +357,12 @@ export class XhTooltipProviderElement extends XhReactiveElement implements Toolt
     skipDelay: this.skipDelay,
   }))
 
+  /** Light DOM：不建 shadowRoot，作者的节点直接是元素的子节点。 */
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     return this // Light DOM，不建 shadowRoot
   }
 
+  /** 连接时先走基类，再把元素自身设为 display: contents，让作者的子节点参与外层布局。 */
   override connectedCallback(): void {
     super.connectedCallback()
     // 布局上让开：作者的子节点该由外层容器直接排布，不该被这一层挡出一个块

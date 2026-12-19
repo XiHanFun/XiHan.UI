@@ -38,6 +38,7 @@ const visualByTheme = new WeakMap<ThemeController, VisualEnvironmentController>(
 /** 旧五轴 API 是 VisualEnvironmentController 的明确视图，不持有独立状态或解析器。 */
 export function createThemeController(opts: ThemeControllerOptions = {}): ThemeController {
   const parent = opts.parent ? visualByTheme.get(opts.parent) : undefined
+  // 传了 parent 却不是 createThemeController 建出来的（查不到对应的视觉环境）：拒绝，避免挂到不认识的对象上
   if (opts.parent && !parent)
     throw new TypeError('parent 必须由 createThemeController 创建')
   const visualOptions = {
@@ -66,10 +67,12 @@ export function createThemeController(opts: ThemeControllerOptions = {}): ThemeC
       }
     },
     setPreference: patch => visual.setPreference(patch),
+    // 订阅五轴状态：底层视觉环境的任何变化都会回调，这里只在五轴里至少有一项变了才转给订阅者
     subscribe(fn) {
       let previous = pickThemeState(visual.getState())
       return visual.subscribe((nextVisual) => {
         const next = pickThemeState(nextVisual)
+        // 五轴都没变（变的是五轴以外的视觉状态）：不打扰订阅者
         if (
           next.mode === previous.mode && next.brand === previous.brand
           && next.density === previous.density && next.dir === previous.dir

@@ -68,11 +68,14 @@ export const DISABLED_IS_NOT_SCOPED: ReadonlySet<string> = new Set(['scrollbar']
 
 /** 按组件名分桶的两层逐组件合并：同名组件下按键并，内层胜出。 */
 function mergeBuckets<T extends object>(base: T | undefined, over: T | undefined): T | undefined {
+  // 外层没有：取内层
   if (!base)
     return over
+  // 内层没有：取外层
   if (!over)
     return base
   const out = { ...base } as Record<string, object | undefined>
+  // 内层的每个组件桶：外层也有同名组件就逐键并（内层胜），否则直接取内层
   for (const [component, value] of Object.entries(over as Record<string, object | undefined>)) {
     const inherited = out[component]
     out[component] = inherited && value ? { ...inherited, ...value } : (value ?? inherited)
@@ -95,19 +98,24 @@ export function mergeTranslations(
  * 不该把外层的 locale 一并抹掉。
  */
 export function mergeXhConfig<T extends XhConfigBase>(base: T | undefined, over: T | undefined): T {
+  // 外层没有：取内层（或空配置）
   if (!base)
     return over ?? ({} as T)
+  // 内层没有：取外层
   if (!over)
     return base
   const out: T = { ...base }
+  // 内层明确给了值的键覆盖外层，值是 undefined 视为没说
   for (const [key, value] of Object.entries(over) as Array<[keyof T, unknown]>) {
     if (value !== undefined)
       (out as Record<keyof T, unknown>)[key] = value
   }
   const translations = mergeTranslations(base.translations, over.translations)
+  // 文案另行合并：按组件名分桶，不整体覆盖
   if (translations)
     out.translations = translations
   const defaults = mergeBuckets(base.defaults, over.defaults)
+  // 组件级缺省按组件名分桶合并
   if (defaults)
     out.defaults = defaults
   return out
@@ -120,6 +128,7 @@ export function componentTranslations<T extends object>(
   config: XhConfigBase,
 ): T | undefined {
   const globals = (config.translations as Record<string, object | undefined> | undefined)?.[component] as T | undefined
+  // 全局没给这个组件的文案：只用实例自己的
   if (!globals)
     return own
   return own ? { ...globals, ...own } : globals
@@ -156,21 +165,27 @@ export function fillXhConfigDefaults<T extends object>(
   let out: T | undefined
   const current = (): Record<string, unknown> => (out ?? props) as Record<string, unknown>
   const own = config.defaults?.[component]
+  // 先填组件级缺省
   if (own) {
     for (const [key, value] of Object.entries(own)) {
+      // 缺省值是 undefined、不是可缺省的键，或这个组件没声明这个 prop：跳过
       if (value === undefined || !isDefaultableKey(key) || !(key in props))
         continue
       const given = current()[key]
+      // 实例自己给了值就保留；值为 false 而作者没写过（isSet 判）算没给
       if (given !== undefined && !(given === false && isSet && !isSet(key)))
         continue
       out ??= { ...props }
       ;(out as Record<string, unknown>)[key] = value
     }
   }
+  // 再填应用级缺省 locale 与 size
   for (const key of GLOBAL_KEYS) {
+    // 这个组件的 size 不是尺寸轴：不填
     if (key === 'size' && SIZE_IS_NOT_AXIS.has(component))
       continue
     const value = config[key]
+    // 配置没给、组件没声明这个 prop，或实例已有值：跳过
     if (value === undefined || !(key in props) || current()[key] !== undefined)
       continue
     out ??= { ...props }
@@ -204,6 +219,7 @@ export function withXhConfigBase<T extends object>(
   const filled = fillXhConfigDefaults(component, props, config, isSet, fieldset)
   const own = (props as { translations?: object }).translations
   const translations = componentTranslations(component, own, config)
+  // 文案没变：直接返回已填充的那份，不新建对象
   if (translations === own)
     return filled
   return { ...filled, translations } as T

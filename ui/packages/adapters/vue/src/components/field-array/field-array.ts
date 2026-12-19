@@ -84,6 +84,7 @@ export const XhFieldArrayRoot = defineComponent({
     /** 不写默认插槽时每一格的作者内容（表格排布），载荷是所在的行与列。 */
     'item-cell'?: (props: FieldArrayItemCellSlotProps) => VNode[]
   }>,
+  // 依次：取表单上下文，把值变化同时转成 value-change 与 update:value，接上字段集禁用，建上下文并提供给子部件，最后渲染
   setup(props, { slots, emit }) {
     const form = useOptionalFormContext()
     const onValueChange: FieldArrayProps['onValueChange'] = (details) => {
@@ -117,6 +118,7 @@ export const XhFieldArrayRoot = defineComponent({
 
 export const XhFieldArrayTable = defineComponent({
   name: 'XhFieldArrayTable',
+  // 取字段接线；表格排布下把字段的名字与描述链并入表格本体，列表排布下不接线
   setup(_, { slots }) {
     // 表格排布下放进字段时，字段的标签并进表格的名字链、说明与错误文案进描述链；列表排布下表格不带角色，不接线
     const fieldWiring = useFieldGroupWiring()
@@ -131,6 +133,7 @@ export const XhFieldArrayTable = defineComponent({
 
 export const XhFieldArrayHeader = defineComponent({
   name: 'XhFieldArrayHeader',
+  // 渲染表格表头行
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     return () => h('div', ctx.api.value.getHeaderProps(), slots.default?.())
@@ -143,6 +146,7 @@ export const XhFieldArrayColumnHeader = defineComponent({
     /** 列 id，与 columns 里的 id 对应。 */
     value: { type: String, required: true },
   },
+  // 渲染某一列的列头；没写内容时显示该列配置里的 label
   setup(props, { slots }) {
     const ctx = useFieldArrayContext()
     // 没写内容时显示这一列的 label
@@ -157,6 +161,7 @@ export const XhFieldArrayItemCell = defineComponent({
     /** 列 id，与 columns 里的 id 对应。 */
     value: { type: String, required: true },
   },
+  // 渲染这一行里某一列的单元格
   setup(props, { slots }) {
     const ctx = useFieldArrayContext()
     const { item } = useFieldArrayItemContext()
@@ -170,6 +175,7 @@ export const XhFieldArrayItem = defineComponent({
     // 下标由作者声明，兼收字符串以支持模板里写 index="0"
     index: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 按声明的下标（取整）确定本行，提供给行内部件
   setup(props, { slots }) {
     const ctx = useFieldArrayContext()
     const item = computed<FieldArrayItemProps>(() => ({ index: Math.trunc(Number(props.index)) }))
@@ -181,6 +187,7 @@ export const XhFieldArrayItem = defineComponent({
 /** 行前的行号或名目；纯标注，不与行内的控件建立 for 关联。 */
 export const XhFieldArrayItemLabel = defineComponent({
   name: 'XhFieldArrayItemLabel',
+  // 渲染行前的行号或名目
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     const { item } = useFieldArrayItemContext()
@@ -190,6 +197,7 @@ export const XhFieldArrayItemLabel = defineComponent({
 
 export const XhFieldArrayItemContent = defineComponent({
   name: 'XhFieldArrayItemContent',
+  // 渲染行内的作者内容区
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     const { item } = useFieldArrayItemContext()
@@ -199,6 +207,7 @@ export const XhFieldArrayItemContent = defineComponent({
 
 export const XhFieldArrayItemAction = defineComponent({
   name: 'XhFieldArrayItemAction',
+  // 渲染行尾的把手区
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     const { item } = useFieldArrayItemContext()
@@ -208,6 +217,7 @@ export const XhFieldArrayItemAction = defineComponent({
 
 export const XhFieldArrayAddTrigger = defineComponent({
   name: 'XhFieldArrayAddTrigger',
+  // 渲染新增一行的按钮
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     return () => h('button', ctx.api.value.getAddTriggerProps(), slots.default?.())
@@ -216,6 +226,7 @@ export const XhFieldArrayAddTrigger = defineComponent({
 
 export const XhFieldArrayItemDeleteTrigger = defineComponent({
   name: 'XhFieldArrayItemDeleteTrigger',
+  // 渲染删除这一行的按钮
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     const { item } = useFieldArrayItemContext()
@@ -226,6 +237,7 @@ export const XhFieldArrayItemDeleteTrigger = defineComponent({
 /** 拖动把手：按住拖这一行换位，只接指针、不占 Tab 位（键盘用上移、下移）。不换序时收起。 */
 export const XhFieldArrayItemDragTrigger = defineComponent({
   name: 'XhFieldArrayItemDragTrigger',
+  // 渲染拖动这一行换位的把手
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     const { item } = useFieldArrayItemContext()
@@ -235,6 +247,7 @@ export const XhFieldArrayItemDragTrigger = defineComponent({
 
 export const XhFieldArrayMoveUpTrigger = defineComponent({
   name: 'XhFieldArrayMoveUpTrigger',
+  // 渲染把这一行上移的按钮
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     const { item } = useFieldArrayItemContext()
@@ -244,6 +257,7 @@ export const XhFieldArrayMoveUpTrigger = defineComponent({
 
 export const XhFieldArrayMoveDownTrigger = defineComponent({
   name: 'XhFieldArrayMoveDownTrigger',
+  // 渲染把这一行下移的按钮
   setup(_, { slots }) {
     const ctx = useFieldArrayContext()
     const { item } = useFieldArrayItemContext()
@@ -279,8 +293,10 @@ interface FieldArrayStructureSlots {
  */
 function renderDefaultStructure(api: FieldArrayApi, content: FieldArrayStructureSlots): VNode[] {
   return renderStructure(fieldArrayStructure(api), FIELD_ARRAY_PARTS, (node) => {
+    // 列表排布的行内容出口：交出这一行的作者内容
     if (node.slot?.name === 'item-content')
       return content['item-content']?.({ item: node.data as FieldArrayItem })
+    // 表格排布的单元格出口：交出这一行这一列的作者内容
     if (node.slot?.name === 'item-cell')
       return content['item-cell']?.(node.data as FieldArrayCellSlotData)
     return undefined

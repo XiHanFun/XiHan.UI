@@ -43,6 +43,7 @@ export interface HierarchyChartTooltipSlotProps {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: HierarchyChartApi, mark: ChartMark): ReactNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 分组递归画子标记，文字标记画 text，其余画 path
   if (mark.kind === 'group')
     return createElement('g', props, mark.children.map(child => renderMark(api, child)))
   if (mark.kind === 'text')
@@ -53,6 +54,7 @@ function renderMark(api: HierarchyChartApi, mark: ChartMark): ReactNode {
 /** 缺省的提示框内容：头部是从当前的根到节点的路径，下面是数值与两种占比。 */
 function TooltipContent({ api }: { api: HierarchyChartApi }): ReactNode {
   const tooltip = api.tooltip
+  // 没有激活的节点：不渲染内容
   if (!tooltip)
     return null
   return (
@@ -229,6 +231,7 @@ export interface XhHierarchyChartRootProps extends Omit<ComponentPropsWithRef<'f
   children?: SlotChildren<HierarchyChartRootSlotProps>
 }
 
+/** 根：先合并全局缺省配置再登记机器，接上根节点 ref、合并属性并提供上下文；末尾追加读屏摘要与数据表。 */
 export function XhHierarchyChartRoot({
   data,
   childrenField,
@@ -287,6 +290,7 @@ export function XhHierarchyChartRoot({
     onDatumPress,
   }) as HierarchyChartProps)
   const { api } = ctx
+  // 没写 children：铺开缺省结构（标题、路径、图例、视口里的绘图区与空态、提示框）；写了就把状态与下钻方法交给 children
   const body = children === undefined
     ? (
         <>

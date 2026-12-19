@@ -32,6 +32,7 @@ export interface EditableContext {
   previewRef: RefObject<HTMLElement | null>
 }
 
+/** 建可编辑文本的机器：把输入框与预览区的取值器、标签在场数交给机器，并接上表单重置。 */
 export function useEditable(props: EditableSchema['props']): EditableContext {
   // 两态各自的 id 由 scope 派生，label 的 for 指向输入框
   const scope = useReactScope()

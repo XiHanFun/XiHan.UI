@@ -19,6 +19,7 @@ const parts = contextMenuAnatomy.build()
 /** 右键那一下的 button 值；它不算「点到别处」。 */
 const SECONDARY_BUTTON = 2
 
+/** 把机器状态投影成上下文菜单的各部件属性与命令；值的真源在机器，这里只读不写。 */
 export function connectContextMenu<T extends PropTypes>(
   service: Service<ContextMenuSchema>,
   normalize: NormalizeProps<T>,
@@ -87,10 +88,12 @@ export function connectContextMenu<T extends PropTypes>(
     'data-highlighted': dataAttr(anchor === item.value),
   })
 
+  // 三种条目共用的属性字典：role 与勾选态随种类变，其余（禁用、高亮、按压、点击、键盘、指针）三种一致
   const getChoiceItemProps = (item: ContextMenuAnyItemProps, kind: 'item' | 'checkbox' | 'radio', group?: string): T['element'] => {
     const handlers = press(item)
     const checked = choiceChecked(item, kind, group)
     const closeOnSelect = itemCloseOnSelect(item, kind)
+    // 普通条目没有勾选态；勾选与单选条目按选中与否给 checked / unchecked
     const choiceState = kind === 'item' ? undefined : checked ? 'checked' : 'unchecked'
     return normalize.element({
       ...parts.item.attrs,
@@ -136,9 +139,12 @@ export function connectContextMenu<T extends PropTypes>(
     isRadioItemChecked: (group, value) => radioValue[group] === value,
     setCheckboxValue: next => send({ type: 'CHECKBOX.VALUE.SET', value: next }),
     setRadioValue: next => send({ type: 'RADIO.VALUE.SET', value: next }),
+    // 命令式开合：与当前一致就忽略，收起走 CLOSE，展开走 OPEN
     setOpen: (next) => {
+      // 已经是目标状态：忽略
       if (next === open)
         return
+      // 收起：由机器统一收口
       if (!next) {
         send({ type: 'CLOSE' })
         return
@@ -170,6 +176,7 @@ export function connectContextMenu<T extends PropTypes>(
       'data-state': stateAttr,
       'data-pressing': dataAttr(pressing),
       'data-disabled': dataAttr(menuDisabled),
+      // 右键：用光标坐标打开菜单，并拦下浏览器自己的右键菜单
       'onContextMenu': (event: MouseEvent) => {
         // 禁用时浏览器自己的右键菜单照常出现
         if (menuDisabled)
@@ -179,6 +186,7 @@ export function connectContextMenu<T extends PropTypes>(
         event.preventDefault()
         send({ type: 'CONTEXT.MENU', x: event.clientX, y: event.clientY, focus: 'none' })
       },
+      // 按下：层内冒泡忽略、右键忽略；已展开则关闭；触屏与触控笔开始长按计时
       'onPointerDown': (event: PointerEvent) => {
         // 浮层若被作者嵌在触发区内部，点条目会一路冒泡到这里；那是层内交互，不该关
         if ((event.target as HTMLElement | null)?.closest(parts.content.selector))
@@ -198,15 +206,18 @@ export function connectContextMenu<T extends PropTypes>(
       },
       // 只有计时窗口内才上报移动，否则整块区域挂着一个空转的高频回调
       'onPointerMove': (event: PointerEvent) => {
+        // 只在长按计时窗口内上报移动
         if (pressing)
           send({ type: 'PRESS.MOVE', x: event.clientX, y: event.clientY })
       },
       // 抬手与系统打断不看 pressing 标记：它是上一帧的快照，抬手早于重渲就会被漏掉
       'onPointerUp': () => send({ type: 'PRESS.END' }),
       'onPointerCancel': () => send({ type: 'PRESS.END' }),
+      // 键盘入口：菜单键或 Shift+F10 打开菜单，菜单锚在触发区起始角并落焦到首个条目
       'onKeyDown': (event: KeyboardEvent) => {
         // 菜单键与 Shift+F10 是右键的键盘等价物（Windows/Linux 桌面惯例）
         const menuKey = event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)
+        // 不是菜单键，或整张菜单已禁用：交还给浏览器
         if (!menuKey || menuDisabled)
           return
         event.preventDefault()
@@ -225,7 +236,6 @@ export function connectContextMenu<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -262,6 +272,7 @@ export function connectContextMenu<T extends PropTypes>(
       'hidden': !open || undefined,
       // content 自身拿到焦点＝没有活动条目：锚点清空，Tab 停靠点回容器兜底
       'onFocus': (event: FocusEvent) => {
+        // 只有焦点落在 content 自身（而不是后代条目）才算没有活动条目
         if (event.target === event.currentTarget)
           send({ type: 'FOCUS.CLEAR' })
       },
@@ -306,7 +317,6 @@ export function connectContextMenu<T extends PropTypes>(
       'data-xh-collection-slot': 'description',
     }),
 
-    // 快捷键提示落家族的 shortcut 列（行尾、suffix 之前）。纯装饰：可及名由条目文字承担，
     // 条目文字之前的图标格：装饰态，读屏只念条目文字；勾选与单选的勾在 item-indicator，两格互不相让
     getItemIconProps: item => normalize.element({
       ...parts['item-icon'].attrs,
@@ -315,6 +325,7 @@ export function connectContextMenu<T extends PropTypes>(
       'aria-hidden': true,
     }),
 
+    // 快捷键提示落家族的 shortcut 列（行尾、suffix 之前）。纯装饰：可及名由条目文字承担，
     // 连打检索也只取 item-text，这串按键记号不进检索串
     getItemShortcutProps: item => normalize.element({
       ...parts['item-shortcut'].attrs,

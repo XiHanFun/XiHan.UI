@@ -105,6 +105,7 @@ export class XhImageElement extends XhElement {
   // image 机器不碰 DOM、不用定位与消解层：不需要 config/layer/refs/scope，controller 只带 props。
   private readonly ctrl = new MachineController<ImageSchema>(this, imageMachine, () => this.machineProps())
 
+  /** 把元素上的属性收成机器的 props，状态变化经 notify 回送给作者。 */
   private machineProps(): Partial<ImageSchema['props']> {
     return {
       src: this.src,
@@ -134,10 +135,12 @@ export class XhImageElement extends XhElement {
           },
         }]
       : [], this.afterRootKeys)
+    // 没有可预览的地址：上面已撤掉预览层，无需再铺部件
     if (!item)
       return
     // 按「铺过没有」认，不按里面有没有部件认：打开期间遮罩与定位层搬去了浮层落点，元素里是空的
     const viewer = this.querySelector<HTMLElement>(':scope > xh-image-viewer')
+    // 预览元素首次出现时才铺一次部件，之后归它自己接线
     if (viewer && !this.previewViewers.has(viewer)) {
       this.previewViewers.add(viewer)
       viewer.append(...previewParts(this.ownerDocument))
@@ -158,6 +161,7 @@ export class XhImageElement extends XhElement {
    * 报告后即进入 loaded，下一帧不再命中，不会形成循环。
    */
   private syncSettledImage(status: ImageStatus): void {
+    // 只在加载中补报
     if (status !== 'loading')
       return
     const { getStatus, send } = this.ctrl.service
@@ -166,10 +170,12 @@ export class XhImageElement extends XhElement {
       return
     // 角色节点不是原生 img 时 complete / naturalWidth 都取不到，条件自然不成立
     const image = this.getPart('image') as HTMLImageElement | null
+    // 图已解码完、有真实尺寸、且不是换图瞬间的旧图：才算新地址的图已就绪
     if (image?.complete && image.naturalWidth > 0 && image.currentSrc === image.src)
       send({ type: 'IMAGE.LOAD' })
   }
 
+  /** 接线：把各部件的属性与显隐落到节点上，再同步预览层，最后补报已就绪的图。 */
   protected wire(): void {
     const api = connectImage(this.ctrl.service, wcNormalize)
 

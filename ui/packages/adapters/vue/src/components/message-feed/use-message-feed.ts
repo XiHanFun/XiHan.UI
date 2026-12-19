@@ -27,6 +27,7 @@ export interface MessageFeedContext {
   contentRef: Ref<HTMLElement | null>
 }
 
+/** 建立消息流机器与三个节点引用，节点更换后让粘底句柄重绑。 */
 export function useMessageFeed(
   props: Props,
   handlers: Pick<Props, 'onStickChange' | 'onItemFocus'> = {},

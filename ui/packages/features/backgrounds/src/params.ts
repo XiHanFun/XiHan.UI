@@ -12,6 +12,7 @@ import type { ParamSpec, ParamSpecMap, ParamValue, ParamValues } from './types'
 /** 取一份全默认值。 */
 export function defaultParams(specs: ParamSpecMap): ParamValues {
   const out: Record<string, ParamValue> = {}
+  // 每个参数取自己规格的默认值
   for (const key of Object.keys(specs))
     out[key] = specs[key]!.default
   return out
@@ -19,12 +20,15 @@ export function defaultParams(specs: ParamSpecMap): ParamValues {
 
 /** 按单项规格解析一个值；不合法则回落到默认值。 */
 export function resolveParam(spec: ParamSpec, value: ParamValue | undefined): ParamValue {
+  // 没传：用默认值
   if (value === undefined)
     return spec.default
 
+  // 按规格类型各自校验；不合法一律回落默认值，不报错
   switch (spec.kind) {
     case 'number': {
       const n = typeof value === 'number' ? value : Number(value)
+      // 数字转不成有限数（NaN 等）：回落默认值，否则夹进 [min, max]
       if (!Number.isFinite(n))
         return spec.default
       return Math.min(spec.max, Math.max(spec.min, n))
@@ -52,15 +56,18 @@ export function resolveParams(
   return out
 }
 
+/** 是否 #rgb 或 #rrggbb 形式的十六进制色值（不区分大小写）。 */
 export function isHexColor(value: string): boolean {
   return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)
 }
 
 /** #rgb / #rrggbb → [r, g, b]，分量 0~1。非法输入返回黑色。 */
 export function hexToRgb(value: string): [number, number, number] {
+  // 不是合法色值：按黑色
   if (!isHexColor(value))
     return [0, 0, 0]
   let hex = value.slice(1)
+  // 三位简写展开成六位
   if (hex.length === 3)
     hex = hex[0]! + hex[0]! + hex[1]! + hex[1]! + hex[2]! + hex[2]!
   const n = Number.parseInt(hex, 16)

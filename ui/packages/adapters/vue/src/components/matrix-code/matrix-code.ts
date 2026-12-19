@@ -41,6 +41,7 @@ export const XhMatrixCode = defineComponent({
     moduleShape: { type: String as PropType<ModuleShape> },
     eyeShape: { type: String as PropType<EyeShape> },
   },
+  // 按顺序做三件事：用 props 算出矩阵 api 并提供给 logo 子部件；渲染时核对插槽里有没有 logo；按「模块、码眼、logo 挖空、插槽内容」的次序组出 svg
   setup(props, { slots }) {
     // 插槽里有没有东西是渲染期才知道的事实，进不了 computed 的依赖：先落到 ref 上，再让 api 依赖这个 ref。
     // 值没变时写入是空操作，不会多排一帧。
@@ -68,6 +69,7 @@ export const XhMatrixCode = defineComponent({
 
       const current = api.value
       const children: VNode[] = []
+      // 按需铺几何：数据模块一条 path；码眼一条 path（只有 QR 有）；留了 logo 位再铺一个底色挖空矩形。没编出码时前两条为空串，不生成节点
       if (current.path !== '')
         children.push(h('path', { 'data-xh-geom': 'modules', 'd': current.path }))
       if (current.eyePath !== '')
@@ -88,6 +90,7 @@ export const XhMatrixCode = defineComponent({
  */
 export const XhMatrixCodeLogo = defineComponent({
   name: 'XhMatrixCodeLogo',
+  // 取父级 XhMatrixCode 算好的 api，把 logo 落位属性写到嵌套 svg 上，里面放作者的图形
   setup(_, { slots }) {
     const ctx = useMatrixCodeContext()
     return () => h('svg', ctx.api.value.getLogoProps(), slots.default?.())

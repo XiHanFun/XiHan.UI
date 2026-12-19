@@ -54,6 +54,7 @@ export interface XhEditableRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: SlotChildren<EditableRootSlotProps>
 }
 
+/** 可编辑文本根：合并表单控件属性后建机器并提供上下文，渲染根节点，值与编辑状态经 children 渲染函数交出。 */
 export function XhEditableRoot({
   ariaLabel,
   value,
@@ -134,6 +135,7 @@ export function XhEditableRoot({
 XhEditableRoot.xhEvents = ['value-change', 'value-commit', 'value-revert', 'edit-change'] as const
 
 export interface XhEditableLabelProps extends ComponentPropsWithRef<'label'> {}
+/** 标签：渲染出来时登记在场，输入框与预览才以它为名；点它在可激活时进入编辑态。 */
 export function XhEditableLabel({ children, ...rest }: XhEditableLabelProps): ReactNode {
   const ctx = useEditableContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -180,6 +182,7 @@ export function XhEditablePreview({ children, ...rest }: XhEditablePreviewProps)
 }
 
 export interface XhEditableInputProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue' | 'type'> {}
+/** 编辑态的输入框：接 ref，供机器进出编辑态时搬焦点。 */
 export function XhEditableInput({ ...rest }: XhEditableInputProps): ReactNode {
   const ctx = useEditableContext()
   return (
@@ -194,6 +197,7 @@ export function XhEditableInput({ ...rest }: XhEditableInputProps): ReactNode {
 }
 
 export interface XhEditableEditTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 编辑钮：点了进入编辑态。 */
 export function XhEditableEditTrigger({ children, ...rest }: XhEditableEditTriggerProps): ReactNode {
   const ctx = useEditableContext()
   return (
@@ -204,6 +208,7 @@ export function XhEditableEditTrigger({ children, ...rest }: XhEditableEditTrigg
 }
 
 export interface XhEditableSubmitTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 提交钮：点了提交当前值并回到预览。 */
 export function XhEditableSubmitTrigger({ children, ...rest }: XhEditableSubmitTriggerProps): ReactNode {
   const ctx = useEditableContext()
   return (
@@ -214,6 +219,7 @@ export function XhEditableSubmitTrigger({ children, ...rest }: XhEditableSubmitT
 }
 
 export interface XhEditableCancelTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 撤销钮：点了丢弃修改，回到上次提交的值。 */
 export function XhEditableCancelTrigger({ children, ...rest }: XhEditableCancelTriggerProps): ReactNode {
   const ctx = useEditableContext()
   return (

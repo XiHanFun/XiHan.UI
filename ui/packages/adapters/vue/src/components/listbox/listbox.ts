@@ -81,6 +81,8 @@ const XhListboxRootImpl = defineComponent({
     /** 只接管行尾那一格（计数、徽标、次级图标），其余槽照旧由数据铺 */
     'item-suffix'?: (node: ListboxNodeMeta<unknown>) => VNode[]
   }>,
+  // 依次：把值变化转成两种事件、接外层 fieldset 的禁用、建状态机并连接、提供上下文；
+  // 渲染根 div：写了默认插槽就交给作者排布，否则按数据铺默认结构
   setup(props, { slots, emit }) {
     const notify: ListboxProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -146,6 +148,7 @@ export const XhListboxRoot = XhListboxRootImpl as unknown as XhListboxRootCompon
 
 export const XhListboxLabel = defineComponent({
   name: 'XhListboxLabel',
+  // 取列表框上下文，渲染标题
   setup(_, { slots }) {
     const ctx = useListboxContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -158,6 +161,7 @@ export const XhListboxContent = defineComponent({
   name: 'XhListboxContent',
   // 根是片段（列表节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列表节点上
   inheritAttrs: false,
+  // 取上下文并接上字段的标题与说明，渲染列表容器和自绘滚动条
   setup(_, { slots, attrs }) {
     const ctx = useListboxContext()
     // 放进表单字段时，字段的标题与说明接到列表上：读屏进列表时念字段名与说明
@@ -187,6 +191,7 @@ export const XhListboxContent = defineComponent({
 
 export const XhListboxEmpty = defineComponent({
   name: 'XhListboxEmpty',
+  // 取上下文，渲染空态占位
   setup(_, { slots }) {
     const ctx = useListboxContext()
     // 空态占位：写在 root 里、content 的兄弟，不进列表框的拥有关系。
@@ -197,6 +202,7 @@ export const XhListboxEmpty = defineComponent({
 
 export const XhListboxLoading = defineComponent({
   name: 'XhListboxLoading',
+  // 取上下文，渲染取数在途的占位
   setup(_, { slots }) {
     const ctx = useListboxContext()
     // 在途占位：与空态占位同一个位置，取数期间顶上来
@@ -206,6 +212,7 @@ export const XhListboxLoading = defineComponent({
 
 export const XhListboxLoadMoreTrigger = defineComponent({
   name: 'XhListboxLoadMoreTrigger',
+  // 取上下文，渲染「加载更多」按钮
   setup(_, { slots }) {
     const ctx = useListboxContext()
     // 取下一页的入口：点了做什么归作者，这里只把在途与禁用两档焊成点不动
@@ -218,6 +225,7 @@ export const XhListboxGroup = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 把分组的值提供给组内的标题与条目，渲染分组容器
   setup(props, { slots }) {
     const ctx = useListboxContext()
     const group = computed<ListboxGroupProps>(() => ({ value: props.value }))
@@ -228,6 +236,7 @@ export const XhListboxGroup = defineComponent({
 
 export const XhListboxGroupLabel = defineComponent({
   name: 'XhListboxGroupLabel',
+  // 取所在分组，渲染分组标题
   setup(_, { slots }) {
     const ctx = useListboxContext()
     const { group } = useListboxGroupContext()
@@ -243,6 +252,7 @@ export const XhListboxItem = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 提供条目上下文，并在本条目持有焦点时校正机器里的焦点锚点
   setup(props, { slots }) {
     const ctx = useListboxContext()
     const item = computed<ListboxItemProps<unknown>>(() => ({ value: props.value, disabled: props.disabled }))
@@ -250,20 +260,25 @@ export const XhListboxItem = defineComponent({
     // 本条目持有焦点时，value 变更重报焦点条目，卸载时上报列表失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // 值没变：焦点条目无需重报
       if (next === prev)
         return
       const { service } = ctx
+      // 机器还没启动或已停止：不上报
       if (service.getStatus() !== 'Started')
         return
       // 机器只认键：比对 collection 与上报焦点都用这条的键
       const key = valueKeyOf(service.scope, next)
+      // 虚拟列表且这个键就在集合里：焦点由集合侧维护，不在这里重报
       if (service.prop('virtualizer') && service.prop('collection')?.some(node => node.value === key))
         return
+      // 只有本条目正持有焦点才重报，别处的焦点不去动它
       if (itemEl.value && service.scope.getActiveElement() === itemEl.value)
         service.send({ type: 'ITEM.FOCUS', value: key })
     })
     onBeforeUnmount(() => {
       const { service } = ctx
+      // 机器已不在运行：不必再通知
       if (service.getStatus() !== 'Started')
         return
       // 按「本节点当下正持有焦点」判定，不按 value 比对
@@ -280,6 +295,7 @@ export const XhListboxItem = defineComponent({
 
 export const XhListboxItemText = defineComponent({
   name: 'XhListboxItemText',
+  // 取条目上下文，渲染条目文字
   setup(_, { slots }) {
     const ctx = useListboxContext()
     const { item } = useListboxItemContext()
@@ -290,6 +306,7 @@ export const XhListboxItemText = defineComponent({
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏 */
 export const XhListboxItemPrefix = defineComponent({
   name: 'XhListboxItemPrefix',
+  // 取条目上下文，渲染行首位
   setup(_, { slots }) {
     const ctx = useListboxContext()
     const { item } = useListboxItemContext()
@@ -300,6 +317,7 @@ export const XhListboxItemPrefix = defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhListboxItemSuffix = defineComponent({
   name: 'XhListboxItemSuffix',
+  // 取条目上下文，渲染行尾位
   setup(_, { slots }) {
     const ctx = useListboxContext()
     const { item } = useListboxItemContext()
@@ -310,6 +328,7 @@ export const XhListboxItemSuffix = defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhListboxItemDescription = defineComponent({
   name: 'XhListboxItemDescription',
+  // 取条目上下文，渲染说明位
   setup(_, { slots }) {
     const ctx = useListboxContext()
     const { item } = useListboxItemContext()
@@ -319,6 +338,7 @@ export const XhListboxItemDescription = defineComponent({
 
 export const XhListboxItemIndicator = defineComponent({
   name: 'XhListboxItemIndicator',
+  // 取条目上下文，渲染选中指示位
   setup(_, { slots }) {
     const ctx = useListboxContext()
     const { item } = useListboxItemContext()
@@ -356,6 +376,7 @@ function renderDefaultStructure(api: ListboxApi<PropTypes, unknown>, label: stri
   const nodes = listboxStructure(api, { label, slotted: name => authored[name as keyof ListboxStructureSlots] != null })
   return renderStructure(nodes, LISTBOX_PARTS, (node) => {
     const meta = node.data as ListboxNodeMeta<unknown>
+    // 按槽位名取作者给的插槽：标题与空态用作者给的节点，条目缺省退回条目文字，其余没写的返回 undefined 走默认渲染
     switch (node.slot?.name) {
       case 'label':
         return authored.label?.()

@@ -84,6 +84,7 @@ export interface XhDescriptionsLabelProps extends ComponentPropsWithRef<'dt'> {
   as?: ElementType
 }
 
+/** 一组的标签，缺省渲染为 dt，可用 as 换标签。 */
 export function XhDescriptionsLabel({ as = 'dt', children, ...rest }: XhDescriptionsLabelProps): ReactNode {
   const ctx = useDescriptionsContext()
   const Tag = as as 'dt'
@@ -99,6 +100,7 @@ export interface XhDescriptionsValueProps extends ComponentPropsWithRef<'dd'> {
   as?: ElementType
 }
 
+/** 一组的取值，缺省渲染为 dd，可用 as 换标签。 */
 export function XhDescriptionsValue({ as = 'dd', children, ...rest }: XhDescriptionsValueProps): ReactNode {
   const ctx = useDescriptionsContext()
   const Tag = as as 'dd'
@@ -126,6 +128,7 @@ export interface XhDescriptionsTitleProps extends ComponentPropsWithRef<'div'> {
   as?: ElementType
 }
 
+/** 头部标题，缺省渲染为 div，作者按页面层级改成 h2 / h3 等。 */
 export function XhDescriptionsTitle({ as = 'div', children, ...rest }: XhDescriptionsTitleProps): ReactNode {
   const ctx = useDescriptionsContext()
   const Tag = as as 'div'
@@ -138,6 +141,7 @@ export function XhDescriptionsTitle({ as = 'div', children, ...rest }: XhDescrip
 
 export interface XhDescriptionsExtraProps extends ComponentPropsWithRef<'div'> {}
 
+/** 头部右侧的附加内容区。 */
 export function XhDescriptionsExtra({ children, ...rest }: XhDescriptionsExtraProps): ReactNode {
   const ctx = useDescriptionsContext()
   return (

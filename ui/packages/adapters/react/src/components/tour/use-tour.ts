@@ -30,6 +30,7 @@ export interface TourContext extends OverlayWiring {
   presence: TitleDescriptionPresence
 }
 
+/** 建引导的机器与上下文：登记模态层与三张视觉表面，起机器，再连出 api。 */
 export function useTour(props: TourSchema['props'], container?: () => Element | null): TourContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -62,6 +63,7 @@ export function useTour(props: TourSchema['props'], container?: () => Element | 
     // 三张视觉表面都可能有独立的退场动画，任何一张未完成都不能归还行为资源。
     additionalExitNodes: () => [backdropRef.current, spotlightRef.current],
     container,
+    // 建机器时注入：取气泡与定位层节点的函数，以及定位引擎
     refs: (service) => {
       service.refs.set('getFloatingEl', () => positionerRef.current)
       service.refs.set('getContentEl', () => contentRef.current)

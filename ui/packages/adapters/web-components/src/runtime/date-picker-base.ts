@@ -59,6 +59,7 @@ const SEGMENT_TYPES: readonly DateSegmentType[] = [
  */
 function declaredSegment(el: HTMLElement, position: number, resolveIndex: DatePickerPanelIndexResolver): DateFieldSegmentProps {
   const raw = el.getAttribute('segment')?.trim()
+  // 作者写的 segment 是已知段名：按段名识别
   if (raw && (SEGMENT_TYPES as readonly string[]).includes(raw))
     return { segment: raw as DateSegmentType }
   return { index: declaredIndex(el, position, resolveIndex) }
@@ -106,6 +107,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
   /** 时间格、小标题与 +N 标签这类节点上的文字是否归元素填，首次见到该节点时定。 */
   protected readonly ownsText = createOwnedText()
 
+  /** 浮层搬到 Portal 落点后的根，也算本宿主的角色根。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -128,6 +130,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
   /** 打一个角色节点；作者没写就跳过。 */
   protected putPart(name: string, props: Record<string, unknown>): void {
     const el = this.getPart(name)
+    // 作者没写这个角色节点就跳过
     if (el)
       this.spreader.spread(el, props)
   }
@@ -147,6 +150,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
       const state = field.segmentOf(declared)
       // 段位文字归元素写，比对后再赋值
       const text = state?.text ?? ''
+      // 文字没变不写
       if (el.textContent !== text)
         el.textContent = text
       // 用内联 display 收起（作者层的 display 声明会盖过 [hidden]）
@@ -164,6 +168,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
       ['next-trigger', calendar.getNextTriggerProps()],
       ['next-year-trigger', calendar.getNextYearTriggerProps()],
     ] as const) {
+      // 逐个该翻页钮，作者写了名字的以作者的为准
       for (const el of this.getParts(name))
         this.spreader.spread(el, this.withAuthoredName(el, props))
     }
@@ -176,6 +181,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
       const index = declaredIndex(el, position, resolveIndex)
       this.spreader.spread(el, calendar.getHeadingYearTriggerProps({ index }))
       const text = calendar.panels[index]?.headingYear ?? ''
+      // 文字没变不写
       if (el.textContent !== text)
         el.textContent = text
     })
@@ -183,6 +189,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
       const index = declaredIndex(el, position, resolveIndex)
       this.spreader.spread(el, calendar.getHeadingMonthTriggerProps({ index }))
       const text = calendar.panels[index]?.headingMonth ?? ''
+      // 文字没变不写
       if (el.textContent !== text)
         el.textContent = text
       // connect 已置 hidden，但作者若设了 display 就会盖过 UA 的 [hidden]{display:none}
@@ -201,10 +208,12 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
       this.spreader.spread(el, calendar.getWeekNumberProps({ value }))
       // 文字归元素写，比对后再赋值（与段位那处同一套写法）
       const text = calendar.getWeekNumberText({ value })
+      // 文字没变不写
       if (el.textContent !== text)
         el.textContent = text
     }
 
+    // 周行逐个打
     for (const el of this.getParts('week-row'))
       this.spreader.spread(el, calendar.getWeekRowProps())
 
@@ -217,6 +226,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
 
     // 日期格逐个打，身份取 cell 上的 value，格内 trigger 跟着同一份声明走
     const gridEls = this.getParts('grid')
+    // 日期格逐个打：先找所属面板，再打格与格内的触发器
     for (const el of this.getParts('cell')) {
       // 格子归哪个面板：找它所在的那张 grid，取 grid 的下标（作者不必逐格再写一遍）
       const owner = gridEls.findIndex(grid => grid.contains(el))
@@ -226,6 +236,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
         index: ownerGrid ? declaredIndex(ownerGrid, owner, resolveIndex) : 0,
       }
       this.spreader.spread(el, calendar.getCellProps(cell))
+      // 格内触发器沿用同一份声明
       for (const trigger of this.partsIn(el, 'cell-trigger'))
         this.spreader.spread(trigger, calendar.getCellTriggerProps(cell))
     }
@@ -241,16 +252,19 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
     // 手写在 content 里 <template> 中的面板按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性
     this.lazyContent.sync(this.getPart('content'), api.isContentMounted(visible))
 
+    // 逐个接上自绘滚动条
     for (const bars of scrollbars)
       bars.wire()
     this.portal.sync(visible)
   }
 
+  /** 断开：先拆 Portal，再结清退场；机器没展开就立刻收起内容。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 机器已收起才强收：展开中被移动不打断
     if (this.rootCtrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层随机器停机一并撤掉，此处不再管

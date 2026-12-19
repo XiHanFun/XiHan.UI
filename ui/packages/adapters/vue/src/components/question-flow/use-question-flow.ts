@@ -28,6 +28,7 @@ export interface QuestionFlowContext {
   trackRef: Ref<HTMLElement | null>
 }
 
+/** 建立答题机器，并把轨道节点的取值口交给机器去量测题高；返回响应式 api 与轨道 ref。 */
 export function useQuestionFlow(props: Props, callbacks: QuestionFlowNotifiers = {}): QuestionFlowContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)

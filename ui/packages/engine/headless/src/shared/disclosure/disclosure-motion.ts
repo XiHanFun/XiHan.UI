@@ -23,6 +23,7 @@ export function attachDisclosureMotion(
   flush(() => {
     scope.getWin().queueMicrotask(() => {
       const container = scope.getById(id)
+      // 已卸载，或容器找不到：不接
       if (disposed || !container)
         return
       motion = trackDisclosureMotion(container, options(container))

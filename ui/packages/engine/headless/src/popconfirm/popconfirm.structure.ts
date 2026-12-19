@@ -52,6 +52,7 @@ export interface PopconfirmStructureOptions {
 
 /** 一段文字：插槽有内容时交给作者，否则写给的文字；两者都没有（或是空串）时这一段不铺。 */
 function textPart(part: 'title' | 'description', tag: 'h2' | 'p', text: string | undefined, slotted: StructureSlotted): PopconfirmNode | null {
+  // 作者用了插槽就留出插槽位；否则有非空文字才铺这一段，没有就不铺
   if (slotted(part))
     return { key: part, tag, part, slot: { name: part } }
   return text != null && text !== '' ? { key: part, tag, part, text } : null
@@ -65,6 +66,7 @@ export function popconfirmStructure(options: PopconfirmStructureOptions = {}): P
   const slotted: StructureSlotted = name => options.slotted?.(name) ?? false
   const labels = resolveTranslations(POPCONFIRM_EN_US, options.translations)
   let trigger: PopconfirmNode
+  // 触发器：插槽优先，其次用文字，两者都没有就只放一个空按钮
   if (slotted('trigger'))
     trigger = { key: 'trigger', tag: 'button', part: 'trigger', slot: { name: 'trigger' } }
   else if (options.triggerText != null && options.triggerText !== '')

@@ -93,6 +93,7 @@ export interface XhDrawerRootProps extends Omit<ComponentPropsWithRef<'div'>, 'c
   children?: SlotChildren<DrawerRootSlotProps>
 }
 
+/** 抽屉根：建机器并提供上下文，渲染留在原地的根节点；没传 children 时按标准结构铺触发器、标题、正文与页脚。 */
 export function XhDrawerRoot({
   open,
   defaultOpen,
@@ -172,6 +173,7 @@ XhDrawerRoot.xhEvents = ['open-change', 'exit-complete', 'panel-size-change', 'c
 
 export interface XhDrawerTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
 
+/** 触发按钮：asChild 时把触发器属性并到作者的子节点上，否则渲染 button。 */
 export function XhDrawerTrigger({ children, asChild, ...rest }: XhDrawerTriggerProps): ReactNode {
   const ctx = useDrawerContext()
   const props = mergePartProps(
@@ -183,11 +185,13 @@ export function XhDrawerTrigger({ children, asChild, ...rest }: XhDrawerTriggerP
 
 export interface XhDrawerContentProps extends ComponentPropsWithRef<'div'> {}
 
+/** 抽屉内容：经 Portal 渲染遮罩、定位层与面板；是否挂载由是否打开过与 unmountOnExit 决定。 */
 export function XhDrawerContent({ children, ...rest }: XhDrawerContentProps): ReactNode {
   const ctx = useDrawerContext()
   const api = ctx.api
   // 退场动画播完才翻假；没打开过、或播完且要卸载时整棵不渲染
   const shown = ctx.rendered
+  // 还没打开过，或退场播完且要卸载：整棵不渲染
   if (!api.isContentMounted(shown))
     return null
   const backdrop = api.getBackdropProps()
@@ -216,12 +220,14 @@ export function XhDrawerContent({ children, ...rest }: XhDrawerContentProps): Re
 }
 
 export interface XhDrawerHeaderProps extends ComponentPropsWithRef<'header'> {}
+/** 面板头部。 */
 export function XhDrawerHeader({ children, ...rest }: XhDrawerHeaderProps): ReactNode {
   const ctx = useDrawerContext()
   return <header {...mergeReactProps(ctx.api.getHeaderProps(), rest)}>{children}</header>
 }
 
 export interface XhDrawerTitleProps extends ComponentPropsWithRef<'h2'> {}
+/** 标题：渲染出来时登记在场，面板的 aria-labelledby 才指向它。 */
 export function XhDrawerTitle({ children, ...rest }: XhDrawerTitleProps): ReactNode {
   const ctx = useDrawerContext()
   useTitleDescriptionPart(ctx.presence, 'title')
@@ -229,6 +235,7 @@ export function XhDrawerTitle({ children, ...rest }: XhDrawerTitleProps): ReactN
 }
 
 export interface XhDrawerDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 说明：读得出文字时才登记进描述链，面板的 aria-describedby 才指向它。 */
 export function XhDrawerDescription({ children, ...rest }: XhDrawerDescriptionProps): ReactNode {
   const ctx = useDrawerContext()
   // 读不出一句话的说明不进描述链
@@ -237,12 +244,14 @@ export function XhDrawerDescription({ children, ...rest }: XhDrawerDescriptionPr
 }
 
 export interface XhDrawerBodyProps extends ComponentPropsWithRef<'div'> {}
+/** 正文：面板里唯一会滚动的一段。 */
 export function XhDrawerBody({ children, ...rest }: XhDrawerBodyProps): ReactNode {
   const ctx = useDrawerContext()
   return <div {...mergeReactProps(ctx.api.getBodyProps(), rest)}>{children}</div>
 }
 
 export interface XhDrawerFooterProps extends ComponentPropsWithRef<'footer'> {}
+/** 页脚：固定在面板底部。 */
 export function XhDrawerFooter({ children, ...rest }: XhDrawerFooterProps): ReactNode {
   const ctx = useDrawerContext()
   return <footer {...mergeReactProps(ctx.api.getFooterProps(), rest)}>{children}</footer>
@@ -263,6 +272,7 @@ export function XhDrawerCancelTrigger({ children, ...rest }: XhDrawerCancelTrigg
 }
 
 export interface XhDrawerCloseTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 关闭钮：点了收起抽屉，并作废挂起中的确认。 */
 export function XhDrawerCloseTrigger({ children, ...rest }: XhDrawerCloseTriggerProps): ReactNode {
   const ctx = useDrawerContext()
   return <button {...mergeReactProps(ctx.api.getCloseTriggerProps(), rest)}>{children}</button>

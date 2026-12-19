@@ -12,6 +12,7 @@ import { imageFallbackVisible, imagePlaceholderVisible, resolveImagePreviewSrc }
 
 const parts = imageAnatomy.build()
 
+/** 把图片状态映射成各部件的属性与交互：显隐、预览的开合、按键激活。 */
 export function connectImage<T extends PropTypes>(
   service: Service<ImageSchema>,
   normalize: NormalizeProps<T>,
@@ -61,6 +62,7 @@ export function connectImage<T extends PropTypes>(
       'onClick': previewable ? () => setPreviewOpen(true) : undefined,
       'onKeyDown': previewable
         ? (event: KeyboardEvent) => {
+            // 只认 Enter 与空格，其余按键不管
             if (event.key !== 'Enter' && event.key !== ' ')
               return
             // div 不会被浏览器合成点击，空格还会滚动页面，两者都要自己接管

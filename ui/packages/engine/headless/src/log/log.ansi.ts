@@ -22,6 +22,7 @@ interface Style {
   underline?: boolean
 }
 
+/** 两段的颜色与字形是否完全一致，一致才能并成一段。 */
 function sameStyle(a: Style, b: Style): boolean {
   return a.fg === b.fg && a.bright === b.bright && a.bold === b.bold && a.dim === b.dim
     && a.italic === b.italic && a.underline === b.underline
@@ -31,8 +32,11 @@ function sameStyle(a: Style, b: Style): boolean {
 function applySgr(style: Style, params: string): Style {
   const codes = params === '' ? [0] : params.split(/[;:]/).map(code => (code === '' ? 0 : Number(code)))
   let next: Style = { ...style }
+  // 按顺序处理每个参数码；扩展色码（38 / 48）还会带后续参数，需要一并跳过
   for (let i = 0; i < codes.length; i++) {
     const code = codes[i]!
+    // 0 复位；1 / 2 / 3 / 4 粗体、暗淡、斜体、下划线；22 / 23 / 24 取消对应字形；
+    // 30–37 与 90–97 设前景色（后者亮色）；39 恢复默认前景；38 / 48 是扩展色
     if (code === 0) {
       next = {}
     }
@@ -69,8 +73,10 @@ function applySgr(style: Style, params: string): Style {
     else if (code === 38 || code === 48) {
       // 256 色（5;n）只认前 16 个：它们就是上面那两组；更高的色号与真彩色（2;r;g;b）没有对应的语义色，不着色
       const mode = codes[i + 1]
+      // 256 色写法 5;n：后面两个码是它的参数，需要跳过
       if (mode === 5) {
         const index = codes[i + 2] ?? -1
+        // 只有前景色的前 16 个色号映射得到语义色
         if (code === 38 && index >= 0 && index < 16)
           next = { ...next, fg: COLORS[index % 8], bright: index >= 8 ? true : undefined }
         i += 2
@@ -96,6 +102,7 @@ function readEscape(text: string, start: number): Escape {
   if (kind === '[') {
     // CSI：参数字节之后是一个 0x40–0x7E 的终止字节；只有 m 结尾的是 SGR，其余（清行、挪光标）一律吞掉
     let i = start + 2
+    // 跳过参数字节，停在终止字节上
     while (i < text.length && /[0-9;:<=>?]/.test(text[i]!)) i++
     const final = text.charCodeAt(i)
     const end = Number.isNaN(final) ? text.length : i + 1
@@ -104,10 +111,13 @@ function readEscape(text: string, start: number): Escape {
   if (kind === ']') {
     // OSC（改窗口标题之类）：止于 BEL 或 ESC \
     let i = start + 2
+    // OSC 向后找终止符 BEL 或 ESC \，找不到就吞到行尾
     while (i < text.length) {
       const code = text.charCodeAt(i)
+      // 遇到 BEL 终止
       if (code === BEL)
         return { end: i + 1 }
+      // 遇到 ESC \ 终止
       if (code === ESC && text[i + 1] === '\\')
         return { end: i + 2 }
       i++
@@ -129,10 +139,13 @@ export function parseAnsi(text: string): readonly LogAnsiSegment[] {
   const out: LogAnsiSegment[] = []
   let style: Style = {}
   let chunk = ''
+  // 把已攒的文字按当前样式收成一段
   const flush = (): void => {
+    // 没有文字：不出空段
     if (chunk === '')
       return
     const prev = out.at(-1)
+    // 与上一段样式相同：并入上一段
     if (prev !== undefined && sameStyle(prev, style))
       out[out.length - 1] = { ...prev, text: prev.text + chunk }
     else
@@ -140,13 +153,16 @@ export function parseAnsi(text: string): readonly LogAnsiSegment[] {
     chunk = ''
   }
   let i = 0
+  // 逐字扫描：普通字符攒进 chunk，遇到 ESC 就读一整段转义
   while (i < text.length) {
+    // 普通字符：攒起来
     if (text.charCodeAt(i) !== ESC) {
       chunk += text[i]
       i++
       continue
     }
     const escape = readEscape(text, i)
+    // 是 SGR：先把已攒文字按旧样式收段，再换样式；其余转义直接丢弃
     if (escape.sgr !== undefined) {
       flush()
       style = applySgr(style, escape.sgr)

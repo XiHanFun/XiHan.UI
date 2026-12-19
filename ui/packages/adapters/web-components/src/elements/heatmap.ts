@@ -44,13 +44,13 @@ import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
-/** 往上找最近的某个角色节点，取它写着的 value：块把月份传给行，行把行身份传给格子。 */
 /** 作者写在 legend-item 上的 polarity 属性；只认两侧，其余一律当顺序色阶或中点那一格。 */
 function legendPolarity(el: HTMLElement): HeatmapPolarity | null {
   const polarity = el.getAttribute('polarity')
   return polarity === 'negative' || polarity === 'positive' ? polarity : null
 }
 
+/** 取最近一个指定部件祖先上写的 value：块把月份传给行，行把行身份传给格子。没有这个祖先或没写时为 undefined。 */
 function ancestorValue(el: HTMLElement, part: string): string | undefined {
   const host = el.parentElement?.closest<HTMLElement>(`[${DATA_SCOPE}="heatmap"][${DATA_PART}="${part}"]`)
   return normalizeHeatmapString(host?.getAttribute('value'))
@@ -192,6 +192,7 @@ export class XhHeatmapElement extends XhElement {
     { onBuilt: svc => svc.refs.set('getRootEl', () => this.getPart('root')) },
   )
 
+  /** 把元素属性与三个通知回调整理成机器的 props。 */
   private machineProps(): Partial<HeatmapSchema['props']> {
     return {
       variant: this.variant,
@@ -274,6 +275,7 @@ export class XhHeatmapElement extends XhElement {
 
   /** 作者写在行上的身份，按形态转换为连接层识别的坐标。 */
   private rowProps(el: HTMLElement, variant: HeatmapVariant): HeatmapRowProps {
+    // value 的含义随形态：矩阵是行身份，月历是月内第几周（月份取自所在月块祖先），日历是行序 0-6
     if (variant === 'matrix')
       return { row: normalizeHeatmapString(el.getAttribute('value')) }
     if (variant === 'month')
@@ -281,6 +283,7 @@ export class XhHeatmapElement extends XhElement {
     return { weekDay: normalizeHeatmapNumber(el.getAttribute('value')) }
   }
 
+  /** 每次更新后把 connect 算出的属性写到各部件上：先写固定的单例部件，再写成组出现的部件。 */
   protected wire(): void {
     const api = connectHeatmap(this.ctrl.service, wcNormalize)
     const variant = api.variant
@@ -296,25 +299,32 @@ export class XhHeatmapElement extends XhElement {
     if (empty && !hasAuthorContent(empty)) {
       const [own] = generatedChildren(empty)
       const span = own ?? empty.appendChild(createGeneratedElement(empty.ownerDocument, 'span'))
+      // 文案没变就不重写，免得无谓改动 DOM
       if (span.textContent !== api.emptyText)
         span.textContent = api.emptyText
     }
 
+    // 月块、行、星期名、月份名、行名、列名：按作者在元素上写的 value 逐个接上属性
     for (const el of this.getParts('month-block'))
       this.spreader.spread(el, api.getMonthBlockProps({ value: el.getAttribute('value') ?? '' }))
 
+    // 行：按形态把 value 解释成行坐标
     for (const el of this.getParts('row'))
       this.spreader.spread(el, api.getRowProps(this.rowProps(el, variant)))
 
+    // 星期名：value 是行序
     for (const el of this.getParts('week-day'))
       this.spreader.spread(el, api.getWeekDayProps({ weekDay: normalizeHeatmapNumber(el.getAttribute('value')) }))
 
+    // 月份名：value 是 YYYY-MM
     for (const el of this.getParts('month-label'))
       this.spreader.spread(el, api.getMonthLabelProps({ value: el.getAttribute('value') ?? '' }))
 
+    // 矩阵行名：不写 value 即表头行行首的角落占位
     for (const el of this.getParts('row-label'))
       this.spreader.spread(el, api.getRowLabelProps({ value: normalizeHeatmapString(el.getAttribute('value')) }))
 
+    // 矩阵列名：value 是列身份
     for (const el of this.getParts('column-label'))
       this.spreader.spread(el, api.getColumnLabelProps({ value: el.getAttribute('value') ?? '' }))
 
@@ -332,6 +342,7 @@ export class XhHeatmapElement extends XhElement {
     for (const el of this.getParts('legend-label'))
       this.spreader.spread(el, api.getLegendLabelProps({ bound: normalizeHeatmapString(el.getAttribute('value')) === 'high' ? 'high' : 'low' }))
 
+    // 对照条色块：value 是档位，侧别取自 polarity 属性
     for (const el of this.getParts('legend-item'))
       this.spreader.spread(el, api.getLegendItemProps({ level: normalizeHeatmapNumber(el.getAttribute('value')) ?? 0, polarity: legendPolarity(el) }))
   }

@@ -29,6 +29,7 @@ export interface ContextMenuContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 创建上下文菜单：建节点引用、菜单树根与 scope，启动机器，接浮层生命周期并生成 connect 接口。 */
 export function useContextMenu(
   props: ContextMenuSchema['props'],
   onOpenChange?: ContextMenuSchema['props']['onOpenChange'],
@@ -43,6 +44,7 @@ export function useContextMenu(
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
   let service: Service<ContextMenuSchema> | null = null
+  // 菜单树根：子菜单经它与根互通开合与选中
   const tree = createMenuTreeNode({
     getPositioner: () => positionerRef.value,
     isOpen: () => service?.state.get() === 'open',
@@ -50,6 +52,7 @@ export function useContextMenu(
     isRoot: () => true,
     onRootSelect: details => onItemSelect?.(details),
   })
+  // 启动机器；props 按 getter 现取，宿主改 props 机器跟着变
   service = useMachine(contextMenuMachine, () => ({ ...props, onOpenChange, onItemSelect, onCheckboxValueChange, onRadioValueChange }), scope)
 
   const api = computed(() => connectContextMenu(service, vueNormalize))
@@ -66,6 +69,7 @@ export function useContextMenu(
       branches: () => [triggerRef.value, positionerRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 机器创建时把定位引擎与三个节点的取用函数放进 refs
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点是光标坐标，故无 getAnchorEl
       service.refs.set('position', createDeferredPositionEngine())

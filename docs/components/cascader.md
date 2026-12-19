@@ -300,7 +300,7 @@ filter 接管匹配规则：候选是一条完整路径，这里把路径上各�
 | `retryBranch` | `(value: string) => void` | 重新取这个懒分支的直接子项，与失败提示里的重试按钮同一语义。 |
 | `deselect` | `(path: readonly string[]) => void` | 移除一条选中路径，其余保持选中先后。 |
 | `getRootProps` | `() => T['element']` |  |
-| `getHiddenInputProps` | `(props?: { path: readonly string[] }) => T['input']` | 一条完整路径的表单影子；不给 path 是必填且没选值时的空值占位，带原生 required。 |
+| `getHiddenInputProps` | `(props?: { path: readonly string[] }) => T['input']` | 一条完整路径的表单影子：每条路径独立编码，多个值由适配器渲染成重复的同名字段。 不给 path 是必填且没选值时的空值占位，带原生 required。 |
 | `getLabelProps` | `() => T['element']` |  |
 | `getControlProps` | `() => T['element']` |  |
 | `getTriggerProps` | `() => T['button']` |  |

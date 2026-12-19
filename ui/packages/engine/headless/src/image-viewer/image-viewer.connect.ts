@@ -33,6 +33,7 @@ function imageStyle(transform: ImageViewerTransform): Record<string, string> {
   }
 }
 
+/** 把看片层状态映射成各部件的属性与交互：开合、翻页、缩放旋转翻转、键盘、滚轮与触摸。 */
 export function connectImageViewer<T extends PropTypes>(
   service: Service<ImageViewerSchema>,
   normalize: NormalizeProps<T>,
@@ -165,8 +166,10 @@ export function connectImageViewer<T extends PropTypes>(
       'tabindex': -1,
       // 翻页是看片模式的高频动作，方向键直达；输入焦点在按钮上时也生效
       'onKeydown': (event: KeyboardEvent) => {
+        // 别处已处理过这次按键：不重复
         if (event.defaultPrevented)
           return
+        // 方向键翻页，Home / End 直达首尾，+ - 0 缩放与复位
         if (event.key === 'ArrowLeft') {
           event.preventDefault()
           send({ type: 'INDEX.PREV' })
@@ -187,6 +190,7 @@ export function connectImageViewer<T extends PropTypes>(
         // 缩放三键照看片惯例：+ / = 放大、- 缩小、0 把变换整体复位。
         // 带 Ctrl / Meta 的同样按键归浏览器的页面缩放，这里不接
         else if (!event.ctrlKey && !event.metaKey) {
+          // 缩放键：+ / = 放大，- 缩小，0 复位
           if (event.key === '+' || event.key === '=') {
             event.preventDefault()
             send({ type: 'ZOOM.BY', delta: 1 })

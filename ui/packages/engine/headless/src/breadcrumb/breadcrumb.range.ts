@@ -32,9 +32,11 @@ export function normalizeBreadcrumbNodes(nodes: readonly BreadcrumbNode[]): Brea
  * @param maxItems 最多展开几层；不给、非正数或不小于层数即不折
  */
 export function breadcrumbCollapsedRange(count: number, maxItems?: number): BreadcrumbCollapsedRange | null {
+  // 没给或不是有限数：不折叠
   if (maxItems == null || !Number.isFinite(maxItems))
     return null
   const max = Math.trunc(maxItems)
+  // 非正数，或层数没超过上限：不折叠
   if (max <= 0 || count <= max)
     return null
   // 首段至少留一层，末段吃掉剩下的名额；max 为 1 时首段让位给末段那一层
@@ -54,6 +56,7 @@ export function buildBreadcrumbItems(
   maxItems?: number,
 ): BreadcrumbItem[] {
   const range = breadcrumbCollapsedRange(nodes.length, maxItems)
+  // 不折叠：整条路径逐层列出
   if (!range)
     return nodes.map(node => ({ type: 'node', node }))
   return [

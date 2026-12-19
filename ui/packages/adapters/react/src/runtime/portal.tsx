@@ -27,6 +27,7 @@ export type PortalContainer = (() => Element | null) | undefined
  */
 export function usePortalTarget(container: PortalContainer, deferUntilMounted = false): Element | null {
   const config = useXhConfig()
+  // 解析落点：服务端没有 document 返回 null；否则依次取组件自己的容器、全局配置的容器、document.body
   const resolve = (): Element | null => {
     if (typeof document === 'undefined')
       return null
@@ -69,6 +70,7 @@ export function XhPortal({ container, source, deferUntilMounted, present = true,
   return <PortalWithVisualBridge target={target} source={source} present={present}>{children}</PortalWithVisualBridge>
 }
 
+/** 给搬到落点的浮层内容套一层实例壳，并在浮层呈现期间建立「来源 → 壳」的视觉环境桥；不呈现或卸载时拆桥。 */
 function PortalWithVisualBridge({ target, source, present, children }: {
   target: Element | null
   source?: { readonly current: Element | null }
@@ -89,24 +91,30 @@ function PortalWithVisualBridge({ target, source, present, children }: {
   useIsomorphicLayoutEffect(() => {
     const sourceNode = target ? (source?.current ?? sourceRef.current) : null
     const shell = shellRef.current
+    // 有落点却没有壳：壳由本组件自己渲染，缺了说明提交异常
     if (target && !shell)
       throw new Error('[xh] Portal 视觉环境的来源标记或实例壳未挂载')
+    // 有落点却找不到来源节点
     if (target && !sourceNode) {
+      // 外部给的来源这一轮还没附着：多提交一轮再查
       if (source && sourceCommitProbe === 0) {
         setSourceCommitProbe(1)
         return
       }
       throw new Error('[xh] Portal 视觉环境的来源标记或实例壳未挂载')
     }
+    // 来源找到了：撤掉重试标记
     if (sourceCommitProbe !== 0)
       setSourceCommitProbe(0)
     const current = bridgeRef.current
+    // 已呈现且来源与壳都没换：沿用现有的桥
     if (present && sourceNode && shell && current?.source === sourceNode && current.shell === shell)
       return
     current?.dispose()
     bridgeRef.current = null
     // 关着的浮层不建桥。转为呈现的那次提交里，本效应先于外层定位效应执行（子先于父），
     // 定位引擎第一次量尺寸时壳上已经是来源的环境
+    // 浮层关着，或来源与壳缺了一个：不建桥
     if (!sourceNode || !shell || !present)
       return
     // 逻辑来源当场登记（搬进壳的控件照旧找得到所在位置的配置）；视觉桥住在 core 的浮层按需块里，

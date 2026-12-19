@@ -57,6 +57,7 @@ export function isDismissRouteBlocked<T>(entry: DismissRouteEntry<T>): boolean {
 
 /** 这一项之后已经无需解析更低的层。 */
 export function isDismissRouteTerminal<T>(entry: DismissRouteEntry<T>): boolean {
+  // 阻挡项：普通层挡下后更低的层不用再看；只护祖先的层挡下后，更低的层仍要求值
   if (isDismissRouteBlocked(entry))
     return !entry.parentsOnly
   return entry.readiness === 'ready' && entry.hit === 'surface'
@@ -73,22 +74,28 @@ export function planOutsideDismissRoute<T>(
   entries: readonly DismissRouteEntry<T>[],
   inertExempt = false,
 ): DismissRoutePlan<T> {
+  // inert 豁免：没有候选，屏障记为 inert-exempt
   if (inertExempt)
     return Object.freeze({ candidates: Object.freeze([]), barrier: 'inert-exempt' })
 
   const candidates: T[] = []
+  // 从栈顶向下逐项处理
   for (const entry of entries) {
+    // 层还不能参加（缺参与者、未武装、没节点、被护住）：普通层成为屏障
     if (entry.readiness !== 'ready') {
+      // 只护祖先的层不成屏障，继续往下
       if (entry.parentsOnly)
         continue
       return Object.freeze({ candidates: Object.freeze(candidates), barrier: entry.readiness })
     }
+    // 交互落在层内：普通层同样成为屏障，只护祖先的跳过
     if (entry.hit === 'inside') {
       if (entry.parentsOnly)
         continue
       return Object.freeze({ candidates: Object.freeze(candidates), barrier: 'inside' })
     }
     candidates.push(entry.candidate)
+    // 落在层的表面上：这一层进候选后成为屏障
     if (entry.hit === 'surface')
       return Object.freeze({ candidates: Object.freeze(candidates), barrier: 'surface' })
   }
@@ -102,9 +109,12 @@ export function matchesDismissRemainder<T>(
   removed: ReadonlySet<T>,
 ): boolean {
   let at = 0
+  // 当前层栈必须是原计划去掉已退栈各层后的样子，逐项对照
   for (const item of original) {
+    // 已退栈的层跳过
     if (removed.has(item))
       continue
+    // 位置上的层与计划不符：不匹配
     if (current[at] !== item)
       return false
     at += 1

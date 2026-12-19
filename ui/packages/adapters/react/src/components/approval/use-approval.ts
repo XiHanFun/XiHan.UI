@@ -21,6 +21,7 @@ export interface ApprovalContext {
   presence: TitleDescriptionPresence
 }
 
+/** 起审批机器，并把标题与说明的在场情况交给机器，供根决定引用哪些 id。 */
 export function useApproval(props: Props): ApprovalContext {
   const scope = useReactScope()
   const presence = useTitleDescriptionPresence()

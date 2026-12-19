@@ -41,6 +41,7 @@ export function expressionInputItems(
   caret: number,
   word: ExpressionInputWord | null,
 ): ExpressionInputItem[] {
+  // 光标不在名字上：没有可补全的
   if (word === null)
     return []
   return collectExpressionCompletions({
@@ -110,15 +111,18 @@ export const expressionInputMachine = createMachine({
     'CHECK.RUN': { actions: ['runCheck'] },
   },
   states: {
+    // closed：补全收起，名字有匹配或 Ctrl+Space 时转入 open
     closed: {
       on: {
         OPEN: { target: 'open', actions: ['invokeOnOpen'] },
       },
     },
+    // open：补全展开，进入时高亮首条，离开时清高亮、强开标记与按压
     open: {
       entry: ['highlightFirst'],
       exit: ['clearHighlightedKey', 'clearForced', 'releasePress'],
       effects: ['trackPosition'],
+      // CLOSE / ESCAPE 收起并通知；WORD.CHANGED 名字变了校正高亮；ITEM.HIGHLIGHT 移高亮；ITEM.SELECT 接受条目、收起
       on: {
         'CLOSE': { target: 'closed', actions: ['invokeOnClose'] },
         'ESCAPE': { target: 'closed', actions: ['invokeOnClose'] },
@@ -130,28 +134,34 @@ export const expressionInputMachine = createMachine({
   },
   implementations: {
     guards: {
+      // 可编辑：既没禁用也不只读
       canEdit: ({ prop }) => !prop('disabled') && !prop('readOnly'),
       canPress: ({ prop }) => !prop('disabled') && !prop('readOnly'),
     },
     actions: {
+      // 表单重置：值还原到默认值，清掉名字并收起补全
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         params.context.set('word', null)
         params.send({ type: 'CLOSE' })
       },
 
+      // 记下按住的是哪一条
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
           context.set('pressedKey', e.key)
       },
+      // 只收自己那一下：另一条的松开不该放掉正按着的这条
       endPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.END' && context.get('pressedKey') === e.key)
           context.set('pressedKey', null)
       },
       releasePress: ({ context }) => context.set('pressedKey', null),
+      // 禁用或只读时：松开按压、清掉名字、收起补全
       releaseWhenInert: ({ context, prop, send }) => {
+        // 仍可操作：不用管
         if (!prop('disabled') && !prop('readOnly'))
           return
         context.set('pressedKey', null)
@@ -172,6 +182,7 @@ export const expressionInputMachine = createMachine({
         }
       },
 
+      // 程序化改写整段值：光标落到末尾，清名字并收起补全
       replaceValue: ({ context, send, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -182,6 +193,7 @@ export const expressionInputMachine = createMachine({
         send({ type: 'CLOSE' })
       },
 
+      // 输入法组合开始：清名字并收起，组合期间不弹补全
       startComposition: ({ context, send }) => {
         context.set('composing', true)
         context.set('word', null)
@@ -199,6 +211,7 @@ export const expressionInputMachine = createMachine({
         const e = event.current()
         if (e.type !== 'INPUT.CHANGE' && e.type !== 'CARET.SYNC' && e.type !== 'COMPOSITION.END')
           return
+        // 不可编辑或正在组合：清名字并收起
         if (prop('disabled') || prop('readOnly') || context.get('composing')) {
           context.set('word', null)
           send({ type: 'CLOSE' })
@@ -206,27 +219,32 @@ export const expressionInputMachine = createMachine({
         }
         // 光标事件只在框里的值与本机记的一致时才算数：刚插完补全、适配器还没把新值渲进去的那一拍不作数
         if (e.type === 'CARET.SYNC') {
+          // 框里的值与机器记的不一致：忽略
           if (e.value !== context.get('value'))
             return
           context.set('caret', e.caret)
         }
         const open = state.get() === 'open'
+        // 补全没开时光标移动不负责打开
         if (!open && e.type === 'CARET.SYNC')
           return
         const value = context.get('value')
         const caret = context.get('caret')
         const word = expressionWordAt(value, caret)
         const forced = open && context.get('forced')
+        // 光标前没有名字（也不是强开、不在成员访问的点之后）：清名字并收起
         if (word === null || (!forced && word.word === '' && word.member === null)) {
           context.set('word', null)
           send({ type: 'CLOSE' })
           return
         }
         context.set('word', word)
+        // 有名字但没有匹配（强开除外）：收起
         if (!forced && expressionInputItems(prop, value, caret, word).length === 0) {
           send({ type: 'CLOSE' })
           return
         }
+        // 补全已开则通知名字变了去校正高亮，没开则打开
         send(open ? { type: 'WORD.CHANGED' } : { type: 'OPEN' })
       },
 
@@ -234,6 +252,7 @@ export const expressionInputMachine = createMachine({
       forceWord: ({ context, state, send }) => {
         const word = expressionWordAt(context.get('value'), context.get('caret'))
         context.set('word', word)
+        // 光标在字符串或数字里取不到名字：不打开
         if (word === null) {
           send({ type: 'CLOSE' })
           return
@@ -253,10 +272,12 @@ export const expressionInputMachine = createMachine({
       ensureHighlight: ({ context, prop }) => {
         const items = expressionInputItems(prop, context.get('value'), context.get('caret'), context.get('word'))
         const highlighted = context.get('highlightedKey')
+        // 高亮丢了或被新的名字筛掉：改停到首条
         if (highlighted === null || !items.some(item => item.key === highlighted))
           context.set('highlightedKey', items[0]?.key ?? null)
       },
 
+      // 把高亮移到事件指定的条目
       setHighlightedKey: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.HIGHLIGHT')
@@ -274,6 +295,7 @@ export const expressionInputMachine = createMachine({
         const value = context.get('value')
         const caret = context.get('caret')
         const item = expressionInputItems(prop, value, caret, word).find(candidate => candidate.key === e.key)
+        // 名字已不在或条目已被筛掉（事件迟到）：不处理
         if (word === null || item === undefined)
           return
         const next = applyExpressionCompletion(value, word, caret, item)
@@ -283,8 +305,10 @@ export const expressionInputMachine = createMachine({
         prop('onCompletionSelect')?.({ completion: item })
         flush(() => {
           const el = refs.get('getInputEl')()
+          // 值已被别处改过：不再回写 DOM
           if (!el || context.get('value') !== next.value)
             return
+          // DOM 里的值与新值不一致才写，免得光标无谓跳动
           if (el.value !== next.value)
             el.value = next.value
           el.setSelectionRange?.(next.caret, next.caret)
@@ -307,8 +331,10 @@ export const expressionInputMachine = createMachine({
         send({ type: 'CLOSE' })
         flush(() => {
           const el = refs.get('getInputEl')()
+          // 值已被别处改过：不再回写 DOM
           if (!el || context.get('value') !== next)
             return
+          // DOM 里的值与新值不一致才写，免得光标无谓跳动
           if (el.value !== next)
             el.value = next
           el.focus?.()
@@ -318,6 +344,7 @@ export const expressionInputMachine = createMachine({
 
       /** 按当前值检查；组合输入中不检查，值为空时清空问题。 */
       runCheck: ({ context, prop }) => {
+        // 组合输入期间不检查，等组合结束再说
         if (context.get('composing'))
           return
         const value = context.get('value')
@@ -327,10 +354,12 @@ export const expressionInputMachine = createMachine({
       },
     },
     effects: {
+      // 打开期间的定位：进入 open 时建立，离开时撤销；多行时光标移动会重挂
       trackPosition: ({ refs, prop, context, flush, track }) => {
         let reattach: (() => void) | null = null
         // 多行时浮层锚在光标处：光标换了位置就重挂一轮
         track([context.dep('caret')], () => {
+          // 单行不随光标重挂
           if (prop('multiline'))
             reattach?.()
         })
@@ -341,8 +370,10 @@ export const expressionInputMachine = createMachine({
           // 单行锚字段盒，浮层与它左缘对齐、等宽；多行锚光标
           getAnchor: () => {
             const input = refs.get('getInputEl')()
+            // 输入框还没挂上：没有锚点
             if (!input)
               return null
+            // 单行锚字段盒（找不到盒就锚输入框本身）；多行锚光标
             if (!prop('multiline'))
               return input.closest<HTMLElement>(CONTROL_SELECTOR) ?? input
             return { getBoundingClientRect: () => caretClientRect(input, context.get('caret')) ?? input.getBoundingClientRect() }
@@ -371,6 +402,7 @@ export const expressionInputMachine = createMachine({
           registerLayer: refs.get('registerLayer'),
           flush,
           active: () => state.get() === 'open',
+          // 层被外部关掉：Escape 走 ESCAPE；焦点跑到层外不管（输入框自己的 blur 会收）；其余层外交互照常收起
           onDismiss: (reason) => {
             if (reason === 'escape-key') {
               send({ type: 'ESCAPE' })
@@ -387,11 +419,14 @@ export const expressionInputMachine = createMachine({
       /** 值变化后去抖检查：每次变化重新计时，组合输入中不计时；挂上时已有值就先检查一次。 */
       trackCheck: ({ context, prop, send, track }) => {
         let stop: (() => void) | undefined
+        // 重新排期一次检查：先撤掉上一次还没跑的计时
         const schedule = (delay: number): void => {
           stop?.()
           stop = undefined
+          // 没配检查函数或正在组合：不排期
           if (prop('check') === undefined || context.get('composing'))
             return
+          // 当前值已经检查过：不重复检查
           if (context.get('checkedSource') === context.get('value'))
             return
           stop = setTimeoutEffect(() => {
@@ -411,9 +446,11 @@ export const expressionInputMachine = createMachine({
       trackMirror: ({ refs, flush, track, context, prop }) => {
         let input: HTMLElement | null = null
         let observer: ResizeObserver | null = null
+        // 把输入框的位置、内容盒尺寸与滚动量写到镜像层上
         const sync = (): void => {
           const field = refs.get('getInputEl')()
           const mirror = refs.get('getHighlightEl')()
+          // 输入框或镜像层还没挂上：不同步
           if (!field || !mirror)
             return
           // 行内起点按书写方向算：RTL 时是输入框右缘到外框内缘的距离
@@ -427,8 +464,10 @@ export const expressionInputMachine = createMachine({
           mirror.scrollLeft = field.scrollLeft
           mirror.scrollTop = field.scrollTop
         }
+        // 输入框换了节点时：撤掉旧监听，给新节点挂滚动、输入与尺寸监听，并同步一次
         const attach = (): void => {
           const field = refs.get('getInputEl')()
+          // 没取到输入框或仍是原来那个：不用重挂
           if (!field || field === input)
             return
           input?.removeEventListener('scroll', sync)
@@ -447,6 +486,7 @@ export const expressionInputMachine = createMachine({
           attach()
           const field = refs.get('getInputEl')()
           const autoSize = prop('autoSize')
+          // 多行且开了自适应高度才补测 textarea 高度
           if (field?.tagName === 'TEXTAREA' && autoSize)
             autoSizeTextarea(field as HTMLTextAreaElement, autoSize)
           sync()

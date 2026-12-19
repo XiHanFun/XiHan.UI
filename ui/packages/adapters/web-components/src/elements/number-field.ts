@@ -136,6 +136,7 @@ export class XhNumberFieldElement extends XhElement {
 
   private readonly ctrl = new MachineController<NumberFieldSchema>(this, numberFieldMachine, () => this.machineProps())
 
+  /** 把元素上的 property 汇成机器的 props；禁用 / 只读 / 必填 / 无效先与外层字段、字段集合并，作者写没写 label 节点决定是否指向标题。 */
   private machineProps(): Partial<NumberFieldSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -185,6 +186,7 @@ export class XhNumberFieldElement extends XhElement {
     return this.ctrl.service ? connectNumberField(this.ctrl.service, wcNormalize).displayValue : ''
   }
 
+  /** 每轮更新把 connect 产出的各部件属性打到作者写的节点上。 */
   protected wire(): void {
     const api = connectNumberField(this.ctrl.service, wcNormalize)
 

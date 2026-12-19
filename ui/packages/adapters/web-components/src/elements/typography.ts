@@ -54,6 +54,7 @@ export class XhTypographyElement extends XhElement {
   declare align?: TypographyAlign
   declare weight?: TypographyWeight
 
+  /** 把配置与作者节点上的声明投影到各部件：根写属性，标题、段落、行内文字、链接、富文本各自逐份打上。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectTypography(this.configured('typography', {
@@ -63,6 +64,7 @@ export class XhTypographyElement extends XhElement {
     } satisfies TypographyProps), wcNormalize)
 
     const root = this.getPart('root')
+    // 作者写了 root 角色节点才处理
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
@@ -72,9 +74,11 @@ export class XhTypographyElement extends XhElement {
       this.spreader.spread(el, attrs)
     }
 
+    // 每个段落节点都打上段落属性
     for (const el of this.getParts('paragraph'))
       this.spreader.spread(el, api.getParagraphProps())
 
+    // 每个行内文字按自己写的形态、语气、字重与三个开关取属性
     for (const el of this.getParts('text')) {
       const attrs = api.getTextProps({
         tone: authorValue<Tone>(el, 'tone'),
@@ -87,9 +91,11 @@ export class XhTypographyElement extends XhElement {
       this.spreader.spread(el, attrs)
     }
 
+    // 每个链接节点都打上链接属性
     for (const el of this.getParts('link'))
       this.spreader.spread(el, api.getLinkProps())
 
+    // 每个富文本容器都打上富文本属性
     for (const el of this.getParts('prose'))
       this.spreader.spread(el, api.getProseProps())
   }

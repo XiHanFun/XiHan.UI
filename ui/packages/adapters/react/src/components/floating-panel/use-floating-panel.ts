@@ -34,6 +34,7 @@ export interface FloatingPanelContext {
   presence: TitleDescriptionPresence
 }
 
+/** 建面板的机器、连接层与退场闸门：机器按 props 运行，连接层给出各部件属性，闸门让收起等退场动画播完再真正隐藏。 */
 export function useFloatingPanel(props: FloatingPanelSchema['props']): FloatingPanelContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()

@@ -57,18 +57,22 @@ export const provideDateRangePickerCell = cellCtx.provide
 
 export const useDateRangePickerCellContext = cellCtx.use
 
+/** 分段容器把自己的组号提供给组内的段位与隐藏输入。 */
 export function provideDateRangePickerSegmentGroup(ctx: DateRangePickerSegmentGroupContext): void {
   provide(SEGMENT_GROUP_KEY, ctx)
 }
 
+/** 取所在分段容器的组号；没有分段容器时落到起点组。 */
 export function useDateRangePickerSegmentGroupContext(): DateRangePickerSegmentGroupContext {
   return inject(SEGMENT_GROUP_KEY, START_GROUP)
 }
 
+/** 日历把自己的面板号提供给面板里的标题、网格与格子。 */
 export function provideDateRangePickerPanel(ctx: DateRangePickerPanelContext): void {
   provide(PANEL_KEY, ctx)
 }
 
+/** 取所在日历的面板号；没有声明时落到第 0 张面板。 */
 export function useDateRangePickerPanelContext(): DateRangePickerPanelContext {
   return inject(PANEL_KEY, FIRST_PANEL)
 }

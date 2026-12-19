@@ -13,6 +13,7 @@ import { anchorNodeMetas } from './anchor.machine'
 
 const parts = anchorAnatomy.build()
 
+/** 锚点目录的连接层：产出根、列表、链接与指示条的属性，并把链接点击与按压接到机器。 */
 export function connectAnchor<T extends PropTypes>(
   service: Service<AnchorSchema>,
   normalize: NormalizeProps<T>,
@@ -59,6 +60,7 @@ export function connectAnchor<T extends PropTypes>(
       ...parts.item.attrs,
     }),
 
+    // 单条链接的属性：激活态、href、点击与按压处理
     getLinkProps: (link) => {
       const active = isActive(link.value)
       const handlers = press(link.value)
@@ -77,6 +79,7 @@ export function connectAnchor<T extends PropTypes>(
         'data-xh-collection-context': 'nav',
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；与激活项互相独立
         'data-pressed': dataAttr(pressedValue === link.value),
+        // 点击：作者已拦下、带修饰键或非主键的交回浏览器；开了平滑滚动则由机器接管跳转
         'onClick': (event: MouseEvent) => {
           // 作者自己的处理器已拦下就不抢
           if (event.defaultPrevented)

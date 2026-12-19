@@ -24,13 +24,10 @@ const { createMachine } = setup<MenubarSchema>()
 /** 未指定 placement 时的默认落位。 */
 export const MENUBAR_DEFAULT_PLACEMENT = OVERLAY_PLACEMENT_LIST
 
-/**
- * 菜单栏：一排 trigger，同时只展开一张浮层菜单。
- * 展开项存在 context.value，状态只表示有无菜单展开；value 变化后由 watch 派发 SYNC.* 转移状态。
- */
 /** 展开一张菜单前清掉它名下的旧坐标：那是上一次展开留下的，页面滚过就不作数了。 */
 function clearPlacement(context: { get: (k: 'placements') => Record<string, PositionResult>, set: (k: 'placements', v: Record<string, PositionResult>) => void }, value: string): void {
   const placements = context.get('placements')
+  // 这张菜单名下没有旧坐标：无需清
   if (!(value in placements))
     return
   const { [value]: _dropped, ...rest } = placements
@@ -42,6 +39,10 @@ function initialValue(prop: (key: 'value' | 'defaultValue') => string | null | u
   return prop('value') !== undefined ? prop('value') : prop('defaultValue')
 }
 
+/**
+ * 菜单栏：一排 trigger，同时只展开一张浮层菜单。
+ * 展开项存在 context.value，状态只表示有无菜单展开；value 变化后由 watch 派发 SYNC.* 转移状态。
+ */
 export const menubarMachine = createMachine({
   name: 'menubar',
   context: ({ prop, cell }) => ({
@@ -110,6 +111,7 @@ export const menubarMachine = createMachine({
     'RADIO.VALUE.SET': { actions: ['setRadioValue'] },
   },
   states: {
+    // idle：没有菜单展开；展开项记在 context.value 里，它一有值就转入 open
     idle: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
@@ -122,6 +124,7 @@ export const menubarMachine = createMachine({
         'SYNC.OPEN': { target: 'open' },
       },
     },
+    // open：有一张菜单展开；换张只改 context.value，不离开本状态
     open: {
       // 进入展开态时挑好条目锚点，由它认领 tabindex=0
       entry: ['setInitialFocusedItem'],
@@ -179,6 +182,7 @@ export const menubarMachine = createMachine({
       // 焦点落到别的非禁用 trigger 上才算换项
       shouldSwitch: ({ context, event }) => {
         const e = event.current()
+        // 焦点落在禁用的入口上：只记锚点，不换菜单
         if (e.type !== 'TRIGGER.FOCUS' || e.disabled)
           return false
         const value = context.get('value') ?? null
@@ -193,21 +197,26 @@ export const menubarMachine = createMachine({
       syncOpenState: ({ context, state, send, action }) => {
         const value = context.get('value') ?? null
         const open = state.get() === 'open'
+        // 没有展开项：状态应当是 idle
         if (value == null) {
+          // 状态还停在 open：发 SYNC.CLOSE 转回 idle
           if (open)
             send({ type: 'SYNC.CLOSE' })
           return
         }
+        // 有展开项而状态还是 idle：发 SYNC.OPEN 转入 open
         if (!open) {
           send({ type: 'SYNC.OPEN' })
           return
         }
+        // 状态已是 open（换了一张菜单）：不重入状态，只重挂定位并重挑条目锚点
         action(['reanchor', 'clearFocusedItem', 'setInitialFocusedItem'])
       },
 
       /** value 非空时把共享行为层的 owner 推进到当前菜单；最终关闭保留最后一项供退场配对。 */
       syncLayerOwner: ({ refs, context }) => {
         const value = context.get('value') ?? null
+        // 有展开项才更新
         if (value != null)
           refs.set('layerValue', value)
       },
@@ -219,7 +228,9 @@ export const menubarMachine = createMachine({
           return
         const presences = refs.get('presences')
         const current = presences.get(e.value)
+        // 呈现句柄挂上：登记到这张菜单名下
         if (e.connected) {
+          // 同一份句柄已登记：不重复
           if (current === e.presence)
             return
           presences.set(e.value, e.presence)
@@ -227,6 +238,7 @@ export const menubarMachine = createMachine({
           context.set('presenceVersion', context.get('presenceVersion') + 1)
           return
         }
+        // 注销只认当前登记的那份：迟到的旧句柄不能删掉新的
         if (current !== e.presence)
           return
         presences.delete(e.value)
@@ -234,6 +246,7 @@ export const menubarMachine = createMachine({
         context.set('presenceVersion', context.get('presenceVersion') + 1)
       },
 
+      // 点击或键盘显式展开某张菜单：记下焦点落点与锚点入口，换张时记交接，并清掉它名下的旧坐标
       openFromEvent: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'TRIGGER.OPEN' && e.type !== 'TRIGGER.TOGGLE')
@@ -245,6 +258,7 @@ export const menubarMachine = createMachine({
         context.set('switching', context.get('value') != null && context.get('value') !== e.value)
         {
           const prev = context.get('value')
+          // 换了张菜单且上一张已有坐标：记为交接中的那张，新菜单落位前它保持显示
           if (prev != null && prev !== e.value && context.get('placements')[prev] != null)
             context.set('handoffValue', prev)
         }
@@ -265,6 +279,7 @@ export const menubarMachine = createMachine({
         context.set('switching', context.get('value') != null && context.get('value') !== e.value)
         {
           const prev = context.get('value')
+          // 换了张菜单且上一张已有坐标：记为交接中的那张，新菜单落位前它保持显示
           if (prev != null && prev !== e.value && context.get('placements')[prev] != null)
             context.set('handoffValue', prev)
         }
@@ -283,6 +298,7 @@ export const menubarMachine = createMachine({
         context.set('switching', e.value != null && context.get('value') != null && context.get('value') !== e.value)
         {
           const prev = context.get('value')
+          // 换了张菜单且上一张已有坐标：记为交接中的那张，新菜单落位前它保持显示
           if (prev != null && prev !== e.value && context.get('placements')[prev] != null)
             context.set('handoffValue', prev)
         }
@@ -293,6 +309,7 @@ export const menubarMachine = createMachine({
           clearPlacement(context, e.value)
         context.set('autoValue', null)
       },
+      // 收起：清掉展开项、交接与自动展开记录
       clearValue: ({ context }) => {
         // 末次收起照常播退场；交接一并终止
         context.set('switching', false)
@@ -302,6 +319,7 @@ export const menubarMachine = createMachine({
       },
       clearAutoValue: ({ context }) => context.set('autoValue', null),
 
+      // 记下入口的 roving 锚点（掠过或聚焦的那个入口）
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.POINTER' || e.type === 'TRIGGER.FOCUS')
@@ -310,12 +328,14 @@ export const menubarMachine = createMachine({
       // 焦点离场即清锚点，Tab 位交回 root
       clearFocusedValue: ({ context }) => context.set('focusedValue', null),
 
+      // 记下菜单内条目的焦点锚点
       setFocusedItem: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.FOCUS')
           context.set('focusedItem', e.value)
       },
       clearFocusedItem: ({ context }) => context.set('focusedItem', null),
+      // 按下入口或条目：记住按的是哪一类部件、哪一个 value
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -326,24 +346,31 @@ export const menubarMachine = createMachine({
       // 只收自己那一下：另一颗的 keyup 不该把正按着的这颗松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的不是正按着的那一个：忽略
         if (e.type !== 'PRESS.END' || context.get('pressedPart') !== e.part || context.get('pressedValue') !== e.value)
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 菜单收起时松开条目的按压；入口的按压不受开合影响
       releaseItemPress: ({ context }) => {
+        // 按着的不是条目：不动
         if (context.get('pressedPart') !== 'item')
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 整条菜单栏被禁用时松开正按着的部件
       releaseWhenDisabled: ({ context, prop }) => {
+        // 变成禁用才松开；恢复可用不处理
         if (!prop('disabled'))
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 展开、换张或条目离场后，挑菜单内的条目锚点
       setInitialFocusedItem: ({ refs, context, state, flush }) => {
+        // 按本次展开意图找第一个（或最后一个）可停留条目写成锚点
         const pick = (): void => {
           // 指针与点击入口不预先落焦，焦点留在 trigger 上
           if (context.get('focusIntent') === 'none')
@@ -359,6 +386,7 @@ export const menubarMachine = createMachine({
         pick()
         // WC 条目身份标记在首次 wire() 后才写上，推迟一帧补挑一次
         flush(() => {
+          // 补挑时仍展开且还没有锚点，才再挑一次
           if (state.get() === 'open' && context.get('focusedItem') == null)
             pick()
         })
@@ -373,18 +401,22 @@ export const menubarMachine = createMachine({
       },
       /** 收起时把焦点还给 roving 锚点指向的 trigger。 */
       restoreTriggerFocus: ({ refs, context }) => {
+        // 焦点交给了别处（Tab、点到栏外、离开菜单栏）：不归还
         if (!context.get('returnFocus'))
           return
         const root = refs.get('getRootEl')()
         const value = context.get('focusedValue')
+        // 没有根节点或没有锚点入口：无处可还
         if (!root || value == null)
           return
         focusItem(queryItems(root, menubarTriggerQuery).find(el => itemValue(el) === value) ?? null)
       },
 
+      // 通知选中：附上当前展开的那张菜单
       invokeOnItemSelect: ({ prop, context, event }) => {
         const e = event.current()
         const menu = context.get('value') ?? null
+        // 普通条目一律通知；勾选与单选只在这一下会收起菜单时才通知
         if (e.type === 'ITEM.SELECT' && menu != null && (e.kind === 'item' || e.close))
           prop('onItemSelect')?.({ menu, value: e.value })
       },
@@ -406,10 +438,12 @@ export const menubarMachine = createMachine({
           arrow: true,
           size: true,
         }),
+        // 定位结果出来：写进共享坐标
         onResult: (result) => {
           context.set('position', result)
           // 记到这张菜单名下：收起中的那张靠自己的这份留在原地播完退场
           const owner = context.get('value')
+          // 有展开项才记账并结束交接
           if (owner != null) {
             context.set('placements', { ...context.get('placements'), [owner]: result })
             // 新菜单落位，交接完成——上一张同帧收起
@@ -456,6 +490,7 @@ export const menubarMachine = createMachine({
                   initialFocus: () => {
                     const content = refs.get('getContentEl')()
                     const anchor = context.get('focusedItem')
+                    // 没有 content 或还没有锚点条目：不指定初始焦点，交给焦点域兜底落到 content
                     if (!content || anchor == null)
                       return null
                     return queryItems(content, menubarItemQuery).find(el => itemValue(el) === anchor) ?? null

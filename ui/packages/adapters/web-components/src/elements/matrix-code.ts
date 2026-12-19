@@ -17,6 +17,7 @@ const GEOM_ATTR = 'data-xh-geom'
 type ModuleShape = NonNullable<MatrixCodeProps['moduleShape']>
 type EyeShape = NonNullable<MatrixCodeProps['eyeShape']>
 
+/** 用 SVG 命名空间建一个几何节点并打上本元素的标记，之后重绘时只清掉带这个标记的节点。 */
 function makeGeom(doc: Document, tag: string, name: string): Element {
   const node = doc.createElementNS(SVG_NS, tag)
   node.setAttribute(GEOM_ATTR, name)
@@ -95,8 +96,10 @@ export class XhMatrixCodeElement extends XhElement {
   /** 上一次往哪个 root 铺过哪一版几何。 */
   #painted?: { host: Element, key: string }
 
+  /** 接线：先看作者有没有写 logo 部件，再用响应式属性算出矩阵，写根节点属性与尺寸，重绘几何，最后给 logo 部件写落位属性。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 根部件还没建好：等下一轮接线
     if (!root)
       return
     // 作者写没写 logo 部件决定要不要在码面上留位，故先取部件再算矩阵
@@ -126,6 +129,7 @@ export class XhMatrixCodeElement extends XhElement {
     root.style.inlineSize = style?.inlineSize ?? ''
     root.style.blockSize = style?.blockSize ?? ''
     this.#paint(root, api)
+    // 作者写了 logo 部件才有落位属性可写
     if (logo)
       this.spreader.spread(logo, api.getLogoProps())
   }
@@ -142,13 +146,16 @@ export class XhMatrixCodeElement extends XhElement {
     const key = `${api.path}|${api.eyePath}|${area ? `${area.x} ${area.y} ${area.size}` : ''}`
     const existing = Array.from(host.children).filter(node => node.hasAttribute(GEOM_ATTR))
     const want = (api.path === '' ? 0 : 1) + (api.eyePath === '' ? 0 : 1) + (area ? 1 : 0)
+    // 矩阵与 logo 位都没变、几何节点也还齐全：不重画，免得每次接线都重建节点
     if (this.#painted?.host === host && this.#painted.key === key && existing.length === want)
       return
     this.#painted = { host, key }
 
+    // 先撤掉自己上一次铺的节点，再按当前矩阵重建
     for (const node of existing) node.remove()
     const doc = host.ownerDocument
     const made: Element[] = []
+    // 数据模块一条 path；码眼一条 path（只有 QR 有）；留了 logo 位再加一个底色挖空矩形
     if (api.path !== '') {
       const node = makeGeom(doc, 'path', 'modules')
       node.setAttribute('d', api.path)
@@ -167,6 +174,7 @@ export class XhMatrixCodeElement extends XhElement {
       node.setAttribute('height', String(area.size))
       made.push(node)
     }
+    // 三者一起前插，保证它们排在作者写的 logo 之前
     if (made.length)
       host.prepend(...made)
   }

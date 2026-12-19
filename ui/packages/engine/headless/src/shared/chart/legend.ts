@@ -16,10 +16,12 @@ import { createPressTracker, itemValue, navigateItems, navIntentFromKey, queryIt
 export function moveChartLegendFocus(event: KeyboardEvent, items: ItemQuery, anchor: string | null, focus: (id: string) => void): void {
   const container = event.currentTarget as HTMLElement
   const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(container) })
+  // 不是导航键（或带了修饰键）：不处理也不拦截
   if (!intent)
     return
   event.preventDefault()
   const next = itemValue(navigateItems(queryItems(container, items), anchor, intent))
+  // 落到另一项才交给 focus；原地或走不动时不动
   if (next != null && next !== anchor)
     focus(next)
 }

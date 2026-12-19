@@ -21,6 +21,7 @@ export interface CartesianFormats {
   readonly measure: (value: number) => string
 }
 
+/** 是不是日期格式选项：不带数字格式的 style、notation、precision 字样就算日期。 */
 export function isDateFormat(format: CartesianAxisFormat | undefined): format is Intl.DateTimeFormatOptions {
   return typeof format === 'object' && format != null && !('style' in format) && !('notation' in format) && !('precision' in format)
 }
@@ -32,6 +33,7 @@ export function formatBin(formats: CartesianFormats, key: ChartKey, end: number)
   return `${formats.key(key)} – ${formats.key(key instanceof Date ? new Date(end) : end)}`
 }
 
+/** 建格式器：key 把自变量写成文字，value 写数值，measure 用缺省数字格式写气泡大小与着色值。 */
 export function cartesianFormats(spec: CartesianSpec, locale: string): CartesianFormats {
   const keyFormat = spec.xAxis.format
   const valueFormat = spec.yAxis.format
@@ -44,9 +46,12 @@ export function cartesianFormats(spec: CartesianSpec, locale: string): Cartesian
     ? (v: number) => valueFormat(v)
     : createNumberFormat(locale, typeof valueFormat === 'object' && !isDateFormat(valueFormat) ? valueFormat : {})
   return {
+    // 键的写法：作者的函数优先，日期按日期格式（有时区按那个时区），数字按数字格式，其余（类目名）原样
     key: (key) => {
+      // 作者给了函数就用它
       if (typeof keyFormat === 'function')
         return keyFormat(key)
+      // 日期键
       if (key instanceof Date)
         return dates.format(key)
       return typeof key === 'number' ? keyNumbers(key) : key

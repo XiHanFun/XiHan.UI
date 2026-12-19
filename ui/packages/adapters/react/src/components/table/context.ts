@@ -27,10 +27,12 @@ export const TableColumnProvider = ColumnCtx
 export const TableHeaderLevelProvider = HeaderLevelCtx
 export const TableFooterLevelProvider = FooterLevelCtx
 
+/** 读所在表头行写明的层号；不在表头行里时为 undefined。 */
 export function useOptionalTableHeaderLevel(): number | undefined {
   return useContext(HeaderLevelCtx)
 }
 
+/** 读所在表尾行写明的层号；不在表尾行里时为 undefined。 */
 export function useOptionalTableFooterLevel(): number | undefined {
   return useContext(FooterLevelCtx)
 }
@@ -42,8 +44,10 @@ export function useTableSection(): TableSection {
   return useContext(SectionCtx)
 }
 
+/** 取所在数据行的上下文（行 id），供行内的把手与格子定位；脱离数据行使用时直接报错。 */
 export function useTableRowContext(): TableRowProps {
   const row = useContext(RowCtx)
+  // 没有行上下文：部件放错了位置，报错提示而不是渲出一个没有行身份的节点
   if (!row)
     throw new Error('[xh] 行内部件要放在 XhTableRow 里')
   return row
@@ -54,8 +58,10 @@ export function useOptionalTableRowContext(): TableRowProps | undefined {
   return useContext(RowCtx)
 }
 
+/** 取所在列头的上下文（列 id 与层号），供排序、改宽、拖拽把手定位；脱离列头使用时直接报错。 */
 export function useTableColumnContext(): TableColumnProps {
   const column = useContext(ColumnCtx)
+  // 没有列上下文：把手没放进列头里，报错提示
   if (!column)
     throw new Error('[xh] 排序把手要放在 XhTableColumnHeader 里')
   return column

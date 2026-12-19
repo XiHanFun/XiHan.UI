@@ -120,6 +120,7 @@ const XhComboboxRootImpl = defineComponent({
     /** 只接管行尾那一格（计数、徽标、次级图标），其余槽照旧由数据铺 */
     'item-suffix'?: (node: ComboboxNodeMeta<unknown>) => VNode[]
   }>,
+  // 先把值、输入串、开合三类变更同时转成 emit 事件与 v-model 更新，再建机器并 provide 给各部件
   setup(props, { slots, emit }) {
     const notifyValue: ComboboxProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -145,6 +146,7 @@ const XhComboboxRootImpl = defineComponent({
     onMounted(ctx.syncItems)
     onUpdated(ctx.syncItems)
 
+    // 渲染根 div：写了默认插槽就交出状态与操作让作者自己摆，否则按数据铺默认结构
     return () => h(
       'div',
       ctx.api.value.getRootProps(),
@@ -212,6 +214,7 @@ export const XhComboboxRoot = XhComboboxRootImpl as unknown as XhComboboxRootCom
 
 export const XhComboboxLabel = defineComponent({
   name: 'XhComboboxLabel',
+  // 渲染原生 label，并登记「有标签」，输入框的名字链才会指向它
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -223,6 +226,7 @@ export const XhComboboxLabel = defineComponent({
 
 export const XhComboboxControl = defineComponent({
   name: 'XhComboboxControl',
+  // 输入行容器：同时是浮层定位的锚点，节点登记进 controlRef
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     return () => h('div', {
@@ -234,6 +238,7 @@ export const XhComboboxControl = defineComponent({
 
 export const XhComboboxTagList = defineComponent({
   name: 'XhComboboxTagList',
+  // 渲染多选的标签行
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     // 标签行：盒里、输入框之前，可见标签与 +N 那一枚在里面并排；单选或无选中时连接层给 hidden
@@ -244,6 +249,7 @@ export const XhComboboxTagList = defineComponent({
 /** 标签文字所在的块（tag 的 label）：截断规则挂在这一层。 */
 export const XhComboboxTagLabel = defineComponent({
   name: 'XhComboboxTagLabel',
+  // 渲染标签文字块
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     return () => h('span', ctx.api.value.getTagLabelProps(), slots.default?.())
@@ -256,8 +262,10 @@ export const XhComboboxTagLabel = defineComponent({
  * 库自身填入的文字（+N，没有折叠时是空串）恒包 label，三个适配器渲染出同一棵树。
  */
 function tagChildren(content: VNode[] | string | undefined): VNode[] | string | undefined {
+  // 库自己填的文字（+N 等）恒包一层 label
   if (typeof content === 'string')
     return [h(XhComboboxTagLabel, null, () => content)]
+  // 作者写的内容只有纯文字才包 label，写了节点就原样放行
   return slotIsPlainText(content) ? [h(XhComboboxTagLabel, null, () => content)] : content
 }
 
@@ -268,6 +276,7 @@ export const XhComboboxTag = defineComponent({
     /** 它代表哪个选中值，与根上的值同类型（标签插槽里的 tag.value 原样交回来）。 */
     value: { type: null as unknown as PropType<unknown>, required: true },
   },
+  // 把标签代表的值经上下文交给删除钮，再渲染一枚标签
   setup(props, { slots }) {
     const ctx = useComboboxContext()
     provideComboboxTag({ value: () => props.value })
@@ -278,6 +287,7 @@ export const XhComboboxTag = defineComponent({
 /** 折叠的标签合成的一个标签：同样是 tag 的 root；有插槽时使用插槽，否则显示 +N。没有折叠的标签时连接层写 hidden。 */
 export const XhComboboxOverflowTag = defineComponent({
   name: 'XhComboboxOverflowTag',
+  // 渲染折叠标签：作者没给插槽就显示 +N 文字
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     return () => h(
@@ -291,6 +301,7 @@ export const XhComboboxOverflowTag = defineComponent({
 /** 标签中的删除按钮：即所在标签那份 tag 的 close-trigger（data-scope="tag"），可及名使用 translations.deleteItem；点按移除所在标签的选中值，焦点留在输入框。 */
 export const XhComboboxItemDeleteTrigger = defineComponent({
   name: 'XhComboboxItemDeleteTrigger',
+  // 渲染所在标签的删除按钮，要删的值取自标签上下文
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     const tag = useComboboxTagContext()
@@ -307,6 +318,7 @@ export const XhComboboxInput = defineComponent({
      */
     as: { type: String as PropType<ComboboxInputHost>, default: 'input' },
   },
+  // 渲染输入框：并入字段的说明、校验与标签接线，节点登记进 inputRef
   setup(props) {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -323,6 +335,7 @@ export const XhComboboxInput = defineComponent({
 
 export const XhComboboxTrigger = defineComponent({
   name: 'XhComboboxTrigger',
+  // 渲染展开按钮
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     return () => h('button', ctx.api.value.getTriggerProps(), slots.default?.())
@@ -331,6 +344,7 @@ export const XhComboboxTrigger = defineComponent({
 
 export const XhComboboxClearTrigger = defineComponent({
   name: 'XhComboboxClearTrigger',
+  // 渲染清空按钮
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -345,6 +359,7 @@ export const XhComboboxPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 渲染浮层定位层：搬进 portal 落点，里面除候选列表外还带自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useComboboxContext()
     // 候选列表的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner，条子走浮层 4px 档
@@ -361,6 +376,7 @@ export const XhComboboxPositioner = defineComponent({
 
 export const XhComboboxContent = defineComponent({
   name: 'XhComboboxContent',
+  // 渲染候选列表容器：节点常驻、收起跟着退场闸门走，候选挂不挂由 headless 判定
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     return () => h('div', {
@@ -380,6 +396,7 @@ export const XhComboboxGroup = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 把分组 value 经上下文交给组标题，再渲染分组容器
   setup(props, { slots }) {
     const ctx = useComboboxContext()
     const group = computed<ComboboxGroupProps>(() => ({ value: props.value }))
@@ -390,6 +407,7 @@ export const XhComboboxGroup = defineComponent({
 
 export const XhComboboxGroupLabel = defineComponent({
   name: 'XhComboboxGroupLabel',
+  // 渲染分组标题，分组身份取自所在分组
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     const { group } = useComboboxGroupContext()
@@ -405,6 +423,7 @@ export const XhComboboxItem = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 把条目身份经上下文交给内部部件，渲染候选条目；挂上、卸下与换 value 时上报候选集合
   setup(props, { slots }) {
     const ctx = useComboboxContext()
     const item = computed<ComboboxItemProps<unknown>>(() => ({ value: props.value, disabled: props.disabled }))
@@ -420,6 +439,7 @@ export const XhComboboxItem = defineComponent({
 
 export const XhComboboxItemText = defineComponent({
   name: 'XhComboboxItemText',
+  // 渲染条目文字
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     const { item } = useComboboxItemContext()
@@ -430,6 +450,7 @@ export const XhComboboxItemText = defineComponent({
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏 */
 export const XhComboboxItemPrefix = defineComponent({
   name: 'XhComboboxItemPrefix',
+  // 渲染条目行首
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     const { item } = useComboboxItemContext()
@@ -440,6 +461,7 @@ export const XhComboboxItemPrefix = defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhComboboxItemSuffix = defineComponent({
   name: 'XhComboboxItemSuffix',
+  // 渲染条目行尾
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     const { item } = useComboboxItemContext()
@@ -450,6 +472,7 @@ export const XhComboboxItemSuffix = defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhComboboxItemDescription = defineComponent({
   name: 'XhComboboxItemDescription',
+  // 渲染条目副文本
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     const { item } = useComboboxItemContext()
@@ -459,6 +482,7 @@ export const XhComboboxItemDescription = defineComponent({
 
 export const XhComboboxItemIndicator = defineComponent({
   name: 'XhComboboxItemIndicator',
+  // 渲染条目选中标记
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     const { item } = useComboboxItemContext()
@@ -469,6 +493,7 @@ export const XhComboboxItemIndicator = defineComponent({
 export const XhComboboxHiddenInput = defineComponent({
   name: 'XhComboboxHiddenInput',
   inheritAttrs: false,
+  // 渲染表单提交用的隐藏输入：每个选中值一份，必填且没选值时补一份空占位
   setup(_, { attrs }) {
     const ctx = useComboboxContext()
     // 表单出口，不写这个部件即不参与表单提交
@@ -489,6 +514,7 @@ export const XhComboboxHiddenInput = defineComponent({
 
 export const XhComboboxEmpty = defineComponent({
   name: 'XhComboboxEmpty',
+  // 渲染空态节点
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     // 放在 positioner 里作 content 的兄弟节点，不进 role=listbox
@@ -498,6 +524,7 @@ export const XhComboboxEmpty = defineComponent({
 
 export const XhComboboxLoading = defineComponent({
   name: 'XhComboboxLoading',
+  // 渲染在途占位
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     // 在途占位：与空态占位同一个位置，取数期间顶上来；没写内容时显示 translations.loading
@@ -557,6 +584,7 @@ function renderDefaultStructure(
   })
   return renderStructure(nodes, COMBOBOX_PARTS, (node) => {
     const meta = node.data as ComboboxNodeMeta<unknown>
+    // 按结构节点上的插槽名取作者的内容：标题、空态、条目文字、行首、行尾；条目文字没给插槽时回退成数据里的 label
     switch (node.slot?.name) {
       case 'label':
         return content.label?.()

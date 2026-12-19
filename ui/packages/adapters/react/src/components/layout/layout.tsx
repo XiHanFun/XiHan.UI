@@ -50,6 +50,7 @@ XhLayoutRoot.xhEvents = ['sider-collapsed-change', 'sider-breakpoint-change'] as
 
 export interface XhLayoutHeaderProps extends ComponentPropsWithRef<'div'> {}
 
+/** 页头段：渲染为 div，属性来自布局 api。 */
 export function XhLayoutHeader({ children, ...rest }: XhLayoutHeaderProps): ReactNode {
   const ctx = useLayoutContext()
   return (
@@ -73,6 +74,7 @@ export function XhLayoutSiderBackdrop({ children, ...rest }: XhLayoutSiderBackdr
 
 export interface XhLayoutSiderProps extends ComponentPropsWithRef<'div'> {}
 
+/** 侧栏段：渲染为 div，宽度、折叠态与呈现形态由布局 api 给出。 */
 export function XhLayoutSider({ children, ...rest }: XhLayoutSiderProps): ReactNode {
   const ctx = useLayoutContext()
   return (
@@ -84,6 +86,7 @@ export function XhLayoutSider({ children, ...rest }: XhLayoutSiderProps): ReactN
 
 export interface XhLayoutContentProps extends ComponentPropsWithRef<'div'> {}
 
+/** 内容段：渲染为 div。 */
 export function XhLayoutContent({ children, ...rest }: XhLayoutContentProps): ReactNode {
   const ctx = useLayoutContext()
   return (
@@ -95,6 +98,7 @@ export function XhLayoutContent({ children, ...rest }: XhLayoutContentProps): Re
 
 export interface XhLayoutFooterProps extends ComponentPropsWithRef<'div'> {}
 
+/** 页脚段：渲染为 div。 */
 export function XhLayoutFooter({ children, ...rest }: XhLayoutFooterProps): ReactNode {
   const ctx = useLayoutContext()
   return (

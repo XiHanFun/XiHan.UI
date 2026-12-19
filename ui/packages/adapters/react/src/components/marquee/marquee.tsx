@@ -88,7 +88,9 @@ export interface XhMarqueeContentProps extends ComponentPropsWithRef<'div'> {}
 export function XhMarqueeContent({ children, ...rest }: XhMarqueeContentProps): ReactNode {
   const ctx = useMarqueeContext()
   const copies: ReactNode[] = []
+  // 内容全是空白时一份都不铺，免得轨道多出一段空白滚动
   if (slotPaints(children)) {
+    // 铺 copies 份：第一份是正本，其余是副本，副本对读屏隐藏且不可聚焦
     for (let i = 0; i < ctx.api.copies; i++) {
       const copy = i > 0
       copies.push(

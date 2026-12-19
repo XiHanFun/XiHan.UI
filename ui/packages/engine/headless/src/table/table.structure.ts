@@ -112,6 +112,7 @@ function filterMenu(model: TableStructureModel, column: TableColumn): StructureI
   const options = column.filterOptions ?? []
   const values = model.filterValue[column.id] ?? []
   const common = { translations: { trigger: model.translations.filter(column.label ?? column.id) }, size: 'sm', placement: 'bottom-end' } as const
+  // 单选筛选：选中已选的那一项等于撤掉筛选
   if (column.filterMode === 'single') {
     const current = values[0]
     return structureInstance('filter', 'menu', {
@@ -132,8 +133,10 @@ function filterMenu(model: TableStructureModel, column: TableColumn): StructureI
 
 /** 列头里筛选的那一格：custom 交给作者的 filter 插槽，给了 filterOptions 的铺内建菜单，都没有就不铺。 */
 function filterControl(model: TableStructureModel, column: TableColumn): StructureChild<TableStructurePart> | null {
+  // 非数据驱动模式：没有筛选这一格
   if (!model.dataDriven)
     return null
+  // 自定义筛选：交给作者的 filter 插槽
   if (column.filterMode === 'custom') {
     const data: TableFilterSlotData = {
       column,
@@ -148,6 +151,7 @@ function filterControl(model: TableStructureModel, column: TableColumn): Structu
 
 /** 一列的列头里铺什么：按列的用途（前缀列）与声明（排序、筛选、改宽、拖拽）。 */
 function leafHeaderContent(model: TableStructureModel, column: TableColumn): StructureChild<TableStructurePart>[] {
+  // 前缀列各有固定内容：选择列只在复选下放全选把手，序号列放 #，展开列不铺内容
   if (column.kind === 'select')
     return model.selectionMode === 'multiple' ? [{ key: 'select-all', tag: 'span', part: 'select-all-trigger' }] : []
   if (column.kind === 'index')
@@ -155,14 +159,18 @@ function leafHeaderContent(model: TableStructureModel, column: TableColumn): Str
   if (column.kind === 'expand')
     return []
   const children: StructureChild<TableStructurePart>[] = []
+  // 可拖的列：列名之前放拖拽把手
   if (model.draggableColumns.includes(column.id))
     children.push({ key: 'drag', tag: 'span', part: 'column-drag-trigger' })
   children.push(label(column.label ?? column.id))
+  // 可排序：放排序钮
   if (column.sortable)
     children.push({ key: 'sort', tag: 'span', part: 'sort-trigger' })
   const filter = filterControl(model, column)
+  // 有筛选：放筛选这一格
   if (filter)
     children.push(filter)
+  // 可改宽：放列宽把手
   if (column.resizable)
     children.push({ key: 'resize', tag: 'span', part: 'column-resize-trigger' })
   return children
@@ -175,8 +183,10 @@ function leafHeaderContent(model: TableStructureModel, column: TableColumn): Str
 function headerCell(model: TableStructureModel, cell: TableHeaderCell, levels: number): TableNode {
   const attrs: Record<string, string> = levels > 1 ? { value: cell.id, level: String(cell.level) } : { value: cell.id }
   const base = { key: `column-header:${cell.id}`, tag: 'div', part: 'column-header', attrs } as const
+  // 被上层叶子列纵向跨过的占位：不铺内容，只保住列宽
   if (cell.covered)
     return base
+  // 分组格：只放列名
   if (!cell.leaf)
     return { ...base, children: [label(cell.label ?? cell.id)] }
   const column = model.columns.find(item => item.id === cell.id)
@@ -186,14 +196,18 @@ function headerCell(model: TableStructureModel, cell: TableHeaderCell, levels: n
 /** 表体里的一格：前缀列放把手或序号，数据列放文字，作者给了 cell 插槽就交给作者。 */
 function bodyCell(model: TableStructureModel, row: string, column: TableColumn, slotted: StructureSlotted): TableNode {
   const base = { key: `cell:${column.id}`, tag: 'div', part: 'cell', attrs: { value: column.id } } as const
+  // 选择列：放行选择把手
   if (column.kind === 'select')
     return { ...base, children: [{ key: 'select', tag: 'span', part: 'row-select-trigger' }] }
+  // 序号列：放行号
   if (column.kind === 'index')
     return { ...base, text: model.rowNumber(row) }
+  // 展开列：不铺内容
   if (column.kind === 'expand')
     return base
   const text = model.cellText(row, column.id)
   const key = `${row}:${column.id}`
+  // 作者没给 cell 插槽：直接放文字
   if (!slotted('cell', key))
     return { ...base, text }
   const record = model.recordOf(row)
@@ -204,6 +218,7 @@ function bodyCell(model: TableStructureModel, row: string, column: TableColumn, 
   return { ...base, slot: { name: 'cell', key }, data }
 }
 
+/** 数据行：每一列铺一格。 */
 function bodyRow(model: TableStructureModel, row: TableVisibleRow, slotted: StructureSlotted): TableNode {
   return {
     key: `row:${row.id}`,
@@ -261,6 +276,7 @@ export function tableStructure(model: TableStructureModel, options: TableStructu
  * root 是 grid 系角色，分页只能是它的兄弟；没开时什么都不铺。
  */
 export function tablePaginationStructure(model: Pick<TableApi, 'paginated' | 'recordCount' | 'page' | 'pageSize' | 'pageSizeOptions' | 'setPage' | 'setPageSize'>): StructureInstanceNode[] {
+  // 没开分页：不铺
   if (!model.paginated)
     return []
   return [structureInstance('pagination', 'pagination', {

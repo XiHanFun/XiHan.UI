@@ -38,6 +38,7 @@ export interface PivotWiderResult {
   readonly columns: readonly PivotWiderColumn[]
 }
 
+/** 读行上自有的字段；行不是对象或没有这个字段时为 undefined。 */
 function own(row: unknown, field: string): unknown {
   return typeof row === 'object' && row !== null && Object.hasOwn(row, field) ? (row as Readonly<Record<string, unknown>>)[field] : undefined
 }
@@ -53,29 +54,37 @@ export function pivotWider(rows: Iterable<unknown>, options: PivotWiderOptions):
 
   const members = new Map<string, unknown>()
   const groups = new Map<string, { row: Record<string, unknown>, seen: Set<string> }>()
+  // 第一遍：按身份字段把长表的行归并成宽表的行，同时记下 by 出现过的取值
   for (const row of rows) {
     const identity = tupleKey(keys.map(field => valueKey(own(row, field))))
     let group = groups.get(identity)
+    // 这个身份第一次出现：建一行，先放身份字段
     if (!group) {
       group = { row: Object.fromEntries(keys.map(field => [field, own(row, field)])), seen: new Set() }
       groups.set(identity, group)
     }
     const member = own(row, options.by)
     const memberKey = valueKey(member)
+    // 同一身份在同一取值上出现了两次：长表有歧义
     if (group.seen.has(memberKey))
       throw new VizError('XH_VIZ_DUPLICATE_KEY', '长表里同一身份的同一取值出现了两次', { key: keys.map(field => own(row, field)), member })
     group.seen.add(memberKey)
+    // 首次出现的取值，按出现的次序登记，后面据此生成列
     if (!members.has(memberKey))
       members.set(memberKey, member)
+    // 值先存在带 \u0000 分隔的内部槽位里，避免与身份字段重名
     for (const field of fields)
       group.row[`\u0000${field}\u0000${memberKey}`] = own(row, field)
   }
 
   const columns: PivotWiderColumn[] = []
   const names = new Set<string>(keys)
+  // 第二遍：每个值字段 × 每个取值生成一列，列的次序就是登记次序
   for (const field of fields) {
+    // 该值字段下的每个取值
     for (const member of members.values()) {
       const column = name(member, field)
+      // 列名与身份字段或别的列重名
       if (names.has(column))
         throw new VizError('XH_VIZ_DUPLICATE_KEY', '展开出的列名重复', { column })
       names.add(column)
@@ -84,12 +93,16 @@ export function pivotWider(rows: Iterable<unknown>, options: PivotWiderOptions):
   }
 
   const result: Record<string, unknown>[] = []
+  // 第三遍：按身份首次出现的次序输出宽表的行
   for (const { row } of groups.values()) {
     const wide: Record<string, unknown> = {}
+    // 先放身份字段
     for (const field of keys)
       wide[field] = row[field]
+    // 再按列的次序放展开的值
     for (const column of columns) {
       const slot = `\u0000${column.field}\u0000${valueKey(column.member)}`
+      // 这个身份在该取值上没有数据时，不写这一列
       if (Object.hasOwn(row, slot))
         wide[column.name] = row[slot]
     }

@@ -64,6 +64,7 @@ export interface XhApprovalRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: SlotChildren<ApprovalRootSlotProps>
 }
 
+/** 审批根：合并全局配置后起机器，把根属性合到根节点；children 可写成函数，拿到状态、勾选、备注与 approve / deny 等操作。 */
 export function XhApprovalRoot({
   requestId,
   status,
@@ -137,6 +138,7 @@ export function XhApprovalRoot({
 XhApprovalRoot.xhEvents = ['decision', 'granted-scopes-change', 'note-change'] as const
 
 export interface XhApprovalTitleProps extends ComponentPropsWithRef<'h3'> {}
+/** 标题：挂载时向根登记在场，根的 aria-labelledby 才会引用它。 */
 export function XhApprovalTitle({ children, ...rest }: XhApprovalTitleProps): ReactNode {
   const ctx = useApprovalContext()
   useTitleDescriptionPart(ctx.presence, 'title')
@@ -144,6 +146,7 @@ export function XhApprovalTitle({ children, ...rest }: XhApprovalTitleProps): Re
 }
 
 export interface XhApprovalDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 说明：读得出文字才向根登记在场，根的 aria-describedby 才会引用它。 */
 export function XhApprovalDescription({ children, ...rest }: XhApprovalDescriptionProps): ReactNode {
   const ctx = useApprovalContext()
   // 读不出一句话的说明不进描述链
@@ -163,6 +166,7 @@ export function XhApprovalLiveRegion({ children, ...rest }: XhApprovalLiveRegion
 }
 
 export interface XhApprovalGroupProps extends ComponentPropsWithRef<'div'> {}
+/** 授权项分组容器，带 role=group 与分组名。 */
 export function XhApprovalGroup({ children, ...rest }: XhApprovalGroupProps): ReactNode {
   const ctx = useApprovalContext()
   return <div {...mergeReactProps(ctx.api.getGroupProps(), rest)}>{children}</div>
@@ -177,6 +181,7 @@ export interface XhApprovalItemProps extends Omit<ComponentPropsWithRef<'div'>, 
   scopeDisabled?: boolean
   children?: SlotChildren<ApprovalScopeSlotProps>
 }
+/** 授权项：以 scope 数据为身份，渲染成可勾选的整行；子节点可拿到 scope 与是否已授权。 */
 export function XhApprovalItem({
   scopeValue,
   scopeLabel,
@@ -200,6 +205,7 @@ export function XhApprovalItem({
 export interface XhApprovalItemIndicatorProps extends ComponentPropsWithRef<'span'> {
   scopeValue: string
 }
+/** 授权项的勾选图标：按 scopeValue 取已勾 / 未勾状态，对读屏隐藏。 */
 export function XhApprovalItemIndicator({ scopeValue, children, ...rest }: XhApprovalItemIndicatorProps): ReactNode {
   const ctx = useApprovalContext()
   return (
@@ -271,12 +277,14 @@ export function XhApprovalResult({ children, ...rest }: XhApprovalResultProps): 
 }
 
 export interface XhApprovalFooterProps extends ComponentPropsWithRef<'div'> {}
+/** 底栏：排布批准与拒绝两颗按钮，并承载判定在途的环。 */
 export function XhApprovalFooter({ children, ...rest }: XhApprovalFooterProps): ReactNode {
   const ctx = useApprovalContext()
   return <div {...mergeReactProps(ctx.api.getFooterProps(), rest)}>{children}</div>
 }
 
 export interface XhApprovalApproveTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 批准按钮：必选项没勾满或判定在途时 aria-disabled，已落定后原生 disabled。 */
 export function XhApprovalApproveTrigger({ children, ...rest }: XhApprovalApproveTriggerProps): ReactNode {
   const ctx = useApprovalContext()
   return (
@@ -287,6 +295,7 @@ export function XhApprovalApproveTrigger({ children, ...rest }: XhApprovalApprov
 }
 
 export interface XhApprovalDenyTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 拒绝按钮：判定在途时 aria-disabled，已落定后原生 disabled；缺理由时点击会先把焦点带到备注框。 */
 export function XhApprovalDenyTrigger({ children, ...rest }: XhApprovalDenyTriggerProps): ReactNode {
   const ctx = useApprovalContext()
   return (
@@ -296,4 +305,5 @@ export function XhApprovalDenyTrigger({ children, ...rest }: XhApprovalDenyTrigg
   )
 }
 
+/** 占位的 onChange：React 要求带 value 的输入必须有它，真正的写回走 connect 的 onInput。 */
 function noop(): void {}

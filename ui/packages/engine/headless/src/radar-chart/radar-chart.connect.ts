@@ -43,6 +43,7 @@ export function radarMarkTag(mark: Mark): RadarMarkTag {
   return mark.kind === 'group' ? 'g' : mark.kind === 'text' ? 'text' : 'path'
 }
 
+/** 把雷达图的管线产出与机器状态投影成各部件的属性与交互：根、图例、绘图区、标记、提示框、空态与摘要。 */
 export function connectRadarChart<T extends PropTypes>(
   service: Service<RadarChartSchema>,
   normalize: NormalizeProps<T>,
@@ -92,6 +93,7 @@ export function connectRadarChart<T extends PropTypes>(
 
   /** 提示框的落点：指针触发时取指针位置，键盘与联动取顶点。 */
   const tip = ((): ReturnType<typeof placeChartTooltip> | null => {
+    // 没有激活的顶点，或还没量到尺寸：不显示提示框
     if (!details || !size)
       return null
     const hover = context.get('hover')
@@ -102,9 +104,11 @@ export function connectRadarChart<T extends PropTypes>(
   /** 指针在绘图区里的坐标：按绘图区的实际显示尺寸换算，祖先有缩放时也对得上。 */
   const pointerAt = (event: PointerEvent | MouseEvent): { x: number, y: number } | null => {
     const el = event.currentTarget as Element | null
+    // 事件目标不在，或还没量到尺寸：换算不了
     if (!el || !size)
       return null
     const rect = el.getBoundingClientRect()
+    // 绘图区被隐藏或折叠（显示尺寸为 0）：换算不了
     if (rect.width === 0 || rect.height === 0)
       return null
     return {
@@ -115,8 +119,10 @@ export function connectRadarChart<T extends PropTypes>(
 
   const keyOfRef = (ref: ChartDatumRef): string | null => model.spec.indicators[ref.index]?.key ?? null
 
+  // 通知机器某个顶点获得焦点；focus 为 true 时由机器把 DOM 焦点搬过去（方向键那一路），visible 决定是否显示焦点环
   const focusTo = (ref: ChartDatumRef, visible: boolean, focus: boolean): void => {
     const key = keyOfRef(ref)
+    // 指标已被改掉、取不到键：不上报
     if (key != null)
       send({ type: 'DATUM.FOCUS', ref, key, focus, visible })
   }
@@ -234,11 +240,14 @@ export function connectRadarChart<T extends PropTypes>(
       'width': size?.width,
       'height': size?.height,
       'viewBox': size ? `0 0 ${size.width} ${size.height}` : undefined,
+      // 指针移动：命中某个顶点就悬停到它，换算不了或没命中就清掉悬停
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
         const hit = at ? radarHitTest(model, at.x, at.y, event.pointerType) : null
         const key = hit ? keyOfRef(hit) : null
+        // 没命中顶点，或换算不了坐标：清掉悬停
         if (!hit || !at || key == null) {
+          // 本来就没有悬停：不发事件
           if (context.get('hover') != null)
             send({ type: 'HOVER.CLEAR' })
           return
@@ -248,12 +257,15 @@ export function connectRadarChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
+      // 点击：只上报当前悬停的那个顶点
       'onClick': () => {
         const hover = context.get('hover')
         const pressed = hover ? radarDetails(model, hover.ref) : null
+        // 没有悬停的顶点：忽略
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },
+      // 键盘：Escape 收起提示，Enter / 空格按压聚焦的顶点，方向键沿指标或实体移动焦点
       'onKeyDown': (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           // 不 preventDefault：外层浮层的关闭仍归它自己
@@ -261,8 +273,10 @@ export function connectRadarChart<T extends PropTypes>(
             send({ type: 'DISMISS' })
           return
         }
+        // Enter / 空格：按压键盘聚焦的那个顶点
         if (event.key === 'Enter' || event.key === ' ') {
           const own = focused && focusWithin ? radarDetails(model, focused) : null
+          // 焦点不在绘图区内或不在有值的顶点上：不拦，按键留给页面
           if (!own)
             return
           event.preventDefault()
@@ -277,21 +291,26 @@ export function connectRadarChart<T extends PropTypes>(
         // 键归绘图区管就先拦下：走到头没处可去时也不该让页面跟着滚
         event.preventDefault()
         const next = radarNavTarget(model, focused && focusWithin ? focused : anchor, intent)
+        // 走到头没有下一个顶点：焦点原地不动
         if (next)
           focusTo(next, true, true)
       },
+      // 焦点落入某个顶点：按它的 data-key 反查是哪个系列的哪个指标，只记下，不再搬焦点
       'onFocusIn': (event: FocusEvent) => {
         const target = event.target as Element
         const visible = typeof target.matches === 'function' && target.matches(':focus-visible')
         const key = target.getAttribute('data-key')
+        // 在可见系列里找 key 对得上的那一个
         for (const s of model.derived.visible) {
           const j = model.spec.indicators.findIndex(ind => `${s.id}:${ind.key}` === key)
+          // 该系列里有这个指标：记下焦点后结束
           if (j >= 0) {
             focusTo({ seriesId: s.id, index: j }, visible, false)
             return
           }
         }
       },
+      // 焦点离开绘图区：交给机器收起提示框，没有去向时一并告知
       'onFocusOut': (event: FocusEvent) => {
         // 绘图区内部换焦点不算离场，提示框要跟着焦点继续显示
         if (contains(event.currentTarget as Element, event.relatedTarget as Node | null))
@@ -322,10 +341,12 @@ export function connectRadarChart<T extends PropTypes>(
       'd': pattern.path,
     }),
 
+    // 按标记类型给属性：文字标记写位置与对齐，系列分组写名字与色槽，其余图形写路径，顶点另带可聚焦的可及名
     getMarkProps: (mark) => {
       const part = parts[mark.part as keyof typeof parts]
       // 焦点环由 Chart 家族配方画：投影家族部件名
       const base = part ? { ...part.attrs, 'data-xh-chart-part': mark.part === 'focus-ring' ? mark.part : undefined } : {}
+      // 文字标记（指标名、圈数值）：只给眼睛看，对读屏隐藏
       if (mark.kind === 'text') {
         const text = mark as TextMark
         return normalize.element({
@@ -360,6 +381,7 @@ export function connectRadarChart<T extends PropTypes>(
         d: chartMarkPath(mark),
         opacity: mark.opacity,
       }
+      // 顶点：可聚焦，锚点那一个占 Tab 位，其余 -1；退场中的和别的图形一样对读屏隐藏
       if (mark.part === 'point' && !mark.exiting && mark.datum) {
         const own = radarDetails(model, mark.datum)
         props.role = 'graphics-symbol'

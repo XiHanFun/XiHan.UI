@@ -102,9 +102,11 @@ export function bindFormModel<P extends object>(
   model: FormModel | undefined,
   field: FormFieldModel | null | undefined,
 ): P {
+  // 没有值端口或不在字段里：不接管
   if (!model || !field)
     return props
   const own = props as Record<string, unknown>
+  // 实例自己给了值（含 null）：手动接法照旧
   if (own[model.prop] !== undefined)
     return props
   const onChange = own[model.onChange] as ((details: Record<string, unknown>) => void) | undefined
@@ -116,6 +118,7 @@ export function bindFormModel<P extends object>(
     },
   }
   const value = field.value()
+  // 字段已有值：控件受控于它，控件自己的初值收起
   if (value !== undefined) {
     bound[model.prop] = value
     bound[model.defaultProp] = undefined

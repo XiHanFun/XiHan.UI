@@ -116,6 +116,7 @@ export class XhTimeFieldElement extends XhElement {
   // time-field 机器无副作用：不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<TimeFieldSchema>(this, timeFieldMachine, () => this.machineProps())
 
+  /** 把元素属性收成机器 props：禁用、只读、无效、必填先经 resolveControlState 合并上层继承的状态。 */
   private machineProps(): Partial<TimeFieldSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -153,6 +154,7 @@ export class XhTimeFieldElement extends XhElement {
   /** 段上的文字归谁写：作者首次被看到时就写了内容，之后一概不碰。 */
   private readonly ownsSegmentText = createOwnedText()
 
+  /** 把 connect 产出的属性逐部件打到作者写的节点上：段按声明顺序逐个打属性、填文字，并收起当前精度不参与显示的段。 */
   protected wire(): void {
     const api = connectTimeField(this.ctrl.service, wcNormalize)
 

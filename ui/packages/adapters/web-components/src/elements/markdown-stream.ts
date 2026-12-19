@@ -70,6 +70,7 @@ export class XhMarkdownStreamElement extends XhElement {
   #caretRoot: HTMLElement | null = null
   #releaseCaret: (() => void) | undefined
 
+  /** 把元素上的 property 整理成连接层的视图属性。 */
   private viewProps(): MarkdownStreamProps {
     return {
       blocks: this.blocks ?? [],
@@ -81,6 +82,7 @@ export class XhMarkdownStreamElement extends XhElement {
     }
   }
 
+  /** 每次刷新：连接 api，写根与内容属性，跟踪流式光标，更新播报区，再铺块。 */
   protected wire(): void {
     const api = connectMarkdownStream(this.configured('markdown-stream', this.viewProps()), wcNormalize)
 
@@ -89,6 +91,7 @@ export class XhMarkdownStreamElement extends XhElement {
 
     // 流式光标挂在外壳上，跟着正文贴到最后一个字后面
     const root = this.getPart('root')
+    // 外壳节点换了：释放旧光标跟踪，对新节点重建
     if (root !== this.#caretRoot) {
       this.#releaseCaret?.()
       this.#caretRoot = root
@@ -96,6 +99,7 @@ export class XhMarkdownStreamElement extends XhElement {
     }
 
     const live = this.getPart('live-region')
+    // 作者写了播报区：写属性和当前播报文字
     if (live) {
       this.spreader.spread(live, api.getLiveRegionProps())
       live.textContent = api.announcement ?? ''
@@ -104,6 +108,7 @@ export class XhMarkdownStreamElement extends XhElement {
     this.#paint(api)
   }
 
+  /** 离开文档时释放光标跟踪。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.#releaseCaret?.()
@@ -114,6 +119,7 @@ export class XhMarkdownStreamElement extends XhElement {
   /** 逐 key 比对铺块：key 相同复用节点、只更新内容，key 消失的移除，新 key 追加。 */
   #paint(api: MarkdownStreamApi): void {
     const host = this.getPart('content')
+    // 作者没写内容容器：清掉节点缓存，无块可铺
     if (!host) {
       this.#nodes.clear()
       return
@@ -125,9 +131,11 @@ export class XhMarkdownStreamElement extends XhElement {
     const mounted: HTMLElement[] = []
     let cursor: ChildNode | null = host.firstChild
 
+    // 对每个块：复用同 key 的节点，位置不对才挪，内容变了才重铺
     for (const block of api.blocks) {
       seen.add(block.key)
       let node = this.#nodes.get(block.key)
+      // 新出现的块：建节点并登记
       if (!node) {
         node = doc.createElement('div')
         this.#nodes.set(block.key, node)
@@ -143,6 +151,7 @@ export class XhMarkdownStreamElement extends XhElement {
       // 与上一轮铺的比，而不是与节点此刻的内容比：作者往占位节点里挂了引用角标或公式，
       // 节点内容已经不是铺进去的那份，拿它比会把作者的节点整块冲掉
       const painted = html ?? block.source ?? ''
+      // 与上一轮铺的内容相同：不动，保住选区与作者挂进去的节点
       if (this.#painted.get(node) === painted)
         continue
       this.#painted.set(node, painted)
@@ -155,7 +164,9 @@ export class XhMarkdownStreamElement extends XhElement {
       mounted.push(node)
     }
 
+    // 清理已经不在列表里的块节点
     for (const [key, node] of this.#nodes) {
+      // 这一块还在：保留
       if (seen.has(key))
         continue
       node.remove()
@@ -169,7 +180,9 @@ export class XhMarkdownStreamElement extends XhElement {
       const fresh = queryMarkdownInlines(host, api.blocks)
         .filter(mount => mounted.includes(mount.element.closest<HTMLElement>(BLOCK_SELECTOR)!))
       queueMicrotask(() => {
+        // 对新铺出来的占位节点逐个派发 inline-mount 事件
         for (const mount of fresh) {
+          // 节点在微任务排队期间被移走：不再报
           if (mount.element.isConnected)
             emitEvent<MarkdownInlineMount>(this, 'inline-mount', mount)
         }

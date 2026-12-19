@@ -35,6 +35,7 @@ export const XhLayoutRoot = defineComponent({
     'update:siderCollapsed': (_siderCollapsed: PayloadOf<LayoutProps, 'onSiderCollapsedChange'>['collapsed']) => true,
     'sider-breakpoint-change': (_details: PayloadOf<LayoutProps, 'onSiderBreakpointChange'>) => true,
   },
+  // 依次：把折叠与断点变化转成组件事件、建状态机并连接、向子段提供上下文、渲染根 div
   setup(props, { slots, emit }) {
     const notify: LayoutProps['onSiderCollapsedChange'] = (details) => {
       emit('sider-collapsed-change', details)
@@ -49,6 +50,7 @@ export const XhLayoutRoot = defineComponent({
 
 export const XhLayoutHeader = defineComponent({
   name: 'XhLayoutHeader',
+  // 取布局上下文，渲染页头 div
   setup(_, { slots }) {
     const ctx = useLayoutContext()
     return () => h('div', ctx.api.value.getHeaderProps(), slots.default?.())
@@ -58,6 +60,7 @@ export const XhLayoutHeader = defineComponent({
 // 覆盖档铺在内容之上的遮罩：点它收起侧栏。写在 XhLayoutSider 之前，两层同一个层号
 export const XhLayoutSiderBackdrop = defineComponent({
   name: 'XhLayoutSiderBackdrop',
+  // 取布局上下文，渲染遮罩 div
   setup(_, { slots }) {
     const ctx = useLayoutContext()
     return () => h('div', ctx.api.value.getSiderBackdropProps(), slots.default?.())
@@ -66,6 +69,7 @@ export const XhLayoutSiderBackdrop = defineComponent({
 
 export const XhLayoutSider = defineComponent({
   name: 'XhLayoutSider',
+  // 取布局上下文，渲染侧栏 div
   setup(_, { slots }) {
     const ctx = useLayoutContext()
     return () => h('div', ctx.api.value.getSiderProps(), slots.default?.())
@@ -74,6 +78,7 @@ export const XhLayoutSider = defineComponent({
 
 export const XhLayoutContent = defineComponent({
   name: 'XhLayoutContent',
+  // 取布局上下文，渲染内容 div
   setup(_, { slots }) {
     const ctx = useLayoutContext()
     return () => h('div', ctx.api.value.getContentProps(), slots.default?.())
@@ -82,6 +87,7 @@ export const XhLayoutContent = defineComponent({
 
 export const XhLayoutFooter = defineComponent({
   name: 'XhLayoutFooter',
+  // 取布局上下文，渲染页脚 div
   setup(_, { slots }) {
     const ctx = useLayoutContext()
     return () => h('div', ctx.api.value.getFooterProps(), slots.default?.())
@@ -91,6 +97,7 @@ export const XhLayoutFooter = defineComponent({
 // 折叠把手渲染成原生 button：Enter/Space 的激活交给平台
 export const XhLayoutSiderTrigger = defineComponent({
   name: 'XhLayoutSiderTrigger',
+  // 取布局上下文，渲染折叠把手 button
   setup(_, { slots }) {
     const ctx = useLayoutContext()
     return () => h('button', ctx.api.value.getSiderTriggerProps(), slots.default?.())

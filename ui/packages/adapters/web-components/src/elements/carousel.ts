@@ -18,13 +18,18 @@ import { MachineController } from '../runtime/machine-controller'
  * `autoplay="false"` = 关闭，`autoplay="3000"` = 3 秒一张，无法解析为数字的串按开启处理。
  */
 const AUTOPLAY_CONVERTER = {
+  // 属性串转 autoplay：缺席为 undefined，空串 / true 为开启，false 为关闭，数字取毫秒，解析不出数字按开启
   fromAttribute: (v: string | null): boolean | number | undefined => {
+    // 属性缺席：交回 connect 的缺省
     if (v == null)
       return undefined
+    // 裸属性或 "true"：用默认间隔
     if (v === '' || v === 'true')
       return true
+    // 显式 "false"：关闭自动播放
     if (v === 'false')
       return false
+    // 其余按毫秒数解析，不是有限数就当开启
     const ms = Number(v)
     return Number.isFinite(ms) ? ms : true
   },
@@ -107,6 +112,7 @@ export class XhCarouselElement extends XhElement {
   // 机器只有计时器一个副作用，controller 只带 props。
   private readonly ctrl = new MachineController<CarouselSchema>(this, carouselMachine, () => this.machineProps())
 
+  /** 把元素上的属性收成机器的 props，机器每次同步时读取。 */
   private machineProps(): Partial<CarouselSchema['props']> {
     return {
       page: this.page,
@@ -128,6 +134,7 @@ export class XhCarouselElement extends XhElement {
     }
   }
 
+  /** 把 connect 的属性写到各部件：单例部件直接登记，条目与指示点逐个按下标写入。 */
   protected wire(): void {
     const api = connectCarousel(this.ctrl.service, wcNormalize)
 

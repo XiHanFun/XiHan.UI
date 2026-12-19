@@ -78,6 +78,7 @@ export class XhCheckboxElement extends XhElement {
 
   private readonly ctrl = new MachineController<CheckboxSchema>(this, checkboxMachine, () => this.machineProps())
 
+  /** 把宿主属性与外层下发的表单 / 字段状态合成机器的 props；机器每次同步都重算一遍。 */
   private machineProps(): Partial<CheckboxSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -101,22 +102,28 @@ export class XhCheckboxElement extends XhElement {
     }
   }
 
+  /** 按当前状态把属性写到作者写的各角色节点上；作者没写的角色节点就跳过。 */
   protected wire(): void {
     const api = connectCheckbox(this.ctrl.service, wcNormalize)
     const root = this.getPart('root')
+    // 方框按钮
     if (root)
       this.spreader.spread(root, api.getRootProps())
     const indicator = this.getPart('indicator')
+    // 勾选标记
     if (indicator)
       this.spreader.spread(indicator, api.getIndicatorProps())
     const hidden = this.getPart('hidden-input')
+    // 表单影子
     if (hidden)
       this.spreader.spread(hidden, api.getHiddenInputProps())
     // 带文字时作者自己写 <label data-part=label> 包住 root 与 <span data-part=text>
     const label = this.getPart('label')
+    // 外包的 label
     if (label)
       this.spreader.spread(label, api.getLabelProps())
     const text = this.getPart('text')
+    // 文字
     if (text)
       this.spreader.spread(text, api.getTextProps())
   }

@@ -52,6 +52,7 @@ export const approvalMachine = createMachine({
   }),
   initialState: ({ prop }) => prop('status') ?? prop('defaultStatus') ?? 'pending',
   effects: ['trackPendingPresence'],
+  // 三个 prop 变化各触发一个动作：受控状态回写、换请求重入待决、转入在途时松开按压
   watch: ({ track, prop, action }) => {
     track([() => prop('status')], () => action(['syncStatus']))
     // 换了一轮请求就重入待决：reenter 把计时效应拆掉重挂，新一轮按新时长起跑
@@ -76,6 +77,7 @@ export const approvalMachine = createMachine({
   // 机器停止时若仍待决，按拒绝派一次（须 denyOnUnmount 显式开启）
   exit: ['denyIfPending'],
   states: {
+    // 待决：唯一能产生判定的状态，批准、拒绝、超时只在这里处理，判定后转到对应终态
     pending: {
       effects: ['trackTimeout'],
       // 判定落定（含超时、受控回写与换一轮请求的重入）：按住 Enter 判掉的那颗钮随即原生 disabled、不会再来 keyup，
@@ -84,14 +86,17 @@ export const approvalMachine = createMachine({
       on: {
         // 按压通道只在待决态接：三个终态里两颗钮原生 disabled、授权项 aria-disabled
         'PRESS.START': { guard: 'canPress', actions: ['startPress'] },
+        // 批准：受控时只发意图，非受控转 approved；两条都必过 canApprove（必选项勾满且不在途）
         'APPROVE': [
           { guard: 'canApproveControlled', actions: ['invokeApprove'] },
           { guard: 'canApprove', target: 'approved', actions: ['invokeApprove'] },
         ],
+        // 拒绝：受控时只通知，非受控转 denied；不经任何闸门
         'DENY': [
           { guard: 'isStatusControlled', actions: ['invokeDeny'] },
           { target: 'denied', actions: ['invokeDeny'] },
         ],
+        // 到期按拒绝收口：受控时只通知，非受控转 expired
         'after.timeout': [
           { guard: 'isStatusControlled', actions: ['invokeExpire'] },
           { target: 'expired', actions: ['invokeExpire'] },
@@ -100,6 +105,7 @@ export const approvalMachine = createMachine({
         'REASON.PROMPT': { actions: ['promptReason'] },
       },
     },
+    // 三个终态：不再接判定事件，迟到的定时事件落地即丢弃
     approved: {},
     denied: {},
     expired: {},
@@ -116,17 +122,20 @@ export const approvalMachine = createMachine({
       // 授权项自身的禁用只有 connect 知道，随事件带入
       canPress: ({ prop, context, event }) => {
         const e = event.current()
+        // 非按下事件、判定在途或该授权项自身禁用：不进按压态
         if (e.type !== 'PRESS.START' || prop('loading') === true || e.disabled)
           return false
         return e.key !== 'approve' || canApproveScopes(prop('scopes'), context.get('grantedScopes'))
       },
     },
     actions: {
+      // 记下待决圆点的退场是否播完
       setPendingRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PENDING.RENDERED')
           context.set('pendingRendered', e.rendered)
       },
+      // 记下正被按住的是哪一个部件
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -135,11 +144,14 @@ export const approvalMachine = createMachine({
       // 只收自己那一下：另一颗钮或另一条授权项的 keyup 不该把正按着的这个松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的正是按着的那一个才清掉
         if (e.type === 'PRESS.END' && context.get('pressed') === e.key)
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 判定转入在途时，把还按着的部件松开
       releaseWhenInert: ({ context, prop }) => {
+        // 在途：清掉按压面
         if (prop('loading') === true)
           context.set('pressed', null)
       },
@@ -172,11 +184,13 @@ export const approvalMachine = createMachine({
           ...noteOf(context.get('note')),
         })
       },
+      // 翻转一条授权的勾选
       toggleScope: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'SCOPE.TOGGLE')
           context.set('grantedScopes', toggleItemValue(context.get('grantedScopes'), e.value))
       },
+      // 程序化整组写入勾选
       setScopes: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'SCOPE.SET')
@@ -185,6 +199,7 @@ export const approvalMachine = createMachine({
       resetScopes: ({ context, prop }) => {
         context.set('grantedScopes', [...(prop('defaultGrantedScopes') ?? [])])
       },
+      // 写入备注文字
       setNote: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'NOTE.SET')
@@ -195,7 +210,9 @@ export const approvalMachine = createMachine({
       },
       promptReason: ({ context }) => context.set('reasonPrompted', true),
       resetReasonPrompt: ({ context }) => context.set('reasonPrompted', false),
+      // 机器停止时若仍待决，按拒绝通知一次，来源记为 unmount
       denyIfPending: ({ prop, context, state }) => {
+        // 没开 denyOnUnmount 或已经落定：不通知
         if (prop('denyOnUnmount') !== true || state.get() !== 'pending')
           return
         prop('onDecision')?.({
@@ -211,8 +228,10 @@ export const approvalMachine = createMachine({
       // 只在受控（status 有值）时回写
       syncStatus: ({ prop, send }) => {
         const status = prop('status')
+        // 非受控：不回写
         if (status === undefined)
           return
+        // 受控 status 变了：按新值发对应的回写事件，只跳转不通知
         if (status === 'pending')
           send({ type: 'CONTROLLED.PENDING' })
         else if (status === 'approved')
@@ -236,6 +255,7 @@ export const approvalMachine = createMachine({
       /** 时长非有限或非正数时一个计时器都不起，停在待决。 */
       trackTimeout: ({ prop, send }) => {
         const ms = prop('timeout')
+        // 时长没给、非有限数或非正数：不起计时器，停在待决
         if (ms === undefined || !Number.isFinite(ms) || ms <= 0)
           return undefined
         return setTimeoutEffect(() => send({ type: 'after.timeout' }), ms)

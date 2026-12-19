@@ -135,6 +135,7 @@ export const XhTimePickerRoot = defineComponent({
     /** 不写默认插槽时标题的内容，盖过 label 文字。 */
     label?: () => VNode[]
   }>,
+  // 先把 value-change / open-change 同步成 update:*，再并入表单控件与全局配置建出机器；没写默认插槽就按标准结构铺
   setup(props, { slots, emit }) {
     const notifyValue: TimePickerProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -173,6 +174,7 @@ export const XhTimePickerRoot = defineComponent({
 
 export const XhTimePickerLabel = defineComponent({
   name: 'XhTimePickerLabel',
+  // 标题部件：渲出来就登记，让各段的 aria-labelledby 指向它
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -184,6 +186,7 @@ export const XhTimePickerLabel = defineComponent({
 
 export const XhTimePickerControl = defineComponent({
   name: 'XhTimePickerControl',
+  // 输入行部件：登记 controlRef，浮层以它为定位锚点
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     return () => h('div', {
@@ -196,6 +199,7 @@ export const XhTimePickerControl = defineComponent({
 /** 标签文字所在的块（tag 的 label）。 */
 export const XhTimePickerTagLabel = defineComponent({
   name: 'XhTimePickerTagLabel',
+  // 标签文字部件
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     return () => h('span', ctx.api.value.getTagLabelProps(), slots.default?.())
@@ -204,6 +208,7 @@ export const XhTimePickerTagLabel = defineComponent({
 
 /** 标签内容：只有文字时替它包一层 label；作者自己写了节点则原样放行。库自身填入的文字（+N）恒包 label。 */
 function tagChildren(content: VNode[] | string | undefined): VNode[] | string | undefined {
+  // 纯字符串必定包一层 label；节点只有文字时同样补，作者写了节点则原样放行
   if (typeof content === 'string')
     return [h(XhTimePickerTagLabel, null, () => content)]
   return slotIsPlainText(content) ? [h(XhTimePickerTagLabel, null, () => content)] : content
@@ -212,6 +217,7 @@ function tagChildren(content: VNode[] | string | undefined): VNode[] | string | 
 /** 标签中的删除按钮：即所在标签那份 tag 的 close-trigger，可及名使用 translations.deleteItem；点按摘掉所在标签的选中值，焦点不动。 */
 export const XhTimePickerItemDeleteTrigger = defineComponent({
   name: 'XhTimePickerItemDeleteTrigger',
+  // 标签删除钮：可及名取 translations.deleteItem，点按摘掉所在标签的选中值
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     const tag = useTimePickerTagContext()
@@ -226,6 +232,7 @@ export const XhTimePickerTag = defineComponent({
     /** 它代表哪个选中值。 */
     value: { type: String, required: true },
   },
+  // 标签部件：向下传它代表的选中值，供里面的删除钮取用
   setup(props, { slots }) {
     const ctx = useTimePickerContext()
     provideTimePickerTag({ value: () => props.value })
@@ -236,6 +243,7 @@ export const XhTimePickerTag = defineComponent({
 /** 折叠的标签合成的一个标签：有插槽时使用插槽，否则显示 +N。没有折叠的标签时连接层写 hidden。 */
 export const XhTimePickerOverflowTag = defineComponent({
   name: 'XhTimePickerOverflowTag',
+  // 折叠标签部件：没写插槽就显示 +N
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     return () => h(
@@ -252,6 +260,7 @@ export const XhTimePickerOverflowTag = defineComponent({
  */
 export const XhTimePickerTagList = defineComponent({
   name: 'XhTimePickerTagList',
+  // 标签行部件：没写插槽就按 tags 铺出标签与 +N
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     return () => h('span', ctx.api.value.getTagListProps(), slots.default
@@ -268,6 +277,7 @@ export const XhTimePickerTagList = defineComponent({
 
 export const XhTimePickerSegmentGroup = defineComponent({
   name: 'XhTimePickerSegmentGroup',
+  // 段组部件：单选时放时、分、秒等段与分隔符
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     return () => h('div', ctx.api.value.getSegmentGroupProps(), slots.default?.())
@@ -280,6 +290,7 @@ export const XhTimePickerSegment = defineComponent({
     // 段的身份由作者声明
     segment: { type: String as PropType<TimeSegmentType>, required: true },
   },
+  // 段部件：身份由 segment 属性声明，没有插槽就显示该段的文字
   setup(props, { slots }) {
     const ctx = useTimePickerContext()
     // 有插槽用插槽，否则显示该段的文字，空段为占位串
@@ -293,6 +304,7 @@ export const XhTimePickerSegment = defineComponent({
 
 export const XhTimePickerTrigger = defineComponent({
   name: 'XhTimePickerTrigger',
+  // 触发钮：叠上字段接线，并登记 triggerRef 作为浮层收起后归还焦点的落点
   setup(_, { slots }) {
     // 放进字段时字段的说明与错误文案接到触发钮上；按钮不收 aria-required / aria-readonly，只取描述链，
     // 只读、必填与校验状态由各段自己按字段状态投影
@@ -311,6 +323,7 @@ export const XhTimePickerTrigger = defineComponent({
 
 export const XhTimePickerClearTrigger = defineComponent({
   name: 'XhTimePickerClearTrigger',
+  // 清空按钮部件：点击清空选中值并通知 clear
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -325,6 +338,7 @@ export const XhTimePickerPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 定位层：搬到 portal 落点，作者写的 class / style 合并到 positioner 上
   setup(props, { slots, attrs }) {
     const ctx = useTimePickerContext()
     // 搬到 portal 落点：留在原地的话，宿主祖先只要建了层叠上下文就能盖住浮层
@@ -339,6 +353,7 @@ export const XhTimePickerPositioner = defineComponent({
 
 export const XhTimePickerContent = defineComponent({
   name: 'XhTimePickerContent',
+  // 浮层内容：节点常驻，收起跟着退场闸门走；里面的面板按 lazyMount / unmountOnExit 决定挂不挂
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     return () => h('div', {
@@ -361,6 +376,7 @@ export const XhTimePickerPresetGroup = defineComponent({
   }>,
   // 根是片段（选项列节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列节点上
   inheritAttrs: false,
+  // 快捷选项列：有插槽交给作者，否则按 presets 数据铺条目；定高竖滚，条子贴在列上
   setup(_, { slots, attrs }) {
     const ctx = useTimePickerContext()
     const presetGroupRef = ref<HTMLElement | null>(null)
@@ -406,6 +422,7 @@ export const XhTimePickerPreset = defineComponent({
     /** 条目内容；未写时使用数据中的 label。 */
     default?: () => VNode[]
   }>,
+  // 快捷选项条目：有插槽用插槽，否则显示数据里的 label
   setup(props, { slots }) {
     const ctx = useTimePickerContext()
     return () => {
@@ -430,6 +447,7 @@ export const XhTimePickerColumn = defineComponent({
   }>,
   // 根是片段（列节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列节点上
   inheritAttrs: false,
+  // 时间列：向下传 unit 给列内的格，定高竖滚，条子贴在列上
   setup(props, { slots, attrs }) {
     const ctx = useTimePickerContext()
     const unit = computed(() => props.unit)
@@ -464,6 +482,7 @@ export const XhTimePickerItem = defineComponent({
     /** 两位补零的显示串（'09' / '30'）；上下午列写 '00' / '01'。 */
     value: { type: String, required: true },
   },
+  // 时间格：从所在列取单位，有插槽用插槽，否则显示该格的文字
   setup(props, { slots }) {
     const ctx = useTimePickerContext()
     const { unit } = useTimePickerColumnContext()
@@ -479,6 +498,7 @@ export const XhTimePickerItem = defineComponent({
 /** 「添加」：多选时把浮层里拼好的草稿收进值，浮层不收；单选时连接层给 hidden。文字由作者写。 */
 export const XhTimePickerConfirmTrigger = defineComponent({
   name: 'XhTimePickerConfirmTrigger',
+  // 「添加」钮：多选时把草稿收进值
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     return () => h('button', ctx.api.value.getConfirmTriggerProps(), slots.default?.())
@@ -487,6 +507,7 @@ export const XhTimePickerConfirmTrigger = defineComponent({
 
 export const XhTimePickerFooter = defineComponent({
   name: 'XhTimePickerFooter',
+  // 浮层底栏：放「添加」钮等操作
   setup(_, { slots }) {
     const ctx = useTimePickerContext()
     // 浮层底部的通栏操作区：写在 content 里、排在各列之后，「添加」钮通常放在这里；
@@ -497,6 +518,7 @@ export const XhTimePickerFooter = defineComponent({
 
 export const XhTimePickerHiddenInput = defineComponent({
   name: 'XhTimePickerHiddenInput',
+  // 表单影子输入：多选时一个选中值一份同名输入，单选一份
   setup() {
     const ctx = useTimePickerContext()
     // 多选时一个选中值一份同名输入，表单按原生多值收；单选仍是一份

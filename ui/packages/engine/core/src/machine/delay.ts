@@ -7,6 +7,7 @@
 // 由定时器发出的事件命名为 after.<delayName>，delayName 与 prop 名一致。
 import { raiseMachineError } from './errors'
 
+/** 延迟可以是数字，也可以是读取最新 prop 的函数；取当前值。 */
 function resolveDelay(ms: number | (() => number)): number {
   return typeof ms === 'function' ? ms() : ms
 }
@@ -18,6 +19,7 @@ function resolveDelay(ms: number | (() => number)): number {
  */
 export function setTimeoutEffect(fn: () => void, ms: number | (() => number)): VoidFunction {
   const delay = resolveDelay(ms)
+  // 延迟必须是非负有限数；非法时上报错误（开发构建会抛），并返回空的清理
   if (!Number.isFinite(delay) || delay < 0) {
     raiseMachineError('INVALID_DELAY', `delay must be a finite non-negative number, got ${delay}`)
     return () => {}
@@ -29,6 +31,7 @@ export function setTimeoutEffect(fn: () => void, ms: number | (() => number)): V
 /** 按周期重复执行，返回值清除定时器。 */
 export function setIntervalEffect(fn: () => void, ms: number | (() => number)): VoidFunction {
   const delay = resolveDelay(ms)
+  // 同上：非法延迟不建立定时器
   if (!Number.isFinite(delay) || delay < 0) {
     raiseMachineError('INVALID_DELAY', `delay must be a finite non-negative number, got ${delay}`)
     return () => {}

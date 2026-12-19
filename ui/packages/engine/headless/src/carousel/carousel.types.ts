@@ -7,10 +7,9 @@ import type { Direction, MachineSchema, Orientation, PropTypes, Size } from '@xi
 import type { SpringValue } from '@xihan-ui/motion'
 import type { MultiPointerSession } from '@xihan-ui/pointer'
 
-/** 暂停自动播放的来源。可同时存在多个暂停，最后一个解除后才继续。 */
 /**
  * 按住自动播放的来源：指针悬停、焦点停留、调用方，以及看不见（轮播滚出视口或页面切到后台）。
- * 前两路与 visibility 一离开即自动恢复。
+ * 可同时存在多个来源，最后一个解除后才继续；前两路与 visibility 一离开即自动解除。
  */
 export type CarouselPauseSource = 'pointer' | 'focus' | 'api' | 'visibility'
 

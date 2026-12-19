@@ -28,9 +28,11 @@ export function resolveCheckedState(
   value: readonly string[],
   itemValues: readonly string[],
 ): CheckboxGroupCheckedState {
+  // 没给全集：无从比较，有选中项就算半选
   if (itemValues.length === 0)
     return value.length > 0 ? 'indeterminate' : 'unchecked'
   const hit = itemValues.filter(v => value.includes(v)).length
+  // 全集里一项都没选中：未选；全选满是 checked，其余是半选
   if (hit === 0)
     return 'unchecked'
   return hit === itemValues.length ? 'checked' : 'indeterminate'
@@ -58,6 +60,7 @@ export function connectCheckboxGroup<T extends PropTypes, V = string>(
   } as CheckboxGroupApi<T, V>
 }
 
+/** 复选组的 connect：算出选中、禁用、上下限等派生状态，再产出各部件的属性与事件。 */
 function connectCheckboxGroupKeys<T extends PropTypes>(
   service: Service<CheckboxGroupSchema>,
   normalize: NormalizeProps<T>,
@@ -114,6 +117,7 @@ function connectCheckboxGroupKeys<T extends PropTypes>(
     'data-disabled': dataAttr(isInert(item)),
   })
 
+  /** 点一下条目：改得动才发翻转事件，整组禁用、只读、条目禁用或被上下限锁住时什么也不做。 */
   const toggle = (item: CheckboxGroupItemProps): void => {
     if (canToggle(item))
       send({ type: 'ITEM.TOGGLE', value: item.value })
@@ -134,7 +138,9 @@ function connectCheckboxGroupKeys<T extends PropTypes>(
     })
     return {
       ...handlers,
+      // 按压跟踪器的键盘处理，但 Enter 不算：role=checkbox 只有 Space 激活
       onKeyDown: (event) => {
+        // 除 Enter 以外的键交给跟踪器
         if (event.key !== 'Enter')
           handlers.onKeyDown(event)
       },
@@ -143,6 +149,7 @@ function connectCheckboxGroupKeys<T extends PropTypes>(
 
   /** 全选：从 trigger 顺祖先链找回 root，现查条目并按 aria-disabled 排除禁用项。 */
   const toggleAll = (event: Event): void => {
+    // 整组不可编辑：不响应
     if (!editable)
       return
     const container = (event.currentTarget as HTMLElement | null)?.closest<HTMLElement>(parts.root.selector) ?? null
@@ -150,6 +157,7 @@ function connectCheckboxGroupKeys<T extends PropTypes>(
       .filter(el => !isItemDisabled(el))
       .map(el => itemValue(el))
       .filter((v): v is string => v != null)
+    // 没有可操作的条目：不发事件
     if (values.length === 0)
       return
     send({ type: 'ALL.TOGGLE', values })
@@ -319,6 +327,7 @@ function connectCheckboxGroupKeys<T extends PropTypes>(
         // 同一个 keydown 先过跟踪器再全选
         'onKeyDown': (e: KeyboardEvent) => {
           handlers.onKeyDown(e)
+          // 只有 Space 且整组可编辑才全选，其余键放行
           if (e.key !== ' ' || !editable)
             return
           e.preventDefault()

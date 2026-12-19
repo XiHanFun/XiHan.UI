@@ -79,6 +79,7 @@ export class XhEmptyStateElement extends XhElement {
     },
   })
 
+  /** 把机器状态投影到各角色节点。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectEmptyState(this.ctrl.service, wcNormalize)

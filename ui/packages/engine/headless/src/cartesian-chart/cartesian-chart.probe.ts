@@ -42,6 +42,7 @@ export function cartesianProbe(template: Mark, key: string, t?: number): Mark {
   const paint = t === undefined ? template.paint : { ...template.paint, t }
   const base = { key, part: template.part, ...(paint ? { paint } : {}) }
   let probe: Mark
+  // 按模板的种类造一个空几何的同种标记：只需要它的部件与着色引用去承载样式
   switch (template.kind) {
     case 'rect':
       probe = { ...base, kind: 'rect', x: 0, y: 0, width: 0, height: 0 }
@@ -66,12 +67,15 @@ export function cartesianProbe(template: Mark, key: string, t?: number): Mark {
 export function cartesianProbesOf(templates: readonly Mark[], prefix: string): Mark[] {
   const seen = new Set<string>()
   const out: Mark[] = []
+  // 逐个模板标记取描述，去重后各出一个探针
   for (const mark of templates) {
     const d = cartesianProbeDescriptor(mark)
     const id = `${d.part}:${d.trend ?? ''}:${d.style ?? ''}:${d.sequential ? 'seq' : ''}`
+    // 这种（部件、涨跌、画法）已经有探针了
     if (seen.has(id))
       continue
     seen.add(id)
+    // 按值着色的点：用三个锚点（色阶的起点、中点、终点）各一个探针
     if (d.sequential) {
       CARTESIAN_SEQUENTIAL_ANCHORS.forEach((t, i) => out.push(cartesianProbe(mark, `${prefix}:probe:${id}:${i}`, t)))
       continue

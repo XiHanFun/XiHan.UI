@@ -21,6 +21,7 @@ export const XhTypographyRoot = defineComponent({
     align: { type: String as PropType<TypographyAlign> },
     weight: { type: String as PropType<TypographyWeight> },
   },
+  // 读带全局配置的 props → 建连接层 API → 提供给子部件 → 渲染根容器
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('typography', props)
@@ -40,6 +41,7 @@ export const XhTypographyHeading = defineComponent({
     level: { type: [Number, String] as PropType<TypographyLevel | string> },
     as: { type: String, default: 'p' },
   },
+  // 标题：level 只切字号档，标签由 as 决定
   setup(props, { slots }) {
     const ctx = useTypographyContext()
     return () => h(
@@ -52,6 +54,7 @@ export const XhTypographyHeading = defineComponent({
 
 export const XhTypographyParagraph = defineComponent({
   name: 'XhTypographyParagraph',
+  // 段落
   setup(_, { slots }) {
     const ctx = useTypographyContext()
     return () => h('p', ctx.api.value.getParagraphProps(), slots.default?.())
@@ -76,6 +79,7 @@ export const XhTypographyText = defineComponent({
     mark: { type: Boolean, default: undefined },
     as: { type: String, default: 'span' },
   },
+  // 行内文字：形态、语气、字重与三个开关都交给连接层，标签由 as 决定
   setup(props, { slots }) {
     const ctx = useTypographyContext()
     return () => h(
@@ -102,6 +106,7 @@ export const XhTypographyProse = defineComponent({
   props: {
     as: { type: String, default: 'div' },
   },
+  // 富文本容器：标签由 as 决定
   setup(props, { slots }) {
     const ctx = useTypographyContext()
     return () => h(props.as, ctx.api.value.getProseProps(), slots.default?.())
@@ -111,6 +116,7 @@ export const XhTypographyProse = defineComponent({
 // href、target、rel 由作者写，这里只给身份
 export const XhTypographyLink = defineComponent({
   name: 'XhTypographyLink',
+  // 链接：只给身份，href 等由作者写
   setup(_, { slots }) {
     const ctx = useTypographyContext()
     return () => h('a', ctx.api.value.getLinkProps(), slots.default?.())

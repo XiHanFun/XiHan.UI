@@ -56,6 +56,7 @@ export function filterOperatorsFor(field: FilterField): readonly FilterOperator[
 
 /** 运算符要的操作数形状。 */
 export function filterOperandShape(operator: FilterOperator): FilterOperandShape {
+  // 按运算符分四种形状：为空 / 不为空不要操作数，区间要两端，包含 / 不包含要一组值，其余是单值
   switch (operator) {
     case 'isEmpty':
     case 'isNotEmpty':
@@ -75,17 +76,21 @@ export function isCaseOperator(field: FilterField | undefined, operator: FilterO
   return field?.type === 'string' && filterOperandShape(operator) !== 'none' && filterOperandShape(operator) !== 'range'
 }
 
+/** 空值：undefined、null 与空串。 */
 function isBlank(value: unknown): boolean {
   return value === undefined || value === null || value === ''
 }
 
 /** 操作数换成另一种形状：单值进数组作第一项，数组取第一项作单值，保留不了的清空（返回 undefined）。 */
 export function reshapeOperand(value: unknown, to: FilterOperandShape): unknown {
+  // 目标形状不要操作数，或本来就没有值：清空
   if (to === 'none' || value === undefined)
     return undefined
   const items = Array.isArray(value) ? value.filter(item => !isBlank(item)) : isBlank(value) ? [] : [value]
+  // 单值：取第一个非空项
   if (to === 'single')
     return items[0]
+  // 一组值：参数引用变不成一组值，其余保留非空项
   if (to === 'list') {
     if (isParameterRef(value))
       return undefined
@@ -116,14 +121,17 @@ export function createFilterGroup(createId?: FilterBuilderCreateId): FilterGroup
 /** 换字段：运算符不在新字段可用的运算符里时换成第一个；字段类型变了时清空操作数；不能忽略大小写时去掉 ignoreCase。 */
 export function changeFilterField<C extends FilterCondition>(condition: C, name: string, fields: readonly FilterField[]): C {
   const next = fields.find(field => field.name === name)
+  // 字段不存在，或没有换：不动
   if (!next || condition.field === name)
     return condition
   const previous = fields.find(field => field.name === condition.field)
   const operators = filterOperatorsFor(next)
   const operator = operators.includes(condition.operator) ? condition.operator : operators[0] ?? condition.operator
   let changed = { ...condition, field: name, operator } as C
+  // 字段类型变了或运算符被换掉：操作数重新定——类型没变就保留并换形，类型变了就清空
   if (previous?.type !== next.type || operator !== condition.operator)
     changed = withOperand(changed, previous?.type === next.type ? reshapeOperand(condition.value, filterOperandShape(operator)) : undefined)
+  // 新字段与运算符下不能忽略大小写：去掉 ignoreCase
   if (!isCaseOperator(next, operator) && 'ignoreCase' in changed) {
     const { ignoreCase: _drop, ...rest } = changed
     changed = rest as C
@@ -133,9 +141,11 @@ export function changeFilterField<C extends FilterCondition>(condition: C, name:
 
 /** 换运算符：操作数随之换形，不能忽略大小写时去掉 ignoreCase。 */
 export function changeFilterOperator<C extends FilterCondition>(condition: C, operator: FilterOperator, field: FilterField | undefined): C {
+  // 运算符没有变：不动
   if (condition.operator === operator)
     return condition
   let changed = withOperand({ ...condition, operator } as C, reshapeOperand(condition.value, filterOperandShape(operator)))
+  // 新运算符下不能忽略大小写：去掉 ignoreCase
   if (!isCaseOperator(field, operator) && 'ignoreCase' in changed) {
     const { ignoreCase: _drop, ...rest } = changed
     changed = rest as C
@@ -151,6 +161,7 @@ export function changeFilterOperand<C extends FilterCondition>(condition: C, val
 /** 这一处能引用的参数：类型与字段相同，多值参数只配一组值，单值参数配单值或区间的一端。 */
 export function compatibleFilterParameters(parameters: readonly FilterParameter[], field: FilterField | undefined, operator: FilterOperator): FilterParameter[] {
   const shape = filterOperandShape(operator)
+  // 字段还没选定，或这个运算符不要操作数：没有可引用的参数
   if (!field || shape === 'none')
     return []
   return parameters.filter(parameter => parameter.type === field.type && (shape === 'list' ? parameter.multiple === true : parameter.multiple !== true))
@@ -159,22 +170,30 @@ export function compatibleFilterParameters(parameters: readonly FilterParameter[
 /** 条件的问题；没有问题时为 undefined。 */
 export function filterConditionIssue(condition: FilterCondition, fields: readonly FilterField[], parameters: readonly FilterParameter[] = []): FilterConditionIssue | undefined {
   const field = fields.find(item => item.name === condition.field)
+  // 字段在 fields 里找不到
   if (!field)
     return 'field-missing'
+  // 运算符不属于这个字段可用的
   if (!filterOperatorsFor(field).includes(condition.operator))
     return 'operator-invalid'
   const shape = filterOperandShape(condition.operator)
+  // 不需要操作数：没有问题
   if (shape === 'none')
     return undefined
   const value = condition.value
   const parameterOk = (ref: FilterParameterRef): boolean => compatibleFilterParameters(parameters, field, condition.operator).some(parameter => parameter.name === ref.parameter)
+  // 操作数引用了参数：区间不允许整体当作参数；其余要参数存在且类型兼容
   if (isParameterRef(value))
     return shape === 'range' ? 'operand-empty' : parameterOk(value) ? undefined : 'parameter-invalid'
+  // 单值：不能为空
   if (shape === 'single')
     return isBlank(value) ? 'operand-empty' : undefined
+  // 区间与一组值必须是数组
   if (!Array.isArray(value))
     return 'operand-empty'
+  // 区间：必须两端都有值，作为参数引用的那一端还要兼容
   if (shape === 'range') {
+    // 不是两端，或有一端为空
     if (value.length !== 2 || value.some(isBlank))
       return 'operand-empty'
     return value.some(item => isParameterRef(item) && !parameterOk(item)) ? 'parameter-invalid' : undefined
@@ -185,6 +204,7 @@ export function filterConditionIssue(condition: FilterCondition, fields: readonl
 /** 路径上的节点；路径越界时为 undefined。 */
 export function filterNodeAt<C extends FilterCondition>(tree: FilterGroup<C>, path: FilterPath): FilterNode<C> | undefined {
   let node: FilterNode<C> = tree
+  // 沿路径逐级下探：中途遇到条件（不能再往下）或下标越界就找不到
   for (const index of path) {
     if (!isFilterGroup(node))
       return undefined
@@ -198,15 +218,18 @@ export function filterNodeAt<C extends FilterCondition>(tree: FilterGroup<C>, pa
 
 /** 改写路径上那个组（空路径是根组）的 conditions；路径不指向组时原样返回。 */
 function editGroup<C extends FilterCondition>(tree: FilterGroup<C>, path: FilterPath, edit: (conditions: readonly FilterNode<C>[]) => readonly FilterNode<C>[]): FilterGroup<C> {
+  // 空路径就是根组：直接改它的 conditions
   if (path.length === 0) {
     const conditions = edit(tree.conditions)
     return conditions === tree.conditions ? tree : { ...tree, conditions }
   }
   const [head, ...rest] = path
   const child = tree.conditions[head!]
+  // 路径中途不是组，或下标越界：原样返回
   if (!child || !isFilterGroup(child))
     return tree
   const next = editGroup(child, rest, edit)
+  // 下层没变：整棵树保持原引用
   if (next === child)
     return tree
   const conditions = tree.conditions.slice()
@@ -221,9 +244,11 @@ export function updateFilterNode<C extends FilterCondition>(tree: FilterGroup<C>
   const index = path[path.length - 1]!
   return editGroup(tree, path.slice(0, -1), (conditions) => {
     const node = conditions[index]
+    // 路径上没有这个节点
     if (!node)
       return conditions
     const next = update(node)
+    // 替换结果没变
     if (next === node)
       return conditions
     const copy = conditions.slice()
@@ -255,6 +280,7 @@ export function moveFilterNode<C extends FilterCondition>(tree: FilterGroup<C>, 
   const index = path[path.length - 1]!
   return editGroup(tree, path.slice(0, -1), (conditions) => {
     const target = index + delta
+    // 越界或挪不动：保持原数组
     if (index >= conditions.length || target < 0 || target >= conditions.length || delta === 0)
       return conditions
     const copy = conditions.slice()

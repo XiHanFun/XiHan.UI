@@ -34,6 +34,7 @@ export const XhInfiniteScrollRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: InfiniteScrollRootSlotProps) => VNode[]
   }>,
+  // 把 load-more 转成 Vue 事件，起机器并提供上下文，渲染根节点；目标容器取响应式的 target
   setup(props, { slots, emit }) {
     const notify: InfiniteScrollProps['onLoadMore'] = () => emit('load-more')
     // 传响应式 props 对象本身而非快照，供机器每次读时重新展开
@@ -54,6 +55,7 @@ export const XhInfiniteScrollRoot = defineComponent({
  */
 export const XhInfiniteScrollLoadMoreTrigger = defineComponent({
   name: 'XhInfiniteScrollLoadMoreTrigger',
+  // 取上下文，渲染取下一页的按钮
   setup(_, { slots }) {
     const ctx = useInfiniteScrollContext()
     return () => h(
@@ -67,6 +69,7 @@ export const XhInfiniteScrollLoadMoreTrigger = defineComponent({
 /** 放置在列表末尾的哨兵，进入可视区即报告应取下一页。 */
 export const XhInfiniteScrollSentinel = defineComponent({
   name: 'XhInfiniteScrollSentinel',
+  // 取上下文，渲染哨兵并把节点登记给机器去观察
   setup(_, { slots }) {
     const ctx = useInfiniteScrollContext()
     return () => h('div', {

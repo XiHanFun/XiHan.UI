@@ -21,6 +21,7 @@ import { useDateField } from './use-date-field'
 type DateFieldProps = DateFieldSchema['props']
 type SegmentTexts = { readonly [K in DateSegmentType]?: string }
 
+/** 空函数：给只读的影子输入占一个变更出口。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：整份值、逐段投影、填写状态，以及改写与清空的句柄。 */
@@ -78,6 +79,7 @@ export interface XhDateFieldRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<DateFieldRootSlotProps>
 }
 
+/** 日期输入根：合并表单控件属性与全局配置后启动机器；作者写了 children 就交出状态与命令，没写则照标准结构铺。 */
 export function XhDateFieldRoot({
   ariaLabel,
   label,
@@ -131,6 +133,7 @@ export function XhDateFieldRoot({
     onValueChange,
     onClear,
   })) as DateFieldProps)
+  // 渲染时：作者没写 children 就按标准结构铺（标题取 label 属性）；写了就把值、分段投影与命令交给他
   const api = ctx.api
   return (
     <DateFieldProvider value={ctx}>
@@ -172,12 +175,14 @@ export function XhDateFieldLabel({ children, ...rest }: XhDateFieldLabelProps): 
 }
 
 export interface XhDateFieldControlProps extends ComponentPropsWithRef<'div'> {}
+/** 控件外框：里面是段位容器与清空按钮。 */
 export function XhDateFieldControl({ children, ...rest }: XhDateFieldControlProps): ReactNode {
   const ctx = useDateFieldContext()
   return <div {...mergeReactProps(ctx.api.getControlProps(), rest)}>{children}</div>
 }
 
 export interface XhDateFieldSegmentGroupProps extends ComponentPropsWithRef<'div'> {}
+/** 段位容器：段位与段间分隔符都挂在这一层，占满控件框里剩下的宽度。 */
 export function XhDateFieldSegmentGroup({ children, ...rest }: XhDateFieldSegmentGroupProps): ReactNode {
   const ctx = useDateFieldContext()
   return <div {...mergeReactProps(ctx.api.getSegmentGroupProps(), rest)}>{children}</div>
@@ -214,6 +219,7 @@ export function XhDateFieldClearTrigger({ children, ...rest }: XhDateFieldClearT
 }
 
 export interface XhDateFieldHiddenInputProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue' | 'type'> {}
+/** 隐藏输入：把值按 name 带进原生表单提交。 */
 export function XhDateFieldHiddenInput({ ...rest }: XhDateFieldHiddenInputProps): ReactNode {
   const ctx = useDateFieldContext()
   return (

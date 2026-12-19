@@ -33,6 +33,7 @@ const StructureVirtualContext = createContext<StructureVirtualSlot | null>(null)
 
 export const StructureVirtualProvider = StructureVirtualContext.Provider
 
+/** 取标准结构提供的虚拟化槽；没开 virtual 时没有提供者，返回 null。 */
 export function useStructureVirtual(): StructureVirtualSlot | null {
   return useContext(StructureVirtualContext)
 }
@@ -52,10 +53,12 @@ interface StructureVirtualModule {
 function useStructureVirtualModule(virtual: boolean | undefined): StructureVirtualModule | null {
   const [module, setModule] = useState<StructureVirtualModule | null>(null)
   useEffect(() => {
+    // 没开 virtual，或块已经加载好：不用再加载
     if (!virtual || module)
       return
     let alive = true
     void import('./structure-virtual').then((loaded) => {
+      // 加载期间 virtual 被关掉或组件卸载：丢弃加载结果
       if (alive)
         setModule(loaded)
     })

@@ -39,6 +39,7 @@ export const XhTooltipProvider = defineComponent({
     /** 组内提示的缺省接替窗口毫秒；0 表示组内不接替。 */
     skipDelay: { type: Number },
   },
+  // 组在 Provider 里只建一次，并下发给子树的提示
   setup(props, { slots }) {
     // 组在 Provider 的一生里只建一次；缺省值每次现读，改 props 下一次开合即生效
     provideTooltipGroup(createTooltipGroup(() => ({
@@ -101,6 +102,7 @@ export const XhTooltipRoot = defineComponent({
     /** 提示文字，压过 content。 */
     content?: () => VNode[]
   }>,
+  // 依次：转发开合事件（含 v-model:open）→ 接字段集禁用 → 建机器上下文并下发 → 有默认插槽交出开合载荷，否则铺标准结构
   setup(props, { slots, emit }) {
     const notify: TooltipProps['onOpenChange'] = (details) => {
       emit('open-change', details)
@@ -126,6 +128,7 @@ export const XhTooltipTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 合并触发器属性与作者直通属性；asChild 借用作者的节点，否则委托模式渲染 div、普通模式渲染 button
   setup(props, { slots, attrs }) {
     const ctx = useTooltipContext()
     return () => {
@@ -137,6 +140,7 @@ export const XhTooltipTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'tooltip')
+        // 合并成功就用作者的节点，否则落回自己渲染的元素
         if (merged)
           return merged
       }
@@ -154,6 +158,7 @@ export const XhTooltipPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 把定位层搬进 portal 落点：容器取本实例的 container，没写就用应用级落点
   setup(props, { slots, attrs }) {
     const ctx = useTooltipContext()
     // 搬到 portal 落点：留在原地的话，宿主祖先只要建了层叠上下文就能盖住浮层
@@ -169,6 +174,7 @@ export const XhTooltipPositioner = defineComponent({
 /** 委托模式下的提示文字：缺省显示当前锚点的文字。 */
 export const XhTooltipText = defineComponent({
   name: 'XhTooltipText',
+  // 提示文字：没写插槽就显示当前锚点的文字
   setup(_, { slots }) {
     const ctx = useTooltipContext()
     return () => h('span', ctx.api.value.getTextProps(), slots.default?.() ?? ctx.api.value.text)
@@ -178,6 +184,7 @@ export const XhTooltipText = defineComponent({
 /** 委托模式下的快捷键：缺省显示当前锚点的快捷键，按平台的写法。 */
 export const XhTooltipShortcut = defineComponent({
   name: 'XhTooltipShortcut',
+  // 快捷键：没写插槽就显示当前锚点的快捷键
   setup(_, { slots }) {
     const ctx = useTooltipContext()
     return () => h('span', ctx.api.value.getShortcutProps(), slots.default?.() ?? ctx.api.value.shortcut ?? undefined)
@@ -186,6 +193,7 @@ export const XhTooltipShortcut = defineComponent({
 
 export const XhTooltipContent = defineComponent({
   name: 'XhTooltipContent',
+  // 提示内容：收起跟着退场闸门走，里面的内容挂不挂由 headless 判定
   setup(_, { slots }) {
     const ctx = useTooltipContext()
     // 委托模式下文字与快捷键由组件铺在作者写的节点（箭头）之后，没有快捷键时不铺 shortcut
@@ -205,6 +213,7 @@ export const XhTooltipContent = defineComponent({
 
 export const XhTooltipArrow = defineComponent({
   name: 'XhTooltipArrow',
+  // 箭头
   setup(_, { slots }) {
     const ctx = useTooltipContext()
     return () => h('div', ctx.api.value.getArrowProps(), slots.default?.())

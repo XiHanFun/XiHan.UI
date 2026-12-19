@@ -529,8 +529,10 @@ export interface TreeSelectApi<T extends PropTypes = PropTypes> {
   getLoadingProps: () => T['element']
   /** 浮层底部的操作区：放在 content 中、tree 的兄弟，不进入树的拥有关系，方向键也无法到达。 */
   getFooterProps: () => T['element']
-  /** 单值表单出口；按 api.value 逐个调用并生成同名 input，零选中不生成提交项。 */
-  /** 一个选中值的表单影子；不给 value 是必填且没选值时的空值占位，带原生 required。 */
+  /**
+   * 一个选中值的表单影子：按 api.value 逐个调用并生成同名 input，零选中不生成提交项。
+   * 不给 value 是必填且没选值时的空值占位，带原生 required。
+   */
   getHiddenInputProps: (props?: { value: string }) => T['input']
   /**
    * content 里的树与搜索框此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。

@@ -54,8 +54,10 @@ export interface ListDataFieldsOptions {
   readonly kinds?: readonly DataFieldKind[]
 }
 
+/** 校验同一层字段：名字非空且不重名，种类与内容取值都在已知范围内；不合法就抛错 */
 function checkLevel(fields: readonly DataField[]): void {
   const names = new Set<string>()
+  // 同一层里名字就是路径的一段，重名会让路径指向不唯一
   for (const field of fields) {
     if (typeof field.name !== 'string' || field.name.length === 0)
       throw new RangeError(`[designer-kit] data field name must be a non-empty string, got ${String(field.name)}`)
@@ -76,11 +78,14 @@ function checkLevel(fields: readonly DataField[]): void {
 export function findDataField(fields: readonly DataField[], path: JsonPath): DataField | undefined {
   let level = fields
   let found: DataField | undefined
+  // 沿路径逐段往下找，每进入一层都先校验这一层
   for (const segment of path) {
     checkLevel(level)
+    // 路径里混进了数组下标：字段树里只有键，找不到
     if (typeof segment !== 'string')
       return undefined
     found = level.find(field => field.name === segment)
+    // 这一层没有这个名字的字段
     if (found === undefined)
       return undefined
     level = found.children ?? []
@@ -95,20 +100,26 @@ export function findDataField(fields: readonly DataField[], path: JsonPath): Dat
 export function listDataFields(fields: readonly DataField[], options: ListDataFieldsOptions = {}): DataFieldEntry[] {
   const base = options.base ?? []
   let start: readonly DataField[] = fields
+  // 指定了起点：先定位起点字段
   if (base.length > 0) {
     const node = findDataField(fields, base)
+    // 起点不存在，或是叶子 value：下面没有可列的子字段
     if (node === undefined || node.kind === 'value')
       return []
     start = node.children ?? []
   }
   const kinds = options.kinds
   const result: DataFieldEntry[] = []
+  // 深度优先走一层：prefix 是到这一层为止的路径
   const visit = (level: readonly DataField[], prefix: JsonPath): void => {
     checkLevel(level)
+    // 按顺序处理这一层的每个字段
     for (const field of level) {
       const path = [...prefix, field.name]
+      // 没限定种类，或种类在限定范围内：收进结果
       if (kinds === undefined || kinds.includes(field.kind))
         result.push({ path, text: formatJsonPath(path), field })
+      // 只钻进 object；list 的子字段相对数组元素，不能直接按路径读到，所以不进
       if (field.kind === 'object')
         visit(field.children ?? [], path)
     }
@@ -123,10 +134,12 @@ export function listDataFields(fields: readonly DataField[], options: ListDataFi
  */
 export function listFilterFields(fields: readonly DataField[]): FilterField[] {
   const out: FilterField[] = []
+  // 深度优先收集能写进条件的字段：path 是到这一层为止的路径
   const visit = (level: readonly DataField[], path: JsonPath): void => {
     checkLevel(level)
     for (const field of level) {
       const at = [...path, field.name]
+      // value 字段进候选（有显示名就带上，类型没写按文本）；object 继续往里找；list 不进
       if (field.kind === 'value')
         out.push(field.label === undefined ? { name: formatJsonPath(at), type: field.type ?? 'string' } : { name: formatJsonPath(at), label: field.label, type: field.type ?? 'string' })
       else if (field.kind === 'object')

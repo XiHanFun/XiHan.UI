@@ -185,23 +185,28 @@ export const XhDatePickerRoot = defineComponent({
     /** 不写默认插槽时标题的内容，盖过 label 文字。 */
     label?: () => VNode[]
   }>,
+  // 按顺序：把机器的变更事件转成 Vue 事件（带详情的 *-change 与裸值的 update:*）、跟随 fieldset 禁用、启动整套机器并提供上下文，最后返回渲染函数
   setup(props, { slots, emit }) {
     const rootRef = ref<HTMLElement | null>(null)
+    // value-change 带详情，update:value 带裸值（供 v-model:value）
     const notifyValue: DatePickerProps['onValueChange'] = (details) => {
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    // open-change 带详情，update:open 带裸布尔
     const notifyOpen: DatePickerProps['onOpenChange'] = (details) => {
       emit('open-change', details)
       emit('update:open', details.open)
     }
     // 聚焦日只对外播报，不提供 v-model
     const notifyFocus: DatePickerProps['onFocusedValueChange'] = details => emit('focused-value-change', details)
+    // active-view-change 带详情，update:activeView 带裸层级
     const notifyActiveView: DatePickerProps['onActiveViewChange'] = (details) => {
       emit('active-view-change', details)
       emit('update:activeView', details.activeView)
     }
     useFieldsetDisabled()
+    // 清空事件经 withHandlers 并入回调；rootRef 用来按真实根节点所在的 Document 建运行时配置
     const ctx = useDatePickerWithRoot(withHandlers(withXhConfig('date-picker', useFormControlProps(props)), { onClear: () => emit('clear') }) as DatePickerProps, {
       onValueChange: notifyValue,
       onOpenChange: notifyOpen,
@@ -239,6 +244,7 @@ export const XhDatePickerRoot = defineComponent({
 
 export const XhDatePickerLabel = defineComponent({
   name: 'XhDatePickerLabel',
+  // 渲染标题 span，并登记标题存在，段位与触发钮的 aria-labelledby 才会指向它
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -250,6 +256,7 @@ export const XhDatePickerLabel = defineComponent({
 
 export const XhDatePickerControl = defineComponent({
   name: 'XhDatePickerControl',
+  // 输入行外框：登记节点引用，同时是浮层的定位锚点
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('div', {
@@ -262,6 +269,7 @@ export const XhDatePickerControl = defineComponent({
 /** 标签文字所在的块（tag 的 label）：截断规则挂在这一层。 */
 export const XhDatePickerTagLabel = defineComponent({
   name: 'XhDatePickerTagLabel',
+  // 标签文字块
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('span', ctx.api.value.getTagLabelProps(), slots.default?.())
@@ -273,6 +281,7 @@ export const XhDatePickerTagLabel = defineComponent({
  * 删除按钮挤出；作者自己写了节点则原样放行。库自身填入的文字（+N）恒包 label，三个适配器渲染出同一棵树。
  */
 function tagChildren(content: VNode[] | string | undefined): VNode[] | string | undefined {
+  // 字符串，或插槽里只有纯文字：包一层 label 以挂截断规则；作者自己写了节点则原样放行
   if (typeof content === 'string')
     return [h(XhDatePickerTagLabel, null, () => content)]
   return slotIsPlainText(content) ? [h(XhDatePickerTagLabel, null, () => content)] : content
@@ -281,6 +290,7 @@ function tagChildren(content: VNode[] | string | undefined): VNode[] | string | 
 /** 标签中的删除按钮：即所在标签那份 tag 的 close-trigger，可及名使用 translations.deleteItem；点按摘掉所在标签的选中值，焦点不动。 */
 export const XhDatePickerItemDeleteTrigger = defineComponent({
   name: 'XhDatePickerItemDeleteTrigger',
+  // 标签的删除按钮：属性按所在标签的 value 取
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     const tag = useDatePickerTagContext()
@@ -295,6 +305,7 @@ export const XhDatePickerTag = defineComponent({
     /** 它代表哪个选中值。 */
     value: { type: String, required: true },
   },
+  // 把本标签代表的值提供给里面的删除按钮，再渲染 tag 根节点
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     provideDatePickerTag({ value: () => props.value })
@@ -305,6 +316,7 @@ export const XhDatePickerTag = defineComponent({
 /** 折叠的标签合成的一个标签：同样是 tag 的 root；有插槽时使用插槽，否则显示 +N。没有折叠的标签时连接层写 hidden。 */
 export const XhDatePickerOverflowTag = defineComponent({
   name: 'XhDatePickerOverflowTag',
+  // 渲染 +N 标签：内容取插槽，没写就显示连接层算好的 +N 文字
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h(
@@ -321,6 +333,7 @@ export const XhDatePickerOverflowTag = defineComponent({
  */
 export const XhDatePickerTagList = defineComponent({
   name: 'XhDatePickerTagList',
+  // 写了默认插槽由作者铺；否则按 tags 铺带删除钮的标签，末尾跟 +N 那一枚
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('span', ctx.api.value.getTagListProps(), slots.default
@@ -337,6 +350,7 @@ export const XhDatePickerTagList = defineComponent({
 
 export const XhDatePickerSegmentGroup = defineComponent({
   name: 'XhDatePickerSegmentGroup',
+  // 渲染分段容器（所有段位的父节点）
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     // role=group 的分段容器，也是换段时的查询边界
@@ -355,6 +369,7 @@ export const XhDatePickerSegment = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: DatePickerSegmentSlotProps) => VNode[]
   }>,
+  // 渲染一个段位：按下标或段名定位，内容取插槽或连接层算好的文本
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     return () => {
@@ -376,6 +391,7 @@ export const XhDatePickerSegment = defineComponent({
 
 export const XhDatePickerClearTrigger = defineComponent({
   name: 'XhDatePickerClearTrigger',
+  // 清空按钮
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -384,6 +400,7 @@ export const XhDatePickerClearTrigger = defineComponent({
 
 export const XhDatePickerTrigger = defineComponent({
   name: 'XhDatePickerTrigger',
+  // 日历触发钮：并入字段的描述与标签接线
   setup(_, { slots }) {
     // 放进字段时字段的说明与错误文案接到触发钮上；按钮不收 aria-required / aria-readonly，只取描述链，
     // 只读、必填与校验状态由各段自己按字段状态投影
@@ -403,6 +420,7 @@ export const XhDatePickerPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 把定位层搬到 portal 落点渲染，并接上浮层面板的自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useDatePickerContext()
     // 浮层面板的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner；
@@ -435,6 +453,7 @@ export const XhDatePickerPositioner = defineComponent({
 
 export const XhDatePickerContent = defineComponent({
   name: 'XhDatePickerContent',
+  // 浮层内容面：收起时隐藏节点但不卸载，面板挂不挂载由 headless 判
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('div', {
@@ -457,6 +476,7 @@ export const XhDatePickerCalendar = defineComponent({
     /** 并排的第几张面板，默认 0。写在这里，面板内的标题、网格与格子就不必各写一遍。 */
     index: { type: [Number, String], default: 0 },
   },
+  // 内嵌日历的一页：把面板序号提供给里面的标题、网格与格子
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     provideDatePickerPanel({ index: usePanelIndex(props) })
@@ -473,6 +493,7 @@ export const XhDatePickerPresetGroup = defineComponent({
   }>,
   // 根是片段（选项列节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列节点上
   inheritAttrs: false,
+  // 快捷选项列：登记节点引用并接两轴自绘滚动条；写了插槽用插槽，否则按 presets 铺条目
   setup(_, { slots, attrs }) {
     const ctx = useDatePickerContext()
     const presetGroupRef = ref<HTMLElement | null>(null)
@@ -484,6 +505,7 @@ export const XhDatePickerPresetGroup = defineComponent({
       axes: ['vertical', 'horizontal'],
       props: () => ({ dir: (ctx.api.value.getPositionerProps() as { dir?: Direction }).dir, size: 'sm' }),
     })
+    // 每次更新后重新量一遍滚动条
     onUpdated(() => bars.measure())
     return () => {
       const api = ctx.api.value
@@ -519,6 +541,7 @@ export const XhDatePickerPreset = defineComponent({
     /** 条目内容；未写时使用数据中的 label。 */
     default?: () => VNode[]
   }>,
+  // 单条快捷选项：内容取插槽，没写就用数据里的 label
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     return () => {
@@ -547,9 +570,11 @@ export const XhDatePickerTimeItem = defineComponent({
     /** 格里的内容；未写时显示按 locale 译好的文字。 */
     default?: () => VNode[]
   }>,
+  // 单个时间选项：单位取自外层时间列提供的值
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     const unit = inject(DATE_PICKER_TIME_UNIT, null)
+    // 不在时间列里属于用法错误：直接报错
     if (!unit)
       throw new Error('[xh] XhDatePickerTimeItem 要放在 XhDatePickerTimeColumn 里')
     return () => {
@@ -575,6 +600,7 @@ export const XhDatePickerTimeColumn = defineComponent({
     /** 自行铺 XhDatePickerTimeItem；未写时按这一列的可选值自动铺。 */
     default?: () => VNode[]
   }>,
+  // 提供本列的单位给里面的选项，并接上竖向自绘滚动条
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     provide(DATE_PICKER_TIME_UNIT, () => props.unit)
@@ -590,6 +616,7 @@ export const XhDatePickerTimeColumn = defineComponent({
     return () => {
       const api = ctx.api.value
       const column = api.timeColumns.find(item => item.unit === props.unit)
+      // 这一单位不在当前精度里（如没开秒）：整列不渲染
       if (!column)
         return null
       return [
@@ -609,6 +636,7 @@ export const XhDatePickerTimeColumn = defineComponent({
 
 export const XhDatePickerTimePanel = defineComponent({
   name: 'XhDatePickerTimePanel',
+  // 按当前精度的列各铺一列
   setup() {
     const ctx = useDatePickerContext()
     // 时间列整组自动铺：时/分[/秒][/上下午]各一列，选项点按写值；没开 showTime 时整组带 hidden
@@ -620,6 +648,7 @@ export const XhDatePickerTimePanel = defineComponent({
 
 export const XhDatePickerConfirmTrigger = defineComponent({
   name: 'XhDatePickerConfirmTrigger',
+  // 确认按钮
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('button', ctx.api.value.getConfirmTriggerProps(), slots.default?.())
@@ -628,6 +657,7 @@ export const XhDatePickerConfirmTrigger = defineComponent({
 
 export const XhDatePickerFooter = defineComponent({
   name: 'XhDatePickerFooter',
+  // 浮层底部的通栏操作区
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     // 浮层底部的通栏操作区：写在 content 里、排在面板主体之后，确认钮通常放在这里；
@@ -638,6 +668,7 @@ export const XhDatePickerFooter = defineComponent({
 
 export const XhDatePickerHeader = defineComponent({
   name: 'XhDatePickerHeader',
+  // 日历头部容器
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('div', ctx.api.value.calendar.getHeaderProps(), slots.default?.())
@@ -646,6 +677,7 @@ export const XhDatePickerHeader = defineComponent({
 
 export const XhDatePickerPrevYearTrigger = defineComponent({
   name: 'XhDatePickerPrevYearTrigger',
+  // 上一年按钮
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('button', ctx.api.value.calendar.getPrevYearTriggerProps(), slots.default?.())
@@ -654,6 +686,7 @@ export const XhDatePickerPrevYearTrigger = defineComponent({
 
 export const XhDatePickerPrevTrigger = defineComponent({
   name: 'XhDatePickerPrevTrigger',
+  // 上一页按钮
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('button', ctx.api.value.calendar.getPrevTriggerProps(), slots.default?.())
@@ -662,6 +695,7 @@ export const XhDatePickerPrevTrigger = defineComponent({
 
 export const XhDatePickerNextTrigger = defineComponent({
   name: 'XhDatePickerNextTrigger',
+  // 下一页按钮
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('button', ctx.api.value.calendar.getNextTriggerProps(), slots.default?.())
@@ -670,6 +704,7 @@ export const XhDatePickerNextTrigger = defineComponent({
 
 export const XhDatePickerNextYearTrigger = defineComponent({
   name: 'XhDatePickerNextYearTrigger',
+  // 下一年按钮
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('button', ctx.api.value.calendar.getNextYearTriggerProps(), slots.default?.())
@@ -682,6 +717,7 @@ export const XhDatePickerHeading = defineComponent({
     /** 属于第几个面板；未写时跟随所在的日历。 */
     index: { type: [Number, String] },
   },
+  // 标题：面板序号没写则跟随所在的日历
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     const index = usePanelIndex(props)
@@ -700,6 +736,7 @@ export const XhDatePickerHeadingYearTrigger = defineComponent({
     /** 属于第几个面板；未写时跟随所在的日历。 */
     index: { type: [Number, String] },
   },
+  // 标题里的年那一截的按钮
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     const index = usePanelIndex(props)
@@ -718,6 +755,7 @@ export const XhDatePickerHeadingMonthTrigger = defineComponent({
     /** 属于第几个面板；未写时跟随所在的日历。 */
     index: { type: [Number, String] },
   },
+  // 标题里的月那一截的按钮；没写内容时显示本面板的月份文字
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     const index = usePanelIndex(props)
@@ -735,6 +773,7 @@ export const XhDatePickerGrid = defineComponent({
     /** 属于第几个面板；未写时跟随所在的日历。 */
     index: { type: [Number, String] },
   },
+  // 日期网格：只有首个面板的网格登记 gridRef，键盘在它上面收口
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     const index = usePanelIndex(props)
@@ -752,6 +791,7 @@ export const XhDatePickerGrid = defineComponent({
 
 export const XhDatePickerGridHead = defineComponent({
   name: 'XhDatePickerGridHead',
+  // 网格的表头容器
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('div', ctx.api.value.calendar.getGridHeadProps(), slots.default?.())
@@ -760,6 +800,7 @@ export const XhDatePickerGridHead = defineComponent({
 
 export const XhDatePickerGridBody = defineComponent({
   name: 'XhDatePickerGridBody',
+  // 网格的主体容器
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('div', ctx.api.value.calendar.getGridBodyProps(), slots.default?.())
@@ -769,6 +810,7 @@ export const XhDatePickerGridBody = defineComponent({
 // 表头行与日期行共用同一个 role=row
 export const XhDatePickerWeekRow = defineComponent({
   name: 'XhDatePickerWeekRow',
+  // 一行日期（表头行与日期行共用）
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     return () => h('div', ctx.api.value.calendar.getWeekRowProps(), slots.default?.())
@@ -781,6 +823,7 @@ export const XhDatePickerWeekNumber = defineComponent({
     /** 该行行首那一天的 ISO 串。 */
     value: { type: String, required: true },
   },
+  // 周序号：没写内容时显示这一行的周序号
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     // 有插槽用插槽，否则显示这一行的周序号
@@ -798,6 +841,7 @@ export const XhDatePickerWeekDay = defineComponent({
     // 列序 0-6，兼收字符串
     value: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 星期表头的一格：value 是列序
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     const index = computed(() => Number(props.value))
@@ -820,6 +864,7 @@ export const XhDatePickerCell = defineComponent({
      */
     index: { type: [Number, String] },
   },
+  // 日期格：把 value 与面板序号合成格子声明，提供给里面的可交互部分
   setup(props, { slots }) {
     const ctx = useDatePickerContext()
     const index = usePanelIndex(props)
@@ -832,6 +877,7 @@ export const XhDatePickerCell = defineComponent({
 
 export const XhDatePickerCellTrigger = defineComponent({
   name: 'XhDatePickerCellTrigger',
+  // 日期格的可交互部分：属性按所在日期格的声明取
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     const { cell } = useDatePickerCellContext()
@@ -845,6 +891,7 @@ export const XhDatePickerCellTrigger = defineComponent({
 
 export const XhDatePickerHiddenInput = defineComponent({
   name: 'XhDatePickerHiddenInput',
+  // 隐藏输入：把选中值按 name 带进原生表单
   setup() {
     const ctx = useDatePickerContext()
     // 多选时一个选中值一份同名输入，表单按原生多值收；单选仍是一份

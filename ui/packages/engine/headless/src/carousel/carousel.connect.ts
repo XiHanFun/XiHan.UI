@@ -28,6 +28,7 @@ import {
 
 const parts = carouselAnatomy.build()
 
+/** 把轮播机器的状态投影成各部件的属性与操作方法：页码、可翻页性、自动播放状态，以及键盘 / 指针 / 焦点的接线。 */
 export function connectCarousel<T extends PropTypes>(
   service: Service<CarouselSchema>,
   normalize: NormalizeProps<T>,
@@ -91,9 +92,11 @@ export function connectCarousel<T extends PropTypes>(
    * 归位那一拍写空串摘掉内联声明（自定义元素按键写样式，不写这一键就摘不掉）；平时不带这一键。
    */
   const itemShift = (index: number): Dict => {
+    // 平时没有回绕也没有刚归位：条目不写平移
     if (wrap == null && !snapped)
       return {}
     const shift = carouselWrapShift(index, wrap, slideCount, slidesPerPage)
+    // 这一张不在被挪动的那一屏：写空串，摘掉上一拍留下的内联平移
     if (shift === 0)
       return { translate: '' }
     const percent = `${(flipped ? -shift : shift) * 100}%`
@@ -180,30 +183,38 @@ export function connectCarousel<T extends PropTypes>(
       'onPointerEnter': () => send({ type: 'AUTOPLAY.PAUSE', src: 'pointer' }),
       'onPointerLeave': () => send({ type: 'AUTOPLAY.RESUME', src: 'pointer' }),
       'onFocusIn': () => send({ type: 'AUTOPLAY.PAUSE', src: 'focus' }),
+      // 焦点离开轮播内部的某个节点：只有焦点真的出了整条轮播，才松开 focus 这一路的按住
       'onFocusOut': (event: FocusEvent) => {
         // 内部换焦点也会派 focusout，需判断焦点是否真的离开本条轮播
         const next = event.relatedTarget as Node | null
         const root = event.currentTarget as Element | null
+        // 焦点只是在轮播内部换了位置：不算离开，继续按住计时
         if (next && root?.contains(next))
           return
         send({ type: 'AUTOPLAY.RESUME', src: 'focus' })
       },
+      // 方向键翻页，Home / End 跳首末页；其余按键放行给页面
       'onKeyDown': (event: KeyboardEvent) => {
+        // 事件来自输入框等可编辑目标：键盘留给它自己
         if (isEditableTarget(event.target))
           return
         // 不归导航管的键绝不 preventDefault，放行给页面滚动；dir 只作用于水平轴
         const intent = navIntentFromKey(event, { axis: orientation, dir })
+        // 不是导航键：不拦截
         if (!intent)
           return
         event.preventDefault()
+        // Home：跳到第一页
         if (intent === 'first') {
           setPage(0)
           return
         }
+        // End：跳到最后一页
         if (intent === 'last') {
           setPage(Math.max(0, totalPages - 1))
           return
         }
+        // 上一页 / 下一页交给机器，边界与循环由机器守住
         send({ type: intent === 'next' ? 'PAGE.NEXT' : 'PAGE.PREV' })
       },
     }),
@@ -228,6 +239,7 @@ export function connectCarousel<T extends PropTypes>(
         if (!allowPointerDrag || event.button !== 0 || totalPages <= 1)
           return
         const session = service.refs.get('gesture')
+        // 会话还没建好，或已经有手指在划（只跟第一根）：忽略这次落下
         if (!session || session.points().length > 0)
           return
         session.add({ pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY })
@@ -247,6 +259,7 @@ export function connectCarousel<T extends PropTypes>(
       'style': trackStyle(),
     }),
 
+    // 条目属性：下标不是有限数时记为 -1（落在可见范围之外）；可见态、无障碍名与占位宽度都在这里算
     getItemProps: (item) => {
       const index = Number.isFinite(item.index) ? Math.trunc(item.index) : -1
       const inView = isInView(index)
@@ -350,7 +363,9 @@ export function connectCarousel<T extends PropTypes>(
       // 正在走的才是 PAUSE。只发 PAUSE / RESUME 的话，reduce 档下那条停在 idle 的
       // 轮播永远也播不起来
       'onClick': () => {
+        // 按当前停法选出口
         if (state.matches('idle')) {
+          // 停在 idle（从没起播，或被减弱动效挡下）：起播
           send({ type: 'AUTOPLAY.START' })
         }
         else if (context.get('pausedBy').includes('api')) {
@@ -360,6 +375,7 @@ export function connectCarousel<T extends PropTypes>(
           send({ type: 'AUTOPLAY.RESUME', src: 'pointer' })
         }
         else {
+          // 正在走：用户按停
           send({ type: 'AUTOPLAY.PAUSE', src: 'api' })
         }
       },
@@ -375,6 +391,7 @@ export function connectCarousel<T extends PropTypes>(
       'data-xh-liquid': '',
     }),
 
+    // 指示点属性：下标无效时记为 -1；当前页写 aria-current，按压态按页码单独记
     getIndicatorProps: (indicator) => {
       const index = Number.isFinite(indicator.index) ? Math.trunc(indicator.index) : -1
       // totalPages 为 0 时没有当前页

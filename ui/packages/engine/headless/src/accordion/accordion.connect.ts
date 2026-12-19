@@ -14,6 +14,7 @@ const parts = accordionAnatomy.build()
 // 导航集合：本手风琴 root 下的 trigger
 const TRIGGER_QUERY: ItemQuery = { scope: accordionAnatomy.name, part: 'trigger' }
 
+/** 手风琴的连接层：把机器状态与 collection 元信息翻成各部件的属性与事件，含展开、禁用、按压与方向键导航。 */
 export function connectAccordion<T extends PropTypes>(
   service: Service<AccordionSchema>,
   normalize: NormalizeProps<T>,
@@ -130,6 +131,7 @@ export function connectAccordion<T extends PropTypes>(
         'data-pressed': dataAttr(pressedValue === item.value),
         // 不输出 tabindex：手风琴不做 roving tabindex，每个 trigger 都是独立的 Tab 停靠点
         'onClick': () => {
+          // 禁用条目只是 aria-disabled、仍可聚焦，所以点击要自己拦
           if (!itemDisabled(item))
             send({ type: 'ITEM.TOGGLE', value: item.value })
         },

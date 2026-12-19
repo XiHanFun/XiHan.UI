@@ -24,6 +24,7 @@ import { orderColumnIds } from './table.columns'
 export function draggableColumnIds(columns: readonly TableColumn[]): string[] {
   let best: string[] = []
   let run: string[] = []
+  // 按列序扫描：遇到屏障（前缀列、冻结列、没声明 reorderable 的列）就结算当前这一段，最后取最长的一段
   for (const column of columns) {
     if (column.kind !== 'data' || column.sticky || !column.reorderable) {
       if (run.length > best.length)
@@ -42,8 +43,10 @@ export function columnDragRects(
   measure: (columnId: string) => { start: number, size: number } | null,
 ): DragRect[] {
   const out: DragRect[] = []
+  // 只收量得到位置的列
   for (const id of draggableColumnIds(columns)) {
     const box = measure(id)
+    // 量不到位置的列不进快照
     if (box)
       out.push({ value: id, start: box.start, size: box.size })
   }
@@ -76,8 +79,10 @@ export function columnMoveCommand(
   intent: 'prev' | 'next' | 'first' | 'last',
 ): DropTarget | null {
   const at = draggable.indexOf(columnId)
+  // 列不在可拖段里，或可拖段不足两列：没有可挪的
   if (at < 0 || draggable.length < 2)
     return null
+  // 按意图折算落点：前后挪一格，或挪到段首 / 段末；已在边上时没有落点
   switch (intent) {
     case 'prev': {
       const before = draggable[at - 1]
@@ -103,6 +108,7 @@ export function columnMoveIntentFromKey(
   key: string,
   rtl: boolean,
 ): 'prev' | 'next' | 'first' | 'last' | null {
+  // 左右键跟着文字方向翻（rtl 下对调），Home / End 同理
   switch (key) {
     case 'ArrowLeft':
       return rtl ? 'next' : 'prev'
@@ -117,11 +123,13 @@ export function columnMoveIntentFromKey(
   }
 }
 
+/** 行拖不动的原因：有排序链时是 sorted；量到的行数与数据行数对不上（宿主只渲了一段）是 virtualized；可拖时为 null。 */
 export function rowReorderReason(
   sortLength: number,
   measuredRows?: number,
   dataRows?: number,
 ): TableRowReorderReason | null {
+  // 有排序链：行序由排序决定，不能手动换位
   if (sortLength > 0)
     return 'sorted'
   // 量到的行数与数据行数对不上 = 宿主只渲了一段。两者都给了才判，渲染前无从得知
@@ -149,12 +157,15 @@ export interface MeasuredRow {
  */
 export function rowGroupRects(measured: readonly MeasuredRow[]): DragRect[] {
   const out: DragRect[] = []
+  // 数据行自成一组；详情行并进它上面最近的一组
   for (const row of measured) {
+    // 数据行：开新的一组
     if (row.kind === 'data') {
       out.push({ value: row.value, start: row.start, size: row.size })
       continue
     }
     const last = out[out.length - 1]
+    // 孤立的详情行（前面没有数据行）：丢掉
     if (!last)
       continue
     const end = Math.max(last.start + last.size, row.start + row.size)
@@ -187,10 +198,12 @@ export function isSelfOrDescendantRow(
 ): boolean {
   const from = rows.find(row => row.id === dragged && row.kind === 'data')?.outline
   const to = rows.find(row => row.id === target && row.kind === 'data')?.outline
+  // 任一行不在可见数据行里：当作无关
   if (from == null || to == null)
     return false
   const a = from.split('.')
   const b = to.split('.')
+  // 目标的编号比被拖行还短：不可能是它的后代
   if (b.length < a.length)
     return false
   return a.every((seg, i) => seg === b[i])
@@ -210,11 +223,14 @@ export function tableRowMoveOf(
   const data = rows.filter(row => row.kind === 'data')
   const self = data.find(row => row.id === dragged)
   const to = data.find(row => row.id === target.targetValue)
+  // 被拖的行或目标行不存在：无效
   if (!self || !to)
     return null
+  // 落在自己身上或自己的后代里：无效
   if (isSelfOrDescendantRow(rows, dragged, target.targetValue))
     return null
 
+  // 落进目标里面：成为目标的最后一个孩子
   if (target.position === 'inside') {
     const childCount = data.filter(row => row.parentId === to.id).length
     const already = self.parentId === to.id
@@ -227,10 +243,13 @@ export function tableRowMoveOf(
 
   const parent = to.parentId
   let index = to.posInSet - 1 + (target.position === 'after' ? 1 : 0)
+  // 落在目标的前后：进入目标所在的那一层
   if (self.parentId === parent) {
     const from = self.posInSet - 1
+    // 在同一层内搬：先摘后插，目标序号要修正
     if (from < index)
       index -= 1
+    // 搬完还是原位：不发事件
     if (from === index)
       return null
   }
@@ -249,6 +268,7 @@ export function reorderTableRows(
   move: TableRowMove,
 ): string[] {
   const ids = rows.map(row => row.id)
+  // 被搬的行不在 rows 里：顺序不变
   if (!ids.includes(move.id))
     return ids
 
@@ -256,6 +276,7 @@ export function reorderTableRows(
   const parentOf = new Map(rest.map(row => [row.id, row.parentId ?? null]))
   /** 子树连着走：插进别人的子树中间虽然不改层级，但数组读起来是乱的。 */
   const inSubtreeOf = (id: string, root: string): boolean => {
+    // 沿 parentId 往上找，看 id 是否在 root 的子树里
     for (let at: string | null | undefined = id; at != null; at = parentOf.get(at)) {
       if (at === root)
         return true
@@ -274,6 +295,7 @@ export function reorderTableRows(
     // 落在这一层的末尾：要越过最后一个兄弟整棵子树
     const last = siblings[siblings.length - 1]!
     insertAt = rest.findIndex(row => row.id === last) + 1
+    // 越过最后一个兄弟的整棵子树
     while (insertAt < rest.length && inSubtreeOf(rest[insertAt]!.id, last))
       insertAt += 1
   }
@@ -298,13 +320,16 @@ export function tableRowMoveCommand(
 ): DropTarget | null {
   const data = rows.filter(row => row.kind === 'data')
   const self = data.find(row => row.id === id)
+  // 行不存在：没有落点
   if (!self)
     return null
   const siblings = data.filter(row => row.parentId === self.parentId).map(row => row.id)
   const at = siblings.indexOf(id)
+  // 在同层兄弟里找不到：没有落点
   if (at < 0)
     return null
 
+  // 同层前后挪：邻居不存在就没有落点
   if (intent === 'prev' || intent === 'next') {
     const neighbour = intent === 'prev' ? siblings[at - 1] : siblings[at + 1]
     return neighbour == null
@@ -327,6 +352,7 @@ export function tableRowMoveCommand(
  */
 export function canOwnChildren(rows: readonly TableRowDef[], id: string): boolean {
   const row = rows.find(item => item.id === id)
+  // 行不存在：不能收孩子
   if (!row)
     return false
   return !!row.expandable || rows.some(item => item.parentId === id)
@@ -341,6 +367,7 @@ export function treeRowIntentFromKey(
   key: string,
   rtl: boolean,
 ): 'prev' | 'next' | 'outdent' | 'indent' | null {
+  // 上下键是同层前后挪，左右键改缩进（rtl 下对调）
   if (key === 'ArrowUp')
     return 'prev'
   if (key === 'ArrowDown')

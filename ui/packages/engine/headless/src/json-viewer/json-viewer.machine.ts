@@ -36,11 +36,14 @@ export const JSON_VIEWER_TOOLS: readonly JsonViewerTool[] = ['expand', 'wrap', '
  * 数组里有未知的工具名直接抛错：拼错一个名字，那颗钮会悄无声息地不见。
  */
 export function resolveJsonViewerTools(tools: boolean | readonly JsonViewerTool[] | undefined): JsonViewerTool[] {
+  // 没提供或 false：没有工具条
   if (!tools)
     return []
+  // true：全部工具
   if (tools === true)
     return [...JSON_VIEWER_TOOLS]
   const unknown = tools.filter(tool => !JSON_VIEWER_TOOLS.includes(tool))
+  // 有未知的工具名：直接抛错
   if (unknown.length)
     throw new Error(`[xh] JsonViewer 的 tools 只认 ${JSON_VIEWER_TOOLS.join(' / ')}，收到 ${unknown.map(String).join('、')}`)
   return JSON_VIEWER_TOOLS.filter(tool => tools.includes(tool))
@@ -56,6 +59,8 @@ export function jsonChildPath(parent: string, key: string): string {
 
 /** 值的类型标签。JSON 之外的值归到最接近的那一档。 */
 export function jsonValueType(value: unknown): JsonViewerValueType {
+  // null / undefined 归 null，数组归 array，对象归 object，number 与 bigint 归 number，boolean 归 boolean
+  // 其余（含函数、symbol）按 string
   if (value === null || value === undefined)
     return 'null'
   if (Array.isArray(value))
@@ -70,6 +75,7 @@ export function jsonValueType(value: unknown): JsonViewerValueType {
   return 'string'
 }
 
+/** 超过上限就截断并补省略号；没限制（缺省或负数）原样返回 */
 function truncateText(raw: string, maxStringLength: number | undefined): string {
   if (maxStringLength == null || maxStringLength < 0 || raw.length <= maxStringLength)
     return raw
@@ -81,6 +87,7 @@ function truncateText(raw: string, maxStringLength: number | undefined): string 
  * 空对象与空数组不当分支，直接把括号写出来。
  */
 export function jsonValueText(value: unknown, maxStringLength?: number): string {
+  // 按值的类型决定叶子的显示文字
   switch (jsonValueType(value)) {
     case 'array':
       return '[]'
@@ -100,11 +107,14 @@ export function jsonValueText(value: unknown, maxStringLength?: number): string 
   }
 }
 
+/** 是不是对象或数组这类容器（null 除外）。 */
 function isContainer(value: unknown): value is object {
   return typeof value === 'object' && value !== null
 }
 
+/** 容器的成员数；标量为 0。 */
 function memberCount(value: unknown, type: JsonViewerValueType): number {
+  // 数组按长度、对象按自有键数计成员，其余没有成员
   if (type === 'array')
     return (value as unknown[]).length
   if (type === 'object')
@@ -118,8 +128,10 @@ function jsonEntries(
   type: JsonViewerValueType,
   sortKeys: boolean,
 ): Array<{ key: string, value: unknown }> {
+  // 数组：下标当键
   if (type === 'array')
     return (value as unknown[]).map((item, index) => ({ key: String(index), value: item }))
+  // 既不是数组也不是对象：没有成员
   if (type !== 'object')
     return []
   const keys = Object.keys(value as Record<string, unknown>)
@@ -140,18 +152,22 @@ function jsonEntries(
 export function jsonText(value: unknown, sortKeys: boolean, indent = 2): string {
   const pad = (level: number): string => ' '.repeat(indent * level)
 
+  // 递归写一个值：标量直接写，容器按缩进展开，祖先链上出现过的写成循环标记
   const write = (raw: unknown, level: number, ancestors: ReadonlySet<object>): string => {
     const type = jsonValueType(raw)
+    // 标量：直接写字面量
     if (!isContainer(raw)) {
       const literal = typeof raw === 'bigint' ? raw.toString() : JSON.stringify(raw)
       // undefined / 函数 / symbol 在 JSON 里没有写法：退回树上那份文本并按字符串写出，整份仍解析得动
       return literal ?? JSON.stringify(jsonValueText(raw))
     }
+    // 祖先链上已有它：循环引用，写成占位串
     if (ancestors.has(raw))
       return '"[Circular]"'
 
     const entries = jsonEntries(raw, type, sortKeys)
     const [open, close] = type === 'array' ? ['[', ']'] : ['{', '}']
+    // 空容器：一对括号
     if (entries.length === 0)
       return `${open}${close}`
 
@@ -175,6 +191,7 @@ export function jsonText(value: unknown, sortKeys: boolean, indent = 2): string 
  * 解析不了（不是合法 JSON）就原样返回。空对象与空数组写成一对括号，排版与 JSON.stringify(_, null, indent) 一致。
  */
 export function formatJsonSource(source: string, indent = 2): string {
+  // 先试着解析：不是合法 JSON 就原样返回
   try {
     JSON.parse(source)
   }
@@ -186,8 +203,10 @@ export function formatJsonSource(source: string, indent = 2): string {
   let level = 0
   let inString = false
   let escaped = false
+  // 逐字符重排：字符串里的内容原样抄，字符串之外只留结构字符并重新缩进
   for (let i = 0; i < source.length; i++) {
     const ch = source[i]!
+    // 在字符串里：原样抄，遇到收口的引号才出来（转义的引号不算）
     if (inString) {
       out += ch
       if (escaped)
@@ -198,6 +217,7 @@ export function formatJsonSource(source: string, indent = 2): string {
         inString = false
       continue
     }
+    // 字符串之外：括号开新一层，逗号换行，冒号后补一个空格，空白丢掉
     switch (ch) {
       case '"':
         inString = true
@@ -207,8 +227,10 @@ export function formatJsonSource(source: string, indent = 2): string {
       case '[': {
         const close = ch === '{' ? '}' : ']'
         let next = i + 1
+        // 向后跳过空白，看这个括号后面紧跟的是不是配对的收括号
         while (next < source.length && ' \t\n\r'.includes(source[next]!))
           next++
+        // 空对象 / 空数组：写成一对括号，不换行
         if (source[next] === close) {
           out += ch + close
           i = next
@@ -254,6 +276,7 @@ const JSON_NUMBER_CHARS = '0123456789+-.eE'
  */
 export function tokenizeJsonText(text: string): JsonViewerTextSegment[] {
   const out: JsonViewerTextSegment[] = []
+  // 追加一段原文：同类的标点或空白并入上一段
   const push = (piece: string, kind: JsonViewerTokenKind | null): void => {
     const last = out[out.length - 1]
     // 同类的标点与空白接着上一段写；键名与标量各自成段
@@ -265,8 +288,10 @@ export function tokenizeJsonText(text: string): JsonViewerTextSegment[] {
   const plain = (): JsonViewerTextSegment[] => (text ? [{ text, kind: null }] : [])
 
   let i = 0
+  // 从头扫一遍，认不出的字符整段退回不着色
   while (i < text.length) {
     const ch = text[i]!
+    // 空白与标点逐字并段
     if (JSON_WHITESPACE.includes(ch)) {
       push(ch, null)
       i++
@@ -277,6 +302,7 @@ export function tokenizeJsonText(text: string): JsonViewerTextSegment[] {
       i++
       continue
     }
+    // 字符串：找到收口的引号，后面紧跟冒号的是键名，否则是字符串值
     if (ch === '"') {
       let end = i + 1
       while (end < text.length && text[end] !== '"')
@@ -286,12 +312,14 @@ export function tokenizeJsonText(text: string): JsonViewerTextSegment[] {
         return plain()
       end++
       let next = end
+      // 向后跳过空白，找冒号
       while (next < text.length && JSON_WHITESPACE.includes(text[next]!))
         next++
       push(text.slice(i, end), text[next] === ':' ? 'key' : 'string')
       i = end
       continue
     }
+    // 数字：吃到不属于数字的字符为止
     if (ch === '-' || (ch >= '0' && ch <= '9')) {
       let end = i + 1
       while (end < text.length && JSON_NUMBER_CHARS.includes(text[end]!))
@@ -301,6 +329,7 @@ export function tokenizeJsonText(text: string): JsonViewerTextSegment[] {
       continue
     }
     const literal = ['true', 'false', 'null'].find(word => text.startsWith(word, i))
+    // true / false / null 字面量
     if (literal) {
       push(literal, literal === 'null' ? 'null' : 'boolean')
       i += literal.length
@@ -333,6 +362,7 @@ function collectRows(
   const out: JsonViewerNode[] = []
   const { maxItems, maxStringLength, sortKeys } = options
 
+  // 摊一行并递归：算出类型、是否分支、同层位次与父子关系
   const visit = (
     key: string | null,
     raw: unknown,
@@ -364,6 +394,7 @@ function collectRows(
       truncated: false,
     }
     out.push(node)
+    // 标量，或这个分支不往里走（收起）：到此为止
     if (!branch || !shouldDescend(node))
       return
 
@@ -378,6 +409,7 @@ function collectRows(
     shown.forEach((entry, index) => {
       visit(entry.key, entry.value, jsonChildPath(path, entry.key), level + 1, index + 1, size, path, nested)
     })
+    // 有被截掉的成员：补一行占位
     if (rest > 0) {
       out.push({
         value: `${path}[…]`,
@@ -419,6 +451,7 @@ export function jsonExpandedPathsToDepth(
   depth: number,
   options: JsonViewerWalkOptions = {},
 ): string[] {
+  // 深度不是正数：没有要展开的层
   if (!(depth > 0))
     return []
   // 只往 depth 层以内走：再深的分支这一轮不展开，也就不必摊出来
@@ -436,6 +469,7 @@ export function jsonExpandedPathsToDepth(
  */
 export function jsonSeedExpanded(prop: PropFn<JsonViewerSchema>): string[] {
   const declared = prop('defaultExpandedValue')
+  // 作者显式给了初始展开集合：直接用它
   if (declared)
     return declared
   return jsonExpandedPathsToDepth(prop('value'), prop('defaultExpandedDepth') ?? 1, {
@@ -463,6 +497,7 @@ export interface JsonSearchResult {
  */
 export function jsonSearch(value: unknown, search: string | undefined, options: JsonViewerWalkOptions = {}): JsonSearchResult {
   const query = jsonSearchQuery(search)
+  // 没有搜索词或没有数据：没有命中
   if (!query || value === undefined)
     return { matches: [], ancestors: [] }
   const rows = collectRows(value, options, () => true)
@@ -470,12 +505,15 @@ export function jsonSearch(value: unknown, search: string | undefined, options: 
   const matches: string[] = []
   const ancestors = new Set<string>()
   for (const row of rows) {
+    // 截断占位行没有自己的内容：不参与命中
     if (row.truncated)
       continue
     const hit = (row.key ?? '').toLowerCase().includes(query) || row.text.toLowerCase().includes(query)
+    // 键名与值文本都不含搜索词：跳过
     if (!hit)
       continue
     matches.push(row.value)
+    // 沿父链一路向上，记下所有祖先分支，搜索时据此展开
     for (let parent = row.parent; parent != null; parent = byPath.get(parent)?.parent ?? null)
       ancestors.add(parent)
   }
@@ -497,6 +535,7 @@ export const jsonViewerMachine = createMachine({
       value: prop('expandedValue'),
       defaultValue: null,
       isEqual: samePaths,
+      // 展开集合变化时通知作者；还没人碰过（null）时不通知
       onChange: (value) => {
         if (value)
           prop('onExpandedValueChange')?.({ value })
@@ -551,11 +590,13 @@ export const jsonViewerMachine = createMachine({
   },
   // 状态只记复制钮的写入相位，与剪贴板组件同一条路：在途不接第二次，成功后停留一阵再回落
   states: {
+    // idle：没有复制在进行，点复制钮进 copying
     idle: {
       on: {
         'COPY.TRIGGER': { target: 'copying' },
       },
     },
+    // copying：正在写剪贴板，成功进 copied，失败回 idle 并通知
     copying: {
       effects: ['writeText'],
       on: {
@@ -565,6 +606,7 @@ export const jsonViewerMachine = createMachine({
         // 不接 COPY.TRIGGER：写入在途，连点不重复发写请求
       },
     },
+    // copied：对钩停留一阵后回 idle，期间再点可重新写
     copied: {
       effects: ['trackCopiedTimeout'],
       on: {
@@ -576,21 +618,25 @@ export const jsonViewerMachine = createMachine({
   },
   implementations: {
     actions: {
+      // 整体替换展开集合（去重）
       setExpanded: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'EXPANDED.SET')
           return
         context.set('expandedValue', unique(e.value))
       },
+      // 展开一个分支；已展开则不变
       expandBranch: ({ context, event, prop }) => {
         const e = event.current()
         if (e.type !== 'BRANCH.EXPAND')
           return
         const current = context.get('expandedValue') ?? jsonSeedExpanded(prop)
+        // 已经展开：不重复追加
         if (current.includes(e.value))
           return
         context.set('expandedValue', [...current, e.value])
       },
+      // 收起一个分支
       collapseBranch: ({ context, event, prop }) => {
         const e = event.current()
         if (e.type !== 'BRANCH.COLLAPSE')
@@ -598,6 +644,7 @@ export const jsonViewerMachine = createMachine({
         const current = context.get('expandedValue') ?? jsonSeedExpanded(prop)
         context.set('expandedValue', current.filter(v => v !== e.value))
       },
+      // 切换一个分支的展开态
       toggleBranch: ({ context, event, prop }) => {
         const e = event.current()
         if (e.type !== 'BRANCH.TOGGLE')
@@ -608,6 +655,7 @@ export const jsonViewerMachine = createMachine({
           toggleArrayValue(current, e.value),
         )
       },
+      // 记下焦点所在的行，并标记焦点在树内
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'NODE.FOCUS')
@@ -617,6 +665,7 @@ export const jsonViewerMachine = createMachine({
       },
       // 焦点离场只落下高亮：锚点留着，Tab 回来才落得回上次那一行
       clearFocusWithin: ({ context }) => context.set('focusWithin', false),
+      // 记下正被按住的分支行
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -639,13 +688,16 @@ export const jsonViewerMachine = createMachine({
           maxItems: prop('maxItems'),
           sortKeys: prop('sortKeys'),
         })
+        // 没有需要展开的祖先
         if (!ancestors.length)
           return
         const current = context.get('expandedValue') ?? jsonSeedExpanded(prop)
         const missing = ancestors.filter(path => !current.includes(path))
+        // 有还没展开的祖先才写
         if (missing.length)
           context.set('expandedValue', [...current, ...missing])
       },
+      // 记下当前停住的命中行
       setActiveMatch: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'MATCH.SET')
@@ -655,21 +707,25 @@ export const jsonViewerMachine = createMachine({
       scrollToActiveMatch: ({ context, scope }) => {
         const value = context.get('activeMatch')
         const tree = scope.getById(scope.partId('json-viewer', 'tree'))
+        // 没有当前命中，或树节点还没挂上：不滚
         if (value == null || !tree)
           return
         const escape = scope.getWin().CSS?.escape ?? ((raw: string) => raw.replace(/["\\]/g, '\\$&'))
         tree.querySelector<HTMLElement>(`[data-value="${escape(value)}"]`)?.scrollIntoView?.({ block: 'nearest' })
       },
+      // 切换树 / 原文档视图
       setView: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VIEW.SET')
           context.set('view', e.view)
       },
+      // 切换原文档是否自动换行
       setWrap: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'WRAP.SET')
           context.set('wrap', e.wrap)
       },
+      // 把复制失败连同当时写入的那份原文报给作者
       invokeCopyError: ({ prop, event }) => {
         const e = event.current()
         if (e.type !== 'COPY.ERROR')
@@ -677,6 +733,7 @@ export const jsonViewerMachine = createMachine({
         // 取事件带来的那份，不重读数据：写入途中宿主换了 value，报出去的就不是实际写入的那一份
         prop('onCopyError')?.({ error: e.error, value: e.value })
       },
+      // 记下正被按住的工具钮
       startToolPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TOOL.PRESS.START')
@@ -701,10 +758,12 @@ export const jsonViewerMachine = createMachine({
 
         writeToClipboard(scope, value).then(
           () => {
+            // 已离开 copying（含卸载）：这次结果作废
             if (!disposed)
               send({ type: 'COPY.SUCCESS' })
           },
           (error: unknown) => {
+            // 已离开 copying（含卸载）：这次结果作废
             if (!disposed)
               send({ type: 'COPY.ERROR', error, value })
           },

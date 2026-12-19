@@ -52,11 +52,14 @@ interface StripMetrics {
   contentEnd: number
 }
 
+/** 量标签带在主轴上的可见长度与内容长度（含内容起止位置）；没有任何可量的标签时返回 null。 */
 function measureStrip(list: HTMLElement, horizontal: boolean): StripMetrics | null {
   let contentStart = Number.POSITIVE_INFINITY
   let contentEnd = Number.NEGATIVE_INFINITY
+  // 找内容的最前与最后：翻页钮、指示条这类浮在标签带上的固定部件不算
   for (const child of list.children) {
     const el = child as HTMLElement
+    // 固定部件不属于标签内容：跳过
     if (el.dataset.scope === tabsAnatomy.name && STRIP_FIXED_PARTS.has(el.dataset.part ?? ''))
       continue
     // 收起的孩子（display: none）两边都是 0，量进去会把起点拉到 0
@@ -67,6 +70,7 @@ function measureStrip(list: HTMLElement, horizontal: boolean): StripMetrics | nu
     contentStart = Math.min(contentStart, start)
     contentEnd = Math.max(contentEnd, start + size)
   }
+  // 一个可量的孩子都没有：量不出来
   if (contentStart === Number.POSITIVE_INFINITY)
     return null
   const style = list.ownerDocument.defaultView?.getComputedStyle(list)
@@ -86,10 +90,12 @@ function logicalBounds(el: HTMLElement, m: StripMetrics, horizontal: boolean, rt
     : [start - m.contentStart, start + size - m.contentStart]
 }
 
+/** 方向缺省按横排。 */
 function isHorizontal(orientation: 'horizontal' | 'vertical' | undefined): boolean {
   return (orientation ?? 'horizontal') === 'horizontal'
 }
 
+/** 把计算样式里的像素字符串转成数字，缺省或不是数字都当 0。 */
 function px(value: string | undefined): number {
   return Number.parseFloat(value ?? '') || 0
 }
@@ -100,6 +106,7 @@ function px(value: string | undefined): number {
  */
 function pageTriggerReserve(list: HTMLElement, query: ItemQuery, horizontal: boolean, fallback: number): number {
   const el = queryItems(list, query)[0]
+  // 没放这只翻页钮：不占位
   if (!el)
     return 0
   return (horizontal ? el.offsetWidth : el.offsetHeight) || fallback
@@ -112,9 +119,11 @@ function pageTriggerReserve(list: HTMLElement, query: ItemQuery, horizontal: boo
 function overflowTriggerReserve(list: HTMLElement, horizontal: boolean): number {
   const root = list.closest<HTMLElement>(ROOT_SELECTOR)
   const trigger = root ? queryItems(root, tabsOverflowTriggerQuery)[0] : undefined
+  // 没放「更多」钮或它收着：不占位
   if (!trigger || trigger.hidden)
     return 0
   const size = horizontal ? trigger.offsetWidth : trigger.offsetHeight
+  // 钮还没排布（量不到尺寸）：不占位
   if (size === 0)
     return 0
   const style = trigger.ownerDocument.defaultView?.getComputedStyle(trigger)
@@ -160,6 +169,7 @@ export const tabsMachine = createMachine({
   }),
   // 挂载即量一次，让指示条首帧就在位、翻页钮与「更多」钮首帧就知道要不要露面
   entry: ['measureStrip', 'measureOverflow', 'measureIndicator'],
+  // 监听选中值、焦点锚点与可见区的变化，触发记录、挪进视野与重量
   watch: ({ track, context, prop, action }) => {
     // 选中值一变：先记进被选中过的标签，再把被裁掉的选中标签挪进视野，最后重量指示条。指示条量的是排布位、
     // 与位移无关，先后顺序只为让几次更新落在同一轮
@@ -234,6 +244,7 @@ export const tabsMachine = createMachine({
         const liquid = createLiquidIndicator({
           axis: () => (prop('orientation') === 'vertical' ? 'block' : 'inline'),
           host: () => refs.get('getListEl')(),
+          // 液态指示器每一帧把落点、拉伸比例与是否直接到位写回 context
           onFrame: (box, stretch, instant) => {
             context.set('indicator', box)
             context.set('indicatorStretch', stretch)
@@ -251,7 +262,9 @@ export const tabsMachine = createMachine({
       trackResize: ({ scope, action }) => {
         let disposed = false
         const win = scope.getWin()
+        // 窗口尺寸变了：重量标签带与指示条
         const onResize = (): void => {
+          // 效应已清理：忽略清理后才来的那一次
           if (!disposed)
             action(['measureStrip', 'measureIndicator'])
         }
@@ -274,7 +287,9 @@ export const tabsMachine = createMachine({
         let observed: HTMLElement | null = null
         let resizeObserver: ResizeObserver | null = null
         let mutationObserver: MutationObserver | null = null
+        // 重量标签带：放不放得下变了才挪选中标签，最后重量指示条
         const remeasure = (): void => {
+          // 效应已清理：不再量
           if (disposed)
             return
           const before = context.get('scrollMax')
@@ -285,28 +300,35 @@ export const tabsMachine = createMachine({
             action(['revealSelected'])
           action(['measureIndicator'])
         }
+        // 重新登记要盯的节点：标签带自己加上它当前的每个孩子
         const observeChildren = (list: HTMLElement): void => {
+          // 宿主没有 ResizeObserver：不盯
           if (!resizeObserver)
             return
           resizeObserver.disconnect()
           resizeObserver.observe(list)
+          // 孩子的尺寸变化也要盯，标签换尺寸才能触发重量
           for (const child of list.children)
             resizeObserver.observe(child)
         }
+        // 找到标签带就挂上尺寸与增减观察；标签带没变就不重复挂
         const attach = (): void => {
           const list = refs.get('getListEl')()
+          // 标签带还没渲染出来，或已经盯着它了：不重复挂
           if (!list || list === observed)
             return
           resizeObserver?.disconnect()
           mutationObserver?.disconnect()
           observed = list
           const ResizeObserverCtor = win.ResizeObserver
+          // 宿主有 ResizeObserver 才挂尺寸观察
           if (ResizeObserverCtor) {
             resizeObserver = new ResizeObserverCtor(remeasure)
             observeChildren(list)
           }
           // 标签增减不改标签带自己的盒（宽度由外面给），得盯住孩子的进出，新来的孩子也要量尺寸
           const MutationObserverCtor = win.MutationObserver
+          // 宿主有 MutationObserver 才盯孩子增减
           if (MutationObserverCtor) {
             mutationObserver = new MutationObserverCtor(() => {
               observeChildren(list)
@@ -341,8 +363,10 @@ export const tabsMachine = createMachine({
         const win = scope.getWin() as Window & typeof globalThis
         let observed: HTMLElement | null = null
         let stop: (() => void) | null = null
+        // 找到标签带就挂上溢出观察并量一次；标签带没变就只量一次
         const attach = (): void => {
           const list = refs.get('getListEl')()
+          // 标签带换了（或首次出现）：先停掉旧的溢出观察，再对新的挂
           if (list && list !== observed) {
             stop?.()
             observed = list
@@ -357,6 +381,7 @@ export const tabsMachine = createMachine({
         let disposed = false
         attach()
         flush(() => {
+          // 效应已清理：不再挂
           if (!disposed)
             attach()
         })
@@ -378,8 +403,10 @@ export const tabsMachine = createMachine({
         const win = scope.getWin()
         let observed: HTMLElement | null = null
         let stop: (() => void) | undefined
+        // 找到标签带就挂上增删与换位的动效观察；挂上后通知机器撤掉 data-instant
         const attach = (): void => {
           const list = refs.get('getListEl')()
+          // 标签带还没渲染出来，或已经挂过：不重复挂
           if (!list || list === observed)
             return
           stop?.()
@@ -412,8 +439,10 @@ export const tabsMachine = createMachine({
       trackPointer: ({ prop, refs, scope, send }) => {
         const session = createMultiPointerSession({
           doc: resolveSessionDoc(scope.getDoc().documentElement),
+          // 手指或鼠标移动：按正在跑的是平移还是换位拖动，把主轴上的坐标发成对应的移动事件
           onChange: (points: readonly { clientX: number, clientY: number }[]) => {
             const first = points[0]
+            // 会话里没有指针点：忽略
             if (!first)
               return
             // 轴在这里现读，不在效应顶部求值：会话是根级效应建的、只在 INIT 挂一次，
@@ -423,8 +452,10 @@ export const tabsMachine = createMachine({
             // 同一个会话两种手势：触屏按在标签带上是平移，鼠标按在标签上是换位拖动；哪一场在跑看 refs.pan
             send(refs.get('pan') ? { type: 'PAN.MOVE', point } : { type: 'TAB_DRAG.MOVE', point })
           },
+          // 指针抬起或被系统收走：按正在跑的手势发结束或取消
           onEnd: ({ reason }: { reason: string }) => {
             const canceled = reason === 'pointercancel'
+            // 正在平移就收平移，否则收换位拖动
             if (refs.get('pan'))
               send({ type: canceled ? 'PAN.CANCEL' : 'PAN.END' })
             else
@@ -448,6 +479,7 @@ export const tabsMachine = createMachine({
     },
     actions: {
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 记下正被按住的标签
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -459,23 +491,28 @@ export const tabsMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
+      // 写入选中值：外部设值、点选与方向键导航都走这里
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET' || e.type === 'TRIGGER.SELECT' || e.type === 'TRIGGER.NAVIGATE')
           context.set('value', e.value)
       },
+      // 记下焦点锚点：点选、聚焦与方向键导航都会挪它
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.SELECT' || e.type === 'TRIGGER.FOCUS' || e.type === 'TRIGGER.NAVIGATE')
           context.set('focusedValue', e.value)
       },
       clearFocusedValue: ({ context }) => context.set('focusedValue', null),
+      // 把当前选中项记进「被选中过」的标签，只增不减
       recordVisited: ({ context }) => {
         const value = context.get('value') ?? null
         const visited = context.get('visited')
+        // 这个标签是第一次被选中：记一笔
         if (value != null && !visited.includes(value))
           context.set('visited', [...visited, value])
       },
+      // 换位拖动起手：记下各标签位置、起点与拖动源；整个标签起手时要走够激活距离才算拖动
       startTabDrag: ({ context, refs, event }) => {
         const e = event.current()
         if (e.type !== 'TAB_DRAG.START')
@@ -487,9 +524,11 @@ export const tabsMachine = createMachine({
         context.set('announcement', '')
       },
 
+      // 拖动中：先看是否走够激活距离，再按指针位置命中落点（落在自己身上不算）
       trackTabDrag: ({ context, prop, refs, event }) => {
         const e = event.current()
         const session = refs.get('tabDrag')
+        // 没有拖动会话（起手被拒）：忽略
         if (e.type !== 'TAB_DRAG.MOVE' || !session)
           return
         // 两件事在两个坐标系里判：
@@ -511,6 +550,7 @@ export const tabsMachine = createMachine({
         context.set('dropTarget', hit && hit.targetValue !== session.value ? hit : null)
       },
 
+      // 放手收尾：没走够激活距离只是点击；激活过的按落点换位，没有落点则播报拒绝
       endTabDrag: ({ context, prop, refs }) => {
         const session = refs.get('tabDrag')
         const target = context.get('dropTarget')
@@ -518,6 +558,7 @@ export const tabsMachine = createMachine({
         // 没激活过就只是按了一下：那是一次点击，不是拖动
         if (!session?.activated)
           return
+        // 没落在任何标签前后（或落在自己身上）：本次换位被拒
         if (!target) {
           announceTabMove(context, prop, 'rejected', session.value)
           return
@@ -525,13 +566,16 @@ export const tabsMachine = createMachine({
         commitTabMove(context, prop, session.value, target, 'dropped')
       },
 
+      // 取消拖动：清掉会话，真拖起来过的播报取消
       cancelTabDrag: ({ context, prop, refs }) => {
         const session = refs.get('tabDrag')
         clearTabDrag(context, refs)
+        // 只有真拖起来过才播报取消
         if (session?.activated)
           announceTabMove(context, prop, 'canceled', session.value)
       },
 
+      // 键盘 Alt + 方向键换位：直接按目标提交一次换位，不经拖动态
       moveTabBy: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'TAB.MOVE_BY')
@@ -539,6 +583,7 @@ export const tabsMachine = createMachine({
         commitTabMove(context, prop, e.value, e.target, 'moved')
       },
 
+      // 把关闭意图（标签 value 与剩余标签序）报给使用者，库不改标签序
       invokeOnTabClose: ({ prop, event }) => {
         const e = event.current()
         if (e.type !== 'TAB.CLOSE')
@@ -548,17 +593,13 @@ export const tabsMachine = createMachine({
 
       invokeOnTabAdd: ({ prop }) => prop('onTabAdd')?.(),
 
+      // 记下新增钮是否被按住
       setAddPressed: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ADD.PRESS')
           context.set('addPressed', e.pressed)
       },
 
-      /**
-       * 量指示条。必须量两遍：同步那遍照顾"标签早就在 DOM 里"的常规情形，推迟那遍照顾首帧
-       * （WC 侧的身份标记要等首次 wire 才写上，这一刻一个标签都查不到）。
-       * cell 带 isEqual，量到同一结果不会多推更新。
-       */
       /** 量标签带放不放得下：内容超出可见长度的那一截就是位移上限；上限缩了，已有的位移跟着夹回来。 */
       measureStrip: ({ refs, prop, context }) => {
         const list = refs.get('getListEl')()
@@ -578,15 +619,19 @@ export const tabsMachine = createMachine({
           context.set('scroll', scrollMax)
         }
       },
+      // 往前翻一页：目标是当前目标位移再退一页（可见长度的一定比例）
       scrollPrev: (params) => {
         const list = params.refs.get('getListEl')()
         const m = list && measureStrip(list, isHorizontal(params.prop('orientation')))
+        // 量不到标签带（还没渲染）：不翻
         if (m)
           startScroll(params, scrollTarget(params) - m.viewport * SCROLL_PAGE_RATIO)
       },
+      // 往后翻一页：目标是当前目标位移再进一页（可见长度的一定比例）
       scrollNext: (params) => {
         const list = params.refs.get('getListEl')()
         const m = list && measureStrip(list, isHorizontal(params.prop('orientation')))
+        // 量不到标签带（还没渲染）：不翻
         if (m)
           startScroll(params, scrollTarget(params) + m.viewport * SCROLL_PAGE_RATIO)
       },
@@ -596,12 +641,15 @@ export const tabsMachine = createMachine({
         if (e.type === 'SCROLL.BY')
           startScroll(params, scrollTarget(params) + e.delta)
       },
+      // 补间的每一帧：按已过时间算出此刻位移写回，走完就收掉补间
       stepScroll: ({ refs, scope, context }) => {
         const tween = refs.get('scrollTween')
+        // 没有在跑的补间：忽略
         if (!tween)
           return
         const elapsed = frameNow(scope.getWin()) - tween.startedAt
         context.set('scroll', clampScroll(tweenValueAt({ from: tween.from, to: tween.to, duration: tween.duration, easing: tween.ease }, elapsed), context.get('scrollMax')))
+        // 补间走完：停掉并清掉引用
         if (isTweenDone(elapsed, tween.duration)) {
           tween.stop()
           refs.set('scrollTween', null)
@@ -624,10 +672,13 @@ export const tabsMachine = createMachine({
       trackPan: ({ refs, context, prop, event }) => {
         const e = event.current()
         const pan = refs.get('pan')
+        // 没有进行中的平移（按下时没起手）：忽略
         if (e.type !== 'PAN.MOVE' || !pan)
           return
         const delta = e.point - pan.origin
+        // 还没算平移：先看是否走够激活距离
         if (!pan.activated) {
+          // 没走够激活距离：继续等，当作可能只是一次点按
           if (!shouldActivate({ x: delta, y: 0 }))
             return
           refs.set('pan', { ...pan, activated: true })
@@ -659,6 +710,7 @@ export const tabsMachine = createMachine({
       /** 量「更多」下拉该列哪几个标签并写回；列表由空变有、由有变空（钮露面 / 收起）也照写。 */
       measureOverflow: (params) => {
         const next = overflowTabs(params)
+        // 标签带没有排布（返回 null）：保留上一轮结果
         if (next)
           params.context.set('overflowItems', next)
       },
@@ -669,6 +721,7 @@ export const tabsMachine = createMachine({
        */
       refreshOverflow: (params) => {
         const next = overflowTabs(params)
+        // 只在「有没有」不变时才写：有无变化留给 trackOverflow 排到下一帧那一次
         if (next && (next.length === 0) === (params.context.get('overflowItems').length === 0))
           params.context.set('overflowItems', next)
       },
@@ -683,12 +736,19 @@ export const tabsMachine = createMachine({
           return
         const list = params.refs.get('getListEl')()
         const tab = list ? queryItems(list, tabsTriggerQuery).find(el => itemValue(el) === e.value) : undefined
+        // 标签找不到或当下是禁用的：不选
         if (!tab || isItemDisabled(tab))
           return
         params.context.set('value', e.value)
         revealTab(params, e.value)
       },
+      /**
+       * 量选中标签的落点交给指示条。必须量两遍：同步那遍照顾"标签早就在 DOM 里"的常规情形，
+       * 推迟那遍照顾首帧（WC 侧的身份标记要等首次 wire 才写上，这一刻一个标签都查不到）。
+       * cell 带 isEqual，量到同一结果不会多推更新。
+       */
       measureIndicator: ({ refs, prop, context, flush }) => {
+        // 量一次并交给指示器
         const run = (): void => {
           const list = refs.get('getListEl')()
           const value = context.get('value') ?? null
@@ -697,6 +757,7 @@ export const tabsMachine = createMachine({
             const liquid = refs.get('liquidIndicator')
             const glide = !!refs.get('indicatorGlide')
             refs.set('indicatorGlide', false)
+            // 液态指示器已建好：交给它落位，换项时走弹簧
             if (liquid) {
               liquid.place(box, value, { glide })
             }
@@ -706,11 +767,13 @@ export const tabsMachine = createMachine({
               context.set('indicatorInstant', true)
             }
           }
+          // 没有标签带或没有选中值：指示条收起
           if (!list || value == null) {
             place(null)
             return
           }
           const trigger = queryItems(list, tabsTriggerQuery).find(el => itemValue(el) === value)
+          // 选中值对应的标签不在 DOM 里：指示条收起
           if (!trigger) {
             place(null)
             return
@@ -727,6 +790,7 @@ export const tabsMachine = createMachine({
   },
 })
 
+/** 把位移夹在 0 到上限之间。 */
 function clampScroll(next: number, max: number): number {
   return Math.min(Math.max(0, next), max)
 }
@@ -751,9 +815,11 @@ function startScroll({ refs, scope, context, send }: ScrollParams, target: numbe
   refs.get('scrollTween')?.stop()
   refs.set('scrollTween', null)
   const from = context.get('scroll')
+  // 已经在目标位置：不用动
   if (from === to)
     return
   const list = refs.get('getListEl')()
+  // 没有标签带节点或处于减弱动效：不播补间，一步到位
   if (!list || resolveMotionPreference(list) === 'reduce') {
     context.set('scroll', to)
     return
@@ -774,17 +840,20 @@ function revealTab(params: ScrollParams, value: string | null): void {
   const { refs, prop, context } = params
   const list = refs.get('getListEl')()
   const scrollMax = context.get('scrollMax')
+  // 没有标签带、没有目标标签，或标签带放得下无需位移：不用挪
   if (!list || value == null || scrollMax <= 0)
     return
   const trigger = queryItems(list, tabsTriggerQuery).find(el => itemValue(el) === value)
   const horizontal = isHorizontal(prop('orientation'))
   const m = trigger && measureStrip(list, horizontal)
+  // 标签不在 DOM 里或量不到标签带：不挪
   if (!trigger || !m)
     return
   const [start, end] = logicalBounds(trigger, m, horizontal, (prop('dir') ?? 'ltr') === 'rtl')
   const scroll = scrollTarget(params)
   const visibleStart = scroll + pageTriggerReserve(list, PREV_TRIGGER_QUERY, horizontal, trigger.offsetHeight)
   const visibleEnd = scroll + m.viewport - pageTriggerReserve(list, NEXT_TRIGGER_QUERY, horizontal, trigger.offsetHeight)
+  // 已整个在可见区里：不动
   if (start >= visibleStart && end <= visibleEnd)
     return
   // 起点在前就对齐起点；否则对齐终点。比可见区还宽的标签也对齐起点：标签名的开头比结尾要紧
@@ -800,10 +869,12 @@ function revealTab(params: ScrollParams, value: string | null): void {
 function overflowTabs({ refs, prop, context }: Pick<Params<TabsSchema>, 'refs' | 'prop' | 'context'>): TabsOverflowItem[] | null {
   const list = refs.get('getListEl')()
   const scrollMax = context.get('scrollMax')
+  // 没有标签带或放得下：下拉里一个都不列
   if (!list || scrollMax <= 0)
     return []
   const horizontal = isHorizontal(prop('orientation'))
   const m = measureStrip(list, horizontal)
+  // 标签带还没排布：返回 null，保留上一轮结果
   if (!m)
     return null
   const rtl = (prop('dir') ?? 'ltr') === 'rtl'
@@ -869,6 +940,7 @@ function commitTabMove(
   kind: DragAnnounceKind,
 ): void {
   const moved = reorderFlat(tabValues(prop), value, target)
+  // 换位算不出结果（被拖项不在序列里或落点没变）：播报拒绝，不通知使用者
   if (!moved) {
     announceTabMove(context, prop, 'rejected', value)
     return

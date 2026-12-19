@@ -23,6 +23,7 @@ export interface DialogContext extends OverlayWiring {
 /** 页脚确定与取消两颗钮的回调；pending 与 actionError 两个状态由这里持有。 */
 export type DialogActionNotifiers = Pick<DialogActionIntents, 'onConfirm' | 'onConfirmError' | 'onCancelPress'>
 
+/** 对话框的上下文：交给通用模态面板钩子，带上对话框的机器与 connect。 */
 export function useDialog(props: DialogSchema['props'], actions?: DialogActionNotifiers): DialogContext {
   return useModalSurface({ machine: dialogMachine, connect: connectDialog, props, actions })
 }

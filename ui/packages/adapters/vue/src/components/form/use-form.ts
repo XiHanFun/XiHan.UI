@@ -42,6 +42,7 @@ export interface FormContext {
   reset: () => void
 }
 
+/** 建表单机器与连接层，并把命令式入口摊平到返回值上。 */
 export function useForm(props: Props, callbacks: FormNotifiers = {}): FormContext {
   const rootRef = ref<HTMLElement | null>(null)
 

@@ -69,16 +69,19 @@ export class XhButtonGroupElement extends XhElement {
   private readonly segmentObserver = new MutationObserver((records) => {
     const authoredChange = records.some(record => [...record.addedNodes, ...record.removedNodes]
       .some(node => node instanceof Element && !node.hasAttribute('data-xh-button-group-separator')))
+    // 只有作者增删了节点才重新接线：自己生成的分隔线变动不算
     if (authoredChange)
       this.requestUpdate()
   })
 
+  /** 元素移出文档：停掉对分段的观察并放掉根节点引用。 */
   override disconnectedCallback(): void {
     this.segmentObserver.disconnect()
     this.observedRoot = null
     super.disconnectedCallback()
   }
 
+  /** 每次更新：读 property、接根属性、同步分隔线，再把整组禁用与形态落到各段。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const props = this.configured('button-group', {
@@ -94,10 +97,12 @@ export class XhButtonGroupElement extends XhElement {
 
     const root = this.getPart('root')
     this.observeSegments(root)
+    // 有根节点才接属性
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
     const separators = root ? this.syncAutomaticSeparators(root, api.split) : []
+    // 给自动生成的分隔线补上读屏隐藏、方向与禁用标记
     for (const separator of separators) {
       separator.setAttribute('aria-hidden', 'true')
       separator.setAttribute('data-orientation', api.orientation === 'horizontal' ? 'vertical' : 'horizontal')
@@ -113,10 +118,12 @@ export class XhButtonGroupElement extends XhElement {
 
   /** ButtonGroup 的按钮不是本组件 part，单独观察 root 的直接子节点。 */
   private observeSegments(root: HTMLElement | null): void {
+    // 根节点没变：继续观察，不用重建
     if (root === this.observedRoot)
       return
     this.segmentObserver.disconnect()
     this.observedRoot = root
+    // 有新根节点：观察它直接子节点的增删
     if (root)
       this.segmentObserver.observe(root, { childList: true })
   }
@@ -126,7 +133,9 @@ export class XhButtonGroupElement extends XhElement {
     const children = [...root.children] as HTMLElement[]
     const generated = children.filter(child => child.hasAttribute('data-xh-button-group-separator'))
 
+    // 没开 split：把已生成的分隔线全部摘掉
     if (!enabled) {
+      // 逐个摘掉
       for (const separator of generated)
         separator.remove()
       return []
@@ -135,11 +144,14 @@ export class XhButtonGroupElement extends XhElement {
     const segments = children.filter(child => !child.hasAttribute('data-xh-button-group-separator'))
     const current = generated.length === Math.max(0, segments.length - 1)
       && segments.slice(1).every((segment, index) => segment.previousElementSibling === generated[index])
+    // 分隔线数量与位置都对（每两段之间一条）：沿用
     if (current)
       return generated
 
+    // 对不上：全部拆掉重建
     for (const separator of generated)
       separator.remove()
+    // 第一段之前不要，其余每段前面插一条
     for (const segment of segments.slice(1)) {
       const separator = root.ownerDocument.createElement('span')
       separator.setAttribute('data-xh-button-group-separator', '')
@@ -154,11 +166,15 @@ export class XhButtonGroupElement extends XhElement {
    * 分隔线不是段，跳过它。
    */
   private applyGroupDisabled(root: HTMLElement, groupDisabled: boolean, separators: readonly HTMLElement[]): void {
+    // 逐个直接子节点处理
     for (const child of root.children) {
+      // 分隔线不是段：跳过
       if (separators.includes(child as HTMLElement))
         continue
+      // 首次见到这一段：记下作者自己有没有写 disabled，之后以它为底
       if (!this.declaredDisabled.has(child))
         this.declaredDisabled.set(child, child.hasAttribute('disabled'))
+      // 整组禁用，或作者本来就给这一段写了 disabled：保持禁用，否则撤掉
       child.toggleAttribute('disabled', groupDisabled || this.declaredDisabled.get(child)!)
     }
   }
@@ -170,19 +186,25 @@ export class XhButtonGroupElement extends XhElement {
    * 段是菜单这类宿主时，写到它直接带的触发器 xh-button 上；宿主自己的 tone / size 管的是弹出的内容，不动它。
    */
   private applyGroupAxes(root: HTMLElement, axes: Record<GroupAxis, string | undefined>, separators: readonly HTMLElement[]): void {
+    // 逐个直接子节点：分隔线与不承接组形态的段跳过
     for (const child of root.children) {
       const button = separators.includes(child as HTMLElement) ? null : segmentButton(child)
+      // 这一段里没有可接的 xh-button：跳过
       if (!button)
         continue
       let declared = this.declaredAxes.get(button)
+      // 首次见到这个按钮：建一份「作者自写值」的记录
       if (!declared) {
         declared = {}
         this.declaredAxes.set(button, declared)
       }
+      // 对 variant / tone / size 逐个处理
       for (const axis of GROUP_AXES) {
+        // 首次记下作者自己写的值（没写为 null），之后保留
         if (!(axis in declared))
           declared[axis] = button.getAttribute(axis)
         const value = declared[axis] ?? axes[axis]
+        // 作者没写、组也没给：撤掉属性；否则写成作者的值或组的值
         if (value == null)
           button.removeAttribute(axis)
         else
@@ -194,6 +216,7 @@ export class XhButtonGroupElement extends XhElement {
 
 /** 一段里承接组形态的按钮：段本身是 xh-button 就是它，段是包着触发器的宿主时是它直接带的触发器 xh-button。 */
 function segmentButton(child: Element): Element | null {
+  // 段本身就是 xh-button
   if (child.localName === 'xh-button')
     return child
   return child.querySelector(':scope > xh-button[data-xh-part="trigger"]')

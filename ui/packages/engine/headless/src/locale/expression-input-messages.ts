@@ -179,6 +179,7 @@ const FUNCTIONS_ZH_CN: Readonly<Record<string, string>> = {
 
 /** 问题说明（英文）。 */
 export function expressionIssueEnUS(code: string, data: IssueData): string {
+  // 按问题代码取说明；不认识的代码原样返回代码本身
   switch (code) {
     case 'XH_EXPR_EMPTY': return 'The expression is empty'
     case 'XH_EXPR_TOO_LONG': return `The expression is longer than ${data.max} characters`
@@ -220,6 +221,7 @@ export function expressionIssueEnUS(code: string, data: IssueData): string {
 
 /** 问题说明（中文）。 */
 export function expressionIssueZhCN(code: string, data: IssueData): string {
+  // 按问题代码取说明；不认识的代码原样返回代码本身
   switch (code) {
     case 'XH_EXPR_EMPTY': return '表达式为空'
     case 'XH_EXPR_TOO_LONG': return `表达式超过 ${data.max} 个字符`

@@ -153,6 +153,7 @@ export class XhHierarchyChartElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素属性与四个通知回调整理成机器的 props。 */
   private machineProps(): Partial<HierarchyChartSchema['props']> {
     return {
       data: this.data,
@@ -249,12 +250,14 @@ export class XhHierarchyChartElement extends XhElement {
   #tooltipKey = ''
   readonly #a11y = new ChartA11yPainter()
 
+  /** 每次更新后把 connect 算出的属性写到各部件上；路径、图例、图元、提示框与空态的内容由元素生成。 */
   protected wire(): void {
     const api = connectHierarchyChart(this.ctrl.service, wcNormalize)
     const root = this.put('root', api.getRootProps())
     this.put('caption', api.getCaptionProps())
 
     const path = this.put('path', api.getPathProps())
+    // 作者没写的部件没有地方铺内容，写了才铺
     if (path)
       this.#paintPath(path, api)
 
@@ -273,13 +276,16 @@ export class XhHierarchyChartElement extends XhElement {
       this.#paintTooltip(tooltip, api)
 
     const empty = this.put('empty', api.getEmptyProps())
+    // 空态留空时写入文案：取数中是加载文案，否则是空态文案
     if (empty && !hasAuthorContent(empty)) {
       const [own] = generatedChildren(empty)
       const span = own ?? empty.appendChild(createGeneratedElement(empty.ownerDocument, 'span'))
+      // 文案没变就不重写
       if (span.textContent !== api.emptyText)
         span.textContent = api.emptyText
     }
 
+    // 根部件在场才铺读屏摘要与数据表
     if (root)
       this.#a11y.paint(root, api, this.spreader)
   }
@@ -289,11 +295,13 @@ export class XhHierarchyChartElement extends XhElement {
     reconcile(parent, marks, this.#keys, mark => mark.key, (mark, reuse) => this.#paintMark(parent.ownerDocument, mark, reuse, api))
   }
 
+  /** 画一个标记：标签名一致就复用旧节点，否则新建 SVG 元素；分组递归画子标记，文字标记写文字。 */
   #paintMark(doc: Document, mark: ChartMark, reuse: Element | undefined, api: HierarchyChartApi): Element {
     const tag = api.markTag(mark)
     const node = reuse?.localName === tag ? reuse : doc.createElementNS(SVG_NS, tag)
     node.setAttribute(GEN_ATTR, '')
     this.spreader.spread(node as HTMLElement, api.getMarkProps(mark))
+    // 分组递归画子标记；文字标记只在文字变了才重写
     if (mark.kind === 'group')
       this.#paintMarks(node, mark.children, api)
     else if (mark.kind === 'text' && node.textContent !== mark.text)
@@ -307,6 +315,7 @@ export class XhHierarchyChartElement extends XhElement {
     reconcile(path, api.path, this.#keys, item => item.key ?? TOP_KEY, (item, reuse) => {
       const button = reuse instanceof HTMLButtonElement ? reuse : createGeneratedElement(doc, 'button')
       this.spreader.spread(button, api.getPathItemProps(item))
+      // 名字没变就不重写
       if (button.textContent !== item.name)
         button.textContent = item.name
       return button
@@ -318,6 +327,7 @@ export class XhHierarchyChartElement extends XhElement {
     const doc = legend.ownerDocument
     reconcile(legend, api.legendScales, this.#keys, scale => `level:${scale.level}`, (scale, reuse) => {
       const node = reuse ?? createGeneratedElement(doc, 'div')
+      // 色阶节点固定四个 span（名字、低端的值、渐变条、高端的值），数量不对就重建
       if (node.children.length !== 4)
         node.replaceChildren(...Array.from({ length: 4 }, () => doc.createElement('span')))
       const [name, min, bar, max] = Array.from(node.children) as HTMLElement[]
@@ -326,6 +336,7 @@ export class XhHierarchyChartElement extends XhElement {
       this.spreader.spread(min!, api.getLegendScaleValueProps('min'))
       this.spreader.spread(bar!, api.getLegendScaleBarProps())
       this.spreader.spread(max!, api.getLegendScaleValueProps('max'))
+      // 三处文字没变就不重写
       for (const [el, text] of [[name!, scale.name], [min!, scale.min], [max!, scale.max]] as const) {
         if (el.textContent !== text)
           el.textContent = text
@@ -336,15 +347,19 @@ export class XhHierarchyChartElement extends XhElement {
 
   /** 提示框留空时写缺省内容：头部是从当前的根到节点的路径，下面是数值与两种占比。 */
   #paintTooltip(tooltip: HTMLElement, api: HierarchyChartApi): void {
+    // 作者在提示框里写了内容：不覆盖
     if (hasAuthorContent(tooltip))
       return
     const model = api.tooltip
     // 色标画成节点的颜色：换了节点就要重写，哪怕数值碰巧一样
     const key = model ? JSON.stringify([model.header, api.active?.seriesId ?? null, model.rows.map(row => [row.key, row.value, row.name])]) : ''
+    // 内容与上次一样、且生成的节点还在（或本就不该有）：不重画
     if (key === this.#tooltipKey && (generatedChildren(tooltip).length > 0) === (model != null))
       return
     this.#tooltipKey = key
+    // 清掉上次生成的节点
     for (const node of generatedChildren(tooltip)) node.remove()
+    // 没有激活的节点：提示框留空
     if (!model)
       return
     const doc = tooltip.ownerDocument

@@ -173,6 +173,7 @@ export class XhTourElement extends XhPortalHostElement {
     { scope: this.tourScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素属性收成机器 props；标题与说明只引用作者真写了的。 */
   private machineProps(): Partial<TourSchema['props']> {
     return {
       steps: this.steps,
@@ -200,6 +201,7 @@ export class XhTourElement extends XhPortalHostElement {
     }
   }
 
+  /** 告诉基类：被搬进 Portal 的那几个根里也有本元素的部件，查找部件时要一并看。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -235,13 +237,16 @@ export class XhTourElement extends XhPortalHostElement {
    * 每帧回读无法区分作者写的还是上一帧自己写的，一旦写过就无法交还。
    */
   private fillText(el: HTMLElement | null, text: string | undefined): void {
+    // 没有节点或没有文案：不处理
     if (!el || text === undefined)
       return
     let owned = this.ownsText.get(el)
+    // 首次见到：空节点归本元素管，写了内容的归作者，之后不再改判
     if (owned === undefined) {
       owned = (el.textContent ?? '').trim() === ''
       this.ownsText.set(el, owned)
     }
+    // 归作者，或文字已经一致：不写
     if (!owned || el.textContent === text)
       return
     el.textContent = text
@@ -250,6 +255,7 @@ export class XhTourElement extends XhPortalHostElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 接线：先关注说明节点的内容变化，再按当前机器接线。 */
   protected wire(): void {
     this.descriptionWatch.watch(this.getPart('description'))
     this.wireWith(this.ctrl.service)
@@ -305,18 +311,22 @@ export class XhTourElement extends XhPortalHostElement {
     // 先撤掉它再让 Presence 采样，UA 的 [hidden] 才不会把真实退场动画压成 display:none。
     // positioner 是 content 的祖先，也必须一并留住；showBackdrop / anchored 为假时不把本来就不存在的表面拉出来。
     if (this.overlay.visible) {
+      // 定位层先露出
       if (positioner) {
         positioner.toggleAttribute('hidden', false)
         this.setPartHidden(positioner, false)
       }
+      // 气泡内容
       if (this.contentNode) {
         this.contentNode.toggleAttribute('hidden', false)
         this.setPartHidden(this.contentNode, false)
       }
+      // 遮罩：关了 showBackdrop 就不拉出来
       if (this.backdropNode && (this.showBackdrop ?? true)) {
         this.backdropNode.toggleAttribute('hidden', false)
         this.setPartHidden(this.backdropNode, false)
       }
+      // 高亮框：居中步不拉出来
       if (spotlight && api.anchored) {
         spotlight.toggleAttribute('hidden', false)
         this.setPartHidden(spotlight, false)
@@ -330,8 +340,10 @@ export class XhTourElement extends XhPortalHostElement {
       content: !visible,
       arrow: !visible || !api.anchored,
     }
+    // 五个视觉部件按可见态落到 hidden 属性与隐藏标记
     for (const name of ['backdrop', 'spotlight', 'positioner', 'content', 'arrow']) {
       const el = this.getPart(name)
+      // 作者没写这个部件：跳过
       if (!el)
         continue
       const hidden = hiddenOf[name]!
@@ -341,6 +353,7 @@ export class XhTourElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 断开时依次收掉说明观察与 Portal，走基类清理，再立刻结清退场；没在展开就把视觉部件全部隐藏。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     this.portal.dispose()
@@ -348,6 +361,7 @@ export class XhTourElement extends XhPortalHostElement {
     // 层由展开态的效应自己入栈出栈，断开时机器停机会一并撤掉，这里无需再管
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 没在展开态：把五个视觉部件标成隐藏
     if (this.ctrl.service.state.get() !== 'open') {
       for (const name of ['backdrop', 'spotlight', 'positioner', 'content', 'arrow']) {
         const el = this.getPart(name)

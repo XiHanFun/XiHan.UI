@@ -58,6 +58,7 @@ export function alignVisibleStart(
 ): void {
   const target = parseCalendarDate(value)
   const start = parseCalendarDate(context.get('visibleStart'))
+  // 日期解析不了，或还没记下视窗起点：没有基准可对齐
   if (!target || !start)
     return
   // 一页跨多少个月由视图定；按月算会把落在窗内的格子判成走出去，于是每点一下就整窗翻一页
@@ -68,6 +69,7 @@ export function alignVisibleStart(
   const span = (visibleCountOf(prop('visibleCount')) - 1) * page
   // 周视图：落点那一周只要列在窗内任一页的名单上就不挪窗——跨月的首尾周按周首日归月会判成走出去
   if (view === 'week') {
+    // 窗里有几页就逐页核对，任一页的周名单里列着落点那一周就不挪窗
     for (let offset = 0; offset <= span; offset += page) {
       if (calendarWeekListedIn(target, first.add({ months: offset })))
         return
@@ -101,6 +103,7 @@ export function calendarBaseContext<S extends CalendarBaseSchema>(
       defaultValue: prop('defaultFocusedValue') ?? null,
       // 兜底（退回选中值或今天）留在连接层，兜底出来的日子不发回调
       onChange: (focusedValue) => {
+        // 聚焦日被清空（null）时不通知宿主
         if (focusedValue != null)
           prop('onFocusedValueChange')?.({ focusedValue })
       },
@@ -138,11 +141,13 @@ export function trackPageFade<S extends CalendarBaseSchema>(): EffectFn<S> {
     track([() => context.get('visibleStart'), () => context.get('activeView')], () => {
       flush(() => {
         const grid = refs.get('getGridEl')()
+        // 网格节点还没挂上或已卸掉：没有东西可淡入
         if (!grid)
           return
         const scope = grid.getAttribute('data-scope')
         const root = grid.closest(`[data-scope='${scope}'][data-part='root']`)
         const grids = root ? [...root.querySelectorAll<HTMLElement>(`[data-scope='${scope}'][data-part='grid']`)] : [grid]
+        // 多面板时每张网格一起淡入
         for (const el of grids) {
           const motion = readMotion(el)
           void animate(el, [{ opacity: 0 }, { opacity: 1 }], {
@@ -176,6 +181,7 @@ export function calendarBaseActions<S extends CalendarBaseSchema>(
   },
 ): Record<CalendarBaseAction, ActionFn<S>> {
   return {
+    // 处理 FOCUS.SET：改写聚焦日，并视情况挪视窗；指针按压邻月格只暂存、不翻页
     setFocusedValue: (params) => {
       const { context, prop, event } = params
       const e = event.current() as CalendarBaseEvent
@@ -214,6 +220,7 @@ export function calendarBaseActions<S extends CalendarBaseSchema>(
       if (context.get('activeView') !== e.activeView)
         return
       const focused = context.get('focusedValue')
+      // 聚焦日还没有值：没有落点，视窗不用对齐
       if (focused != null)
         alignVisibleStart(context, prop, e.activeView, focused)
     },
@@ -227,11 +234,14 @@ export function calendarBaseActions<S extends CalendarBaseSchema>(
      */
     pageVisibleStart: ({ context, event }) => {
       const e = event.current() as CalendarBaseEvent
+      // 只处理带 months 的翻页聚焦事件
       if (e.type !== 'FOCUS.SET' || e.months == null)
         return
+      // 受控时宿主没把聚焦日改到请求的那天：视窗不挪
       if (context.get('focusedValue') !== e.value)
         return
       const start = parseCalendarDate(context.get('visibleStart'))
+      // 视窗起点还没记下：没有基准可挪
       if (!start)
         return
       context.set('visibleStart', startOfMonth(start).add({ months: e.months }).toString())
@@ -243,13 +253,16 @@ export function calendarBaseActions<S extends CalendarBaseSchema>(
      */
     focusVisibleCell: ({ refs, context, event, flush }) => {
       const e = event.current() as CalendarBaseEvent
+      // 只有网格内键盘 / 点击发来的聚焦（restoreFocus）才搬 DOM 焦点
       if ((e.type !== 'FOCUS.SET' && e.type !== 'VIEW.SET') || !e.restoreFocus)
         return
       flush(() => {
+        // 机器已销毁：不再碰 DOM
         if (!refs.get('alive'))
           return
         const focused = context.get('focusedValue')
         const container = refs.get('getGridEl')()
+        // 聚焦日或网格节点缺失：无处可搬
         if (focused == null || !container)
           return
         // 粗粒度视图里格子的值是「那段时间的第一天」，拿聚焦日直接比一格都对不上

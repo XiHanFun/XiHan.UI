@@ -30,6 +30,7 @@ export interface ContextMenuContext extends OverlayWiring {
   tree: MenuTreeNode
 }
 
+/** 创建上下文菜单：登记触发区 / 定位层 / 内容三个节点引用，建菜单树根，接浮层生命周期，启动机器并生成 connect 接口。 */
 export function useContextMenu(props: ContextMenuSchema['props']): ContextMenuContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -38,6 +39,7 @@ export function useContextMenu(props: ContextMenuSchema['props']): ContextMenuCo
   const contentRef = useRef<HTMLElement | null>(null)
   const serviceRef = useRef<Service<ContextMenuSchema> | null>(null)
   const latestProps = useLatest(props)
+  // 菜单树根：子菜单经它与根互通开合与选中
   const tree = useMemo(() => createMenuTreeNode({
     getPositioner: () => positionerRef.current,
     isOpen: () => serviceRef.current?.state.get() === 'open',
@@ -46,8 +48,10 @@ export function useContextMenu(props: ContextMenuSchema['props']): ContextMenuCo
     onRootSelect: details => latestProps.current.onItemSelect?.(details),
   }), [])
 
+  // 受控的 open 优先，其次 defaultOpen
   const initialOpen = (props.open ?? props.defaultOpen) ?? false
 
+  // 登记到浮层栈的本层信息：非模态的 popover 层
   const layer = useCallback((): Omit<Layer, 'id' | 'node' | 'surfaces'> => ({
     kind: 'popover',
     // 触发区记为本层分支，展开着再右键可就地换坐标；左键关闭由 connect 在 pointerdown 上收口。
@@ -63,6 +67,7 @@ export function useContextMenu(props: ContextMenuSchema['props']): ContextMenuCo
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 机器创建时把定位引擎与三个节点的取用函数放进 refs
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点是光标坐标，故无 getAnchorEl
       service.refs.set('position', createDeferredPositionEngine())
@@ -72,6 +77,7 @@ export function useContextMenu(props: ContextMenuSchema['props']): ContextMenuCo
     },
   })
 
+  // 启动机器；fieldset 禁用与宿主节点交给运行时处理
   const service = useMachine(contextMenuMachine, () => props, {
     fieldset: useFieldsetDisabled,
     host: triggerRef,

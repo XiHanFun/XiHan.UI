@@ -128,6 +128,7 @@ export class XhRadioGroupElement<V = string> extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把作者写的状态与所在环境合成最终的禁用 / 只读 / 无效 / 必填 */
   private controlState(): ResolvedFormControlState {
     return this.resolveControlState({
       disabled: this.disabled,
@@ -137,6 +138,7 @@ export class XhRadioGroupElement<V = string> extends XhElement {
     })
   }
 
+  /** 汇总元素上的各项属性与回调，交给机器作为 props */
   private machineProps(): Partial<RadioGroupSchema['props']> {
     const control = this.controlState()
     // 值类型只给作者看：交给机器时擦回去，值边界在机器里把它们编成键
@@ -179,6 +181,7 @@ export class XhRadioGroupElement<V = string> extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 没有焦点锚点：无需上报
     if (focusedValue == null)
       return
     // data-value 只写在 item 上：只有持有焦点的那个条目离场才上报
@@ -186,6 +189,7 @@ export class XhRadioGroupElement<V = string> extends XhElement {
       send({ type: 'GROUP.BLUR' })
   }
 
+  /** 一个条目的声明：值取 value 属性，禁用取作者写的 */
   private itemProps(el: HTMLElement): RadioGroupItemProps {
     const value = el.getAttribute('value') ?? ''
     // 给了 collection 时，作者没写的禁用为 undefined，交给数据定夺
@@ -201,29 +205,37 @@ export class XhRadioGroupElement<V = string> extends XhElement {
     Object.assign(input.style, style as Record<string, string> | undefined)
   }
 
+  /** 把机器状态接到作者的节点上：根、标题、每个条目及其里面的部件，最后是 segmented 的滑块。 */
   protected wire(): void {
     const api = connectRadioGroup(this.ctrl.service, wcNormalize)
 
     this.put('root', api.getRootProps())
     this.put('label', api.getLabelProps())
 
+    // 每个条目：里面的部件都按这个条目的声明取属性
     for (const el of this.getParts('item')) {
       const item = this.itemProps(el)
       this.spreader.spread(el, api.getItemProps(item))
       this.declaredDisabled.commit(el)
+      // 表单影子输入
       for (const input of this.partsIn(el, 'hidden-input'))
         this.spreadHiddenInput(input as HTMLInputElement, api.getHiddenInputProps(item))
+      // 单选圆圈
       for (const indicator of this.partsIn(el, 'indicator'))
         this.spreader.spread(indicator, api.getIndicatorProps(item))
+      // 条目图标
       for (const icon of this.partsIn(el, 'item-icon'))
         this.spreader.spread(icon, api.getItemIconProps(item))
+      // 条目文字
       for (const text of this.partsIn(el, 'item-text'))
         this.spreader.spread(text, api.getItemTextProps(item))
+      // 条目说明
       for (const description of this.partsIn(el, 'item-description'))
         this.spreader.spread(description, api.getItemDescriptionProps(item))
     }
 
     const thumb = this.getPart('thumb')
+    // 滑块只在 segmented 形态存在；没有落点时收起
     if (thumb) {
       const props = api.getThumbProps()
       this.spreader.spread(thumb, props)

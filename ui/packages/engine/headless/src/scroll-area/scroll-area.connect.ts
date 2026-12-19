@@ -42,6 +42,7 @@ export function scrollAreaScrollbarProps(props: ScrollAreaProps, axis: Orientati
   }
 }
 
+/** 连接层：把两条轴各自的 scrollbar 状态合成滚动区的属性，并统一处理 orientation 开关、占道与交叉口。 */
 export function connectScrollArea<T extends PropTypes>(
   services: ScrollAreaServices,
   props: ScrollAreaProps,
@@ -59,6 +60,7 @@ export function connectScrollArea<T extends PropTypes>(
   // 一条轴在场 = orientation 没关掉它，且作者真写了那条滚动条：没写的轴不占道、不让位、不算显形
   const enabled = (axis: Orientation): boolean => axisEnabled(props, axis) && services[axis].context.get('rootMounted')
 
+  // 一条轴的对外状态：是否溢出、是否显形、滑块长度与位置、是否已到两端
   const axisState = (axis: Orientation): ScrollAreaAxisState => {
     const bar = bars[axis]
     // orientation 关掉的那条轴视口那一向也不滚：报成两端都贴着，渐隐带因此一侧都不铺——
@@ -109,13 +111,16 @@ export function connectScrollArea<T extends PropTypes>(
     // 滚动交给视口的原生 scrollTo：越界夹取与 RTL 坐标都由浏览器照原生语义处理
     scrollTo: (options) => {
       const viewport = services.vertical.refs.get('getScrollableEl')()
+      // 视口还没挂上：无从滚动
       if (!viewport)
         return
       const target: ScrollToOptions = {}
+      // orientation 关掉的轴不接受目标位置
       if (options.top != null && axisEnabled(props, 'vertical'))
         target.top = options.top
       if (options.left != null && axisEnabled(props, 'horizontal'))
         target.left = options.left
+      // 两个方向都被忽略：没有要滚的
       if (target.top == null && target.left == null)
         return
       target.behavior = resolveScrollBehavior(options.behavior ?? 'auto', services.vertical.scope, viewport)

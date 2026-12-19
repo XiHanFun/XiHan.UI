@@ -18,6 +18,7 @@ export function bindPortalSource(shell: Element, source: Element): Cleanup {
   const sources = registry.get(shell.ownerDocument)
   sources.set(shell, source)
   return () => {
+    // 清理只撤自己登记的：壳后来被重新登记到别的来源时不动
     if (sources.get(shell) === source)
       sources.delete(shell)
   }
@@ -60,7 +61,9 @@ export function logicalParentElement(node: Element): Element | null {
  * ```
  */
 export function logicallyContains(ancestor: Node, node: Element): boolean {
+  // 从 node 起沿逻辑父级往上，任何一级被 ancestor 在 DOM 上包含就算逻辑包含
   for (let el: Element | null = node; el; el = logicalParentElement(el)) {
+    // 这一级在 DOM 里被包含
     if (ancestor.contains(el))
       return true
   }

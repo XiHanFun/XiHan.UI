@@ -73,6 +73,7 @@ export const XhQuestionFlowRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: QuestionFlowRootSlotProps) => VNode[]
   }>,
+  // 按顺序：建机器并把状态变化转成事件（含 v-model 用的 update:*）→ 经 provide 交给子部件 → 渲染根节点，把进度与动作交给默认插槽
   setup(props, { slots, emit }) {
     const ctx = useQuestionFlow(withXhConfig('question-flow', props) as Props, {
       onIndexChange: (details) => {
@@ -119,6 +120,7 @@ export const XhQuestionFlowRoot = defineComponent({
 /** 定高并裁切的格子；高度由状态机测量后写入内联样式的私有槽。 */
 export const XhQuestionFlowViewport = defineComponent({
   name: 'XhQuestionFlowViewport',
+  // 渲染定高并裁切的视口
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h('div', ctx.api.value.getViewportProps(), slots.default?.())
@@ -128,6 +130,7 @@ export const XhQuestionFlowViewport = defineComponent({
 /** 纵向排布全部题目的轨道，同时是测量的参照系。 */
 export const XhQuestionFlowTrack = defineComponent({
   name: 'XhQuestionFlowTrack',
+  // 渲染轨道，并把节点登记给机器去量测
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h(
@@ -143,6 +146,7 @@ export const XhQuestionFlowQuestion = defineComponent({
   props: {
     questionId: { type: String, required: true },
   },
+  // 渲染一道题的容器
   setup(props, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h(
@@ -158,6 +162,7 @@ export const XhQuestionFlowPrompt = defineComponent({
   props: {
     questionId: { type: String, required: true },
   },
+  // 渲染题干
   setup(props, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h(
@@ -177,6 +182,7 @@ export const XhQuestionFlowDescription = defineComponent({
   props: {
     questionId: { type: String, required: true },
   },
+  // 渲染题目说明；插槽留空时用数据里的说明
   setup(props, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h(
@@ -192,6 +198,7 @@ export const XhQuestionFlowGroup = defineComponent({
   props: {
     questionId: { type: String, required: true },
   },
+  // 渲染选项组
   setup(props, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h(
@@ -213,6 +220,7 @@ export const XhQuestionFlowItem = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: QuestionFlowOptionSlotProps) => VNode[]
   }>,
+  // 渲染一个选项，并把是否选中交给插槽
   setup(props, { slots }) {
     const ctx = useQuestionFlowContext()
     // 用原生 button，指针激活由平台负责
@@ -238,6 +246,7 @@ export const XhQuestionFlowItemIndicator = defineComponent({
     questionId: { type: String, required: true },
     optionValue: { type: String, required: true },
   },
+  // 渲染选项记号
   setup(props, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h(
@@ -257,6 +266,7 @@ export const XhQuestionFlowItemText = defineComponent({
     questionId: { type: String, required: true },
     optionValue: { type: String, required: true },
   },
+  // 渲染选项文字
   setup(props, { slots }) {
     const ctx = useQuestionFlowContext()
     // 排在选项之内，文本自然构成它的可及名
@@ -278,6 +288,7 @@ export const XhQuestionFlowItemDescription = defineComponent({
     questionId: { type: String, required: true },
     optionValue: { type: String, required: true },
   },
+  // 渲染选项下的说明
   setup(props, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h(
@@ -296,6 +307,7 @@ export const XhQuestionFlowNote = defineComponent({
   props: {
     questionId: { type: String, required: true },
   },
+  // 渲染这一题的备注输入格
   setup(props) {
     const ctx = useQuestionFlowContext()
     // 自闭合的输入格，内容由 value 给，不收插槽
@@ -305,6 +317,7 @@ export const XhQuestionFlowNote = defineComponent({
 
 export const XhQuestionFlowFooter = defineComponent({
   name: 'XhQuestionFlowFooter',
+  // 渲染底栏
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h('div', ctx.api.value.getFooterProps(), slots.default?.())
@@ -313,6 +326,7 @@ export const XhQuestionFlowFooter = defineComponent({
 
 export const XhQuestionFlowPrevTrigger = defineComponent({
   name: 'XhQuestionFlowPrevTrigger',
+  // 渲染上一题钮
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h('button', ctx.api.value.getPrevTriggerProps(), slots.default?.())
@@ -321,6 +335,7 @@ export const XhQuestionFlowPrevTrigger = defineComponent({
 
 export const XhQuestionFlowCounter = defineComponent({
   name: 'XhQuestionFlowCounter',
+  // 渲染 N / M 计数
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     // 不给内容时显示 N / M；这一格对读屏隐藏，进度由播报区念
@@ -334,6 +349,7 @@ export const XhQuestionFlowCounter = defineComponent({
 
 export const XhQuestionFlowNextTrigger = defineComponent({
   name: 'XhQuestionFlowNextTrigger',
+  // 渲染下一题钮
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h('button', ctx.api.value.getNextTriggerProps(), slots.default?.())
@@ -342,6 +358,7 @@ export const XhQuestionFlowNextTrigger = defineComponent({
 
 export const XhQuestionFlowSkipTrigger = defineComponent({
   name: 'XhQuestionFlowSkipTrigger',
+  // 渲染跳过钮
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     return () => h('button', ctx.api.value.getSkipTriggerProps(), slots.default?.())
@@ -350,6 +367,7 @@ export const XhQuestionFlowSkipTrigger = defineComponent({
 
 export const XhQuestionFlowSubmitTrigger = defineComponent({
   name: 'XhQuestionFlowSubmitTrigger',
+  // 渲染继续 / 发送钮
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     // 一颗按钮两个身份：不是末题时继续，末题时发送，原位换 data-mode 与可访问名
@@ -359,6 +377,7 @@ export const XhQuestionFlowSubmitTrigger = defineComponent({
 
 export const XhQuestionFlowResult = defineComponent({
   name: 'XhQuestionFlowResult',
+  // 渲染交卷后的结果格
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     // 交卷之后才露出；文字由播报区念，这一格对读屏隐藏
@@ -368,6 +387,7 @@ export const XhQuestionFlowResult = defineComponent({
 
 export const XhQuestionFlowLiveRegion = defineComponent({
   name: 'XhQuestionFlowLiveRegion',
+  // 渲染播报区
   setup(_, { slots }) {
     const ctx = useQuestionFlowContext()
     // 不给内容时念进度，交卷后念结果

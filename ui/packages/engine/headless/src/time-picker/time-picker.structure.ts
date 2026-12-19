@@ -69,6 +69,7 @@ export function timeSegmentGroupChildren(segments: readonly TimeSegmentType[]): 
   const group: StructureChild<'segment'>[] = []
   segments.forEach((segment, i) => {
     const previous = segments[i - 1]
+    // 不是第一段才需要在它前面补分隔符
     if (previous)
       group.push({ key: `literal:${previous}`, literal: literalBetween(previous, segment) })
     group.push({ key: `segment:${segment}`, tag: 'span', part: 'segment', attrs: { segment } })
@@ -87,12 +88,14 @@ export function timePickerStructure(model: TimePickerStructureModel, options: Ti
   const clearTrigger: TimePickerNode[] = model.clearable ? [{ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' }] : []
   const multiple = model.multiple
   const nodes: TimePickerNode[] = []
+  // 作者给了 label 插槽就用插槽；否则有 label 文字才铺文字标题
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
     nodes.push({ key: 'label', tag: 'label', part: 'label', text: options.label })
 
   let entry: TimePickerNode
+  // 多选：盒里是标签行，每个选中值一枚带删除钮的标签，再加 +N 折叠标签
   if (multiple) {
     entry = {
       key: 'tag-list',
@@ -119,6 +122,7 @@ export function timePickerStructure(model: TimePickerStructureModel, options: Ti
   }
 
   const content: TimePickerNode[] = []
+  // 有快捷选项才铺快捷选项列
   if (model.presets.length > 0) {
     content.push({
       key: 'preset-group',
@@ -127,6 +131,7 @@ export function timePickerStructure(model: TimePickerStructureModel, options: Ti
       children: model.presets.map((preset): TimePickerNode => ({ key: `preset:${preset.value}`, tag: 'div', part: 'preset', attrs: { value: preset.value }, text: preset.label })),
     })
   }
+  // 各时间列按当前精度与小时制铺，每列铺它的选项
   for (const column of model.columns) {
     content.push({
       key: `column:${column.unit}`,
@@ -142,6 +147,7 @@ export function timePickerStructure(model: TimePickerStructureModel, options: Ti
       })),
     })
   }
+  // 多选才铺底栏的「添加」钮
   if (multiple) {
     content.push({
       key: 'footer',

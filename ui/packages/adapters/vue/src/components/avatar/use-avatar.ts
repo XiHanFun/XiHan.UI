@@ -18,6 +18,7 @@ export interface AvatarContext {
   api: ComputedRef<AvatarApi>
 }
 
+/** 起头像机器；状态变化回调随机器 props 传入，返回机器服务与响应式 api。 */
 export function useAvatar(
   props: AvatarSchema['props'],
   onStatusChange?: AvatarSchema['props']['onStatusChange'],

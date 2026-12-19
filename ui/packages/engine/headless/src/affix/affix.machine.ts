@@ -38,12 +38,15 @@ export function isAffixed(g: AffixGeometry): boolean {
 
 /** 两次落位是否一样。作 cell 的 isEqual 用：每次结算都产出新对象。 */
 function samePin(a: AffixPin | null, b: AffixPin | null | undefined): boolean {
+  // 任一边为空：只有两边都为空才算一样
   if (a == null || b == null)
     return a === b
   return a.side === b.side && a.offset === b.offset && a.left === b.left && a.width === b.width
 }
 
+/** 两次占位尺寸是否一样。作 cell 的 isEqual 用。 */
 function sameSize(a: AffixSize | null, b: AffixSize | null | undefined): boolean {
+  // 任一边为空：只有两边都为空才算一样
   if (a == null || b == null)
     return a === b
   return a.width === b.width && a.height === b.height
@@ -69,16 +72,20 @@ export const affixMachine = createMachine({
   initialState: () => 'released',
   effects: ['trackScroll'],
   states: {
+    // 释放：内容仍在常规流里；每次结算若判定该吸住就转到 affixed
     released: {
       on: {
+        // 滚动量测结算出一帧：命中吸住条件就转 affixed 并通知；否则只刷新量测结果
         'SCROLL.RESOLVE': [
           { guard: 'shouldAffix', target: 'affixed', actions: ['applyGeometry', 'invokeOnChange'] },
           { actions: ['applyGeometry'] },
         ],
       },
     },
+    // 吸住：内容固定在可视区边缘，占位盒撑着它原来的高度
     affixed: {
       on: {
+        // 结算判定不再吸住：转回 released 并通知；否则只刷新位置与占位尺寸
         'SCROLL.RESOLVE': [
           { guard: 'shouldRelease', target: 'released', actions: ['applyGeometry', 'invokeOnChange'] },
           { actions: ['applyGeometry'] },
@@ -98,6 +105,7 @@ export const affixMachine = createMachine({
       },
     },
     actions: {
+      // 把这一帧量到的钉住位置与占位尺寸写进 context
       applyGeometry: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'SCROLL.RESOLVE')
@@ -105,6 +113,7 @@ export const affixMachine = createMachine({
         context.set('pin', e.pin)
         context.set('placeholder', e.placeholder)
       },
+      // 吸住 / 释放翻面时通知外部
       invokeOnChange: ({ prop, event }) => {
         const e = event.current()
         if (e.type !== 'SCROLL.RESOLVE')
@@ -123,10 +132,13 @@ export const affixMachine = createMachine({
         let disposed = false
         let tracker: ScrollTrackerHandle | undefined
 
+        // 量一次：算出内容该不该吸住、钉在哪，把整帧结果送进机器
         const resolve = (): void => {
+          // 效应已清理：迟到的回调作废
           if (disposed)
             return
           const root = refs.get('getRootEl')()
+          // 占位根还没挂上：这一轮量不了
           if (!root)
             return
           const container = refs.get('getTargetEl')()
@@ -167,6 +179,7 @@ export const affixMachine = createMachine({
           // React 的祖先 ref 要到整棵提交完成才就绪；延到微任务再解析 target，
           // 避免子组件的 layout effect 抢在祖先 ref 之前把监听器错误绑到 window。
           scope.getWin().queueMicrotask(() => {
+            // 等到微任务执行时效应已清理：不再挂观察器
             if (disposed)
               return
             tracker = createScrollTracker({

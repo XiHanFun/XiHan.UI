@@ -44,6 +44,7 @@ export class MachineError extends Error {
   }
 }
 
+/** 构造状态机错误并投递到诊断通道，返回这个错误对象；includeReason 时把错误本身也放进诊断详情。 */
 function reportMachineError(
   code: MachineErrorCode,
   message: string,
@@ -64,6 +65,7 @@ function reportMachineError(
 /** 投递进诊断通道，dev 下额外抛出；prod 下不抛，由订阅方决定怎么处置。 */
 export function raiseMachineError(code: MachineErrorCode, message: string, machineName?: string): void {
   const error = reportMachineError(code, message, machineName)
+  // 开发构建抛出，生产构建只投递不抛
   if (isDev())
     throw error
 }
@@ -73,7 +75,9 @@ export function throwMachineError(code: MachineErrorCode, message: string, machi
   throw reportMachineError(code, message, machineName, true)
 }
 
+/** 把异常转成可读文字；格式化本身出错时给占位文字。 */
 function describeMachineFailure(reason: unknown): string {
+  // 异常可能是任意值，取文字也可能抛
   try {
     return reason instanceof Error ? reason.message : String(reason)
   }

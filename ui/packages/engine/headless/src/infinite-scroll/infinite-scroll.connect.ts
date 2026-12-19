@@ -12,6 +12,7 @@ import { infiniteScrollAnatomy } from './infinite-scroll.anatomy'
 
 const parts = infiniteScrollAnatomy.build()
 
+/** 把无限滚动状态映射成各部件的属性：取数中与暂停的状态标记、哨兵，以及取下一页的按钮及其按压通道。 */
 export function connectInfiniteScroll<T extends PropTypes>(
   service: Service<InfiniteScrollSchema>,
   normalize: NormalizeProps<T>,

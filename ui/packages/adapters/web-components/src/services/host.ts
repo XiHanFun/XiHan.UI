@@ -9,6 +9,7 @@ import { DIAGNOSTIC_CODES, ensurePortalRoot, reportDiagnostic } from '@xihan-ui/
  * 命令式服务的宿主容器。未提供 target 时在浮层落点下新建一个，dispose 时连同容器一起移除。
  */
 export function createServiceHolder(target?: HTMLElement): { holder: HTMLElement, release: () => void } {
+  // 外部给了容器：直接用，释放时不移除
   if (target)
     return { holder: target, release: () => {} }
   const holder = document.createElement('div')

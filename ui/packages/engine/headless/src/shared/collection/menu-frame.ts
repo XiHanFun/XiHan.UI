@@ -125,8 +125,10 @@ export interface MenuFrame {
  */
 export function menuNodeKind(node: Pick<MenuNode, 'value' | 'kind' | 'group' | 'children'>, name: string): MenuChoiceKind {
   const kind = node.kind ?? 'item'
+  // 单选条目没写 group：报错
   if (kind === 'radio' && !node.group)
     throw new RangeError(`[xh] ${name} radio item ${JSON.stringify(node.value)} 必须声明非空 group`)
+  // 带子菜单的条目只能是普通条目
   if (node.children?.length && kind !== 'item')
     throw new RangeError(`[xh] ${name} ${kind} item ${JSON.stringify(node.value)} 不能带 children：子菜单的入口只能是普通条目`)
   return kind
@@ -155,6 +157,11 @@ export function menuNodeMeta(node: MenuNode, name: string): MenuNodeMeta {
   }
 }
 
+/**
+ * 菜单族（Menu、ContextMenu、Menubar）共用的连接层骨架：每次渲染调用一次。
+ * 算出条目的禁用 / 勾选 / 语气等展示事实，并提供条目点击、指针移入移出与内容区键盘的统一处理，
+ * 返回 MenuFrame。
+ */
 export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, options: MenuFrameOptions): MenuFrame {
   const { context, prop, send, refs, scope } = service
   const { name, parts, itemQuery, itemText, metaOf, focusedItem } = options
@@ -181,6 +188,7 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
   const navigate = (content: HTMLElement, intent: NavIntent): void => {
     const target = navigateItems(queryItems(content, itemQuery), focusedItem, intent, { loop })
     const next = itemValue(target)
+    // 没有可去的条目（全部禁用或原地不动）：保持原状
     if (next == null)
       return
     focusItem(target)
@@ -195,6 +203,7 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
       skip: isItemDisabled,
     })
     const next = itemValue(target)
+    // 没有命中的条目：保持原状
     if (next == null)
       return
     focusItem(target)
@@ -205,6 +214,7 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
   const activate = (event: KeyboardEvent): void => {
     const item = (event.target as HTMLElement).closest<HTMLElement>(parts.item.selector)
     const next = itemValue(item)
+    // 焦点不在条目上、条目没有值或已禁用、或是子菜单入口（它自己管展开）：不当作选中
     if (!item || next == null || isItemDisabled(item) || item.hasAttribute('aria-haspopup'))
       return
     event.preventDefault()
@@ -228,10 +238,13 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
     itemKeyshortcuts: item => metaOf.get(item.value)?.keyshortcuts ?? undefined,
     itemCloseOnSelect,
 
+    // 条目是否处于勾选态：复选看 checkboxValue，单选看所属组的值，普通条目恒为 false
     choiceChecked: (item, kind, group) => {
+      // 复选条目：看复选值里有没有它
       if (kind === 'checkbox')
         return checkboxValue.includes(item.value)
       if (kind === 'radio') {
+        // 单选条目没写 group：报错
         if (!group)
           throw new RangeError(`[xh] ${name} radio item ${JSON.stringify(item.value)} 必须声明非空 group`)
         return radioValue[group] === item.value
@@ -256,42 +269,54 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
 
     groupLabelId: group => scope.partId(name, `group-label:${group}`),
 
+    // 条目点击：子菜单入口（带 aria-haspopup）自己管展开，不选中；其余条目可用才选中
     itemClick: (event, item, kind, group) => {
+      // 子菜单入口：它自己管展开，不选中
       if ((event.currentTarget as HTMLElement).hasAttribute('aria-haspopup'))
         return
+      // 可用才选中
       if (!itemDisabled(item))
         selectItem(item, kind, group)
     },
 
+    // 指针移入条目：把焦点跟到这一条，并记为指针带来的；禁用或已是当前锚点则不处理
     itemPointerEnter: (event, item) => {
       const el = event.currentTarget as HTMLElement
+      // 禁用，或已经是焦点锚点：不处理
       if (isItemDisabled(el) || focusedItem === item.value)
         return
       pointerHot.add(el)
       focusSafely(el)
     },
 
+    // 指针移出条目：焦点是指针带来的、子菜单没展开、也没移进内容区别处时，把焦点收回内容区本身
     itemPointerLeave: (event, contentId) => {
       const el = event.currentTarget as HTMLElement
+      // 触屏，或这一条的焦点不是指针带来的：不处理
       if (event.pointerType === 'touch' || !pointerHot.delete(el))
         return
+      // 子菜单展开着，或焦点已不在这一条上：不处理
       if (el.getAttribute('aria-expanded') === 'true' || el.ownerDocument.activeElement !== el)
         return
       const content = el.ownerDocument.getElementById(contentId)
+      // 找不到内容区，或指针移进了内容区里的别处（那里会自己接焦点）：不处理
       if (!content || content.contains(event.relatedTarget as Node | null))
         return
       content.focus()
     },
 
+    // 内容区键盘：先放过子层已处理的键，再依次尝试跨层键、纵向导航、Tab 收起、连打检索、Enter / 空格确认
     contentKeyDown: (event, keyOptions) => {
       // 子菜单已经处理掉的键不再由本层接管：子层的收回键与 Escape 都会冒泡上来
       if (event.defaultPrevented)
         return
       const content = event.currentTarget as HTMLElement
+      // 调用方的跨层键（如展开 / 收回子菜单）已接走
       if (keyOptions?.crossKey?.(event))
         return
       // 条目导航恒走纵轴，Home/End 跳本张菜单的首/末个可用条目；左右键返回 null，没被上面接走就放行给页面
       const intent = navIntentFromKey(event, { axis: 'vertical', dir })
+      // 命中纵向导航键：移动焦点
       if (intent) {
         event.preventDefault()
         navigate(content, intent)
@@ -307,11 +332,13 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
       const query = typeaheadOn && !hasCommandModifier(event)
         ? refs.get('typeahead').push(event.key)
         : null
+      // 连打检索命中：把焦点搬到匹配的条目
       if (query != null) {
         event.preventDefault()
         focusMatch(content, query)
         return
       }
+      // 确认键：选中当前焦点所在的条目
       if (event.key === 'Enter' || event.key === ' ')
         activate(event)
     },

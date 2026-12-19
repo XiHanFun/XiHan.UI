@@ -192,6 +192,7 @@ export class XhSideNavElement extends XhPortalHostElement {
     onChange: () => this.requestUpdate(),
   })
 
+  /** 汇总元素上的属性，算出交给机器的 props */
   private machineProps(): Partial<SideNavSchema['props']> {
     return {
       collection: this.collection,
@@ -214,7 +215,9 @@ export class XhSideNavElement extends XhPortalHostElement {
     }
   }
 
+  /** 保证运行时配置已建好；重连后会重建 */
   private ensureConfig(): void {
+    // 已经建好：不重复
     if (this.config)
       return
     this.config = createRuntimeConfig({ scope: this.navScope, idGenerator: this.idGen })
@@ -241,6 +244,7 @@ export class XhSideNavElement extends XhPortalHostElement {
     this.api()?.setInputValue(next)
   }
 
+  /** 搬进 Portal 的弹出面板与名称提示根，也归本实例所有 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return [...this.portal.roots, ...this.hintPortal.roots]
   }
@@ -278,7 +282,9 @@ export class XhSideNavElement extends XhPortalHostElement {
 
   /** 当前弹出分支名下的角色节点：按归属分支的 value 现查。 */
   private findPopoutPart(value: string, name: string): HTMLElement | null {
+    // 按角色名找到的节点里，归属分支就是给定 value 的那一个
     for (const el of this.getParts(name)) {
+      // 归属分支吻合：就是它
       if (this.nodeOf(el, BRANCH).value === value)
         return el
     }
@@ -316,11 +322,13 @@ export class XhSideNavElement extends XhPortalHostElement {
 
   /** WC 只报告真实面板 Presence 的接入与离场，资源会话由 Headless 按 value 记账。 */
   private setPresence(value: string, presence: ExitGate['presence'], connected: boolean): void {
+    // 机器已停机：不上报
     if (this.ctrl.service.getStatus() !== 'Started')
       return
     this.ctrl.service.send({ type: 'PRESENCE.SET', value, presence, connected })
   }
 
+  /** 弹出面板离场结清：向机器撤销登记、销毁闸门、收起节点并清掉记录 */
   private releaseExit(el: HTMLElement, entry: { value: string, gate: ExitGate }): void {
     this.setPresence(entry.value, entry.gate.presence, false)
     entry.gate.dispose()
@@ -328,9 +336,12 @@ export class XhSideNavElement extends XhPortalHostElement {
     this.exits.delete(el)
   }
 
+  /** 部件节点被移出时：有退场闸门记录的先结清，避免闸门悬空 */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
+    // 逐个移除的节点
     for (const el of nodes) {
       const entry = this.exits.get(el)
+      // 该节点有登记的退场闸门：结清
       if (entry)
         this.releaseExit(el, entry)
     }
@@ -344,19 +355,23 @@ export class XhSideNavElement extends XhPortalHostElement {
    */
   private nodeOf(el: HTMLElement, part: typeof BRANCH | typeof GROUP | typeof LINK): SideNavNodeProps {
     const owner = el.closest<HTMLElement>(`[data-xh-part="${part}"]`)
+    // 最近的归属容器是本宿主登记的角色节点：直接取它的 value
     if (owner && this.getParts(part).includes(owner))
       return { value: owner.getAttribute('value') ?? '' }
     const positioner = el.matches(POSITIONER_SELECTOR) ? el : el.closest<HTMLElement>(POSITIONER_SELECTOR)
     const portaled = positioner ? this.exits.get(positioner) : undefined
+    // 在已搬到落点的弹出面板里：归属分支按闸门记账的 value 认
     if (portaled)
       return { value: portaled.value }
     return { value: el.getAttribute('value') ?? '' }
   }
 
+  /** 元素离开文档：撤 Portal，结清所有未播完的退场，收起提示，并丢弃运行时配置 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     // 退场没播完就离场：立刻归位、结清并收起
     this.portal.dispose()
+    // 逐个结清还没播完的弹出面板
     for (const [el, entry] of this.exits) {
       entry.gate.dispose()
       this.setPartHidden(el, true)
@@ -370,6 +385,7 @@ export class XhSideNavElement extends XhPortalHostElement {
     this.config = null // 重连时 ensureConfig 重建
   }
 
+  /** 把机器状态按部件逐个写到作者节点上；提示的两个节点齐了才接内嵌提示机器 */
   protected wire(): void {
     // 作者放了名称提示的两个节点才把内嵌提示机接进连接层：不放就没有提示，行上也不转发事件
     const hintPositioner = this.getPart('tooltip-positioner')
@@ -381,12 +397,14 @@ export class XhSideNavElement extends XhPortalHostElement {
     this.put('input', api.getInputProps())
     this.put('list', api.getListProps())
     const empty = this.getPart('empty')
+    // 作者写了空态节点才接线，并填上 translations.noMatch 的文字
     if (empty) {
       this.spreader.spread(empty, api.getEmptyProps())
       this.ownsEmptyText.fill(empty, api.translations.noMatch)
     }
     // 列表项的身份取它包着的那条链接：搜索时没命中就整行收起
     const links = this.getParts(LINK)
+    // 列表项逐个接线：身份取它包着的那条链接
     for (const el of this.getParts('item')) {
       const link = links.find(node => node.closest(ITEM_SELECTOR) === el)
       this.spreader.spread(el, api.getItemProps({ value: link?.getAttribute('value') ?? undefined }))
@@ -394,11 +412,13 @@ export class XhSideNavElement extends XhPortalHostElement {
 
     // 集合类 part 逐个 spread：身份由节点自报，不依赖下标，节点增删无需记账
     const putAll = (name: string, owner: typeof BRANCH | typeof GROUP | typeof LINK, get: (node: SideNavNodeProps) => unknown): void => {
+      // 逐个节点按自己所属的分支 / 分组 / 链接身份接线
       for (const el of this.getParts(name))
         this.spreader.spread(el, get(this.nodeOf(el, owner)) as Record<string, unknown>)
     }
     // 分组的成员是组里的链接与分支：搜索时一个成员都没命中就整组收起
     const groupMembers = [...links, ...this.getParts(BRANCH)]
+    // 分组逐个接线：成员取组内的链接与分支
     for (const el of this.getParts(GROUP)) {
       const members = groupMembers
         .filter(node => node.closest(GROUP_SELECTOR) === el)
@@ -410,20 +430,24 @@ export class XhSideNavElement extends XhPortalHostElement {
     putAll('branch', BRANCH, node => api.getBranchProps(node))
     putAll('branch-trigger', BRANCH, node => api.getBranchTriggerProps(node))
     putAll('branch-indicator', BRANCH, node => api.getBranchIndicatorProps(node))
+    // 分支文字逐个接线
     for (const el of this.getParts('branch-text'))
       this.spreader.spread(el, api.getBranchTextProps())
+    // 链接文字逐个接线
     for (const el of this.getParts('link-text'))
       this.spreader.spread(el, api.getLinkTextProps())
     putAll('branch-content', BRANCH, node => api.getBranchContentProps(node))
     // 弹出面板的定位层常挂，退场动画挂在面板上：收起从跟着 open 走改成跟着 presence 走。
     // 一个定位层一份闸门。必须排在两处 spread 之后——data-state 得先落进 DOM，探测器才读得到
     const popoutVisible = new Map<HTMLElement, boolean>()
+    // 弹出面板的定位层逐个处理：每个定位层一份退场闸门，并向机器登记面板的接入
     for (const el of this.getParts('positioner')) {
       const value = this.nodeOf(el, BRANCH).value
       const props = api.getPopoutPositionerProps({ value })
       this.spreader.spread(el, props)
       const open = props.hidden !== true
       let entry = this.exits.get(el)
+      // 第一次见到这个定位层：建闸门并向机器登记接入
       if (!entry) {
         this.ensureConfig()
         const gate = createExitGate({
@@ -435,6 +459,7 @@ export class XhSideNavElement extends XhPortalHostElement {
         this.setPresence(value, gate.presence, true)
       }
       else if (entry.value !== value) {
+        // 归属分支换了：撤掉旧分支的登记，换新分支登记
         this.setPresence(entry.value, entry.gate.presence, false)
         entry.value = value
         this.setPresence(value, entry.gate.presence, true)
@@ -464,6 +489,7 @@ export class XhSideNavElement extends XhPortalHostElement {
       const positioner = el.closest<HTMLElement>('[data-xh-part="positioner"]')
       const gated = positioner ? popoutVisible.get(positioner) : undefined
       const hidden = gated === undefined ? el.hasAttribute('hidden') : !gated
+      // 在弹出定位层里的内容：显隐跟着定位层的闸门；平铺分支内容的显隐已由前面的接线决定
       if (gated !== undefined)
         el.toggleAttribute('hidden', hidden)
       this.setPartHidden(el, hidden)
@@ -474,6 +500,7 @@ export class XhSideNavElement extends XhPortalHostElement {
     if (hint && hintPositioner && hintContent) {
       this.spreader.spread(hintPositioner, api.getTooltipPositionerProps())
       this.spreader.spread(hintContent, withoutHidden(api.getTooltipContentProps()))
+      // 文字变了才写，避免无谓改动
       if (hintContent.textContent !== api.tooltipText)
         hintContent.textContent = api.tooltipText
       this.ensureConfig()

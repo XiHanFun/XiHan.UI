@@ -97,11 +97,13 @@ export interface HeatmapGrid {
  */
 export function heatmapCountsOf(value: readonly HeatmapValue[] | undefined): Map<string, number> {
   const out = new Map<string, number>()
+  // 跳过按行列写的数据与日期不合法的条目，其余按日期累加
   for (const item of value ?? []) {
     if (!isDateDatum(item))
       continue
     if (parseHeatmapDate(item.date) == null)
       continue
+    // 计数不是有限数时按 0 算
     const count = Number.isFinite(item.count) ? item.count : 0
     out.set(item.date, (out.get(item.date) ?? 0) + count)
   }
@@ -123,6 +125,7 @@ export function heatmapStatsOf(options: HeatmapGridOptions, date: string): Heatm
     || endTime == null
     || time < startTime
     || time > endTime
+  // 日期不合法或落在区间外：不属于网格，给空档
   if (outside)
     return { count: 0, level: 0, levels: scale.levels, polarity: null, percent: 0 }
   const count = counts.get(date) ?? 0
@@ -146,6 +149,7 @@ export function buildHeatmapGrid(options: HeatmapGridOptions = {}): HeatmapGrid 
   const startTime = parseHeatmapDate(options.startDate)
   const endTime = parseHeatmapDate(options.endDate)
 
+  // 区间不成立（起止不合法或终点早于起点）：给空网格
   if (startTime == null || endTime == null || endTime < startTime) {
     return {
       startDate: '',
@@ -175,17 +179,21 @@ export function buildHeatmapGrid(options: HeatmapGridOptions = {}): HeatmapGrid 
   const cells = new Map<string, HeatmapCellMeta>()
   const rows: HeatmapRowMeta[] = []
   let emptyCount = 0
+  // 按星期几一行一行生成，每行内从 offset 列起往右排
   for (let weekDay = 0; weekDay < HEATMAP_WEEK_LENGTH; weekDay++) {
     // 排在起点星期之前的那几行，第 0 列那一天早于起点，整行往后错一列
     const offset = weekDay < startWeekDay ? 1 : 0
     const rowCells: HeatmapCellMeta[] = []
+    // 沿周次往右排，直到越过区间终点
     for (let weekIndex = offset; weekIndex < weekCount; weekIndex++) {
       const time = gridStart + (weekIndex * HEATMAP_WEEK_LENGTH + weekDay) * DAY_MS
+      // 同一行越往右日期越晚，一旦越过终点这一行就排完了
       if (time > endTime)
         break
       const date = formatHeatmapDate(time)
       const count = counts.get(date) ?? 0
       const meta: HeatmapCellMeta = { date, count, ...heatmapPlaceOf(count, scale), weekIndex, weekDay }
+      // 计数为 0 的算空格，累计进 emptyCount
       if (count === 0)
         emptyCount += 1
       rowCells.push(meta)
@@ -195,6 +203,7 @@ export function buildHeatmapGrid(options: HeatmapGridOptions = {}): HeatmapGrid 
   }
 
   const months: HeatmapMonthMeta[] = []
+  // 按列归月：连着同月的列并成一段，供月份名横跨这些列
   for (let weekIndex = 0; weekIndex < weekCount; weekIndex++) {
     // 一列归哪个月：取这一列里落在区间内的末一天所在的月，连着同月的列并成一段。
     // 取末一天而不是头一天，一列跨两个月时就归后一个月，月份名因此落在
@@ -208,6 +217,7 @@ export function buildHeatmapGrid(options: HeatmapGridOptions = {}): HeatmapGrid 
     const at = new Date(weekIndex === 0 ? startTime : columnEnd)
     const value = `${String(at.getUTCFullYear()).padStart(4, '0')}-${String(at.getUTCMonth() + 1).padStart(2, '0')}`
     const last = months[months.length - 1]
+    // 与上一列同月：并进上一段，不另起一个月份名
     if (last && last.value === value) {
       last.weeks += 1
       continue

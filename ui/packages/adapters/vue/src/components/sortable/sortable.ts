@@ -60,6 +60,7 @@ export const XhSortableRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: SortableRootSlotProps) => VNode[]
   }>,
+  // 依次做：包装排序通知（同时发 sort 与 update:ids）、接上禁用来源、建机器并提供给子部件、渲染容器
   setup(props, { slots, emit }) {
     const notifySort: SortableProps['onSort'] = (details) => {
       emit('sort', details)
@@ -100,6 +101,7 @@ export const XhSortableItem = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: SortableItemSlotProps) => VNode[]
   }>,
+  // 按 itemId 取本项的拖动状态与下标交给插槽；itemId 不在 ids 里时下标给 -1
   setup(props, { slots }) {
     const ctx = useSortableContext()
     const state = computed(() => ctx.api.value.items.find(item => item.id === props.itemId))
@@ -125,6 +127,7 @@ export const XhSortableItemDragTrigger = defineComponent({
   slots: Object as SlotsType<{
     default?: () => VNode[]
   }>,
+  // 拖动把手：指针与键盘都从它拾起这一项
   setup(props, { slots }) {
     const ctx = useSortableContext()
     return () => h(
@@ -142,6 +145,7 @@ export const XhSortableItemDragTrigger = defineComponent({
  */
 export const XhSortableDropIndicator = defineComponent({
   name: 'XhSortableDropIndicator',
+  // 渲染落点线节点，位置与显隐由 connect 给
   setup() {
     const ctx = useSortableContext()
     return () => h('div', ctx.api.value.getDropIndicatorProps())
@@ -156,6 +160,7 @@ export const XhSortableDropIndicator = defineComponent({
  */
 export const XhSortableLiveRegion = defineComponent({
   name: 'XhSortableLiveRegion',
+  // 播报区常驻，文本取机器里的 announcement
   setup() {
     const ctx = useSortableContext()
     return () => h(

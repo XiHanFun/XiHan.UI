@@ -24,6 +24,7 @@ export interface ToolCallContext {
 }
 
 // 机器属性与视图属性分开传：视图那一半走 connect 第二参，不经机器名分桶的全局文案
+// 建机器与连接，返回响应式 api、详情节点引用与退场闸门给出的可见态
 export function useToolCall(machineProps: MachineProps, viewProps: ToolCallProps): ToolCallContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)

@@ -65,6 +65,7 @@ export const floatButtonMachine = createMachine({
       isEqual: sameFloatButtonPosition,
       // 通知必须挂在 cell 上：受控时 set 不写内部值，只有这条回调能把拖到的位置送出去
       onChange: (position) => {
+        // 位置被清空时不通知
         if (position)
           prop('onPositionChange')?.({ position })
       },
@@ -98,15 +99,21 @@ export const floatButtonMachine = createMachine({
     'VIEWPORT.RESIZE': { actions: ['setViewportHeight'] },
   },
   states: {
+    // 收起态：展开组隐藏（退场动画播完才真正藏起）；打开意图受禁用与受控状态约束
     closed: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
       on: {
+        // 打开意图：禁用时吞掉；受控时只通知宿主、不自己转态；非受控才转到 open 并撤掉退场标记
         'OPEN': [
+          // 禁用：什么都不做
           { guard: 'isDisabled' },
+          // 受控：只通知宿主想打开
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
+          // 非受控：转到 open，同时通知
           { target: 'open', actions: ['endExit', 'invokeOnOpen'] },
         ],
+        // 点击切换：规则同打开意图
         'TOGGLE': [
           { guard: 'isDisabled' },
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
@@ -117,16 +124,20 @@ export const floatButtonMachine = createMachine({
         'DISABLE': {},
       },
     },
+    // 展开态：展开组可见；收起意图受受控状态约束，禁用后也会收起
     open: {
       on: {
+        // 收起：受控时只通知宿主；非受控转到 closed 并开始退场
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['startExit', 'invokeOnClose'] },
         ],
+        // 点击切换：规则同收起
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['startExit', 'invokeOnClose'] },
         ],
+        // 变成禁用：与收起同样处理
         'DISABLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['startExit', 'invokeOnClose'] },
@@ -148,6 +159,7 @@ export const floatButtonMachine = createMachine({
       clearOpenedAtMount,
       ...pressChannelActions,
       clearSwallowClick: ({ context }) => context.set('swallowClick', false),
+      // 记下视口高度，停在一点时据此定展开组朝上还是朝下长
       setViewportHeight: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VIEWPORT.RESIZE')
@@ -166,6 +178,7 @@ export const floatButtonMachine = createMachine({
         releaseDrag(refs)
         const root = refs.get('getRootEl')()
         const trigger = scope.getById<HTMLElement>(scope.partId('float-button', 'trigger'))
+        // 触发器或根节点还没挂上：不发起拖动
         if (!root || !trigger)
           return
         stopSettle(refs)
@@ -202,6 +215,7 @@ export const floatButtonMachine = createMachine({
           return
         const dx = e.clientX - drag.startX
         const dy = e.clientY - drag.startY
+        // 还没起拖：位移没过激活阈值就不算拖动，过了才接管
         if (!drag.active) {
           if (!shouldActivate({ x: dx, y: dy }))
             return
@@ -228,6 +242,7 @@ export const floatButtonMachine = createMachine({
         if (e.type !== 'DRAG.END' || !drag)
           return
         const from = context.get('movingPoint')
+        // 没拖起来，也没有落定中的坐标：只是点按，交给随后的 click
         if (!drag.active && from == null)
           return
         context.set('dragging', false)
@@ -246,6 +261,7 @@ export const floatButtonMachine = createMachine({
           rtl: drag.rtl,
           snap: prop('snap') ?? FLOAT_BUTTON_DEFAULT_SNAP,
         })
+        // 已经在目标位置：直接提交，不播弹簧
         if (Math.abs(target.x - at.x) < 0.5 && Math.abs(target.y - at.y) < 0.5) {
           commitPosition(context, position)
           return
@@ -277,6 +293,7 @@ export const floatButtonMachine = createMachine({
           settle.x.to(target.x, { velocity: velocity.x }),
           settle.y.to(target.y, { velocity: velocity.y }),
         ]).then((results) => {
+          // 弹簧被后来的拖动或落定取代，或没有停到终点：不提交
           if (refs.get('settle') !== settle || results.some(result => result !== 'rest'))
             return
           refs.set('settle', null)
@@ -291,12 +308,15 @@ export const floatButtonMachine = createMachine({
       // 收起先把展开组留着：等条目各自的退场动画播完，才藏
       startExit: ({ context }) => context.set('exiting', true),
       endExit: ({ context }) => context.set('exiting', false),
+      // 禁用与受控 open 变化后的对齐：变成禁用就收起，恢复可用后按受控值同步
       syncDisabled: ({ prop, send }) => {
+        // 变成禁用：发 DISABLE 收起展开组
         if (prop('disabled')) {
           send({ type: 'DISABLE' })
           return
         }
         const open = prop('open')
+        // 恢复可用且 open 受控：按受控值同步开合；非受控不管
         if (open !== undefined)
           send(open ? { type: 'CONTROLLED.OPEN' } : { type: 'CONTROLLED.CLOSE' })
       },
@@ -311,14 +331,17 @@ export const floatButtonMachine = createMachine({
       trackViewport: ({ refs, send, flush, track, context }) => {
         let off: (() => void) | undefined
         let root: HTMLElement | null = null
+        // 量一次视口高度并交给机器（只在停在一点时）
         const measure = (): void => {
           const position = context.get('position')
+          // 只在停在一点（不是贴边）时才需要视口高度
           if (root && position && !isFloatButtonEdgePosition(position))
             send({ type: 'VIEWPORT.RESIZE', height: root.ownerDocument.documentElement.clientHeight })
         }
         flush(() => {
           root = refs.get('getRootEl')()
           const view = root?.ownerDocument.defaultView
+          // 根节点或所属窗口取不到（没有 DOM）：不监听
           if (!root || !view)
             return
           measure()
@@ -340,12 +363,15 @@ export const floatButtonMachine = createMachine({
         track([() => state.get()], () => {
           stop?.()
           stop = undefined
+          // 正展开着：不需要退场
           if (state.get() === 'open')
             return
           flush(() => {
+            // 又展开了，或并不在退场：不用等
             if (state.get() === 'open' || !context.get('exiting'))
               return
             stop = waitForSubtreeAnimations(scope.getById(scope.partId('float-button', 'list')), () => {
+              // 动画播完时仍是收起态才结束退场
               if (state.get() !== 'open')
                 context.set('exiting', false)
             })
@@ -376,7 +402,9 @@ export const floatButtonMachine = createMachine({
               : null,
             flush,
             active: () => state.get() === 'open' && !(prop('disabled') ?? false),
+            // 层要求关闭（Esc 或层外交互）
             onDismiss: (reason) => {
+              // Esc：直接收起；其余原因见下
               if (reason === 'escape-key') {
                 send({ type: 'CLOSE', src: 'esc' })
                 return

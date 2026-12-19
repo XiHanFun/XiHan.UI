@@ -17,7 +17,9 @@ import { MachineController } from '../runtime/machine-controller'
 // 属性缺席翻成 undefined，缺省值由机器与 connect 决定。
 /** 尺寸写成 `宽x高`（如 `320x200`）。解析不出两个有限数就当没写。 */
 const SIZE_CONVERTER = {
+  // 解析 "宽x高"，宽高以 x、逗号或空白分隔；不是两个有限数就当没写
   fromAttribute: (v: string | null): ResizableDimensions | undefined => {
+    // 属性缺席或只有空白：当没写
     if (v == null || v.trim() === '')
       return undefined
     const [w, h] = v.split(/[x,\s]+/).map(Number)
@@ -26,7 +28,9 @@ const SIZE_CONVERTER = {
 }
 /** 开放的边写成逗号分隔（如 `e,s,se`）。 */
 const EDGES_CONVERTER = {
+  // 解析逗号分隔的边列表
   fromAttribute: (v: string | null): ResizeEdge[] | undefined => {
+    // 属性缺席或只有空白：当没写
     if (v == null || v.trim() === '')
       return undefined
     const out = v.split(',').map(s => s.trim()).filter(Boolean) as ResizeEdge[]
@@ -124,6 +128,7 @@ export class XhResizableElement extends XhElement {
     { scope: this.resizableScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 收集机器属性；disabled 缺席按 false 处理，两个通知回调指向元素自己的事件派发。 */
   private machineProps(): Partial<ResizableSchema['props']> {
     return {
       dimensions: this.dimensions,
@@ -156,13 +161,16 @@ export class XhResizableElement extends XhElement {
     return (el.getAttribute('edge') as ResizeEdge | null) ?? 'se'
   }
 
+  /** 每次渲染：连出 api，把属性写到根节点和每个把手上。 */
   protected wire(): void {
     const api = connectResizable(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者没写根节点：不渲染
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
+    // 每个把手按它声明的边取属性
     for (const el of this.getParts('handle'))
       this.spreader.spread(el, api.getHandleProps({ edge: this.edgeOf(el) }))
   }

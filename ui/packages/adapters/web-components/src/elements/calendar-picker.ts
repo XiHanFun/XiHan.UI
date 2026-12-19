@@ -163,6 +163,7 @@ export class XhCalendarPickerElement extends XhElement {
     },
   )
 
+  /** 把元素上的属性收成机器的 props，机器每次同步时读取。 */
   private machineProps(): Partial<CalendarPickerSchema['props']> {
     return {
       value: this.value,
@@ -227,6 +228,7 @@ export class XhCalendarPickerElement extends XhElement {
     return this.ctrl.service ? connectCalendarPicker(this.ctrl.service, wcNormalize).headingLabel : ''
   }
 
+  /** 把 connect 的属性写到各部件：单例部件直接登记，多实例部件逐个按下标或值打，文字归元素填。 */
   protected wire(): void {
     const api = connectCalendarPicker(this.ctrl.service, wcNormalize)
 
@@ -239,6 +241,7 @@ export class XhCalendarPickerElement extends XhElement {
       ['next-trigger', api.getNextTriggerProps()],
       ['next-year-trigger', api.getNextYearTriggerProps()],
     ] as const) {
+      // 同一类翻页钮逐个打
       for (const el of this.getParts(name))
         this.spreader.spread(el, this.withAuthoredName(el, props))
     }
@@ -251,6 +254,7 @@ export class XhCalendarPickerElement extends XhElement {
       const index = declaredIndex(el, position)
       this.spreader.spread(el, api.getHeadingYearTriggerProps({ index }))
       const text = api.panels[index]?.headingYear ?? ''
+      // 文字归元素填：与现有文字不同才写，避免无谓更新
       if (el.textContent !== text)
         el.textContent = text
     })
@@ -258,6 +262,7 @@ export class XhCalendarPickerElement extends XhElement {
       const index = declaredIndex(el, position)
       this.spreader.spread(el, api.getHeadingMonthTriggerProps({ index }))
       const text = api.panels[index]?.headingMonth ?? ''
+      // 文字归元素填：与现有文字不同才写，避免无谓更新
       if (el.textContent !== text)
         el.textContent = text
       // connect 已置 hidden，但作者若给它设了 display 就会盖过 UA 的 [hidden]{display:none}
@@ -279,10 +284,12 @@ export class XhCalendarPickerElement extends XhElement {
       this.spreader.spread(el, api.getWeekNumberProps({ value }))
       // 文字归元素写，比对后再赋值
       const text = api.getWeekNumberText({ value })
+      // 文字归元素填：与现有文字不同才写，避免无谓更新
       if (el.textContent !== text)
         el.textContent = text
     }
 
+    // 行容器逐个打
     for (const el of this.getParts('week-row'))
       this.spreader.spread(el, api.getWeekRowProps())
 
@@ -295,6 +302,7 @@ export class XhCalendarPickerElement extends XhElement {
 
     // 日期格逐个打，身份取 cell 上的 value，格内 trigger 跟着同一份声明走
     const gridEls = this.getParts('grid')
+    // 日期格逐个打：先确定它属于哪块面板
     for (const el of this.getParts('cell')) {
       // 格子归哪个面板：找它所在的那张 grid，取 grid 的下标（作者不必逐格再写一遍）
       const owner = gridEls.findIndex(grid => grid.contains(el))
@@ -304,6 +312,7 @@ export class XhCalendarPickerElement extends XhElement {
         index: ownerGrid ? declaredIndex(ownerGrid, owner) : 0,
       }
       this.spreader.spread(el, api.getCellProps(cell))
+      // 格内的可交互层按这一格的声明同样打一遍
       for (const trigger of this.partsIn(el, 'cell-trigger'))
         this.spreader.spread(trigger, api.getCellTriggerProps(cell))
     }

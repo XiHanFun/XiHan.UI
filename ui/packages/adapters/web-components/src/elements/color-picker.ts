@@ -357,6 +357,7 @@ export class XhColorPickerElement extends XhPortalHostElement {
     props: () => ({ size: 'sm' }),
   })
 
+  /** 把元素上的 property 与表单状态收成机器的 props；禁用、只读、校验、必填取解析后的最终状态。 */
   private machineProps(): Partial<ColorPickerSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -405,6 +406,7 @@ export class XhColorPickerElement extends XhPortalHostElement {
     }
   }
 
+  /** 浮层部件被搬到 portal 落点后不在宿主子树里，把这些根节点额外交给部件查找。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -528,6 +530,7 @@ export class XhColorPickerElement extends XhPortalHostElement {
   /** 多选时一个选中值一份同名隐藏输入：首值用作者的节点，其余由元素补在它后面。 */
   private readonly hiddenInputs = createRepeatedHiddenInputs(this.spreader)
 
+  /** 部件被移出时，释放它们名下的重复影子输入。 */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     this.hiddenInputs.release(nodes)
   }
@@ -543,17 +546,23 @@ export class XhColorPickerElement extends XhPortalHostElement {
   /** 一条内嵌颜色滑块：挂载点顶替它的 root，里面的 label / control / track / thumb / value-text / hidden-input 逐个打。 */
   private wireSlider(mountName: string, mountProps: Record<string, unknown>, slider: ColorSliderApi): void {
     const mount = this.getPart(mountName)
+    // 作者没写这个挂载点：跳过
     if (!mount)
       return
     this.spreader.spread(mount, mountProps)
+    // 挂载点里的各部件逐个打上滑块 connect 给的属性
     for (const el of this.partsIn(mount, 'label'))
       this.spreader.spread(el, slider.getLabelProps())
+    // 控件
     for (const el of this.partsIn(mount, 'control'))
       this.spreader.spread(el, slider.getControlProps())
+    // 轨道
     for (const el of this.partsIn(mount, 'track'))
       this.spreader.spread(el, slider.getTrackProps())
+    // 拇指
     for (const el of this.partsIn(mount, 'thumb'))
       this.spreader.spread(el, slider.getThumbProps())
+    // 表单影子
     for (const el of this.partsIn(mount, 'hidden-input'))
       this.spreader.spread(el, slider.getHiddenInputProps())
     // 属性先落，再填显示文字；作者自己写了内容就归作者，元素不再改写
@@ -566,29 +575,37 @@ export class XhColorPickerElement extends XhPortalHostElement {
   /** 一台内嵌色块选择器：挂载点顶替它的 root，里面的 label / item / swatch / indicator / hidden-input 逐个打。 */
   private wireSwatchPicker(mountName: string, mountProps: Record<string, unknown>, picker: ColorSwatchPickerApi): void {
     const mount = this.getPart(mountName)
+    // 作者没写这个挂载点：跳过
     if (!mount)
       return
     this.spreader.spread(mount, mountProps)
+    // 标题
     for (const el of this.partsIn(mount, 'label'))
       this.spreader.spread(el, picker.getLabelProps())
+    // 每一格：身份取自己的 value 属性，名字与禁用回数据里查
     for (const el of this.partsIn(mount, 'item')) {
       const item: ColorSwatchPickerItemProps = { value: el.getAttribute('value') ?? '' }
       this.spreader.spread(el, picker.getItemProps(item))
+      // 格内的表单影子
       for (const input of this.partsIn(el, 'hidden-input'))
         this.spreadHiddenInput(input as HTMLInputElement, picker.getHiddenInputProps(item))
+      // 格内的色块面
       for (const swatch of this.partsIn(el, 'swatch'))
         this.spreader.spread(swatch, picker.getSwatchProps(item))
+      // 格内的选中标记
       for (const indicator of this.partsIn(el, 'indicator'))
         this.spreader.spread(indicator, picker.getIndicatorProps(item))
     }
   }
 
+  /** 把 connect 算出的属性逐个打到作者写的部件上，再同步浮层可见性、懒挂载内容、滚动条与 portal；状态或部件变化时重跑。 */
   protected wire(): void {
     const api = connectColorPicker(this.services(), wcNormalize)
 
     // 宿主自己的部件：同名部件落在挂载点里的归内嵌组件，这里跳过它们
     const put = (name: string, props: Record<string, unknown>): void => {
       const el = this.ownPart(name)
+      // 作者写了这个部件才打属性
       if (el)
         this.spreader.spread(el, props)
     }
@@ -598,12 +615,15 @@ export class XhColorPickerElement extends XhPortalHostElement {
     put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
+    // 每一枚标签：身份取自己的 value 属性，并保证里面有 label 节点
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
       const label = this.tagLabels.ensure(el)
+      // 拿得到 label 节点才打属性
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
+    // 作者单独写的标签文字块
     for (const el of this.getParts('tag-label'))
       this.spreader.spread(el, tagLabelProps)
     // 删除钮是所在标签那份 tag 的 close-trigger：身份取所在 tag 的 value 属性
@@ -613,9 +633,11 @@ export class XhColorPickerElement extends XhPortalHostElement {
     }
     // +N 那一枚：属性先落，文字填进 label；作者写了子节点就归作者
     const overflowTag = this.getPart('overflow-tag')
+    // 作者写了 +N 那一枚才处理
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
       const label = this.tagLabels.ensure(overflowTag)
+      // 拿得到 label 节点才打属性并填 +N 文字
       if (label) {
         this.spreader.spread(label, tagLabelProps)
         this.ownsValueText.fill(label, api.overflowText)
@@ -639,6 +661,7 @@ export class XhColorPickerElement extends XhPortalHostElement {
 
     // 工作色值串（单选未选时是占位提示）的显示由元素代填（作者只需给出空节点）；作者写了内容就归作者，元素不再改写
     const valueText = this.ownPart('value-text')
+    // 作者写了值文字部件才处理
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
       this.ownsValueText.fill(valueText, api.valueText)
@@ -672,11 +695,13 @@ export class XhColorPickerElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 元素断开：撤掉 portal，结清退场，并把 content 收起。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 当前不在展开态：把 content 收起，免得作者的节点留在页面上
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层由展开态的效应自己入栈出栈，断开时机器停机会一并撤掉，这里无需再管

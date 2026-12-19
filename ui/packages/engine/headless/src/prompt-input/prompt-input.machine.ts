@@ -27,10 +27,12 @@ export const promptInputMachine = createMachine({
   }),
   // 初值判空与 isValueEmpty 守卫同样使用 trim
   initialState: ({ prop }) => {
+    // 禁用优先；否则按初值（受控值优先于 defaultValue）是否为空，定为 empty 或 editing
     if (prop('disabled'))
       return 'disabled'
     return (prop('value') ?? prop('defaultValue') ?? '').trim() === '' ? 'empty' : 'editing'
   },
+  // 监听属性与值的变化，同步禁用态、空 / 编辑态与按压面
   watch: ({ track, prop, context, action }) => {
     track([() => prop('disabled')], () => action(['syncDisabled']))
     // 宿主直接改 value 不经过 VALUE.SET，这里补一次状态同步
@@ -46,6 +48,7 @@ export const promptInputMachine = createMachine({
     'COMPOSITION.END': { actions: ['clearComposing'] },
     'STOP': [{ guard: 'isLoading', actions: ['invokeStop'] }],
     // invokeSubmit 排在 clearValue 前面，先读走待清空的值
+    // 提交：能提交就先通知 onSubmit、再清空并转到 empty；不能提交（生成中、组合中、空内容）则无事发生
     'KEY.SUBMIT': [
       { guard: 'canSubmit', target: 'empty', actions: ['invokeSubmit', 'clearValue'] },
     ],
@@ -53,6 +56,7 @@ export const promptInputMachine = createMachine({
       { guard: 'canSubmit', target: 'empty', actions: ['invokeSubmit', 'clearValue'] },
     ],
     'CONTROLLED.DISABLE': { target: 'disabled' },
+    // 解除禁用：值为空回到 empty，否则回到 editing
     'CONTROLLED.ENABLE': [
       { guard: 'isValueEmpty', target: 'empty' },
       { target: 'editing' },
@@ -64,6 +68,7 @@ export const promptInputMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 空态：新值非空才转到 editing，仍为空就只写值
     empty: {
       on: {
         // 按事件载荷判定，此时 setValue 尚未执行，context 里还是旧值
@@ -73,8 +78,10 @@ export const promptInputMachine = createMachine({
         ],
       },
     },
+    // 编辑态：新值写入后若变空就回到 empty
     editing: {
       on: {
+        // 新值为空：转到 empty；否则留在编辑态，只写值
         'VALUE.SET': [
           { guard: 'isNextValueEmpty', target: 'empty', actions: ['setValue'] },
           { actions: ['setValue'] },
@@ -121,6 +128,7 @@ export const promptInputMachine = createMachine({
       },
     },
     actions: {
+      // 写入新值（受控时经 cell 通知宿主，由宿主写回）
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET')
@@ -128,6 +136,7 @@ export const promptInputMachine = createMachine({
       },
       // 受控时这一笔经 cell 变成 onValueChange，由宿主写回
       clearValue: ({ context, prop }) => {
+        // clearOnSubmit 明确设为 false：提交后保留输入内容
         if (prop('clearOnSubmit') === false)
           return
         context.set('value', '')
@@ -136,6 +145,7 @@ export const promptInputMachine = createMachine({
       markModeChanged: ({ context }) => context.set('modeChanged', true),
       // 发送身份下转为不可提交（清空、组合中）即松开；停止身份恒可用，不动
       releaseWhenInert: ({ context, prop, guard }) => {
+        // 只在发送身份下、正按着、且已不能提交时松开按压面
         if (context.get('pressed') && prop('loading') !== true && !guard('canSubmit'))
           context.set('pressed', false)
       },

@@ -11,6 +11,7 @@
  */
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   const next = [...list]
+  // 任一下标越界或起止相同：不动，返回拷贝
   if (!inRange(from, list.length) || !inRange(to, list.length) || from === to)
     return next
   // 展开而不是取 [0]：数组索引在本仓是 `T | undefined`，展开一个必然长度为 1 的切片
@@ -20,6 +21,7 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   return next
 }
 
+/** 下标是否是 `[0, length)` 内的整数。 */
 function inRange(index: number, length: number): boolean {
   return Number.isInteger(index) && index >= 0 && index < length
 }

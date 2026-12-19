@@ -32,6 +32,7 @@ export interface TimeCalendar {
 
 /** 运行环境所在时区的日历。年份 0–99 按字面年份处理，不映射到 1900 年代。 */
 export const localCalendar: TimeCalendar = /* @__PURE__ */ Object.freeze({
+  // 按运行环境所在时区拆出年月日时分秒毫秒与星期（月份从 0 起，星期日为 0）
   toWall(time: number): WallTime {
     const date = new Date(time)
     return {
@@ -45,6 +46,7 @@ export const localCalendar: TimeCalendar = /* @__PURE__ */ Object.freeze({
       millisecond: date.getMilliseconds(),
     }
   },
+  // 反过来按本地时区拼出时间戳；先 setFullYear 再设时间，年份 0–99 不会被映射到 1900 年代，月、日超出范围时自动进位
   fromWall(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, millisecond = 0): number {
     const date = new Date(0)
     date.setFullYear(year, month, day)
@@ -55,6 +57,7 @@ export const localCalendar: TimeCalendar = /* @__PURE__ */ Object.freeze({
 
 /** UTC 日历。年份 0–99 按字面年份处理。 */
 export const utcCalendar: TimeCalendar = /* @__PURE__ */ Object.freeze({
+  // 同本地日历，只是全部用 UTC 字段
   toWall(time: number): WallTime {
     const date = new Date(time)
     return {
@@ -68,6 +71,7 @@ export const utcCalendar: TimeCalendar = /* @__PURE__ */ Object.freeze({
       millisecond: date.getUTCMilliseconds(),
     }
   },
+  // 同本地日历，只是全部用 UTC 字段
   fromWall(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, millisecond = 0): number {
     const date = new Date(0)
     date.setUTCFullYear(year, month, day)

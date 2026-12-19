@@ -21,6 +21,7 @@ export interface PinInputContext {
   api: ComputedRef<PinInputApi>
 }
 
+/** 建立分格输入：生成每格 id 的作用域，创建机器，返回响应式的 api 与标题渲染计数供各部件共用。 */
 export function usePinInput(
   props: PinInputSchema['props'],
   handlers: Pick<PinInputSchema['props'], 'onValueChange' | 'onValueComplete'> = {},

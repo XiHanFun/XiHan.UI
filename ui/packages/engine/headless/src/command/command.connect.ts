@@ -17,6 +17,7 @@ const parts = commandAnatomy.build()
 // 指针亲手点亮过的条目：pointerleave 只收自己点的漆，键盘/打字建立的锚点被指针路过不受影响
 const pointerHot = new WeakSet<Element>()
 
+/** 命令面板的连接层：读机器当下的状态，把清单过滤成结果分组，造出各部件属性与交互处理函数。 */
 export function connectCommand<T extends PropTypes>(
   service: Service<CommandSchema>,
   normalize: NormalizeProps<T>,
@@ -93,6 +94,7 @@ export function connectCommand<T extends PropTypes>(
   const highlightBy = (intent: NavIntent): void => {
     const hidden = renderedHidden()
     const next = navigateCommandResults(results.filter(item => !hidden.has(item.value)), highlighted, intent, loop)
+    // 没有可移的目标（没有可用结果）：不动锚点
     if (!next)
       return
     send({ type: 'ITEM.HIGHLIGHT', value: next.value })
@@ -102,6 +104,7 @@ export function connectCommand<T extends PropTypes>(
   /** 确认键：认锚点所在的那条命令，禁用的不认。 */
   const commitHighlighted = (): void => {
     const meta = highlighted == null ? undefined : metaOf.get(highlighted)
+    // 锚点没指向命令、命令禁用或已被作者隐藏：不确认
     if (!meta || meta.disabled || renderedHidden().has(meta.value))
       return
     send({ type: 'ITEM.SELECT', value: meta.value, label: meta.label })
@@ -118,12 +121,15 @@ export function connectCommand<T extends PropTypes>(
   // 松开按 context 里记着的那一条，锚点在按住期间挪走也松得掉
   const pressHighlighted = (): void => {
     const meta = highlighted == null ? undefined : metaOf.get(highlighted)
+    // 没有锚点，或锚点命令已在按压中（按键重复）：不重复进入
     if (!meta || context.get('pressedValue') === meta.value)
       return
     send({ type: 'PRESS.START', value: meta.value, disabled: meta.disabled || renderedHidden().has(meta.value) })
   }
+  // 松开 Enter 或失焦时调用：按 context 里记着的命令松开，锚点已挪走也松得掉
   const releaseHighlighted = (): void => {
     const value = context.get('pressedValue')
+    // 有命令正被按住才松
     if (value != null)
       send({ type: 'PRESS.END', value })
   }
@@ -136,13 +142,16 @@ export function connectCommand<T extends PropTypes>(
     highlightedValue: highlighted,
     empty,
     loading,
+    // 与当前开合一致时不发事件
     setOpen: (next) => {
       if (next !== open)
         send({ type: next ? 'OPEN' : 'CLOSE' })
     },
     setInputValue: next => send({ type: 'INPUT.SET', value: next }),
+    // 以编程方式选中一条命令：禁用或已被作者隐藏的不选
     select: (value) => {
       const meta = metaOf.get(value)
+      // 命令禁用或已被作者隐藏：不选
       if (meta?.disabled || renderedHidden().has(value))
         return
       send({ type: 'ITEM.SELECT', value, label: meta?.label ?? value })
@@ -231,10 +240,13 @@ export function connectCommand<T extends PropTypes>(
       },
       // 焦点走了就没有「按住」可言：不会再来 keyup
       'onBlur': releaseHighlighted,
+      // 松开 Enter：结束锚点命令的按压投影
       'onKeyUp': (event: KeyboardEvent) => {
+        // 只认 Enter
         if (event.key === 'Enter')
           releaseHighlighted()
       },
+      // 键盘：↑↓ Home End 在可用结果里移锚点，Enter 执行锚点命令，Escape 交给消解层
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的按键属于输入法候选框，组件一律不接
         if (isComposingEvent(event))
@@ -243,21 +255,25 @@ export function connectCommand<T extends PropTypes>(
         if (hasCommandModifier(event))
           return
         const key = event.key
+        // ↓：移到下一条可用命令
         if (key === 'ArrowDown') {
           event.preventDefault()
           highlightBy('next')
           return
         }
+        // ↑：移到上一条可用命令
         if (key === 'ArrowUp') {
           event.preventDefault()
           highlightBy('prev')
           return
         }
+        // Home / End：跳到首条 / 末条可用命令
         if (key === 'Home' || key === 'End') {
           event.preventDefault()
           highlightBy(key === 'Home' ? 'first' : 'last')
           return
         }
+        // Enter：选中锚点命令；按住连发 keydown 只算一次
         if (key === 'Enter') {
           event.preventDefault()
           // 按住不放会连发 keydown，选中是一次性动作，重复执行会连开好几条命令
@@ -331,6 +347,7 @@ export function connectCommand<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 点命令：禁用或已被作者隐藏的不响应，否则连同命令文字一起选中
         'onClick': (event: MouseEvent) => {
           if (itemDisabled(item) || renderedHidden().has(item.value))
             return
@@ -338,6 +355,7 @@ export function connectCommand<T extends PropTypes>(
         },
         // 指针划过即挪锚点：不同步的话，鼠标停在 A 上、回车却执行了键盘锚点所在的 B
         'onPointerMove': (event: PointerEvent) => {
+          // 指针划过一条可用且尚未成为锚点的命令：登记为指针造成的锚点，并移过去
           if (!itemDisabled(item) && !renderedHidden().has(item.value) && highlighted !== item.value) {
             pointerHot.add(event.currentTarget as Element)
             send({ type: 'ITEM.HIGHLIGHT', value: item.value })
@@ -347,10 +365,13 @@ export function connectCommand<T extends PropTypes>(
         // 触摸 tap 序列里的 leave 不作数；打字建立的锚点被指针路过不受影响
         'onPointerLeave': (event: PointerEvent) => {
           const el = event.currentTarget as HTMLElement
+          // 触屏序列，或这一条的锚点不是指针造成的：不收
           if (event.pointerType === 'touch' || !pointerHot.delete(el))
             return
+          // 锚点已不在这一条：不收
           if (highlighted !== item.value)
             return
+          // 指针只是挪到列表内别处（条目之间的缝）：保留锚点
           if (contains(el.closest<HTMLElement>(parts.list.selector), event.relatedTarget as Node | null))
             return
           send({ type: 'HIGHLIGHT.CLEAR' })

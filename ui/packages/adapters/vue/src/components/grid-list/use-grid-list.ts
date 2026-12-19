@@ -21,6 +21,7 @@ export interface GridListContext {
   service: Service<GridListSchema>
 }
 
+/** 登记标题是否在场，建机器并把值变化、行主操作转成回调，返回 api 与登记计数。 */
 export function useGridList(
   props: GridListSchema['props'],
   onValueChange?: GridListSchema['props']['onValueChange'],

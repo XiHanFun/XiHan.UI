@@ -62,6 +62,7 @@ export interface Plan {
 /** 收成标题条的一张卡片占的高度：边框盒加上下外边距；量不出来时为 0。 */
 export function foldedCardHeight(card: HTMLElement): number {
   const height = card.offsetHeight
+  // 没有高度（没渲染或被隐藏）：量不出，按 0 算
   if (height <= 0)
     return 0
   const style = card.ownerDocument.defaultView?.getComputedStyle(card)
@@ -76,17 +77,20 @@ export function stackMinSize(count: number): number {
 /** 按比例归一到合计 100；归一后低于下限的区定在下限，其余区按比例分剩下的。 */
 export function normalizeShares(raw: readonly number[], min: number): number[] {
   const fixed = new Set<number>()
+  // 先按比例分；低于下限的钉在下限，剩下的空间再按比例分给其余区，直到没有新的低于下限的为止
   for (;;) {
     const room = 100 - fixed.size * min
     const free = raw.reduce((sum, value, index) => (fixed.has(index) ? sum : sum + value), 0)
     const shares = raw.map((value, index) => (fixed.has(index) ? min : free > 0 ? value / free * room : room / (raw.length - fixed.size)))
     const low = shares.findIndex((share, index) => !fixed.has(index) && share < min)
+    // 没有再低于下限的了：定稿
     if (low < 0)
       return shares
     fixed.add(low)
   }
 }
 
+/** 保留三位小数，免得分隔条属性里出现过长的小数 */
 function round(value: number): number {
   return Math.round(value * 1000) / 1000
 }
@@ -100,6 +104,7 @@ export function planFrame(regions: readonly DesignerFrameRegion[], layout: Resol
   const hidden = new Set(layout.hidden)
   const shown = (name: string): boolean => byName.has(name) && !hidden.has(name) && policy?.panels?.[name] !== 'hidden'
   const docks = {} as Record<DesignerLayoutDock, DesignerFrameRegion[]>
+  // 逐个停靠位：显示的面板（没被隐藏、宿主也没藏）按布局排；宽屏里浮出的面板不放进栏，窄屏没有小窗，照常按停靠显示
   for (const dock of DESIGNER_LAYOUT_DOCKS)
     docks[dock] = layout.docks[dock].filter(name => shown(name) && (narrow || !Object.hasOwn(layout.floating, name))).map(name => byName.get(name)!)
   const byPosition = (position: DesignerFramePosition): DesignerFrameRegion[] => regions.filter(region => region.position === position)
@@ -119,13 +124,16 @@ export function placeOverlays(parts: Parts, plan: Plan, regions: readonly Design
   const center = regions.find(region => region.position === 'center')
   const zones = center === undefined ? undefined : regionParts.get(center.name)?.zones
   const shown = new Set(plan.overlays.map(region => region.name))
+  // 逐个画布浮动件
   for (const region of regions) {
+    // 只处理画布浮动件
     if (region.position !== 'overlay')
       continue
     const element = regionParts.get(region.name)!.element
     element.setAttribute('data-position', 'overlay')
     const zone = zones?.[region.anchor ?? 'bottom-end']
     const target = zone ?? parts.status
+    // 目标是画布区里对应的角；没有画布区就收在状态栏里藏着
     if (element.parentElement !== target)
       target.append(element)
     element.hidden = !shown.has(region.name) || zone === undefined
@@ -139,6 +147,7 @@ export function placeOverlays(parts: Parts, plan: Plan, regions: readonly Design
 export function createSplitter(doc: Document, orientation: 'horizontal' | 'vertical', dir: 'ltr' | 'rtl', panels: readonly FramePanel[]): XhSplitterElement {
   const children: HTMLElement[] = []
   panels.forEach((panel, index) => {
+    // 面板之间各插一条分隔触发器
     if (index > 0)
       children.push(createAuthoredElement(doc, 'div', { 'data-xh-part': 'resize-trigger', 'index': index - 1 }))
     children.push(createAuthoredElement(doc, 'div', { 'data-xh-part': 'panel', 'index': index }, [panel.node]))

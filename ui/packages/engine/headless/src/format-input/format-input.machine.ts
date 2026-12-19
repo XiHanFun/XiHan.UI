@@ -32,6 +32,7 @@ export function formatInputTranslations(prop: PropFn<FormatInputSchema>): Format
 
 /** 样例行的文字：带「示例：」前缀；没有格式时为空串，套不上样例时是说明。 */
 export function formatInputPreviewText(prop: PropFn<FormatInputSchema>, value: FormatSpec | null): string {
+  // 没有格式：不显示样例
   if (value === null)
     return ''
   const t = formatInputTranslations(prop)
@@ -49,6 +50,7 @@ function inputsOf(draft: FormatInputDraft): Record<FormatInputDecimalsField, str
 /** 输入框的文字换成位数：空串为 null，其余照数字读（非整数、越界留给 checkFormatSpec 判）。 */
 function decimalsOf(text: string): number | null {
   const trimmed = text.trim()
+  // 空串当作还没填
   if (trimmed === '')
     return null
   const value = Number(trimmed)
@@ -60,6 +62,7 @@ function commit(context: ContextFacade<FormatInputSchema>, prop: PropFn<FormatIn
   context.set('draft', draft)
   context.set('inputs', inputs ?? inputsOf(draft))
   const result = formatFromDraft(draft, prop('kinds') ?? FORMAT_KINDS)
+  // 草稿完整才提交格式说明，不完整时保留上一次的值
   if (result.ok)
     context.set('value', result.value ?? null)
 }
@@ -68,6 +71,7 @@ function commit(context: ContextFacade<FormatInputSchema>, prop: PropFn<FormatIn
 // 改了任何参数都转入 settling 并重新计时，计时到了才换播报的样例文字。
 export const formatInputMachine = createMachine({
   name: 'format-input',
+  // 初始草稿取受控值，没有受控值取默认值
   context: ({ prop, cell }) => {
     const patterns = prop('datePatterns') ?? FORMAT_INPUT_DATE_PATTERNS
     const initial = prop('value') !== undefined ? prop('value') : prop('defaultValue')
@@ -100,6 +104,7 @@ export const formatInputMachine = createMachine({
   },
   states: {
     idle: {},
+    // 参数刚被改过：重新计时，到点后再更新播报用的样例文字，避免输入中途反复播报
     settling: {
       effects: ['trackAnnounce'],
       on: {
@@ -112,6 +117,7 @@ export const formatInputMachine = createMachine({
       isEditable: ({ prop }) => !prop('disabled') && !prop('readOnly'),
     },
     actions: {
+      // 换种类：按新种类改写草稿，完整就提交；取值各不相同时要补发派发
       setKind: ({ context, prop, event: facade }) => {
         const event = facade.current()
         if (event.type !== 'KIND.SET')
@@ -124,11 +130,13 @@ export const formatInputMachine = createMachine({
         if (prop('mixed') === true && result.ok && sameFormat(before, result.value ?? null))
           prop('onValueChange')?.({ value: result.value ?? null })
       },
+      // 换小数位写法
       setDecimalsMode: ({ context, prop, event: facade }) => {
         const event = facade.current()
         if (event.type === 'DECIMALS_MODE.SET')
           commit(context, prop, switchDecimalsMode(context.get('draft'), event.mode))
       },
+      // 改位数的文字：文字清空或不是数字时位数记为 null，草稿不完整、不提交
       setDecimals: ({ context, prop, event: facade }) => {
         const event = facade.current()
         if (event.type !== 'DECIMALS.SET')
@@ -136,21 +144,25 @@ export const formatInputMachine = createMachine({
         const draft = { ...context.get('draft'), [event.field]: decimalsOf(event.text) }
         commit(context, prop, draft, { ...context.get('inputs'), [event.field]: event.text })
       },
+      // 开关千分位
       setGrouping: ({ context, prop, event: facade }) => {
         const event = facade.current()
         if (event.type === 'GROUPING.SET')
           commit(context, prop, { ...context.get('draft'), grouping: event.value })
       },
+      // 换舍入方式
       setRounding: ({ context, prop, event: facade }) => {
         const event = facade.current()
         if (event.type === 'ROUNDING.SET')
           commit(context, prop, { ...context.get('draft'), rounding: event.value })
       },
+      // 改日期模式
       setPattern: ({ context, prop, event: facade }) => {
         const event = facade.current()
         if (event.type === 'PATTERN.SET')
           commit(context, prop, { ...context.get('draft'), pattern: event.value })
       },
+      // 换数字字形样式
       setStyle: ({ context, prop, event: facade }) => {
         const event = facade.current()
         if (event.type === 'STYLE.SET')
@@ -159,10 +171,12 @@ export const formatInputMachine = createMachine({
       // 宿主改了受控值：草稿与它不一致时按它改写草稿，输入中途合法的草稿不被同一个值写回打断
       syncValue: ({ context, prop }) => {
         const value = prop('value')
+        // 非受控：不用同步
         if (value === undefined)
           return
         const draft = context.get('draft')
         const current = formatFromDraft(draft, prop('kinds') ?? FORMAT_KINDS)
+        // 草稿现在的格式已等于宿主给的值：保持不动，免得打断输入
         if (current.ok && sameFormat(current.value ?? null, value))
           return
         const next = draftFromFormat(value ?? undefined, draft)

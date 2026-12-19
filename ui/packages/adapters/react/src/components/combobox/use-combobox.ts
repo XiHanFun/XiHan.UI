@@ -40,6 +40,7 @@ export interface ComboboxContext extends OverlayWiring {
   syncItems: () => void
 }
 
+/** 组合框的运行时：建各部件 ref、浮层（层登记与退场闸门）、状态机与表单重置，并把 connect 的 api 与 ref 打包成上下文。 */
 export function useCombobox(props: ComboboxSchema['props']): ComboboxContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -67,6 +68,7 @@ export function useCombobox(props: ComboboxSchema['props']): ComboboxContext {
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 机器创建后登记定位引擎与各部件的取节点函数，机器只经这些端口读 DOM
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取整个输入行
       service.refs.set('position', createDeferredPositionEngine())

@@ -63,6 +63,7 @@ export interface XhTabsRootProps extends RootElementProps {
   children?: ReactNode
 }
 
+/** 标签页根部件：合并全局配置后创建状态机并经上下文分发；没写子节点时按 collection 铺出标准结构。 */
 export function XhTabsRoot({
   collection,
   value,
@@ -128,6 +129,7 @@ export function XhTabsRoot({
 XhTabsRoot.xhEvents = ['value-change', 'tab-move', 'tab-close', 'tab-add'] as const
 
 export interface XhTabsListProps extends ComponentPropsWithRef<'div'> {}
+/** 标签带：接上列表属性，焦点与滚轮装成原生监听，并把节点登记给机器去量指示条与溢出。 */
 export function XhTabsList({ children, ...rest }: XhTabsListProps): ReactNode {
   const ctx = useTabsContext()
   // 容器的 onFocus 是 DOM 的 focus（不冒泡，只在容器自己得焦时接管）。React 的同名合成事件
@@ -230,6 +232,7 @@ export interface XhTabsTriggerProps extends Omit<ComponentPropsWithRef<'button'>
   /** 默认交给 connect 查询 collection，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 单个标签：接上标签属性，焦点监听走原生，并在 value 变化或卸载时向机器同步焦点归属。 */
 export function XhTabsTrigger({ value, disabled, children, ...rest }: XhTabsTriggerProps): ReactNode {
   const ctx = useTabsContext()
   const itemEl = useRef<HTMLElement | null>(null)
@@ -239,11 +242,14 @@ export function XhTabsTrigger({ value, disabled, children, ...rest }: XhTabsTrig
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // value 没变：不用重报
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器还没启动或已停机：不发事件
     if (svc.getStatus() !== 'Started')
       return
+    // 只有本标签正持有焦点才重报，免得把焦点标签错记成别的
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'TRIGGER.FOCUS', value })
   }, [ctx.service, value])
@@ -251,8 +257,10 @@ export function XhTabsTrigger({ value, disabled, children, ...rest }: XhTabsTrig
   // 卸载时上报列表失焦：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器还没启动或已停机：不发事件
     if (svc.getStatus() !== 'Started')
       return
+    // 被卸掉的标签正持有焦点：通知列表失焦，免得 focusedValue 指向已不存在的节点
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'LIST.BLUR' })
   }, [ctx.service])
@@ -327,6 +335,7 @@ export function XhTabsTabDragTrigger({ value, children, ...rest }: XhTabsTabDrag
 export interface XhTabsContentProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
+/** 标签对应的面板：节点常在，内容渲不渲染由 connect 按 lazyMount / unmountOnExit 判定。 */
 export function XhTabsContent({ value, children, ...rest }: XhTabsContentProps): ReactNode {
   const ctx = useTabsContext()
   // 面板节点常在；里面的内容按 lazyMount / unmountOnExit 由 connect 判定渲不渲染

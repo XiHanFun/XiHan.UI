@@ -46,6 +46,7 @@ export const messageFeedMachine = createMachine({
   // 粘底、条目到达与回到底部按钮的进退场三路副作用全程挂载
   effects: ['trackStickToBottom', 'trackArrivals', 'trackTriggerPresence', 'trackLiquid'],
   states: {
+    // 唯一的常驻状态：下面的事件只改 context、不转移状态
     idle: {
       on: {
         'STICK.CHANGE': { actions: ['setStickState'] },
@@ -65,6 +66,7 @@ export const messageFeedMachine = createMachine({
       canPress: ({ context }) => !context.get('atBottom'),
     },
     actions: {
+      // 粘底句柄回报几何：记下在底与粘附两个布尔，并通知宿主
       setStickState: ({ event, context, prop }) => {
         const e = event.current()
         if (e.type !== 'STICK.CHANGE')
@@ -85,10 +87,12 @@ export const messageFeedMachine = createMachine({
         const next = prop('count') ?? null
         const prev = context.get('lastCount') ?? null
         context.set('lastCount', next)
+        // 宿主没声明过总数、数量没增加、或此刻就在底：不记未读
         if (next === null || prev === null || next <= prev || context.get('atBottom'))
           return
         context.set('unread', context.get('unread') + (next - prev))
       },
+      // 同步回到底部按钮是否仍在文档里（含退场动画期间）
       setTriggerRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.RENDERED')
@@ -101,6 +105,7 @@ export const messageFeedMachine = createMachine({
         refs.get('stick')?.scrollToBottom()
       },
 
+      // 条目得焦：记为锚点并通知宿主
       setFocusedId: ({ context, event, prop }) => {
         const e = event.current()
         if (e.type !== 'ITEM.FOCUS')
@@ -125,9 +130,11 @@ export const messageFeedMachine = createMachine({
         let handle: StickToBottomHandle | undefined
 
         flush(() => {
+          // 已卸载：不再创建句柄
           if (disposed)
             return
           const config = refs.get('config')
+          // 没有运行时配置（无 DOM 环境）：不创建粘底句柄
           if (!config)
             return
           handle = createStickToBottom({
@@ -168,9 +175,11 @@ export const messageFeedMachine = createMachine({
         let stop: (() => void) | undefined
         flush(() => {
           scope.getWin().queueMicrotask(() => {
+            // 已卸载：不再接入到达追踪
             if (disposed)
               return
             const list = refs.get('getContentEl')()
+            // 内容节点还没渲出来：不接入到达追踪
             if (!list)
               return
             stop = trackArrivals(list, { item: ITEM_SELECTOR })

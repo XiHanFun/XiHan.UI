@@ -14,6 +14,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 /** 本元素生成的几何节点的标记：作者写的节点不带它，重画时只清掉自己生成的那几个。 */
 const GEOM_ATTR = 'data-xh-geom'
 
+/** 在 SVG 命名空间下建一个几何节点，并打上本元素自己的标记。 */
 function makeGeom(doc: Document, tag: string, name: string): Element {
   const node = doc.createElementNS(SVG_NS, tag)
   node.setAttribute(GEOM_ATTR, name)
@@ -80,8 +81,10 @@ export class XhBarCodeElement extends XhElement {
   /** 上一次往哪个 root 铺过哪一版几何。 */
   #painted?: { host: Element, key: string }
 
+  /** 每次更新后把 connect 算出的属性写回根部件，再把条与人读文字绘进去。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写根部件：无处可写
     if (!root)
       return
 
@@ -119,18 +122,22 @@ export class XhBarCodeElement extends XhElement {
     const key = `${api.path}|${api.fontSize}|${api.text.map(t => `${t.x},${t.y},${t.anchor},${t.text}`).join(';')}`
     const existing = Array.from(host.children).filter(node => node.hasAttribute(GEOM_ATTR))
     const want = (api.path === '' ? 0 : 1) + api.text.length
+    // 内容与上次相同、几何节点数也没变：不重画
     if (this.#painted?.host === host && this.#painted.key === key && existing.length === want)
       return
     this.#painted = { host, key }
 
+    // 先清掉上一轮自己画的几何节点
     for (const node of existing) node.remove()
     const doc = host.ownerDocument
     const made: Element[] = []
+    // 有条才画那一条合并的 path
     if (api.path !== '') {
       const node = makeGeom(doc, 'path', 'bars')
       node.setAttribute('d', api.path)
       made.push(node)
     }
+    // 人读文字每段一个 text
     for (const run of api.text) {
       const node = makeGeom(doc, 'text', 'text')
       node.setAttribute('x', String(run.x))
@@ -140,6 +147,7 @@ export class XhBarCodeElement extends XhElement {
       node.textContent = run.text
       made.push(node)
     }
+    // 新节点排在作者写的节点之前
     if (made.length)
       host.prepend(...made)
   }

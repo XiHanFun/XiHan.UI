@@ -29,6 +29,7 @@ export interface SignaturePadContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建立签名板机器，接上画布节点的 getter 与表单重置，返回连接层 api 与各节点引用。 */
 export function useSignaturePad(props: SignaturePadSchema['props']): SignaturePadContext {
   // connect 按 scope 派生 label 的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()

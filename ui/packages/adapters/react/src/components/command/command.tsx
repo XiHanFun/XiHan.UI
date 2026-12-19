@@ -76,6 +76,7 @@ export interface XhCommandRootProps {
   children?: SlotChildren<CommandRootSlotProps>
 }
 
+/** 命令面板根：建机器与上下文，写了 children 就交出状态与操作让作者自己摆，否则照整份清单铺默认结构。 */
 export function XhCommandRoot({ children, empty, trigger, footer, renderItem, renderItemPrefix, renderItemSuffix, ...props }: XhCommandRootProps): ReactNode {
   const ctx = useCommand(withXhConfig('command', props) as CommandProps)
   const api = ctx.api
@@ -108,6 +109,7 @@ export function XhCommandRoot({ children, empty, trigger, footer, renderItem, re
 XhCommandRoot.xhEvents = ['open-change', 'input-value-change', 'item-select'] as const
 
 export interface XhCommandTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
+/** 触发按钮：合并 connect 的触发器属性，asChild 时把属性合到作者的子节点上。 */
 export function XhCommandTrigger({ children, asChild, ...rest }: XhCommandTriggerProps): ReactNode {
   const ctx = useCommandContext()
   const props = mergePartProps(
@@ -127,6 +129,7 @@ export function XhCommandContent({ children, container, ...rest }: XhCommandCont
   // 结果列表的自绘条：与 list 同级、绝对定位不占布局，壳是面板自己（content 已经 relative）；
   // 模态浮层里的条子走 4px 档。hook 在早退之前调用，调用顺序不随开合变
   const bars = useScrollbars({ scrollable: () => ctx.listRef.current, props: () => ({ size: 'sm' }) })
+  // 面板没在场（含退场播完之后）：不渲染
   if (!ctx.rendered)
     return null
   const api = ctx.api
@@ -159,6 +162,7 @@ export function XhCommandContent({ children, container, ...rest }: XhCommandCont
 }
 
 export interface XhCommandInputProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue'> {}
+/** 检索输入框：合并 connect 的输入属性，ref 登记进上下文供聚焦。 */
 export function XhCommandInput({ ...rest }: XhCommandInputProps): ReactNode {
   const ctx = useCommandContext()
   return (
@@ -173,9 +177,11 @@ export function XhCommandInput({ ...rest }: XhCommandInputProps): ReactNode {
 }
 
 export interface XhCommandListProps extends ComponentPropsWithRef<'div'> {}
+/** 结果列表：ref 登记进上下文；列表节点换代时通知机器重新读取列表引用。 */
 export function XhCommandList({ children, ...rest }: XhCommandListProps): ReactNode {
   const ctx = useCommandContext()
   const listRef = useCallback((el: HTMLDivElement | null): void => {
+    // 同一个节点重复回调：不处理
     if (ctx.listRef.current === el)
       return
     ctx.listRef.current = el
@@ -201,6 +207,7 @@ export function XhCommandList({ children, ...rest }: XhCommandListProps): ReactN
 export interface XhCommandGroupProps extends ComponentPropsWithRef<'div'> {
   value: string
 }
+/** 命令分组：把分组 value 经上下文交给组标题，属性取自 connect。 */
 export function XhCommandGroup({ value, children, ...rest }: XhCommandGroupProps): ReactNode {
   const ctx = useCommandContext()
   const group = useMemo(() => ({ value }), [value])
@@ -212,6 +219,7 @@ export function XhCommandGroup({ value, children, ...rest }: XhCommandGroupProps
 }
 
 export interface XhCommandGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 分组标题：分组身份取自所在分组的上下文。 */
 export function XhCommandGroupLabel({ children, ...rest }: XhCommandGroupLabelProps): ReactNode {
   const ctx = useCommandContext()
   const group = useCommandGroupContext()
@@ -223,6 +231,7 @@ export interface XhCommandItemProps extends Omit<ComponentPropsWithRef<'div'>, '
   /** 默认交给 connect 查询清单，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 命令条目：把 value / disabled 经上下文交给内部部件，指针离开改接原生监听。 */
 export function XhCommandItem({ value, disabled, children, ...rest }: XhCommandItemProps): ReactNode {
   const ctx = useCommandContext()
   const item = useMemo(() => ({ value, disabled }), [value, disabled])
@@ -238,6 +247,7 @@ export function XhCommandItem({ value, disabled, children, ...rest }: XhCommandI
 }
 
 export interface XhCommandItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文字：条目身份取自所在条目的上下文。 */
 export function XhCommandItemText({ children, ...rest }: XhCommandItemTextProps): ReactNode {
   const ctx = useCommandContext()
   const item = useCommandItemContext()
@@ -246,6 +256,7 @@ export function XhCommandItemText({ children, ...rest }: XhCommandItemTextProps)
 
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏。 */
 export interface XhCommandItemPrefixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行首：条目身份取自所在条目的上下文。 */
 export function XhCommandItemPrefix({ children, ...rest }: XhCommandItemPrefixProps): ReactNode {
   const ctx = useCommandContext()
   const item = useCommandItemContext()
@@ -254,6 +265,7 @@ export function XhCommandItemPrefix({ children, ...rest }: XhCommandItemPrefixPr
 
 /** 条目行尾的作者内容（计数、徽标）。 */
 export interface XhCommandItemSuffixProps extends ComponentPropsWithRef<'span'> {}
+/** 条目行尾：条目身份取自所在条目的上下文。 */
 export function XhCommandItemSuffix({ children, ...rest }: XhCommandItemSuffixProps): ReactNode {
   const ctx = useCommandContext()
   const item = useCommandItemContext()
@@ -262,6 +274,7 @@ export function XhCommandItemSuffix({ children, ...rest }: XhCommandItemSuffixPr
 
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档。 */
 export interface XhCommandItemDescriptionProps extends ComponentPropsWithRef<'span'> {}
+/** 条目副文本：条目身份取自所在条目的上下文。 */
 export function XhCommandItemDescription({ children, ...rest }: XhCommandItemDescriptionProps): ReactNode {
   const ctx = useCommandContext()
   const item = useCommandItemContext()
@@ -270,6 +283,7 @@ export function XhCommandItemDescription({ children, ...rest }: XhCommandItemDes
 
 /** 命令行尾的快捷键提示，与说明同档同色；纯装饰。 */
 export interface XhCommandItemShortcutProps extends ComponentPropsWithRef<'span'> {}
+/** 条目快捷键提示：条目身份取自所在条目的上下文。 */
 export function XhCommandItemShortcut({ children, ...rest }: XhCommandItemShortcutProps): ReactNode {
   const ctx = useCommandContext()
   const item = useCommandItemContext()
@@ -291,6 +305,7 @@ export function XhCommandLoading({ children, ...rest }: XhCommandLoadingProps): 
 }
 
 export interface XhCommandFooterProps extends ComponentPropsWithRef<'footer'> {}
+/** 页脚：合并 connect 的页脚属性。 */
 export function XhCommandFooter({ children, ...rest }: XhCommandFooterProps): ReactNode {
   const ctx = useCommandContext()
   return <footer {...mergeReactProps(ctx.api.getFooterProps(), rest)}>{children}</footer>
@@ -350,6 +365,7 @@ function renderDefaultStructure(tree: readonly CommandGroupMeta[], content: Comm
   return renderStructure(nodes, COMMAND_PARTS, (node: StructureNode) => {
     const name = node.slot?.name
     const own = fixed(name)
+    // 触发按钮、空态与页脚给了内容就用作者的
     if (own != null)
       return own
     const render = renderOf(name)

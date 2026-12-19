@@ -28,6 +28,7 @@ export interface TagGroupContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 创建标签组状态机，接上表单重置与 fieldset 禁用，并返回 connect 接口、服务与根节点引用。 */
 export function useTagGroup(props: TagGroupSchema['props']): TagGroupContext {
   const scope = useReactScope()
   // 连打检索缓冲存在机器的 refs 里，适配器不必注入 refs

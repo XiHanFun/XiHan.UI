@@ -95,6 +95,7 @@ export const XhTagsInputRoot = defineComponent({
     /** 只填标签文本，常态部分的删除钮与就地编辑照旧由结构铺 */
     item?: (props: { value: string }) => VNode[]
   }>,
+  // 把值、输入文本、拒收通知转成事件，提供上下文；默认插槽有内容就照用，否则按数据铺标准结构
   setup(props, { slots, emit }) {
     const onValueChange: TagsInputProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -136,6 +137,7 @@ export const XhTagsInputRoot = defineComponent({
 
 export const XhTagsInputLabel = defineComponent({
   name: 'XhTagsInputLabel',
+  // 渲染标题 label，渲出来就登记
   setup(_, { slots }) {
     const ctx = useTagsInputContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -147,6 +149,7 @@ export const XhTagsInputLabel = defineComponent({
 
 export const XhTagsInputControl = defineComponent({
   name: 'XhTagsInputControl',
+  // 渲染输入控件的外框，节点引用交给上下文供机器取容器
   setup(_, { slots }) {
     const ctx = useTagsInputContext()
     return () => h('div', { ...(ctx.api.value.getControlProps()), ref: ctx.controlRef }, slots.default?.())
@@ -155,6 +158,7 @@ export const XhTagsInputControl = defineComponent({
 
 export const XhTagsInputInput = defineComponent({
   name: 'XhTagsInputInput',
+  // 渲染真正的输入框，把字段的说明、校验与标签并进名字链
   setup() {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -170,24 +174,29 @@ export const XhTagsInputItem = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 渲染一枚标签：把标签值交给 connect，本节点持有焦点时 value 变更或卸载都上报焦点离场
   setup(props, { slots }) {
     const ctx = useTagsInputContext()
     const item = computed<TagsInputItemProps>(() => ({ value: props.value }))
     provideTagsInputItem({ item })
     // 本标签持有焦点时，value 变更或卸载都上报焦点离场以终止编辑会话
     const itemEl = ref<HTMLElement | null>(null)
+    // 本标签内部此刻是否持有焦点
     const holdsFocus = (): boolean => {
       const { service } = ctx
+      // 机器还没启动或已停机：当作没有焦点
       if (service.getStatus() !== 'Started')
         return false
       const active = service.scope.getActiveElement()
       return !!itemEl.value && !!active && (itemEl.value === active || itemEl.value.contains(active))
     }
     watch(() => props.value, (next, prev) => {
+      // 标签的 value 变了且焦点还在里面：上报焦点离场，终止就地编辑会话
       if (next !== prev && holdsFocus())
         ctx.service.send({ type: 'ITEM.FOCUS_LOST' })
     })
     onBeforeUnmount(() => {
+      // 节点卸载时焦点还在里面：上报焦点离场，终止就地编辑会话
       if (holdsFocus())
         ctx.service.send({ type: 'ITEM.FOCUS_LOST' })
     })
@@ -202,6 +211,7 @@ export const XhTagsInputItem = defineComponent({
 /** 标签的预览：渲染为库内 tag 的 root（data-scope="tag"），就地编辑时由 tag 收起。 */
 export const XhTagsInputItemPreview = defineComponent({
   name: 'XhTagsInputItemPreview',
+  // 渲染标签的预览
   setup(_, { slots }) {
     const ctx = useTagsInputContext()
     const { item } = useTagsInputItemContext()
@@ -212,6 +222,7 @@ export const XhTagsInputItemPreview = defineComponent({
 /** 标签文字：渲染为 tag 的 label，截断落在这一层。 */
 export const XhTagsInputItemText = defineComponent({
   name: 'XhTagsInputItemText',
+  // 渲染标签文字
   setup(_, { slots }) {
     const ctx = useTagsInputContext()
     const { item } = useTagsInputItemContext()
@@ -222,6 +233,7 @@ export const XhTagsInputItemText = defineComponent({
 /** 删除按钮：渲染为所在标签那份 tag 的 close-trigger，不占 Tab 位；禁用与只读时保留位置、原生 disabled。 */
 export const XhTagsInputItemDeleteTrigger = defineComponent({
   name: 'XhTagsInputItemDeleteTrigger',
+  // 渲染标签的删除钮
   setup(_, { slots }) {
     const ctx = useTagsInputContext()
     const { item } = useTagsInputItemContext()
@@ -231,6 +243,7 @@ export const XhTagsInputItemDeleteTrigger = defineComponent({
 
 export const XhTagsInputItemInput = defineComponent({
   name: 'XhTagsInputItemInput',
+  // 渲染标签的就地编辑框
   setup() {
     const ctx = useTagsInputContext()
     const { item } = useTagsInputItemContext()
@@ -240,6 +253,7 @@ export const XhTagsInputItemInput = defineComponent({
 
 export const XhTagsInputClearTrigger = defineComponent({
   name: 'XhTagsInputClearTrigger',
+  // 渲染清空钮
   setup(_, { slots }) {
     const ctx = useTagsInputContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -252,6 +266,7 @@ export const XhTagsInputCount = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: TagsInputCountSlotProps) => VNode[]
   }>,
+  // 渲染计数：作者没写内容时显示「已用 / 上限」，没设上限只显示已用
   setup(_, { slots }) {
     const ctx = useTagsInputContext()
     return () => {
@@ -268,6 +283,7 @@ export const XhTagsInputCount = defineComponent({
 
 export const XhTagsInputHiddenInput = defineComponent({
   name: 'XhTagsInputHiddenInput',
+  // 渲染表单出口
   setup() {
     const ctx = useTagsInputContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())
@@ -305,6 +321,7 @@ function renderDefaultStructure(api: TagsInputApi, options: { label?: string, ed
     slotted: name => content[name as keyof TagsInputStructureContent] != null,
   })
   return renderStructure(nodes, TAGS_INPUT_PARTS, (node) => {
+    // 按槽位名取作者提供的内容：标题取 label 插槽，标签取 item 插槽（没给就用标签本身的文字），其余不接管
     if (node.slot?.name === 'label')
       return content.label?.()
     if (node.slot?.name === 'item')

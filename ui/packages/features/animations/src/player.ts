@@ -24,6 +24,7 @@ import { DEFAULT_DURATION, MAX_DURATION, toKeyframes, validateMotionSpec } from 
 /** 时长系数的上限。 */
 const MAX_SPEED = 100
 
+/** 校验全局速度系数：缺省 1，必须是 (0, MAX_SPEED] 内的有限数，否则抛 RangeError。 */
 function checkSpeed(value: number | undefined): number {
   if (value === undefined)
     return 1
@@ -32,6 +33,7 @@ function checkSpeed(value: number | undefined): number {
   return value
 }
 
+/** 校验错开间隔：缺省取动效体系的标准间隔，必须是 0 到 MAX_DURATION 的有限数，否则抛 RangeError。 */
 function checkStagger(value: number | undefined): number {
   if (value === undefined)
     return motionStaggerStep
@@ -42,13 +44,16 @@ function checkStagger(value: number | undefined): number {
 
 /** 目标在起播顺序里排第几。 */
 function orderIndex(index: number, total: number, from: StaggerFrom): number {
+  // 从末位开始起播：序号倒过来
   if (from === 'last')
     return total - 1 - index
+  // 从中心向两侧扩散：离中心越远起播越晚
   if (from === 'center')
     return Math.round(Math.abs(index - (total - 1) / 2))
   return index
 }
 
+/** 建一个动画播放器：按预设名或配方播放，记录每个元素上正在跑的那一段，支持总开关、取消与批量错开起播。 */
 export function createMotionPlayer(options: MotionPlayerOptions = {}): MotionPlayer {
   let presets: Record<string, MotionSpec> = options.presets ?? motionPresets
   let enabled = options.enabled ?? true
@@ -56,10 +61,13 @@ export function createMotionPlayer(options: MotionPlayerOptions = {}): MotionPla
 
   const running = new Map<HTMLElement, AnimationHandle>()
 
+  // 把预设名或配方解析成配方；名字不在预设表里就发一条警告并返回 null
   const resolve = (effect: string | MotionSpec): MotionSpec | null => {
+    // 传进来的已经是配方对象，不用查表
     if (typeof effect !== 'string')
       return effect
     const found = presets[effect]
+    // 预设表里没有这个名字：警告后交给调用方当作“没东西可播”
     if (found === undefined) {
       reportDiagnostic({
         code: DIAGNOSTIC_CODES.warn,
@@ -71,6 +79,7 @@ export function createMotionPlayer(options: MotionPlayerOptions = {}): MotionPla
     return found
   }
 
+  // 取消动画：给了目标只取消它，不给就取消全部正在播的
   const cancel = (target?: HTMLElement): void => {
     if (target !== undefined) {
       running.get(target)?.cancel()
@@ -91,6 +100,7 @@ export function createMotionPlayer(options: MotionPlayerOptions = {}): MotionPla
     playOptions: PlayOptions = {},
   ): Promise<MotionStatus> => {
     const spec = resolve(effect)
+    // 预设名查不到（上面已经警告）：当作已播完，调用方不必特殊处理
     if (spec === null)
       return Promise.resolve('finished')
     const timed: MotionSpec = {
@@ -103,6 +113,7 @@ export function createMotionPlayer(options: MotionPlayerOptions = {}): MotionPla
       direction: playOptions.direction ?? spec.direction,
     }
     validateMotionSpec(timed)
+    // 总开关关着：校验照做，但不播，直接按播完返回
     if (!enabled)
       return Promise.resolve('finished')
 
@@ -127,6 +138,7 @@ export function createMotionPlayer(options: MotionPlayerOptions = {}): MotionPla
     })
   }
 
+  // 对一组目标错开起播：每个目标的延迟 = 基础延迟 + 起播序号 × 间隔；只要有一个被取消，整体结果就是 cancelled
   const playAll = (
     targets: Iterable<HTMLElement>,
     effect: string | MotionSpec,
@@ -134,6 +146,7 @@ export function createMotionPlayer(options: MotionPlayerOptions = {}): MotionPla
   ): Promise<MotionStatus> => {
     const gap = checkStagger(staggerOptions.stagger)
     const list = [...targets]
+    // 没有目标：无事可做，按播完返回
     if (list.length === 0)
       return Promise.resolve('finished')
 
@@ -151,6 +164,7 @@ export function createMotionPlayer(options: MotionPlayerOptions = {}): MotionPla
     play,
     playAll,
     cancel,
+    // 切换总开关；关掉时立刻取消所有正在播的
     setEnabled: (next: boolean) => {
       enabled = next
       if (!next)

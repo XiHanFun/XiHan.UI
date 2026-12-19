@@ -14,8 +14,10 @@ export function utf8Bytes(text: string): number[] {
   const out: number[] = []
   for (const char of text) {
     let code = char.codePointAt(0) ?? 0
+    // 落单的代理项不是合法码点，换成替换字符 U+FFFD
     if (code >= 0xD800 && code <= 0xDFFF)
       code = 0xFFFD
+    // 按码点大小取 1–4 个字节的 UTF-8 编码
     if (code < 0x80)
       out.push(code)
     else if (code < 0x800)

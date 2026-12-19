@@ -19,6 +19,7 @@ export interface FormFieldHandle {
 
 const FIELD_KEY: InjectionKey<FormFieldHandle | null> = Symbol.for('xh-form-field')
 
+/** 向后代提供当前字段容器的字段句柄。 */
 export function provideFormField(handle: FormFieldHandle): void {
   provide(FIELD_KEY, handle)
 }
@@ -28,6 +29,7 @@ export function clearFormField(): void {
   provide(FIELD_KEY, null)
 }
 
+/** 取最近一层字段容器提供的字段句柄；不在字段里时是 null。 */
 export function useOptionalFormField(): FormFieldHandle | null {
   return inject(FIELD_KEY, null)
 }

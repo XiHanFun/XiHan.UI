@@ -29,11 +29,13 @@ export type ClipboardDecodeResult
 
 const PRODUCT_PATTERN = /^[a-z][a-z0-9-]*$/
 
+/** 产品名必须是小写字母开头的小写字母、数字与连字符，否则抛错 */
 function checkProduct(product: string): void {
   if (typeof product !== 'string' || !PRODUCT_PATTERN.test(product))
     throw new RangeError(`[designer-kit] clipboard product must match ${PRODUCT_PATTERN}, got ${String(product)}`)
 }
 
+/** 版本号必须是不小于 1 的整数 */
 function isVersion(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1
 }
@@ -50,9 +52,11 @@ export function clipboardMimeType(product: string): string {
  */
 export function encodeClipboard(product: string, version: number, payload: JsonValue): string {
   checkProduct(product)
+  // 版本号不合法：写入前就拒绝
   if (!isVersion(version))
     throw new RangeError(`[designer-kit] clipboard version must be a positive integer, got ${version}`)
   const violation = findJsonViolation(payload, '/payload')
+  // 载荷里混进了非 JSON 的值（函数、undefined 等）：写入前就拒绝，避免序列化后悄悄丢失
   if (violation !== undefined)
     throw new RangeError(`[designer-kit] clipboard payload is not a JSON value at ${violation}`)
   const envelope: ClipboardEnvelope = { format: CLIPBOARD_FORMAT, product, version, payload }
@@ -66,16 +70,20 @@ export function encodeClipboard(product: string, version: number, payload: JsonV
 export function decodeClipboard(text: string, product: string): ClipboardDecodeResult {
   checkProduct(product)
   let parsed: unknown
+  // 文本不是合法 JSON：肯定不是剪贴板包
   try {
     parsed = JSON.parse(text)
   }
   catch {
     return { ok: false, reason: 'invalid-json' }
   }
+  // 是 JSON 但不是剪贴板包：格式标记对不上
   if (!isPlainObject(parsed) || parsed.format !== CLIPBOARD_FORMAT)
     return { ok: false, reason: 'not-clipboard' }
+  // 格式标记对，但信封残缺：产品名、版本号或载荷缺失，或类型不对
   if (typeof parsed.product !== 'string' || !isVersion(parsed.version) || !Object.hasOwn(parsed, 'payload'))
     return { ok: false, reason: 'invalid-envelope' }
+  // 别的产品复制出来的包：不接收
   if (parsed.product !== product)
     return { ok: false, reason: 'other-product' }
   return { ok: true, version: parsed.version, payload: parsed.payload as JsonValue }

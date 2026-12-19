@@ -23,6 +23,7 @@ export const XhPageHeaderRoot = defineComponent({
     /** 形态：ghost 贴在页面底色上，outline 为带描边的独立面，subtle 淡底；未写落 ghost。 */
     variant: { type: String as PropType<ControlVariant> },
   },
+  // setup 按顺序：套上全局配置的默认值，用 connect 算出 api 并注入子部件，最后渲染根 div
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('page-header', props)
@@ -35,6 +36,7 @@ export const XhPageHeaderRoot = defineComponent({
 // 面包屑位：整行排在标题之上，装什么归作者（通常是一条 XhBreadcrumbRoot）
 export const XhPageHeaderBreadcrumb = defineComponent({
   name: 'XhPageHeaderBreadcrumb',
+  // 面包屑位
   setup(_, { slots }) {
     const ctx = usePageHeaderContext()
     return () => h('div', ctx.api.value.getBreadcrumbProps(), slots.default?.())
@@ -44,6 +46,7 @@ export const XhPageHeaderBreadcrumb = defineComponent({
 // 头像 / 图标位：排在返回位与标题之间，图形本身归作者
 export const XhPageHeaderMedia = defineComponent({
   name: 'XhPageHeaderMedia',
+  // 头像 / 图标位
   setup(_, { slots }) {
     const ctx = usePageHeaderContext()
     return () => h('div', ctx.api.value.getMediaProps(), slots.default?.())
@@ -59,6 +62,7 @@ export const XhPageHeaderBackTrigger = defineComponent({
   props: {
     as: { type: String, default: 'button' },
   },
+  // 返回位：标签由 as 决定，属性来自 connect
   setup(props, { slots }) {
     const ctx = usePageHeaderContext()
     return () => h(
@@ -78,6 +82,7 @@ export const XhPageHeaderTitle = defineComponent({
   props: {
     as: { type: String, default: 'div' },
   },
+  // 标题：标签由 as 决定，缺省 div
   setup(props, { slots }) {
     const ctx = usePageHeaderContext()
     return () => h(props.as, ctx.api.value.getTitleProps(), slots.default?.())
@@ -87,6 +92,7 @@ export const XhPageHeaderTitle = defineComponent({
 // 标题下方的说明文字
 export const XhPageHeaderDescription = defineComponent({
   name: 'XhPageHeaderDescription',
+  // 说明位
   setup(_, { slots }) {
     const ctx = usePageHeaderContext()
     return () => h('div', ctx.api.value.getDescriptionProps(), slots.default?.())
@@ -96,6 +102,7 @@ export const XhPageHeaderDescription = defineComponent({
 // 操作槽只排版，按钮由作者放进插槽
 export const XhPageHeaderExtra = defineComponent({
   name: 'XhPageHeaderExtra',
+  // 操作位
   setup(_, { slots }) {
     const ctx = usePageHeaderContext()
     return () => h('div', ctx.api.value.getExtraProps(), slots.default?.())
@@ -105,6 +112,7 @@ export const XhPageHeaderExtra = defineComponent({
 // 页脚整行另起，装描述、标签页或一组摘要
 export const XhPageHeaderFooter = defineComponent({
   name: 'XhPageHeaderFooter',
+  // 页脚位
   setup(_, { slots }) {
     const ctx = usePageHeaderContext()
     return () => h('div', ctx.api.value.getFooterProps(), slots.default?.())

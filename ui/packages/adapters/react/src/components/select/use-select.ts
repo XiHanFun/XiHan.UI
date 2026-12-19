@@ -39,6 +39,10 @@ export interface SelectContext extends OverlayWiring {
   listRef: RefObject<HTMLElement | null>
 }
 
+/**
+ * 建选择器的机器与浮层：创建各部件 ref，接上浮层的层登记、定位与退场闸门，
+ * 启动状态机，接上表单重置，最后返回 api 与各 ref 供部件组件使用。
+ */
 export function useSelect(props: SelectSchema['props']): SelectContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -67,6 +71,7 @@ export function useSelect(props: SelectSchema['props']): SelectContext {
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 给机器注入定位引擎与四个取节点的函数
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

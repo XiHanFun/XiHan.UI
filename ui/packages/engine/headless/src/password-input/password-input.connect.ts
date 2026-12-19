@@ -26,6 +26,7 @@ function capsLockOf(event: KeyboardEvent): boolean {
   return typeof event.getModifierState === 'function' && event.getModifierState('CapsLock')
 }
 
+/** 密码框的连接层：从机器状态算出各部件的属性，并把输入、按键、焦点和切换钮的事件送回机器。 */
 export function connectPasswordInput<T extends PropTypes>(
   service: Service<PasswordInputSchema>,
   normalize: NormalizeProps<T>,
@@ -186,6 +187,7 @@ export function connectPasswordInput<T extends PropTypes>(
       'onKeyDown': press.onKeyDown,
       'onKeyUp': press.onKeyUp,
       'onBlur': press.onBlur,
+      // 点击切换明暗；只读不拦，禁用时不切换
       'onClick': () => {
         if (!disabled)
           send({ type: 'REVEALED.TOGGLE' })

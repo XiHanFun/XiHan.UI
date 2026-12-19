@@ -28,6 +28,7 @@ export interface TimeFieldContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建出时间输入的机器与 connect：接上字段集禁用、表单重置与标题登记，返回给各部件共用的上下文。 */
 export function useTimeField(props: TimeFieldSchema['props']): TimeFieldContext {
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)

@@ -20,6 +20,7 @@ export const TimeRangePickerColumnProvider = columnCtx.context
 
 export const useTimeRangePickerContext = ctx.use
 
+/** 读取所在这一端的端号；没放在任何段位容器 / 时列外壳里时是 0，即起点那一端。 */
 export function useTimeRangePickerEndContext(): TimeRangePickerEndIndex {
   return useContext(EndCtx)
 }

@@ -13,6 +13,7 @@ import { backTopAnatomy } from './back-top.anatomy'
 
 const parts = backTopAnatomy.build()
 
+/** 回到顶部的连接层：按露面状态与退场进度产出根壳与触发按钮的属性，点击发 TRIGGER.CLICK。 */
 export function connectBackTop<T extends PropTypes>(
   service: Service<BackTopSchema>,
   normalize: NormalizeProps<T>,

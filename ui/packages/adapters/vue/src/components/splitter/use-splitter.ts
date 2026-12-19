@@ -20,6 +20,7 @@ export interface SplitterContext {
   rootRef: Ref<HTMLElement | null>
 }
 
+/** 建分栏机器，把根节点引用交给机器；返回 connect 出的 api、服务与根 ref。 */
 export function useSplitter(
   props: SplitterSchema['props'],
   onSizesChange?: SplitterSchema['props']['onSizesChange'],

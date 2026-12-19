@@ -57,10 +57,12 @@ const ANCHOR_STEP: BrandStep = '600'
  */
 export function deriveBrandScale(seed: string): BrandScale {
   const { c, h, a } = parseColor(seed)
+  // 半透明的种子色定不出品牌主色，直接拒绝
   if (a !== 1)
     throw new Error('品牌种子色必须完全不透明')
   const k = c / BASE_C[ANCHOR_STEP]
   const out = {} as BrandScale
+  // 每一档：明度沿用基线曲线，彩度 = 基线彩度 × 缩放系数 k，色相取种子的
   for (const step of BRAND_STEPS) {
     out[step] = colorFormatOklch({ l: BASE_L[step], c: BASE_C[step] * k, h, a: 1 })
   }
@@ -71,17 +73,23 @@ export function deriveBrandScale(seed: string): BrandScale {
 
 const BRAND_ID_PATTERN = /^[a-z][a-z0-9-]*$/
 
+/** 校验品牌 id 的写法，不合法就抛错。 */
 function assertBrandRegistryId(id: string): void {
+  // id 会写进 [data-brand] 选择器，只允许小写字母开头的小写字母 / 数字 / 连字符
   if (!BRAND_ID_PATTERN.test(id))
     throw new Error(`品牌 id 只允许小写字母开头、小写字母/数字/连字符组成：${id}`)
 }
 
+/** 把种子色或现成梯度统一成完整的 11 档品牌梯度。 */
 function toScale(seedOrScale: string | BrandScale): BrandScale {
+  // 传的是种子色：按种子派生
   if (typeof seedOrScale === 'string')
     return deriveBrandScale(seedOrScale)
   const out = {} as BrandScale
+  // 传的是现成梯度：每一档都必须有，且去掉首尾空白
   for (const step of BRAND_STEPS) {
     const value = seedOrScale[step]
+    // 缺档或不是非空字符串：直接报错，不补默认值
     if (typeof value !== 'string' || !value.trim())
       throw new Error(`品牌梯度缺少 ${step} 档`)
     out[step] = value.trim()
@@ -109,10 +117,12 @@ export interface RegisterBrandOptions {
  */
 export function registerBrand(id: string, seedOrScale: string | BrandScale, opts: RegisterBrandOptions = {}): () => void {
   const doc = opts.doc ?? (typeof document === 'undefined' ? undefined : document)
+  // 没有可注入的 document（SSR 或没传 doc）：直接报错，不静默跳过
   if (!doc)
     throw new Error('registerBrand 需要 document；SSR 场景请用 brandScaleCss 随首屏 HTML 下发取值块')
   const css = brandScaleCss(id, seedOrScale)
   let el = doc.head.querySelector<HTMLStyleElement>(`style[data-xh-brand='${id}']`)
+  // 这个 id 还没有取值块就新建一个挂到 head；已有的复用并覆盖内容，实现“替换”
   if (!el) {
     el = doc.createElement('style')
     el.setAttribute('data-xh-brand', id)

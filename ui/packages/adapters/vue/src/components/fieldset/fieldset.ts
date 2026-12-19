@@ -33,6 +33,7 @@ export const XhFieldsetRoot = defineComponent({
     errorText?: () => VNode[]
     actions?: () => VNode[]
   }>,
+  // 依次：取外层与字段集的禁用、建上下文并提供给子部件，把整组禁用压进子树，最后渲染原生 fieldset（写了默认插槽用作者的，否则铺缺省结构）
   setup(props, { slots }) {
     const outer = useXhConfig()
     const fenced = useFieldsetDisabled()
@@ -59,6 +60,7 @@ export const XhFieldsetRoot = defineComponent({
 
 export const XhFieldsetLegend = defineComponent({
   name: 'XhFieldsetLegend',
+  // 登记 legend 的上下文，里面的控件恢复成外层的禁用，渲染原生 legend
   setup(_, { slots }) {
     const ctx = useFieldsetContext()
     // legend 里的控件不吃本组的禁用（原生语义：首个 legend 内的控件不受所在 fieldset 禁用），恢复成外层的
@@ -71,6 +73,7 @@ export const XhFieldsetLegend = defineComponent({
 
 export const XhFieldsetDescription = defineComponent({
   name: 'XhFieldsetDescription',
+  // 登记说明在场（读不出文字的不算），渲染说明段
   setup(_, { slots }) {
     const ctx = useFieldsetContext()
     const el = ref<HTMLElement | null>(null)
@@ -83,6 +86,7 @@ export const XhFieldsetDescription = defineComponent({
 /** 把并排的几个字段圈为一段；纯排版。 */
 export const XhFieldsetFieldGroup = defineComponent({
   name: 'XhFieldsetFieldGroup',
+  // 渲染字段区容器
   setup(_, { slots }) {
     const ctx = useFieldsetContext()
     return () => h('div', ctx.api.value.getFieldGroupProps(), slots.default?.())
@@ -92,6 +96,7 @@ export const XhFieldsetFieldGroup = defineComponent({
 /** 组末尾的按钮行；纯排版。 */
 export const XhFieldsetActions = defineComponent({
   name: 'XhFieldsetActions',
+  // 渲染按钮行
   setup(_, { slots }) {
     const ctx = useFieldsetContext()
     return () => h('div', ctx.api.value.getActionsProps(), slots.default?.())
@@ -100,6 +105,7 @@ export const XhFieldsetActions = defineComponent({
 
 export const XhFieldsetErrorText = defineComponent({
   name: 'XhFieldsetErrorText',
+  // 登记错误文案在场，渲染错误文案段
   setup(_, { slots }) {
     const ctx = useFieldsetContext()
     useFieldsetPartPresence(ctx, 'errorText')

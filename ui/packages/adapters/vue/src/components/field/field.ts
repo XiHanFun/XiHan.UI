@@ -43,6 +43,7 @@ export const XhFieldRoot = defineComponent({
     description?: () => VNode[]
     errorText?: () => VNode[]
   }>,
+  // 依次：接上字段集禁用并建字段上下文、提供给子部件，最后渲染（写了默认插槽用作者的，否则按属性与具名插槽铺缺省结构）
   setup(props, { slots }) {
     // 字段集压下来的作用域禁用也落到字段上：标题与说明随组内控件一起变淡
     const ctx = useField(withXhConfig('field', useFormControlProps(props)), useFieldsetDisabled())
@@ -58,6 +59,7 @@ export const XhFieldRoot = defineComponent({
 
 export const XhFieldLabel = defineComponent({
   name: 'XhFieldLabel',
+  // 登记标题部件在场，渲染原生 label
   setup(_, { slots }) {
     const ctx = useFieldContext()
     useFieldPartPresence(ctx, 'label')
@@ -77,6 +79,7 @@ export type FieldControlSlotProps = Record<string, unknown>
  */
 export function wiringOnly(controlProps: Record<string, unknown>): Record<string, unknown> {
   const rest: Record<string, unknown> = {}
+  // 去掉解剖、家族与挂载类这些角色标记，其余属性保留
   for (const [key, value] of Object.entries(controlProps)) {
     if (!isRoleMarker(key))
       rest[key] = value
@@ -98,6 +101,7 @@ export const XhFieldControl = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FieldControlSlotProps) => VNode[]
   }>,
+  // 登记控件部件在场；asChild 开着把接线属性合并到唯一子节点上，关着则只经插槽交出
   setup(props, { slots }) {
     const ctx = useFieldContext()
     // control 在场：label 的 for 指向它；不在场时由字段代为聚焦库内控件
@@ -116,6 +120,7 @@ export const XhFieldControl = defineComponent({
 
 export const XhFieldDescription = defineComponent({
   name: 'XhFieldDescription',
+  // 登记说明在场（读不出文字的不算），渲染说明段
   setup(_, { slots }) {
     const ctx = useFieldContext()
     const el = ref<HTMLElement | null>(null)
@@ -127,6 +132,7 @@ export const XhFieldDescription = defineComponent({
 
 export const XhFieldErrorText = defineComponent({
   name: 'XhFieldErrorText',
+  // 登记错误文案部件在场，渲染错误文案段；没有内容时在表单里自取该项错误
   setup(_, { slots }) {
     const ctx = useFieldContext()
     useFieldPartPresence(ctx, 'errorText')

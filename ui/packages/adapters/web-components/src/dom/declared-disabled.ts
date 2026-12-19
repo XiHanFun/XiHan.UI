@@ -30,6 +30,7 @@ export function createDisabledDeclarations(): DisabledDeclarations {
   const declared = new WeakMap<Element, Declared>()
   const written = new WeakMap<Element, Written>()
   return {
+    // 读作者声明的禁用：原生 disabled 为真取 true，否则取 aria-disabled（没写则无声明）；属性与上次写回的值一致时沿用旧声明，不把库自己的写回当成作者声明
     read(el) {
       const native = el.hasAttribute('disabled')
       const aria = el.getAttribute('aria-disabled')
@@ -44,6 +45,7 @@ export function createDisabledDeclarations(): DisabledDeclarations {
       declared.set(el, next)
       return next.native ? true : next.aria
     },
+    // 记下这一帧写回后的实际属性，下次读取时据此区分作者改动与库的写回
     commit(el) {
       written.set(el, { native: el.hasAttribute('disabled'), aria: el.getAttribute('aria-disabled') })
     },

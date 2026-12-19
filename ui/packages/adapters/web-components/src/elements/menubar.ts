@@ -165,20 +165,26 @@ export class XhMenubarElement extends XhPortalHostElement {
   declare size?: Size
   declare translations?: Partial<MenubarTranslations>
 
+  /** 当前勾选值的副本；机器没建好时为空数组。 */
   get currentCheckboxValue(): string[] {
     return this.ctrl.service ? [...connectMenubar(this.ctrl.service, wcNormalize).checkboxValue] : []
   }
 
+  /** 当前单选值的副本；机器没建好时为空对象。 */
   get currentRadioValue(): MenubarRadioValue {
     return this.ctrl.service ? { ...connectMenubar(this.ctrl.service, wcNormalize).radioValue } : {}
   }
 
+  /** 命令式写入勾选值；元素还没连接、机器没建好时忽略。 */
   setCheckboxValue(next: string[]): void {
+    // 机器已建好才写
     if (this.ctrl.service)
       connectMenubar(this.ctrl.service, wcNormalize).setCheckboxValue(next)
   }
 
+  /** 命令式写入单选值；元素还没连接、机器没建好时忽略。 */
   setRadioValue(next: MenubarRadioValue): void {
+    // 机器已建好才写
     if (this.ctrl.service)
       connectMenubar(this.ctrl.service, wcNormalize).setRadioValue(next)
   }
@@ -192,6 +198,7 @@ export class XhMenubarElement extends XhPortalHostElement {
    */
   private authorDisabled(el: HTMLElement): boolean | undefined {
     const declared = this.declaredDisabled.read(el)
+    // 摘掉原生 disabled，禁用态归一到 aria-disabled
     if (el.hasAttribute('disabled'))
       el.removeAttribute('disabled')
     return this.collection ? declared : declared ?? false
@@ -209,8 +216,10 @@ export class XhMenubarElement extends XhPortalHostElement {
     isOpen: () => this.ctrl.service.state.get() === 'open',
     close: () => this.ctrl.service.send({ type: 'CLOSE' }),
     isRoot: () => true,
+    // 子菜单的选中冒泡到根时通知：附上当前展开的那张菜单
     onRootSelect: (details) => {
       const menu = this.openValue()
+      // 当前没有展开的菜单：无从归属，不通知
       if (menu != null)
         this.notifyItemSelect({ menu, value: details.value })
     },
@@ -239,6 +248,7 @@ export class XhMenubarElement extends XhPortalHostElement {
     emitEvent(this, 'radio-value-change', details)
   }
 
+  /** 把子菜单触发条目当作所属菜单里的一条 item 打属性，身份取 trigger 上的 value。 */
   private wireSubmenuChild(child: MenuSubmenuChild): void {
     const api = connectMenubar(this.ctrl.service, wcNormalize)
     this.spreader.spread(child.trigger, api.getItemProps({
@@ -247,21 +257,26 @@ export class XhMenubarElement extends XhPortalHostElement {
     }))
   }
 
+  /** 找触发条目所在的带 value 的 content，即它属于哪张菜单；找不到就报错。 */
   private submenuOwnerValue(trigger: HTMLElement): string {
     const content = trigger.closest<HTMLElement>('[data-xh-part="content"][value]')
     const value = content?.getAttribute('value')
+    // 不在带 value 的 content 里：结构错误
     if (!value)
       throw new Error('[xh] Menubar 子菜单 trigger 必须位于带 value 的所属 content 内')
     return value
   }
 
+  /** 子菜单元素向菜单栏登记：把子层逻辑树挂到栏的逻辑树下并立刻给触发条目接线；返回同步与释放的句柄。接线失败时回滚登记。 */
   private registerSubmenu(child: MenuSubmenuChild): MenuSubmenuRegistration {
+    // 同一个触发条目已经登记过：报错
     if (this.submenuBridges.has(child.trigger))
       throw new Error('[xh] 同一 Menubar 的同一子菜单 trigger 只能登记一次')
     // 创建期即验证所属菜单身份，不把结构错误拖到第一次选择。
     this.submenuOwnerValue(child.trigger)
     const releaseTree = this.menuTree.registerChild(child.tree)
     this.submenuBridges.set(child.trigger, child)
+    // 接线失败：撤销登记再抛，不留半截状态
     try {
       this.wireSubmenuChild(child)
     }
@@ -272,7 +287,9 @@ export class XhMenubarElement extends XhPortalHostElement {
     }
     this.requestUpdate()
     let active = true
+    // 校验这份登记还是当前有效的那一份
     const assertCurrent = (): void => {
+      // 句柄已释放，或同一个触发条目的登记已被别的子菜单取代：报错，免得旧句柄改动现状
       if (!active || this.submenuBridges.get(child.trigger) !== child)
         throw new Error('[xh] Menubar 子菜单逻辑所有权已经释放')
     }
@@ -281,11 +298,14 @@ export class XhMenubarElement extends XhPortalHostElement {
         assertCurrent()
         this.wireSubmenuChild(child)
       },
+      // 释放登记：摘掉逻辑树上的子节点；登记仍属于自己时再撤掉触发条目的属性并重绘
       dispose: () => {
+        // 已经释放过：不重复
         if (!active)
           return
         active = false
         releaseTree()
+        // 这个触发条目已被别的子菜单取代：不动它现在的接线
         if (this.submenuBridges.get(child.trigger) !== child)
           return
         this.submenuBridges.delete(child.trigger)
@@ -317,6 +337,7 @@ export class XhMenubarElement extends XhPortalHostElement {
     { scope: this.barScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素属性汇总成机器的 props：布尔缺席即 undefined，缺省交回机器与 connect。 */
   private machineProps(): Partial<MenubarSchema['props']> {
     return {
       collection: this.collection,
@@ -346,15 +367,18 @@ export class XhMenubarElement extends XhPortalHostElement {
 
   /** 按作者写的 value 取某一项的角色节点。 */
   private partFor(name: string, value: string | null): HTMLElement | null {
+    // 没有展开的菜单：没有对应节点
     if (value == null)
       return null
     return this.getParts(name).find(el => el.getAttribute('value') === value) ?? null
   }
 
+  /** 当前展开的那张菜单的 value；都收起时为 null。 */
   private openValue(): string | null {
     return this.ctrl.service.context.get('value') ?? null
   }
 
+  /** 被搬到 portal 落点的部件根，部件查询把它们也算进来。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -393,17 +417,21 @@ export class XhMenubarElement extends XhPortalHostElement {
       send({ type: 'ITEM.LOST' })
     // 节点已经摘下，认不出它当时是否持有焦点：焦点落回 body 就是它带走的
     const active = scope.getActiveElement()
+    // 被移除的是锚点入口，且焦点已落回 body：等于离开整条菜单栏
     if (released('trigger', context.get('focusedValue')) && (active == null || active === scope.getDoc().body))
       send({ type: 'MENUBAR.BLUR' })
   }
 
+  /** 把机器的产出写到作者的节点上：根、入口、定位层、内容（含退场闸门与 portal）、分组、条目、箭头与分隔线。 */
   protected wire(): void {
     const api = connectMenubar(this.ctrl.service, wcNormalize)
     const open = this.openValue()
+    // 记下最近展开的那张菜单：收起后自绘滚动条仍按它找节点
     if (open != null)
       this.currentMenu = open
 
     const root = this.getPart('root')
+    // 有 root 部件才铺根属性
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
@@ -425,6 +453,7 @@ export class XhMenubarElement extends XhPortalHostElement {
     // 菜单常挂，按本帧产出的 hidden 用内联 display 收起
     const contents = this.getParts('content')
     const liveContents = new Set(contents)
+    // 每张菜单的 content 各配一份退场闸门
     for (const el of contents) {
       const value = el.getAttribute('value') ?? ''
       const props = api.getContentProps({ value })
@@ -433,12 +462,14 @@ export class XhMenubarElement extends XhPortalHostElement {
       // 一份闸门管不过来。必须排在 spread 之后——data-state 得先落进 DOM，探测器才读得到
       const open = props.hidden !== true
       let entry = this.exits.get(el)
+      // 这个 content 节点换了菜单身份：先注销旧身份的登记并拆掉旧闸门，下面重建
       if (entry && entry.value !== value) {
         this.ctrl.service.send({ type: 'PRESENCE.SET', value: entry.value, presence: entry.gate.presence, connected: false })
         entry.gate.dispose()
         this.exits.delete(el)
         entry = undefined
       }
+      // 首次见到这个 content：建闸门并向机器登记呈现句柄
       if (!entry) {
         const gate = createExitGate({
           open,
@@ -457,6 +488,7 @@ export class XhMenubarElement extends XhPortalHostElement {
     this.portal.sync([...this.exits.values()].some(entry => entry.gate.visible))
     // 作者运行期移除 content 时精确注销；若它正是退场 owner，Headless 会立即释放行为资源。
     for (const [el, entry] of this.exits) {
+      // 节点还在：保留它的闸门
       if (liveContents.has(el))
         continue
       this.ctrl.service.send({ type: 'PRESENCE.SET', value: entry.value, presence: entry.gate.presence, connected: false })
@@ -464,15 +496,18 @@ export class XhMenubarElement extends XhPortalHostElement {
       this.exits.delete(el)
     }
 
+    // 分组与它的标题靠同一个 value 互相认领；数据里有单选条目的组按单选组铺
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }
       const isRadio = el.getAttribute('kind') === 'radio'
         || api.collection.some(menu => menu.items.some(node => node.kind === 'radio' && node.group === group.value))
       this.spreader.spread(el, (isRadio ? api.getRadioGroupProps(group) : api.getGroupProps(group)))
+      // 分组里的标题格用同一份组标识
       for (const label of this.partsIn(el, 'group-label'))
         this.spreader.spread(label, api.getGroupLabelProps(group))
     }
 
+    // 条目：数据里有的以 collection 为准，没有的读节点上的 kind、close-on-select 与禁用声明，子部件跟着同一份声明走
     for (const el of this.getParts('item')) {
       const value = el.getAttribute('value') ?? ''
       const meta = api.collection.flatMap(menu => menu.items).find(node => node.value === value)
@@ -506,12 +541,14 @@ export class XhMenubarElement extends XhPortalHostElement {
       for (const suffix of this.partsIn(el, 'item-suffix'))
         this.spreader.spread(suffix, api.getItemSuffixProps(item))
     }
+    // 子菜单触发条目重新打一遍属性，跟上本帧的数据
     for (const child of this.submenuBridges.values())
       this.wireSubmenuChild(child)
 
     // 箭头跟着它所在那张菜单的 positioner 走，身份取 positioner 自报的 value
     for (const el of this.getParts('positioner')) {
       const menu = { value: el.getAttribute('value') ?? '' }
+      // 箭头落在这张菜单的 positioner 里：身份取 positioner 自报的 value
       for (const arrow of this.partsIn(el, 'arrow'))
         this.spreader.spread(arrow, api.getArrowProps(menu))
     }
@@ -523,11 +560,13 @@ export class XhMenubarElement extends XhPortalHostElement {
     this.bars.wire()
   }
 
+  /** 元素断开：撤掉子菜单所有者、释放 portal，再拆各张菜单的退场闸门；退场没播完的内容立刻藏起。 */
   override disconnectedCallback(): void {
     setMenuSubmenuOwner(this, null)
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起
     this.portal.dispose()
+    // 逐张菜单拆掉退场闸门并把 content 藏起
     for (const [el, entry] of this.exits) {
       entry.gate.dispose()
       this.setPartHidden(el, true)

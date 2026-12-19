@@ -20,6 +20,7 @@ export const provideHeatmap = ctx.provide
 
 export const useHeatmapContext = ctx.use
 
+/** 月块把自己的月份身份提供给块内的行。 */
 export function provideHeatmapMonth(month: ComputedRef<string>): void {
   provide(MONTH_KEY, month)
 }
@@ -29,10 +30,12 @@ export function useHeatmapMonth(): ComputedRef<string> | null {
   return inject(MONTH_KEY, null)
 }
 
+/** 行把自己的行身份提供给行内的格子（矩阵形态靠它定位行）。 */
 export function provideHeatmapRow(row: ComputedRef<string | undefined>): void {
   provide(ROW_KEY, row)
 }
 
+/** 取所在行的身份；不在行内时为 null。 */
 export function useHeatmapRow(): ComputedRef<string | undefined> | null {
   return inject(ROW_KEY, null)
 }

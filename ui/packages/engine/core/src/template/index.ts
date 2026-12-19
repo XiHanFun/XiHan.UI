@@ -47,10 +47,12 @@ export interface FilledTextTemplate {
  * 未闭合、空占位与不合法的路径都报问题，问题一次全部给出，有问题的占位按原样文本保留。
  */
 export function parseTextTemplate(source: string): ParsedTextTemplate {
+  // 模板必须是字符串
   if (typeof source !== 'string')
     throw new TypeError('source 必须是字符串')
   const segments: TemplateSegment[] = []
   const issues: TemplateIssue[] = []
+  // 追加一段原样文本；与前一段文本相邻时合并，不留碎片
   const pushText = (text: string): void => {
     if (text === '')
       return
@@ -61,14 +63,17 @@ export function parseTextTemplate(source: string): ParsedTextTemplate {
       segments.push({ kind: 'text', text })
   }
   let cursor = 0
+  // 从左到右找每一对 {{ }}，之前的内容当文本，占位里的路径转成路径段
   while (cursor < source.length) {
     const open = source.indexOf('{{', cursor)
+    // 后面再没有 {{：剩下的全是文本，结束
     if (open === -1) {
       pushText(source.slice(cursor))
       break
     }
     pushText(source.slice(cursor, open))
     const close = source.indexOf('}}', open + 2)
+    // 有 {{ 却没有 }}：报未闭合，从 {{ 起的剩余内容都当文本，结束
     if (close === -1) {
       issues.push(Object.freeze({ code: 'unclosed-placeholder', start: open, end: source.length }))
       pushText(source.slice(open))
@@ -76,6 +81,7 @@ export function parseTextTemplate(source: string): ParsedTextTemplate {
     }
     const end = close + 2
     const content = source.slice(open + 2, close).trim()
+    // 占位是空的或路径写法不合法：记一个问题，原样文本保留；否则成为一个路径段
     if (content === '' || !isJsonPathText(content)) {
       issues.push(Object.freeze({ code: content === '' ? 'empty-placeholder' : 'invalid-path', start: open, end }))
       pushText(source.slice(open, end))
@@ -93,8 +99,10 @@ export function parseTextTemplate(source: string): ParsedTextTemplate {
  * 非有限数字为空串，`Date` 转 ISO 文本（无效日期为空串）；对象、数组等不能直接显示的值返回 `undefined`。
  */
 export function displayText(value: unknown): string | undefined {
+  // null 与 undefined 显示为空串
   if (value === null || value === undefined)
     return ''
+  // 字符串原样，数字取有限值，布尔与 bigint 转字符串
   switch (typeof value) {
     case 'string':
       return value
@@ -104,6 +112,7 @@ export function displayText(value: unknown): string | undefined {
     case 'bigint':
       return String(value)
   }
+  // 日期：有效的转 ISO 文本，无效日期显示为空串
   if (value instanceof Date)
     return Number.isNaN(value.getTime()) ? '' : value.toISOString()
   return undefined
@@ -118,12 +127,14 @@ export function fillTextTemplate(template: string | ParsedTextTemplate, data: un
   const display = options.display ?? ((value: unknown) => displayText(value))
   const nonScalar: string[] = []
   let text = ''
+  // 逐段拼接：文本段直接加，路径段先读出数据再按显示规则转文字
   for (const segment of parsed.segments) {
     if (segment.kind === 'text') {
       text += segment.text
       continue
     }
     const shown = display(getJsonAt(data as JsonValue | undefined, segment.path), segment.source)
+    // 显示函数返回 undefined 表示这个值不能显示（对象、数组）：不加内容，记下占位的路径文本
     if (shown === undefined)
       nonScalar.push(segment.source)
     else

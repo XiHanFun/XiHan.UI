@@ -27,8 +27,10 @@ export const toggleMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 未按下
     off: {
       on: {
+        // 受控（给了 pressed）时只通知「想按下」，等宿主写回后由 CONTROLLED.ON 落状态；非受控直接转入 on
         'TOGGLE': [
           { guard: 'isPressedControlled', actions: ['invokeOnPress'] },
           { target: 'on', actions: ['invokeOnPress'] },
@@ -36,8 +38,10 @@ export const toggleMachine = createMachine({
         'CONTROLLED.ON': { target: 'on' },
       },
     },
+    // 已按下
     on: {
       on: {
+        // 受控时只通知「想松开」，等宿主写回后由 CONTROLLED.OFF 落状态；非受控直接转入 off
         'TOGGLE': [
           { guard: 'isPressedControlled', actions: ['invokeOnUnpress'] },
           { target: 'off', actions: ['invokeOnUnpress'] },
@@ -57,9 +61,11 @@ export const toggleMachine = createMachine({
       ...pressChannelActions,
       // 按住途中被禁用：原生 disabled 的按钮不再派 keyup / blur，按压面得由机器自己收
       releaseWhenDisabled: ({ context, prop }) => {
+        // 只在确已禁用时才收按压面
         if (prop('disabled'))
           context.set('pressed', false)
       },
+      // 宿主写回 pressed 后派影子事件把状态对齐；非受控（pressed 为 undefined）不管
       syncPressed: ({ prop, send }) => {
         const pressed = prop('pressed')
         if (pressed === undefined)

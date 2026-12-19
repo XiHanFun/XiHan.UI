@@ -5,9 +5,8 @@
 
 import type { ControlVariant, MachineSchema, PropTypes, Size, Tone } from '@xihan-ui/core'
 
-/** 一段的身份。日期三段恒存在，时间三段由 granularity 决定是否存在。 */
 /**
- * 段位是可自由组合的单元：作者按组件需要选择书写。
+ * 一段的身份。段位是可自由组合的单元：作者按组件需要选择书写；时间三段由 granularity 决定是否存在。
  * 季度与周不另立值形态，各自派生出月与日（季度取该季的首月、周取该周的周首日）。
  * 上下午自身不带独立的量，只改写小时。
  */

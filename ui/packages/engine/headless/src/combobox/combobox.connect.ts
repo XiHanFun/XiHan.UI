@@ -61,6 +61,7 @@ export function connectCombobox<T extends PropTypes, V = string>(
   } as ComboboxApi<T, V>
 }
 
+/** 键层的组合框 api：读机器当下的状态与候选，造出各部件属性与交互处理函数；值在这里都是键，解回原值由外层 connectCombobox 做。 */
 function connectComboboxKeys<T extends PropTypes>(
   service: Service<ComboboxSchema>,
   normalize: NormalizeProps<T>,
@@ -78,6 +79,7 @@ function connectComboboxKeys<T extends PropTypes>(
   /** 移高亮。焦点不动，但列表要跟着滚，否则长列表里高亮会跑出可视区。 */
   const highlightEl = (el: HTMLElement | null): void => {
     const next = itemValue(el)
+    // 元素不是候选（取不到值标记）：不移高亮
     if (next == null)
       return
     send({ type: 'ITEM.HIGHLIGHT', value: next })
@@ -154,8 +156,10 @@ function connectComboboxKeys<T extends PropTypes>(
   // 焦点恒在输入框，候选自己收不到按键：Enter 在输入框里按住时，由输入框替高亮候选进按压通道；
   // 松开按 context 里记着的那一条，高亮在按住期间挪走也松得掉
   const pressHighlighted = (): void => {
+    // 没有高亮，或高亮候选已在按压中（按键重复）：不重复进入
     if (highlighted == null || context.get('pressedPart') === 'item')
       return
+    // 虚拟列表下候选未必在 DOM 里：禁用与选满限制按数据判
     if (virtualizer) {
       send({ type: 'PRESS.START', part: 'item', value: highlighted, disabled: (metaOf.get(highlighted)?.disabled ?? true) || blockedByLimit(highlighted) })
       return
@@ -163,24 +167,30 @@ function connectComboboxKeys<T extends PropTypes>(
     const el = highlightedItem()
     send({ type: 'PRESS.START', part: 'item', value: highlighted, disabled: !el || isItemDisabled(el) })
   }
+  // 松开 Enter 或失焦时调用：按 context 里记着的候选松开，高亮已挪走也松得掉
   const releaseHighlighted = (): void => {
     const value = context.get('pressedValue')
+    // 按着的是候选才松；按钮上的按压归按钮自己松
     if (context.get('pressedPart') === 'item' && value != null)
       send({ type: 'PRESS.END', part: 'item', value })
   }
 
   /** 确认键：认高亮所在的候选，自报禁用的不认。返回是否真提交了。 */
   const commitHighlighted = (): boolean => {
+    // 没有高亮可确认
     if (highlighted == null)
       return false
+    // 虚拟列表：候选未必在 DOM 里，直接按数据确认；禁用或选满限制拦下的不认
     if (virtualizer) {
       const meta = metaOf.get(highlighted)
+      // 条目元信息查不到、自己禁用或被选满限制拦下：不提交
       if (!meta || meta.disabled || blockedByLimit(highlighted))
         return false
       send({ type: 'ITEM.SELECT', value: highlighted, label: meta.label })
       return true
     }
     const el = highlightedItem()
+    // 高亮候选已不在 DOM 里或自己禁用：不提交
     if (!el || isItemDisabled(el))
       return false
     // 文本在事件这一刻取好带给机器，选中后条目可能立刻被过滤掉
@@ -193,6 +203,7 @@ function connectComboboxKeys<T extends PropTypes>(
 
   /** 按钮上的指针按下一律拦掉：不拦，浏览器会把焦点从输入框挪走，aria-activedescendant 就断了。 */
   const keepFocus = (event: PointerEvent): void => {
+    // 只拦主键（左键、触屏）的按下
     if (event.button === 0)
       event.preventDefault()
   }
@@ -342,10 +353,12 @@ function connectComboboxKeys<T extends PropTypes>(
         // 删字标记必须在这里判：机器里 setInputValue 已落下新值，那时比不出方向
         send({ type: 'INPUT.CHANGE', value: el.value, deleting: el.value.length < inputValue.length })
       },
+      // 点输入框：配置了 openOnClick 且可操作时展开，高亮落在选中项上
       'onClick': () => {
         if (interactive && !open && (prop('openOnClick') ?? false))
           send({ type: 'OPEN', focus: 'selected' })
       },
+      // 失焦：先松开按住的候选，焦点真的离开整个组件才通知机器收起
       'onBlur': (event: FocusEvent) => {
         // 焦点走了就没有「按住」可言：不会再来 keyup
         releaseHighlighted()
@@ -356,7 +369,9 @@ function connectComboboxKeys<T extends PropTypes>(
           return
         send({ type: 'INPUT.BLUR' })
       },
+      // 键盘：Alt+↓ / Alt+↑ 展开收起，↑↓ Home End 移高亮，Enter 确认，Tab 收起并放行，Escape 交消解层，多选下退格删最后一项
       'onKeyDown': (event: KeyboardEvent) => {
+        // 禁用或只读：键盘一律不接
         if (!interactive)
           return
         // 组合期间的按键属于输入法候选框，组件一律不接
@@ -366,13 +381,16 @@ function connectComboboxKeys<T extends PropTypes>(
 
         // 带修饰键的组合归浏览器与读屏，只截 APG 指派给组合框的两条 Alt 组合
         if (hasCommandModifier(event)) {
+          // 只处理 Alt 加方向键；Ctrl / Meta 参与的组合放行给浏览器
           if (!event.altKey || event.ctrlKey || event.metaKey)
             return
+          // Alt+↓：收起态展开，不预选高亮
           if (key === 'ArrowDown' && !open) {
             event.preventDefault()
             send({ type: 'OPEN', focus: 'none' })
             return
           }
+          // Alt+↑：展开态收起
           if (key === 'ArrowUp' && open) {
             event.preventDefault()
             send({ type: 'CLOSE', src: 'close-trigger' })
@@ -380,6 +398,7 @@ function connectComboboxKeys<T extends PropTypes>(
           return
         }
 
+        // ↓：展开态高亮移到下一条，收起态展开并停在第一条
         if (key === 'ArrowDown') {
           event.preventDefault()
           if (open)
@@ -388,6 +407,7 @@ function connectComboboxKeys<T extends PropTypes>(
             send({ type: 'OPEN', focus: 'first' })
           return
         }
+        // ↑：展开态高亮移到上一条，收起态展开并停在最后一条
         if (key === 'ArrowUp') {
           event.preventDefault()
           if (open)
@@ -412,6 +432,7 @@ function connectComboboxKeys<T extends PropTypes>(
             return
           // 按住期间高亮候选投影 data-pressed；单选选中即收起，候选随浮层藏起时由机器松开
           pressHighlighted()
+          // 有高亮候选就确认它，被禁用或选满限制拦下的不认，落到下面的分支
           if (commitHighlighted())
             return
           // 没有高亮：允许自定义值就把输入串收成值，否则只收起
@@ -425,6 +446,7 @@ function connectComboboxKeys<T extends PropTypes>(
           return
         }
         if (key === 'Escape') {
+          // 收起态放行给浏览器
           if (!open)
             return
           // 收起由消解层收口；这里只拦掉浏览器把输入框回滚成默认值的行为
@@ -439,6 +461,7 @@ function connectComboboxKeys<T extends PropTypes>(
           send({ type: 'VALUE.SET', value: value.slice(0, -1) })
         }
       },
+      // 松开 Enter：结束高亮候选的按压投影
       'onKeyUp': (event: KeyboardEvent) => {
         if (event.key === 'Enter')
           releaseHighlighted()
@@ -480,6 +503,7 @@ function connectComboboxKeys<T extends PropTypes>(
         'onKeyDown': handlers.onKeyDown,
         'onKeyUp': handlers.onKeyUp,
         'onBlur': handlers.onBlur,
+        // 点展开钮：可操作时切换开合，落点停在选中项上
         'onClick': () => {
           if (!interactive)
             return
@@ -503,6 +527,7 @@ function connectComboboxKeys<T extends PropTypes>(
           pressed: pressedPart === 'clear-trigger',
           press: handlers,
           label: translations.clearTrigger,
+          // 点清空钮：清空值与输入串，单独通知 onClear，并把焦点还给输入框
           onClear: () => {
             send({ type: 'VALUE.CLEAR' })
             // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -523,7 +548,6 @@ function connectComboboxKeys<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -607,6 +631,7 @@ function connectComboboxKeys<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 点候选：不可操作或候选禁用时不响应，否则选中，并把候选文字在这一刻带给机器
         'onClick': (event: MouseEvent) => {
           // 候选常挂在文档里（只是随 content 一起 hidden），程序化点击照样送得到，守卫必须写在这儿
           if (!interactive || itemDisabled(item))
@@ -615,6 +640,7 @@ function connectComboboxKeys<T extends PropTypes>(
         },
         // 指针划过即高亮：不同步的话，鼠标停在 A 上、回车却提交了键盘高亮的 B
         'onPointerMove': (event: PointerEvent) => {
+          // 指针划过一个可操作、尚未高亮的候选：登记为指针造成的高亮，并移过去
           if (interactive && !itemDisabled(item) && highlighted !== item.value) {
             pointerHot.add(event.currentTarget as Element)
             send({ type: 'ITEM.HIGHLIGHT', value: item.value })
@@ -625,10 +651,13 @@ function connectComboboxKeys<T extends PropTypes>(
         // 触摸 tap 序列里的 leave 不作数；打字建立的高亮被指针路过不受影响
         'onPointerLeave': (event: PointerEvent) => {
           const el = event.currentTarget as HTMLElement
+          // 触屏序列，或这一条的高亮不是指针造成的：不收
           if (event.pointerType === 'touch' || !pointerHot.delete(el))
             return
+          // 控件已不可操作，或高亮已不在这一条：不收
           if (!interactive || highlighted !== item.value)
             return
+          // 指针只是挪到列表内别处（条目之间的缝或别的候选）：保留高亮
           if (contains(el.closest<HTMLElement>(parts.content.selector), event.relatedTarget as Node | null))
             return
           send({ type: 'HIGHLIGHT.CLEAR' })

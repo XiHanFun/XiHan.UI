@@ -50,10 +50,13 @@ export type PlanEvaluation
   = | { readonly ok: true, readonly values: Readonly<Record<string, unknown>> }
     | { readonly ok: false, readonly name: string, readonly issue: ExpressionIssue }
 
+/** 生成编译选项：条目名也算已知标识符（条目之间可以相互引用），再叠加调用方额外给的已知名字。 */
 function compileOptions(names: ReadonlySet<string>, options: PlanOptions): EngineCompileOptions {
   const extra = options.identifiers
+  // 没有额外已知名字：只认条目名
   if (extra === undefined)
     return {}
+  // 额外名字是判断函数：条目名或函数判断为真都算已知
   if (typeof extra === 'function')
     return { identifiers: name => names.has(name) || extra(name) }
   const known = new Set(extra)
@@ -67,6 +70,7 @@ function compileOptions(names: ReadonlySet<string>, options: PlanOptions): Engin
 export function planExpressions(engine: ExpressionEngine, entries: readonly ExpressionEntry[], options: PlanOptions = {}): ExpressionPlan {
   const issues: ExpressionPlanIssue[] = []
   const names = new Set<string>()
+  // 先登记全部条目名，重复的记一条问题
   for (const entry of entries) {
     if (names.has(entry.name))
       issues.push(Object.freeze({ code: 'XH_EXPR_DUPLICATE_NAME', name: entry.name }))
@@ -74,10 +78,12 @@ export function planExpressions(engine: ExpressionEngine, entries: readonly Expr
   }
   const compileWith = compileOptions(names, options)
   const compiled = new Map<string, CompiledExpression>()
+  // 逐条编译；同名的只编译第一条，后面的已经报过重复
   for (const entry of entries) {
     if (compiled.has(entry.name))
       continue
     const result = engine.compile(entry.expression, compileWith)
+    // 编译成功的登记起来；失败的问题带上条目名一并汇总
     if (result.ok)
       compiled.set(entry.name, result)
     else
@@ -88,22 +94,28 @@ export function planExpressions(engine: ExpressionEngine, entries: readonly Expr
   const state = new Map<string, 'visiting' | 'done'>()
   const stack: string[] = []
   const cycles = new Set<string>()
+  // 深度优先遍历：先访问被引用的条目，再把自己放进步骤，所以被引用的在前
   const visit = (name: string): void => {
     const current = compiled.get(name)!
     state.set(name, 'visiting')
     stack.push(name)
     for (const reference of current.references) {
+      // 引用的不是本批条目（是外部变量）：不参与排序
       if (!compiled.has(reference))
         continue
       const mark = state.get(reference)
+      // 引用的条目正在访问中：形成了循环引用
       if (mark === 'visiting') {
+        // 取出栈上从被引用条目起的那一段就是环
         const ring = stack.slice(stack.indexOf(reference))
         const key = [...ring].sort().join('\u0000')
+        // 同一个环可能从不同入口发现多次，按排序后的成员去重
         if (!cycles.has(key)) {
           cycles.add(key)
           issues.push(Object.freeze({ code: 'XH_EXPR_CYCLE', names: Object.freeze(ring) }))
         }
       }
+      // 还没访问过：递归访问
       else if (mark === undefined) {
         visit(reference)
       }
@@ -112,10 +124,12 @@ export function planExpressions(engine: ExpressionEngine, entries: readonly Expr
     state.set(name, 'done')
     steps.push(Object.freeze({ name, compiled: current }))
   }
+  // 逐个条目作为起点，已访问过的跳过
   for (const name of compiled.keys()) {
     if (!state.has(name))
       visit(name)
   }
+  // 有任何问题就不给步骤
   if (issues.length > 0)
     return Object.freeze({ ok: false, issues: Object.freeze(issues) })
   return Object.freeze({ ok: true, steps: Object.freeze(steps) })
@@ -134,8 +148,10 @@ export function checkExpressions(engine: ExpressionEngine, entries: readonly Exp
 export function evaluatePlan(steps: readonly ExpressionPlanStep[], scope: Readonly<Record<string, unknown>>): PlanEvaluation {
   const current: Record<string, unknown> = { ...scope }
   const values: Record<string, unknown> = {}
+  // 按步骤依次求值，每步的结果立刻对后面的步骤可见
   for (const step of steps) {
     const outcome = step.compiled.evaluate(current)
+    // 求值失败：停下并带上出错的条目名
     if (!outcome.ok)
       return { ok: false, name: step.name, issue: outcome.issue }
     current[step.name] = outcome.value

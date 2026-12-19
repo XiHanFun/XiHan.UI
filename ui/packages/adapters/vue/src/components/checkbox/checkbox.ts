@@ -20,8 +20,10 @@ type CheckboxProps = CheckboxSchema['props']
 
 const CHECKBOX_API: InjectionKey<Readonly<Ref<CheckboxApi>>> = Symbol('XhCheckboxApi')
 
+/** 取所在复选框的 api；部件只能渲在 XhCheckbox 里。 */
 function useCheckboxApi(): Readonly<Ref<CheckboxApi>> {
   const api = inject(CHECKBOX_API)
+  // 不在 XhCheckbox 里：直接抛错
   if (!api)
     throw new Error('[xh] 复选框的部件只能渲在 XhCheckbox 里')
   return api
@@ -30,6 +32,7 @@ function useCheckboxApi(): Readonly<Ref<CheckboxApi>> {
 /** 勾选标记：作者给了 indicator 插槽时装它的内容，没给时由皮肤画勾。 */
 const CheckboxIndicator = defineComponent({
   name: 'XhCheckboxIndicator',
+  // 渲出勾选标记：内容取作者的 indicator 插槽
   setup(_, { slots }) {
     const api = useCheckboxApi()
     return () => h('span', api.value.getIndicatorProps(), slots.default?.())
@@ -39,6 +42,7 @@ const CheckboxIndicator = defineComponent({
 /** 表单影子：单体控件的方框里没有子部件插槽，作者递不进来，由组件自己渲。 */
 const CheckboxHiddenInput = defineComponent({
   name: 'XhCheckboxHiddenInput',
+  // 渲出表单影子：属性由 connect 给
   setup() {
     const api = useCheckboxApi()
     return () => h('input', api.value.getHiddenInputProps())
@@ -80,6 +84,7 @@ export const XhCheckbox = defineComponent({
     'checked-change': (_details: PayloadOf<CheckboxProps, 'onCheckedChange'>) => true,
     'update:checked': (_checked: PayloadOf<CheckboxProps, 'onCheckedChange'>['checked']) => true,
   },
+  // 复选框：并入表单字段接线后起机器，渲出方框按钮与标准结构；给了文字时再外包一层 label，点文字也能切换
   setup(props, { emit, slots }) {
     const notify: CheckboxProps['onCheckedChange'] = (details) => {
       emit('checked-change', details)
@@ -109,6 +114,7 @@ export const XhCheckbox = defineComponent({
         CHECKBOX_PARTS,
         node => (node.slot?.name === 'indicator' ? slots.indicator?.() : undefined),
       ))
+      // 没给文字：只有方框按钮
       if (!labelled)
         return box
       return h('label', api.value.getLabelProps(), [

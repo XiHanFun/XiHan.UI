@@ -72,6 +72,7 @@ export function isOverflowing(m: Pick<ScrollAxisMetrics, 'viewport' | 'content'>
  * 尺寸没量到或不溢出时铺满轨道。
  */
 export function thumbSizeRatio(m: ScrollAxisMetrics, minThumbSize = SCROLL_MIN_THUMB_SIZE): number {
+  // 没量到内容，或内容装得下视口：滑块铺满轨道
   if (m.content <= 0 || m.viewport >= m.content)
     return 1
   const raw = clamp(m.viewport / m.content, 0, 1)
@@ -83,6 +84,7 @@ export function thumbSizeRatio(m: ScrollAxisMetrics, minThumbSize = SCROLL_MIN_T
 /** 滑块起点占轨道的比例 = 已滚比例 × 滑块能走的那段 (1 - size)。 */
 export function thumbOffsetRatio(m: ScrollAxisMetrics, minThumbSize = SCROLL_MIN_THUMB_SIZE): number {
   const max = maxScrollOffset(m)
+  // 没有可滚的距离：滑块停在起点
   if (max <= 0)
     return 0
   return clamp(m.scroll / max, 0, 1) * (1 - thumbSizeRatio(m, minThumbSize))
@@ -125,6 +127,7 @@ export function trackOffset(
   rect: ScrollRect,
   o: ScrollAxis,
 ): number {
+  // 竖轴取纵向坐标；横轴取横向，RTL 下改从右缘起算
   if (o.axis === 'vertical')
     return point.clientY - rect.y
   const raw = point.clientX - rect.x
@@ -139,6 +142,7 @@ export function scrollFromThumbDrag(
   minThumbSize = SCROLL_MIN_THUMB_SIZE,
 ): number {
   const max = maxScrollOffset(m)
+  // 没有可滚的距离：不用换算
   if (max <= 0)
     return 0
   const travel = m.track * (1 - thumbSizeRatio(m, minThumbSize))
@@ -155,10 +159,12 @@ export function scrollFromTrackPoint(
   minThumbSize = SCROLL_MIN_THUMB_SIZE,
 ): number {
   const max = maxScrollOffset(m)
+  // 没有可滚的距离：不用换算
   if (max <= 0)
     return 0
   const size = thumbSizeRatio(m, minThumbSize)
   const travel = m.track * (1 - size)
+  // 没有行程可挪：滑块占满轨道，或轨道还没量到
   if (travel <= 0)
     return 0
   return clamp((offset - (m.track * size) / 2) / travel, 0, 1) * max

@@ -65,9 +65,11 @@ export function normalizeSankeySpec(
   nodes: readonly SankeyNodeDatum[] | undefined,
   links: readonly SankeyLinkDatum[] | undefined,
 ): SankeySpec {
+  // 没有流带：没有可画的东西
   if (!links || links.length === 0)
     return EMPTY_SPEC
   const inputs: SankeyNodeDatum[] = nodes ? [...nodes] : []
+  // 没给节点表：从流带两端推出来，每个 id 只记一次
   if (!nodes) {
     const seen = new Set<string>()
     for (const link of links) {
@@ -84,6 +86,7 @@ export function normalizeSankeySpec(
     sankey(inputs.map(n => ({ id: n.id })), links, { size: [1, 1], iterations: 0 })
   }
   catch (error) {
+    // 不是布局报的结构错误：原样抛出
     if (!isVizError(error))
       throw error
     const negative = typeof error.detail.value === 'number' && error.detail.value < 0
@@ -91,6 +94,7 @@ export function normalizeSankeySpec(
   }
   const groups: SankeyGroupSpec[] = []
   const slotOf = new Map<string, number>()
+  // 分组按第一次出现的先后分色槽，从 1 起
   for (const n of inputs) {
     if (n.group != null && !slotOf.has(n.group)) {
       slotOf.set(n.group, groups.length + 1)
@@ -98,6 +102,7 @@ export function normalizeSankeySpec(
     }
   }
   const issues: ChartSpecIssue[] = []
+  // 分组多过分类色的数量：报错
   if (groups.length > CHART_SLOT_COUNT)
     issues.push({ code: DIAGNOSTIC_CODES.chartTooManySeries, message: `分组有 ${groups.length} 个，分类色只有 ${CHART_SLOT_COUNT} 个：把小的分组合并，或者去掉分组`, detail: { count: groups.length } })
   const specs = inputs.map((n, index): SankeyNodeSpec => ({
@@ -122,6 +127,7 @@ export interface SankeyDerived {
   readonly links: readonly SankeyLinkSpec[]
 }
 
+/** 按图例显隐过滤：去掉没有流量或端点被隐藏的流带，再去掉没有任何流带的节点。 */
 export function deriveSankey(spec: SankeySpec, hiddenSeries: readonly string[]): SankeyDerived {
   const hidden = new Set(hiddenSeries)
   const shown = (n: SankeyNodeSpec | undefined): boolean => n != null && (n.group == null || !hidden.has(n.group))
@@ -138,6 +144,7 @@ export interface SankeyFormats {
   readonly share: (share: number) => string
 }
 
+/** 数值格式（作者给的函数或格式描述）与占比格式（百分比，一位小数）。 */
 export function sankeyFormats(locale: string, format: NumberFormatSpec | ((value: number) => string) | undefined): SankeyFormats {
   return {
     value: typeof format === 'function' ? format : createNumberFormat(locale, format ?? {}),
@@ -201,6 +208,7 @@ export interface SankeyLayoutResult {
   readonly font: FontSpec
 }
 
+/** 排布：先交给布局算出节点与流带，再换算成屏幕坐标、给节点名截断并去掉互相挤压的名字。没有流带或尺寸为 0 时返回空布局。 */
 export function layoutSankey(
   derived: SankeyDerived,
   options: SankeyLayoutOptions,
@@ -211,6 +219,7 @@ export function layoutSankey(
 ): SankeyLayoutResult {
   const font = metrics.font
   const empty: SankeyLayoutResult = { derived, options, size, nodes: [], byId: new Map(), links: [], byLink: new Map(), columns: [], metrics, font }
+  // 没有流带或还没量出尺寸：返回空布局
   if (derived.links.length === 0 || size.width <= 0 || size.height <= 0)
     return empty
   const horizontal = options.orientation !== 'vertical'
@@ -243,12 +252,14 @@ export function layoutSankey(
     // 前半程的节点名字写在流向的下游一侧，后半程写在上游一侧，都落在列间的空当里
     const downstream = n.x0 < along / 2
     let label: SankeyLabelLayout | null
+    // 横排：名字写在列间空当里，宽度受空当限制
     if (horizontal) {
       const room = lane - gap * 2
       const text = room > 0 ? ellipsize(spec.name, room, font, measurer) : ''
       label = text ? { text, x: downstream ? box.x + box.width + gap : box.x - gap, y: box.y + box.height / 2, anchor: downstream ? 'start' : 'end', baseline: 'middle' } : null
     }
     else {
+      // 竖排：名字写在节点上下，宽度取节点宽加列内间隙
       const room = box.width + nodePadding - gap * 2
       const text = room > 0 ? ellipsize(spec.name, room, font, measurer) : ''
       label = text ? { text, x: box.x + box.width / 2, y: downstream ? box.y + box.height + gap : box.y - gap, anchor: 'middle', baseline: downstream ? 'top' : 'bottom' } : null
@@ -258,19 +269,23 @@ export function layoutSankey(
 
   // 一列里的名字挨得太近时只留前一个：布局在挤的时候会把间隙收小，名字就会叠在一起
   const columns: SankeyNodeGeometry[][] = Array.from({ length: layers }, () => [])
+  // 按节点所在列归组
   for (const g of nodes)
     columns[g.layer]!.push(g)
   const kept = new Map<SankeyNodeGeometry, SankeyLabelLayout | null>()
+  // 每列按屏幕次序排好，名字间距不够的丢掉后一个
   for (const column of columns) {
     column.sort((a, b) => (horizontal ? a.y - b.y : a.x - b.x))
     let last = Number.NEGATIVE_INFINITY
     for (const g of column) {
+      // 本来就没名字（放不下）：保持没有
       if (!g.label) {
         kept.set(g, null)
         continue
       }
       const at = horizontal ? g.label.y : g.label.x
       const need = horizontal ? font.lineHeight : measurer.measure(g.label.text, font).width + gap * 2
+      // 离上一个留下的名字够远：留下，否则丢掉
       if (at - last >= need) {
         kept.set(g, g.label)
         last = at
@@ -323,10 +338,12 @@ export function sankeyNodeKey(id: string): string {
   return `node:${id}`
 }
 
+/** 流带的标记键。 */
 export function sankeyLinkKey(index: number): string {
   return `link:${index}`
 }
 
+/** 把布局画成场景：流带在下、节点其上，节点名放前景层。 */
 export function sankeyScene(layout: SankeyLayoutResult, version: number): SankeyScene {
   const horizontal = layout.options.orientation !== 'vertical'
   const radius = layout.metrics.radius
@@ -341,6 +358,7 @@ export function sankeyScene(layout: SankeyLayoutResult, version: number): Sankey
     orientation: horizontal ? 'vertical' : 'horizontal',
   }))
   const front: Mark[] = []
+  // 每个节点一个矩形；有名字的另出一个文字标记放前景层
   for (const g of layout.nodes) {
     const node: RectMark = {
       kind: 'rect',
@@ -358,6 +376,7 @@ export function sankeyScene(layout: SankeyLayoutResult, version: number): Sankey
       baseline: 'none',
     }
     data.push(node)
+    // 名字没被丢掉才出文字标记
     if (g.label) {
       const text: TextMark = { kind: 'text', key: `label:${g.node.id}`, part: 'node-label', x: g.label.x, y: g.label.y, text: g.label.text, anchor: g.label.anchor, baseline: g.label.baseline }
       front.push(text)

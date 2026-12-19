@@ -56,6 +56,7 @@ export function placeAsGroup(row: FieldRow, control: HTMLElement): void {
 
 /** 显隐不同时才改写。 */
 function setHidden(element: HTMLElement, hidden: boolean): void {
+  // 显隐不同才写，避免无谓的 DOM 改动
   if (element.hidden !== hidden)
     element.hidden = hidden
 }
@@ -66,6 +67,7 @@ export function refreshFieldRow(row: FieldRow, state: FieldRowState): void {
   setText(row.hint, state.hint ?? '')
   setHidden(row.hint, state.hint === undefined)
   setText(row.error, state.error ?? '')
+  // 控件放在字段里：由字段自己显示无效、必填与只读
   if (row.field) {
     row.field.toggleAttribute('invalid', state.error !== undefined)
     row.field.toggleAttribute('required', state.required)
@@ -74,6 +76,7 @@ export function refreshFieldRow(row: FieldRow, state: FieldRowState): void {
   else {
     setHidden(row.error, state.error === undefined)
     row.label.toggleAttribute('data-required', state.required)
+    // 一组控件排成 role=group 的行：说明与错误都显示时连到 aria-describedby
     if (row.element.getAttribute('role') === 'group') {
       const described = [state.hint === undefined ? '' : row.hint.id, state.error === undefined ? '' : row.error.id].filter(Boolean).join(' ')
       setAttributes(row.element, { 'aria-describedby': described || undefined })

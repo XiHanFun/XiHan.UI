@@ -19,10 +19,12 @@ export const MS_PER_SECOND = 1000
 export const MIN_EPOCH_DAY = -100_000_001
 export const MAX_EPOCH_DAY = 100_000_000
 
+/** 是否闰年：四年一闰，百年不闰，四百年再闰。 */
 export function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
 }
 
+/** 一年的天数：闰年 366，平年 365。 */
 export function daysInYear(year: number): number {
   return isLeapYear(year) ? 366 : 365
 }
@@ -103,6 +105,7 @@ export function balanceYearMonth(year: number, month: number): [number, number] 
 
 /** 按字段逐位比较三元组：返回 -1 / 0 / 1。 */
 export function compareFields(a: readonly number[], b: readonly number[]): -1 | 0 | 1 {
+  // 从最高位字段往后逐个比，第一个不相等的字段决定大小
   for (let i = 0; i < a.length; i += 1) {
     if (a[i]! !== b[i]!)
       return a[i]! < b[i]! ? -1 : 1
@@ -112,6 +115,7 @@ export function compareFields(a: readonly number[], b: readonly number[]): -1 | 
 
 /** 整数校验：不收小数、NaN 与无穷。 */
 export function requireInteger(value: unknown, name: string): number {
+  // 小数、NaN、无穷、非数字都不是合法整数字段，直接抛错
   if (typeof value !== 'number' || !Number.isInteger(value))
     throw new RangeError(`[xh] ${name} 必须是整数，收到 ${String(value)}`)
   return value

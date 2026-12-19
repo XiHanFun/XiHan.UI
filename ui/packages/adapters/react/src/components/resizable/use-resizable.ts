@@ -20,6 +20,7 @@ export interface ResizableContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建上下文：登记根节点引用供机器量真实矩形，起机器并连出 api。 */
 export function useResizable(props: ResizableSchema['props']): ResizableContext {
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)

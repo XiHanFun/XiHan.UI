@@ -83,6 +83,7 @@ export interface NotificationService extends NotificationServiceCommands {
   dispose: () => void
 }
 
+/** 默认通知卡片：渲染标准结构，退场走完时通知服务移除这一条，点动作按钮时通知服务。 */
 function DefaultCard(props: {
   item: ResolvedNotification
   translations: Partial<NotificationTranslations> | undefined
@@ -105,6 +106,7 @@ function DefaultCard(props: {
       paused={props.paused}
       translations={props.translations}
       onStatusChange={({ id, status }: { id: string, status: string }) => {
+        // 状态走到 unmounted：退场已播完，通知服务把这一条移除
         if (status === 'unmounted')
           props.onUnmounted(id)
       }}
@@ -124,19 +126,23 @@ function DefaultCard(props: {
   )
 }
 
+/** 创建命令式通知服务：队列机器归服务自己持有并立即启动，宿主树挂在独立的 React 根上渲染。 */
 export function createNotificationService(options: NotificationServiceOptions = {}): NotificationService {
+  // 服务只能在客户端建；服务端渲染阶段直接报错
   if (typeof document === 'undefined')
     throw new Error('[xh] createNotificationService 需要 document；SSR 里请等到客户端再创建')
 
   const { target, config, ...queueProps } = options
   const configSource = createServiceConfig(config)
   const holder = target ?? document.createElement('div')
+  // 没指定 target：自建容器挂到公共 Portal 根下
   if (!target)
     ensurePortalRoot(document).append(holder)
 
   // 宿主树在组件树之外，暂停一类的状态只能自己存一份并推给它重渲
   let version = 0
   const subs = new Set<() => void>()
+  // 状态变化：版本号加一并通知宿主重渲
   const notify = (): void => {
     version += 1
     for (const fn of subs) fn()
@@ -176,6 +182,7 @@ export function createNotificationService(options: NotificationServiceOptions = 
     dismissAll: () => queueApi().dismissAll(),
   })
 
+  // 宿主组件：订阅版本号重渲，按队列机器的可见通知分组渲染卡片
   function Host(): ReactNode {
     useSyncExternalStore(subscribe, () => version, () => version)
     // 部件不经上下文取队列：本服务自己收 status-change 把走完退场的那条删掉，
@@ -207,6 +214,7 @@ export function createNotificationService(options: NotificationServiceOptions = 
   }
 
   const root: Root | null = mountServiceHost(holder, <Host />, 'notification')
+  // 宿主没挂起来：断开控制器端口并释放队列机器，命令随即成为空操作
   if (!root) {
     controller.attach(null)
     queue.dispose()
@@ -218,11 +226,13 @@ export function createNotificationService(options: NotificationServiceOptions = 
     pauseAll: controller.pauseAll,
     resumeAll: controller.resumeAll,
     setConfig: next => configSource.set(next),
+    // 销毁：停掉配置订阅、卸载根，再释放控制器与队列机器
     dispose: () => {
       stopConfig()
       root?.unmount()
       controller.dispose()
       queue.dispose()
+      // 自建的容器才由本服务摘除；外部传入的 target 归调用方
       if (!target)
         holder.remove()
     },

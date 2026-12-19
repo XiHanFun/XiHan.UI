@@ -30,6 +30,7 @@ export interface CitationContext {
 
 type CitationNotifiers = Pick<CitationSchema['props'], 'onActiveSourceChange' | 'onOpenChange' | 'onSourceOpen'>
 
+/** 建引用组件：机器随 props 与回调更新，接上浮层消解层与位置引擎，返回 api、服务、两个节点引用与 portal 落点。 */
 export function useCitation(props: CitationSchema['props'], callbacks: CitationNotifiers = {}): CitationContext {
   const rootRef = ref<HTMLElement | null>(null)
   const positionerRef = ref<HTMLElement | null>(null)

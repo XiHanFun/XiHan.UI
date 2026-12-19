@@ -72,6 +72,8 @@ export const switchMachine = createMachine({
     'DRAG.MOVE': { actions: ['moveDrag'] },
     'DRAG.END': { actions: ['endDrag'] },
     'CLICK.SWALLOW': { actions: ['swallowClick'] },
+    // 表单重置，按次序取第一条命中的：
+    // 受控（checked 由宿主给）只通知宿主、不换状态；非受控且默认勾上回到 on；其余回到 off
     'FORM.RESET': [
       { guard: 'isCheckedControlled', actions: ['invokeReset'] },
       { guard: 'defaultsToChecked', target: 'on', actions: ['invokeReset'] },
@@ -79,21 +81,27 @@ export const switchMachine = createMachine({
     ],
   },
   states: {
+    // 关：未勾选，滑块停在起点那一端
     off: {
       on: {
+        // 切换：受控时只通知宿主，等它写回 checked 再换状态；非受控直接转到 on 并通知
         'TOGGLE': [
           { guard: 'isCheckedControlled', actions: ['invokeOnCheck'] },
           { target: 'on', actions: ['invokeOnCheck'] },
         ],
+        // 宿主写回勾选：转到 on，不再通知
         'CONTROLLED.ON': { target: 'on' },
       },
     },
+    // 开：已勾选，滑块停在终点那一端
     on: {
       on: {
+        // 切换：受控时只通知宿主，等它写回 checked 再换状态；非受控直接转到 off 并通知
         'TOGGLE': [
           { guard: 'isCheckedControlled', actions: ['invokeOnUncheck'] },
           { target: 'off', actions: ['invokeOnUncheck'] },
         ],
+        // 宿主写回取消勾选：转到 off，不再通知
         'CONTROLLED.OFF': { target: 'off' },
       },
     },
@@ -124,6 +132,7 @@ export const switchMachine = createMachine({
         context.set('swallowClick', false)
         releaseDrag(refs)
         const thumb = e.root.querySelector<HTMLElement>('[data-scope="switch"][data-part="thumb"]')
+        // 找不到滑块：无从拖动
         if (!thumb)
           return
         const view = e.root.ownerDocument.defaultView
@@ -136,6 +145,7 @@ export const switchMachine = createMachine({
         const physical = context.get('thumbPosition')
         const caught = physical == null ? null : physical * (rtl ? -1 : 1)
         const base = caught ?? (state.matches('on') ? rest : 0)
+        // 落定的弹簧还在跑：停掉它，从滑块此刻的位置接着拖
         if (caught != null) {
           refs.get('settle')?.stop()
           refs.set('settle', null)
@@ -162,14 +172,18 @@ export const switchMachine = createMachine({
         })
       },
 
+      // 拖动跟手：横向位移过激活距离才接管，之后把滑块位置按橡皮筋夹在两端之间
       moveDrag: ({ context, refs, event }) => {
         const e = event.current()
         const drag = refs.get('drag')
+        // 没有进行中的拖动（已放手，或已判定为滚页面）：忽略
         if (e.type !== 'DRAG.MOVE' || !drag)
           return
         const dx = (e.clientX - drag.startX) * (drag.rtl ? -1 : 1)
         const dy = e.clientY - drag.startY
+        // 还没接管拖动：先判断这是点按、滚页面还是横向拖动
         if (!drag.active) {
+          // 位移还没到激活距离：仍当点按，等下一次移动再判断
           if (Math.abs(dx) < DRAG_ACTIVATION && Math.abs(dy) < DRAG_ACTIVATION)
             return
           // 纵向为主：这是在滚页面，放手不管
@@ -192,6 +206,7 @@ export const switchMachine = createMachine({
         const e = event.current()
         const drag = refs.get('drag')
         releaseDrag(refs)
+        // 没有拖起来（只是点按）或没有会话：不处理，由随后的 click 切换
         if (e.type !== 'DRAG.END' || !drag || !drag.active)
           return
         context.set('dragging', false)
@@ -202,6 +217,7 @@ export const switchMachine = createMachine({
         const at = physical == null ? drag.base : physical * (drag.rtl ? -1 : 1)
         const velocity = e.canceled ? 0 : e.velocity * (drag.rtl ? -1 : 1)
         const next = e.canceled ? checked : projectRelease(at, velocity, PROJECTION_SECONDS) > drag.rest / 2
+        // 落点换了一端：切换开关态；落回原端则只让弹簧收回
         if (next !== checked)
           send({ type: 'TOGGLE' })
         const spring = createSpringValue({
@@ -213,11 +229,13 @@ export const switchMachine = createMachine({
         refs.set('settle', spring)
         context.set('settling', true)
         void spring.to(next ? drag.rest : 0, { velocity }).then((result) => {
+          // 正常收敛，且期间没被新的拖动接手：撤掉弹簧，滑块交还样式层
           if (result === 'rest' && refs.get('settle') === spring)
             stopSettle(refs, context)
         })
       },
       endPress: ({ context }) => context.set('pressed', false),
+      // 禁用、提交中或只读时松开按压面
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('loading') || prop('readOnly'))
           context.set('pressed', false)
@@ -234,6 +252,7 @@ export const switchMachine = createMachine({
           return
         prop('onCheckedChange')?.({ checked: next })
       },
+      // 宿主写回 checked：同步成对应状态；非受控（undefined）不管
       syncChecked: ({ prop, send }) => {
         const checked = prop('checked')
         if (checked === undefined)
@@ -242,6 +261,7 @@ export const switchMachine = createMachine({
       },
     },
     effects: {
+      // 机器停止或卸载时，收掉进行中的拖动会话与落定的弹簧
       trackDrag: ({ refs, context }) => () => {
         releaseDrag(refs)
         stopSettle(refs, context)

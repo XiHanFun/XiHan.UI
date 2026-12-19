@@ -45,6 +45,7 @@ type FilterBuilderChild = StructureChild<(typeof FILTER_BUILDER_STRUCTURE_PARTS)
 
 /** 操作数位置上的一个控件。 */
 function operandInstance(control: FilterOperandControl, key: string): FilterBuilderChild {
+  // 按控件的实例种类派到对应的内嵌元素
   switch (control.instance) {
     case 'select':
       return structureInstance(key, 'select', control.props)
@@ -64,13 +65,16 @@ export interface FilterBuilderStructureOptions {
   readonly slotted?: StructureSlotted
 }
 
+/** 一行条件：字段、运算符、（有参数时的）来源切换、操作数、忽略大小写开关、扩展位与删除钮，有问题时末尾带错误说明。 */
 function conditionNode(api: FilterBuilderApi, view: FilterBuilderConditionView, translations: FilterBuilderTranslations, options: FilterBuilderStructureOptions): FilterBuilderNode {
   const children: FilterBuilderChild[] = [
     { key: 'field', tag: 'div', part: 'condition-field', children: [structureInstance('control', 'select', api.getFieldControlProps(view.path))] },
     { key: 'operator', tag: 'div', part: 'condition-operator', children: [structureInstance('control', 'select', api.getOperatorControlProps(view.path))] },
   ]
+  // 有可引用的参数、且这个运算符要操作数：才铺「值 / 参数」切换
   if (api.hasParameters && view.shape !== 'none')
     children.push({ key: 'source', tag: 'div', part: 'condition-source', children: [structureInstance('control', 'toggle-group', api.getSourceControlProps(view.path))] })
+  // 要操作数：区间是两端夹分隔文字，其余各控件一个
   if (view.shape !== 'none') {
     const controls = api.getOperandControls(view.path)
     const operand: FilterBuilderChild[] = controls.length === 2
@@ -78,22 +82,27 @@ function conditionNode(api: FilterBuilderApi, view: FilterBuilderConditionView, 
       : controls.map(control => operandInstance(control, 'control'))
     children.push({ key: 'operand', tag: 'div', part: 'condition-operand', children: operand })
   }
+  // 该字段与运算符支持忽略大小写才铺开关
   if (view.caseToggle)
     children.push({ key: 'case', tag: 'div', part: 'condition-ignore-case', children: [structureInstance('control', 'switch', api.getIgnoreCaseControlProps(view.path))] })
   // 扩展位只给带 id、作者写了内容的条件：Web Components 侧作者写 slot="condition-extra:<条件 id>"，Vue / React 走同名插槽，参数是条件与路径
   if (view.id !== undefined && options.slotted?.('condition-extra', view.id))
     children.push({ key: 'extra', tag: 'div', part: 'condition-extra', slot: { name: 'condition-extra', key: view.id }, data: { condition: view.condition, path: view.path } })
   children.push({ key: 'remove', tag: 'button', part: 'condition-delete-trigger' })
+  // 条件有问题才铺错误说明
   if (view.issue !== undefined)
     children.push({ key: 'error', tag: 'p', part: 'condition-error', text: translations.issue(view.issue) })
   return { key: view.key, tag: 'div', part: 'condition', attrs: { value: view.key }, children }
 }
 
+/** 一个条件组：组头（逻辑切换与删除钮）、组内条目（子组与条件递归）、组脚（加条件与加条件组）。 */
 function groupNode(api: FilterBuilderApi, view: FilterBuilderGroupView, translations: FilterBuilderTranslations, options: FilterBuilderStructureOptions): FilterBuilderNode {
   const header: FilterBuilderChild[] = [{ key: 'logic', tag: 'div', part: 'logic', children: [structureInstance('control', 'toggle-group', api.getLogicControlProps(view.path))] }]
+  // 根组删不掉，只有子组才有删除钮
   if (view.path.length > 0)
     header.push({ key: 'remove', tag: 'button', part: 'group-delete-trigger' })
   const footer: FilterBuilderChild[] = [{ key: 'add', tag: 'button', part: 'add-condition-trigger', text: translations.addCondition }]
+  // 没到最大嵌套深度才铺「加条件组」
   if (view.canAddGroup)
     footer.push({ key: 'add-group', tag: 'button', part: 'add-group-trigger', text: translations.addGroup })
   return {
@@ -117,6 +126,7 @@ function groupNode(api: FilterBuilderApi, view: FilterBuilderGroupView, translat
 /** 条件树编辑器在 root 里的标准结构，次序是根组、空态、播报；有可引用的参数时条件行才铺「值 / 参数」切换。 */
 export function filterBuilderStructure(api: FilterBuilderApi, translations: FilterBuilderTranslations, options: FilterBuilderStructureOptions = {}): FilterBuilderNode[] {
   const nodes: FilterBuilderNode[] = [groupNode(api, api.tree, translations, options)]
+  // 一个条件也没有时铺空态
   if (api.conditions.length === 0)
     nodes.push({ key: 'empty', tag: 'div', part: 'empty', text: translations.empty })
   nodes.push({ key: 'live', tag: 'div', part: 'live-region', text: api.announcement })

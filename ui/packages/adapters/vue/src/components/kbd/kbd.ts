@@ -32,6 +32,7 @@ export const XhKbd = defineComponent({
   emits: {
     hotkey: (_details: PayloadOf<KbdProps, 'onHotkey'>) => true,
   },
+  // 依次：探测平台、合并全局配置与 props、连接层求 api、按 target 管理 keydown 监听、渲染键帽
   setup(props, { emit }) {
     const detected = useKbdPlatform()
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理。
@@ -41,27 +42,35 @@ export const XhKbd = defineComponent({
     // 代理包的是一组取值函数：props 与 detected 仍在求值期被追踪，响应性不变。
     const fenced = useFieldsetDisabled()
     const configured = withXhConfig('kbd', {
+      // 键组合，取自 props
       get keys() {
         return props.keys
       },
+      // 平台为 auto 或没给时，用挂载后探测到的平台
       get platform() {
         return props.platform && props.platform !== 'auto' ? props.platform : detected.value
       },
+      // 键帽风格，取自 props
       get variant() {
         return props.variant
       },
+      // 是否注册全局快捷键，取自 props
       get register() {
         return props.register
       },
+      // 监听目标，取自 props
       get target() {
         return props.target
       },
+      // 命中后是否阻止默认行为，取自 props
       get preventDefault() {
         return props.preventDefault
       },
+      // 外层禁用的原生 fieldset 也算禁用
       get disabled() {
         return fenced.value || props.disabled
       },
+      // 文案覆盖，取自 props
       get translations() {
         return props.translations
       },
@@ -76,6 +85,7 @@ export const XhKbd = defineComponent({
     }
     watchEffect(() => {
       const next = api.value.resolveTarget(typeof document === 'undefined' ? null : document)
+      // 目标没变（或仍为 null）：监听已就位，不重复挂
       if (next === bound)
         return
       stop()

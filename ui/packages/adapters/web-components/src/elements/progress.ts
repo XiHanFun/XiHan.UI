@@ -27,8 +27,10 @@ import { XhElement } from '../element-base'
  */
 function placeRun(parent: Element, nodes: readonly Element[], ref: Element | null): void {
   let cursor: Node | null = ref
+  // 从后往前排：每个节点要紧挨在后一个之前，已在位的不动
   for (let i = nodes.length - 1; i >= 0; i--) {
     const node = nodes[i]!
+    // 位置不对才挪，挪动会打断节点上正在走的过渡
     if (node.parentNode !== parent || node.nextSibling !== cursor)
       parent.insertBefore(node, cursor)
     cursor = node
@@ -138,6 +140,7 @@ export class XhProgressElement extends XhElement {
   /** 其余生成节点按「宿主节点 + 组名」复用。 */
   readonly #groups = new WeakMap<Element, Map<string, Map<string, Element>>>()
 
+  /** 把 connect 的属性写到固定部件，再生成分段、刻度、目标线与指针这些随数据变化的节点。 */
   protected wire(): void {
     const api = connectProgress(this.configured('progress', {
       value: this.value,
@@ -176,6 +179,7 @@ export class XhProgressElement extends XhElement {
     this.#groups.set(host, byName)
     const known = byName.get(name) ?? new Map<string, Element>()
     const next = new Map<string, Element>()
+    // 已有的按 key 复用，没有的新建；每次都重新打属性
     for (const item of items) {
       const key = keyOf(item)
       const node = known.get(key) ?? make()
@@ -183,7 +187,9 @@ export class XhProgressElement extends XhElement {
       paint(node, item)
       next.set(key, node)
     }
+    // 这一轮没用上的旧节点摘掉
     for (const [key, node] of known) {
+      // 本轮不再出现的 key：把对应节点移出 DOM
       if (!next.has(key))
         node.remove()
     }
@@ -194,6 +200,7 @@ export class XhProgressElement extends XhElement {
   /** 量的刻画：分段色带、目标刻度、刻度与指针都按数据生成，作者只写外壳。 */
   #paintMeter(api: ProgressApi): void {
     const root = this.getPart('root')
+    // 作者没写 root 部件：无处可放
     if (!root)
       return
     const doc = root.ownerDocument
@@ -205,6 +212,7 @@ export class XhProgressElement extends XhElement {
 
     // 色带与缓冲段排在 range 之前：填充要压在它们上面
     const bandHost = ring ? this.getPart('canvas') : this.getPart('track')
+    // 有放色带的宿主（环形是 canvas，线形是 track）才排色带与缓冲段
     if (bandHost) {
       const bands = this.#group(bandHost, 'threshold', api.bands, band => band.key, ring ? svg('circle') : html('div'), (node, band) => spread(node, api.getThresholdProps(band)))
       const buffers = this.#group(bandHost, 'buffer', api.buffer == null ? [] : [null], () => 'buffer', html('div'), node => spread(node, api.getBufferProps()))
@@ -215,6 +223,7 @@ export class XhProgressElement extends XhElement {
     const target = api.target == null ? [] : [null]
     const needle = api.indicator === 'needle' ? [null] : []
     const canvas = this.getPart('canvas')
+    // 环形才有 canvas 里的刻度线、目标线与指针
     if (ring && canvas) {
       const ticks = this.#group(canvas, 'scale-tick', api.ticks, tick => tick.key, svg('line'), (node, tick) => spread(node, api.getScaleTickProps(tick)))
       const targets = this.#group(canvas, 'target', target, () => 'target', svg('line'), node => spread(node, api.getTargetProps()))
@@ -234,6 +243,7 @@ export class XhProgressElement extends XhElement {
         const el = reuse ?? doc.createElement('span')
         el.setAttribute(GEN_ATTR, '')
         spread(el, item.label ? api.getScaleLabelProps(item.tick) : api.getScaleTickProps(item.tick))
+        // 标签文字变了才写，避免无谓重绘
         if (item.label && el.textContent !== item.tick.label)
           el.textContent = item.tick.label
         return el

@@ -33,10 +33,12 @@ export function pathToCloud(d: string, options: PathCloudOptions = {}): PointClo
     colors: new Float32Array(0),
     sizes: new Float32Array(0),
   }
+  // 没有路径或环境不支持 Path2D：空点云
   if (d.length === 0 || typeof Path2D === 'undefined')
     return empty
 
   const [vx, vy, vw, vh] = options.viewBox ?? [0, 0, 100, 100]
+  // viewBox 宽或高不是正数：没有可画的区域
   if (vw <= 0 || vh <= 0)
     return empty
 
@@ -49,6 +51,7 @@ export function pathToCloud(d: string, options: PathCloudOptions = {}): PointClo
     ctx.clearRect(0, 0, w, h)
     ctx.setTransform(scale, 0, 0, scale, -vx * scale, -vy * scale)
     const path = new Path2D(d)
+    // 描边模式画白色线条，否则填充路径
     if (options.mode === 'stroke') {
       ctx.strokeStyle = '#ffffff'
       ctx.lineWidth = options.strokeWidth ?? 2
@@ -60,6 +63,7 @@ export function pathToCloud(d: string, options: PathCloudOptions = {}): PointClo
       ctx.fill(path)
     }
   })
+  // 栅格化失败：空点云
   if (raster === null)
     return empty
 

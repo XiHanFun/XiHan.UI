@@ -117,11 +117,15 @@ export const XhTransferRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: TransferRootSlotProps) => VNode[]
   }>,
+  // setup 顺序：先包装两个变更通知（同时发 *-change 与 update:*），再接上禁用来源、建机器并提供上下文，
+  // 最后返回渲染函数：有默认插槽走插槽，没有就铺标准结构
   setup(props, { slots, emit }) {
+    // 值变化：既发 value-change（带 details），又发 update:value 供 v-model 使用
     const notifyValue: TransferProps['onValueChange'] = (details) => {
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    // 勾选变化：既发 selection-change（带 details），又发 update:selection 供 v-model 使用
     const notifySelection: TransferProps['onSelectionChange'] = (details) => {
       emit('selection-change', details)
       emit('update:selection', details.value)
@@ -132,6 +136,7 @@ export const XhTransferRoot = defineComponent({
       onSelectionChange: notifySelection,
     })
     provideTransfer(ctx)
+    // 渲染：根节点里放插槽或标准结构，再跟上右侧每个值对应的隐藏输入
     return () => h('div', ctx.api.value.getRootProps(), [slots.default
       ? slots.default({
           value: ctx.api.value.value,
@@ -191,6 +196,7 @@ export const XhTransferTargetPanel = defineComponent({
 
 export const XhTransferPanelHeader = defineComponent({
   name: 'XhTransferPanelHeader',
+  // 取所在面板，渲染本侧的面板头部
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -200,6 +206,7 @@ export const XhTransferPanelHeader = defineComponent({
 
 export const XhTransferPanelTitle = defineComponent({
   name: 'XhTransferPanelTitle',
+  // 取所在面板，渲染本侧的面板标题
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -209,6 +216,7 @@ export const XhTransferPanelTitle = defineComponent({
 
 export const XhTransferPanelCount = defineComponent({
   name: 'XhTransferPanelCount',
+  // 取所在面板，渲染本侧的已选计数
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -219,6 +227,7 @@ export const XhTransferPanelCount = defineComponent({
 
 export const XhTransferSearch = defineComponent({
   name: 'XhTransferSearch',
+  // 取所在面板，渲染本侧的搜索框
   setup() {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -230,6 +239,7 @@ export const XhTransferList = defineComponent({
   name: 'XhTransferList',
   // 根是片段（列表节点 + 贴层的条子），Vue 不会把直通属性合上去：作者写的 class、style 与 data-* 自己接住落到列表节点上
   inheritAttrs: false,
+  // 本侧列表容器：字段接线与键盘、焦点属性都在这里合并，自绘滚动条紧跟在列表节点之后
   setup(_, { slots, attrs }) {
     // 放进字段时字段的标题并进两侧列表的名字（排在面板标题前），说明与错误文案进描述链
     const fieldWiring = useFieldGroupWiring()
@@ -261,6 +271,7 @@ export const XhTransferList = defineComponent({
 
 export const XhTransferSelectAllTrigger = defineComponent({
   name: 'XhTransferSelectAllTrigger',
+  // 取所在面板，渲染本侧的全选按钮
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -271,6 +282,7 @@ export const XhTransferSelectAllTrigger = defineComponent({
 
 export const XhTransferEmpty = defineComponent({
   name: 'XhTransferEmpty',
+  // 取所在面板，渲染本侧的空态占位
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -281,6 +293,7 @@ export const XhTransferEmpty = defineComponent({
 
 export const XhTransferLoading = defineComponent({
   name: 'XhTransferLoading',
+  // 取所在面板，渲染本侧的在途占位
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -294,6 +307,7 @@ export const XhTransferGroup = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 分组容器：身份由 value 与所在面板的 side 共同决定，并向下提供分组上下文
   setup(props, { slots }) {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -306,6 +320,7 @@ export const XhTransferGroup = defineComponent({
 
 export const XhTransferGroupLabel = defineComponent({
   name: 'XhTransferGroupLabel',
+  // 取所在分组，渲染分组标题
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { group } = useTransferGroupContext()
@@ -315,6 +330,7 @@ export const XhTransferGroupLabel = defineComponent({
 
 export const XhTransferGroupSelectAllTrigger = defineComponent({
   name: 'XhTransferGroupSelectAllTrigger',
+  // 取所在分组，渲染分组全选按钮
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { group } = useTransferGroupContext()
@@ -328,6 +344,7 @@ export const XhTransferItem = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 条目：向下提供条目上下文，value 变更与卸载时向机器报告焦点
   setup(props, { slots }) {
     const ctx = useTransferContext()
     const { panel } = useTransferPanelContext()
@@ -337,14 +354,18 @@ export const XhTransferItem = defineComponent({
     // 本条目持有焦点时，value 变更重报焦点条目，卸载时上报列表失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const { service } = ctx
+      // 机器已停机（整组卸载中）：不再送事件
       if (service.getStatus() !== 'Started')
         return
       const side = panel.value.side
+      // 虚拟化的一侧且新值仍是可见条目：节点只是被复用，不重报焦点
       if (service.prop('virtualizers')?.[side] && ctx.api.value.visibleItems(side).some(item => item.value === props.value))
         return
+      // 本节点此刻正持有焦点：把焦点锚点改报成新 value，方向键才从新位置起步
       if (itemEl.value && service.scope.getActiveElement() === itemEl.value)
         service.send({ type: 'ITEM.FOCUS', side: panel.value.side, value: next })
     })
@@ -367,6 +388,7 @@ export const XhTransferItem = defineComponent({
 
 export const XhTransferItemText = defineComponent({
   name: 'XhTransferItemText',
+  // 取所在条目，渲染条目文字
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { item } = useTransferItemContext()
@@ -377,6 +399,7 @@ export const XhTransferItemText = defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhTransferItemDescription = defineComponent({
   name: 'XhTransferItemDescription',
+  // 取所在条目，渲染条目副文本
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { item } = useTransferItemContext()
@@ -387,6 +410,7 @@ export const XhTransferItemDescription = defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhTransferItemSuffix = defineComponent({
   name: 'XhTransferItemSuffix',
+  // 取所在条目，渲染条目行尾内容
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { item } = useTransferItemContext()
@@ -396,6 +420,7 @@ export const XhTransferItemSuffix = defineComponent({
 
 export const XhTransferItemCheckbox = defineComponent({
   name: 'XhTransferItemCheckbox',
+  // 取所在条目，渲染条目前的勾选方框
   setup(_, { slots }) {
     const ctx = useTransferContext()
     const { item } = useTransferItemContext()
@@ -405,6 +430,7 @@ export const XhTransferItemCheckbox = defineComponent({
 
 export const XhTransferToTargetTrigger = defineComponent({
   name: 'XhTransferToTargetTrigger',
+  // 渲染「移到目标侧」按钮
   setup(_, { slots }) {
     const ctx = useTransferContext()
     // 用原生 button，激活与禁用交给平台
@@ -414,6 +440,7 @@ export const XhTransferToTargetTrigger = defineComponent({
 
 export const XhTransferToSourceTrigger = defineComponent({
   name: 'XhTransferToSourceTrigger',
+  // 渲染「移回源侧」按钮
   setup(_, { slots }) {
     const ctx = useTransferContext()
     return () => h('button', ctx.api.value.getToSourceTriggerProps(), slots.default?.())

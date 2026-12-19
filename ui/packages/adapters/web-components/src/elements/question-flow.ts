@@ -176,6 +176,7 @@ export class XhQuestionFlowElement extends XhElement {
     }
   }
 
+  /** 把机器状态接到作者的节点上：先铺根与底栏等单例部件，再按题铺题干、说明、选项组、备注与选项。 */
   protected wire(): void {
     const api = connectQuestionFlow(this.ctrl.service, wcNormalize)
 
@@ -188,6 +189,7 @@ export class XhQuestionFlowElement extends XhElement {
     this.put('result', api.getResultProps())
 
     const skip = this.getPart('skip-trigger')
+    // 跳过钮是可选部件；关掉跳过时整颗收起
     if (skip) {
       const props = api.getSkipTriggerProps()
       this.spreader.spread(skip, props)
@@ -198,12 +200,14 @@ export class XhQuestionFlowElement extends XhElement {
     this.put('submit-trigger', api.getSubmitTriggerProps())
 
     const counter = this.getPart('counter')
+    // 计数器文字写成 N / M
     if (counter) {
       this.spreader.spread(counter, api.getCounterProps())
       counter.textContent = api.counter
     }
 
     const live = this.getPart('live-region')
+    // 播报区写进度，交卷后写结果
     if (live) {
       this.spreader.spread(live, api.getLiveRegionProps())
       live.textContent = api.announcement
@@ -213,8 +217,10 @@ export class XhQuestionFlowElement extends XhElement {
     for (const question of this.getParts('question')) {
       const id = this.questionIdOf(question)
       this.spreader.spread(question, api.getQuestionProps({ id }))
+      // 题干
       for (const prompt of this.partsIn(question, 'prompt'))
         this.spreader.spread(prompt, api.getPromptProps({ id }))
+      // 题目说明：随数据显隐
       for (const description of this.partsIn(question, 'description')) {
         const props = api.getDescriptionProps({ id })
         this.spreader.spread(description, props)
@@ -222,18 +228,24 @@ export class XhQuestionFlowElement extends XhElement {
         this.#fillDescription(description, api.descriptionOf(id))
         this.setPartHidden(description, props.hidden === true)
       }
+      // 选项组
       for (const group of this.partsIn(question, 'group'))
         this.spreader.spread(group, api.getGroupProps({ id }))
+      // 备注输入格
       for (const note of this.partsIn(question, 'note'))
         this.spreader.spread(note, api.getNoteProps({ id }))
+      // 选项：身份由所属题与自己的 option-value 决定
       for (const option of this.partsIn(question, 'item')) {
         // 选项节点上可以只写 option-value，题的身份从它所属的那一题上取
         const item = { ...this.optionOf(option), questionId: id }
         this.spreader.spread(option, api.getItemProps(item))
+        // 选中记号
         for (const indicator of this.partsIn(option, 'item-indicator'))
           this.spreader.spread(indicator, api.getItemIndicatorProps(item))
+        // 选项文字
         for (const label of this.partsIn(option, 'item-text'))
           this.spreader.spread(label, api.getItemTextProps(item))
+        // 选项下的说明
         for (const description of this.partsIn(option, 'item-description'))
           this.spreader.spread(description, api.getItemDescriptionProps(item))
       }
@@ -243,10 +255,13 @@ export class XhQuestionFlowElement extends XhElement {
   /** 元素替作者写进各题说明的文字；作者自己写了内容就不再碰它。 */
   readonly #filledDescriptions = new WeakMap<HTMLElement, string>()
 
+  /** 作者没写内容时代填说明文字；作者自己写过的不覆盖。 */
   #fillDescription(el: HTMLElement, text: string): void {
     const ours = this.#filledDescriptions.get(el)
+    // 节点里已有内容，且不是上次由元素填的（或已被作者改过）：归作者，不动
     if (el.childNodes.length > 0 && (ours === undefined || el.textContent !== ours))
       return
+    // 文字没变就不写，免得无谓触发更新
     if (el.textContent !== text)
       el.textContent = text
     this.#filledDescriptions.set(el, text)

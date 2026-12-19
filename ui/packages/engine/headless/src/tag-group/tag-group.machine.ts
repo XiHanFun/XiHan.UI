@@ -84,6 +84,7 @@ export const tagGroupMachine = createMachine({
         flush(() => {
           scope.getWin().queueMicrotask(() => {
             const list = scope.getById(scope.partId('tag-group', 'list'))
+            // 效应已清理或列表还没渲染：不挂动效观察
             if (disposed || !list)
               return
             stop = trackListMotion(list, { item: TAG_GROUP_ITEM_SELECTOR })
@@ -99,6 +100,7 @@ export const tagGroupMachine = createMachine({
     actions: {
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 记下被按住的部件与标签
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -114,32 +116,39 @@ export const tagGroupMachine = createMachine({
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 按住途中整组变成禁用或只读：替它松开
       releaseWhenInert: ({ context, prop }) => {
+        // 没有按住的部件，或整组仍可操作：不用松开
         if (context.get('pressedPart') == null || !(prop('disabled') || prop('readOnly')))
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 外部整组设值：按选择模式归一后写入
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
           return
         context.set('value', normalizeTagSelection(e.value, prop('selectionMode') ?? 'none'))
       },
+      // 选中一枚：以它替换整个选中集合，焦点锚点跟过去
       selectItem: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.SELECT')
           return
+        // 选择模式为 none：标签只是标记，不选中
         if ((prop('selectionMode') ?? 'none') === 'none')
           return
         context.set('value', [e.value])
         context.set('focusedValue', e.value)
       },
+      // 切换一枚：多选翻转，单选退化为选中，焦点锚点跟过去
       toggleItem: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.TOGGLE')
           return
         const mode = prop('selectionMode') ?? 'none'
+        // 选择模式为 none：不处理
         if (mode === 'none')
           return
         // 单选下切换退化成选中，不做取消
@@ -156,8 +165,10 @@ export const tagGroupMachine = createMachine({
         if (e.type !== 'ITEM.DELETE')
           return
         const current = context.get('value')
+        // 被摘的一枚在选中集合里才去掉
         if (current.includes(e.value))
           context.set('value', current.filter(v => v !== e.value))
+        // 焦点锚点指着被摘的一枚：收回
         if (context.get('focusedValue') === e.value)
           context.set('focusedValue', null)
         // 被摘的那一枚正被按着（按住 Enter 摘除、触屏按移除钮）：节点随宿主数据一起离场，不会再来 keyup，一并松开
@@ -167,6 +178,7 @@ export const tagGroupMachine = createMachine({
         }
         prop('onItemDelete')?.({ value: e.value })
       },
+      // 记下焦点锚点
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.FOCUS')

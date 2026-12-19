@@ -32,13 +32,17 @@ export type CompiledFormPattern
 export function compileFormPattern(source: string, options: CompileFormPatternOptions = {}): CompiledFormPattern {
   const flags = options.flags ?? ''
   const allowed = options.allowedFlags ?? 'imsu'
+  // 标志不是字符串、不在允许集合里或有重复
   if (typeof flags !== 'string' || [...flags].some(flag => !allowed.includes(flag)) || new Set(flags).size !== flags.length)
     return { ok: false, code: 'invalid-flags' }
+  // 源码不是字符串
   if (typeof source !== 'string')
     return { ok: false, code: 'invalid-pattern' }
+  // 源码超过长度上限
   if (source.length > (options.maxLength ?? 1000))
     return { ok: false, code: 'too-long' }
   let regex: RegExp
+  // 语法不合法
   try {
     regex = new RegExp(source, flags)
   }

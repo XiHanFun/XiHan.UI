@@ -16,12 +16,14 @@ export function cluster<T>(root: HierarchyNode<T>, options: TreeOptions<T>): Hie
   const separation = options.separation ?? defaultSeparation
   const fixed = options.nodeSize
   const size = fixed ?? options.size ?? [1, 1]
+  // 尺寸必须是非负数
   if (!(size[0] >= 0) || !(size[1] >= 0))
     throw invalidArgument('树状图的尺寸必须是非负数', { size })
   let previous: HierarchyNode<T> | null = null
   let x = 0
   root.eachAfter((node) => {
     const children = node.children
+    // 有子节点：x 取子节点 x 的平均，y 取最深那个子节点加一（离叶子的高度）
     if (children) {
       node.x = children.reduce((sum, c) => sum + c.x, 0) / children.length
       node.y = 1 + children.reduce((max, c) => Math.max(max, c.y), 0)
@@ -34,12 +36,15 @@ export function cluster<T>(root: HierarchyNode<T>, options: TreeOptions<T>): Hie
     }
   })
   let left = root
+  // 沿最左一支找到最左的叶子
   while (left.children) left = left.children[0]!
   let right = root
+  // 沿最右一支找到最右的叶子
   while (right.children) right = right.children[right.children.length - 1]!
   const x0 = left.x - separation(left, right) / 2
   const x1 = right.x + separation(right, left) / 2
   const height = root.y
+  // 给了固定的节点尺寸：以根为原点按尺寸缩放，y 从根往下增长
   if (fixed) {
     const rx = root.x
     root.eachBefore((node) => {

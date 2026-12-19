@@ -130,6 +130,7 @@ export class XhSignaturePadElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性与作者写下的节点情况整理成机器的 props。 */
   private machineProps(): Partial<SignaturePadSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -165,6 +166,7 @@ export class XhSignaturePadElement extends XhElement {
 
   /** 命令式入口共用的取法；状态机在进入文档（hostConnected）后才建立，未建立则抛错。 */
   private commands(): SignaturePadApi {
+    // 机器要进入文档后才建立；此前调命令式接口没有意义，直接报错
     if (!this.ctrl.service)
       throw new Error('[xh] <xh-signature-pad> 还没进文档，命令式接口此时不可用')
     return connectSignaturePad(this.ctrl.service, wcNormalize)
@@ -219,6 +221,7 @@ export class XhSignaturePadElement extends XhElement {
    */
   private readonly ownsText = createOwnedText()
 
+  /** 按当前状态给作者写下的各个部件节点铺上属性；状态提示节点还会填入内建文字。 */
   protected wire(): void {
     const api = connectSignaturePad(this.ctrl.service, wcNormalize)
 
@@ -234,6 +237,7 @@ export class XhSignaturePadElement extends XhElement {
     this.put('hidden-input', api.getHiddenInputProps())
 
     const status = this.getPart('status')
+    // 作者写了状态节点才填文字
     if (status)
       this.ownsText.fill(status, api.statusText)
   }

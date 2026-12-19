@@ -51,8 +51,10 @@ function renderDefs(api: SankeyChartApi): VNode {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: SankeyChartApi, mark: ChartMark): VNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 分组标记：递归画出子标记
   if (mark.kind === 'group')
     return h('g', props, mark.children.map(child => renderMark(api, child)))
+  // 文字标记：带上文字内容；其余按路径画
   if (mark.kind === 'text')
     return h('text', props, mark.text)
   return h('path', props)
@@ -61,6 +63,7 @@ function renderMark(api: SankeyChartApi, mark: ChartMark): VNode {
 /** 缺省的提示框内容：节点写合计与流入流出的明细，流带写流量与占比。 */
 function renderTooltipContent(api: SankeyChartApi): VNode[] {
   const tooltip = api.tooltip
+  // 没有激活的节点或流带：不出提示框
   if (!tooltip)
     return []
   return [
@@ -76,6 +79,7 @@ function renderTooltipContent(api: SankeyChartApi): VNode[] {
 /** 标题：图表的可及名来源。 */
 export const XhSankeyChartCaption = defineComponent({
   name: 'XhSankeyChartCaption',
+  // 渲染标题
   setup(_, { slots }) {
     const ctx = useSankeyChartContext()
     return () => h('figcaption', ctx.api.value.getCaptionProps(), slots.default?.())
@@ -85,6 +89,7 @@ export const XhSankeyChartCaption = defineComponent({
 /** 图例：项由组件按分组生成；不到两组时整条收起。 */
 export const XhSankeyChartLegend = defineComponent({
   name: 'XhSankeyChartLegend',
+  // 渲染图例：每组一个可点的按钮，点了显隐该组
   setup() {
     const ctx = useSankeyChartContext()
     return () => {
@@ -101,6 +106,7 @@ export const XhSankeyChartLegend = defineComponent({
 /** 视口：尺寸观测的宿主，块尺寸由组件槽决定。 */
 export const XhSankeyChartViewport = defineComponent({
   name: 'XhSankeyChartViewport',
+  // 渲染视口并登记节点引用，供尺寸观测
   setup(_, { slots }) {
     const ctx = useSankeyChartContext()
     return () => h('div', {
@@ -113,6 +119,7 @@ export const XhSankeyChartViewport = defineComponent({
 /** 绘图区：渐变定义在最前，流带在下，节点其上，节点名再上，焦点环最上。 */
 export const XhSankeyChartPlot = defineComponent({
   name: 'XhSankeyChartPlot',
+  // 渲染绘图区：先渐变定义，再按图层顺序画标记
   setup() {
     const ctx = useSankeyChartContext()
     return () => {
@@ -129,6 +136,7 @@ export const XhSankeyChartTooltip = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: SankeyChartTooltipSlotProps) => VNode[]
   }>,
+  // 渲染提示框：有作用域插槽用插槽，否则用缺省明细
   setup(_, { slots }) {
     const ctx = useSankeyChartContext()
     return () => {
@@ -143,6 +151,7 @@ export const XhSankeyChartTooltip = defineComponent({
 /** 空态：没有可画的数据时显示，缺省文字取文案。 */
 export const XhSankeyChartEmpty = defineComponent({
   name: 'XhSankeyChartEmpty',
+  // 渲染空态：不给内容时显示文案里的缺省文字
   setup(_, { slots }) {
     const ctx = useSankeyChartContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.() ?? ctx.api.value.emptyText)
@@ -188,6 +197,7 @@ export const XhSankeyChartRoot = defineComponent({
     /** 缺省结构里的空态内容。 */
     empty?: () => VNode[]
   }>,
+  // 按序：并入全局配置建机器（把四个事件同时发成事件与 v-model 更新）→ 下发上下文 → 渲染：给了默认插槽就交给插槽，否则铺开缺省结构，末尾追加读屏摘要与数据表
   setup(props, { slots, emit }) {
     const ctx = useSankeyChart(withXhConfig('sankey-chart', props) as SankeyChartProps, {
       onHiddenSeriesChange: (details) => {

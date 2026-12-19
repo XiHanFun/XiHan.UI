@@ -25,6 +25,7 @@ export interface SignaturePadContext {
   controlRef: Ref<Element | null>
 }
 
+/** 建立签名板机器：登记 label 数量，接上画布节点的 getter，返回响应式的连接层 api。 */
 export function useSignaturePad(
   props: SignaturePadSchema['props'],
   callbacks: Pick<SignaturePadSchema['props'], 'onDraw' | 'onDrawEnd' | 'onValueChange'> = {},

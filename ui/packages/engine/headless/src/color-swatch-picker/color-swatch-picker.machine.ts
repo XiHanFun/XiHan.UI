@@ -33,6 +33,7 @@ export const colorSwatchPickerMachine = createMachine({
     'FORM.RESET': { actions: ['resetToDefault'] },
   },
   states: {
+    // idle：唯一状态，没有开合；响应选中、焦点锚点与按压
     idle: {
       on: {
         'VALUE.SET': { actions: ['setValue'] },
@@ -54,6 +55,7 @@ export const colorSwatchPickerMachine = createMachine({
       },
     },
     actions: {
+      /** 记下被按住的格子。 */
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -62,23 +64,30 @@ export const colorSwatchPickerMachine = createMachine({
       // 只收自己那一下：另一格的 keyup 不该把正按着的这格松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的不是正按着的那一格：忽略
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
+      /** 按着的途中整组变成禁用或只读：替它松开。 */
       releaseWhenInert: ({ context, prop }) => {
+        // 整组禁用或只读：松开
         if (prop('disabled') || prop('readOnly'))
           context.set('pressedValue', null)
       },
       // 落点即 value cell 自己的 defaultValue 表达式，不另抄一份。焦点锚点不动
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      /** 写入选中值：外部设值与选中格子都落在同一个 cell 上。 */
       setValue: ({ context, event }) => {
         const e = event.current()
+        // 只处理写值与选中两类事件
         if (e.type === 'VALUE.SET' || e.type === 'ITEM.SELECT')
           context.set('value', e.value)
       },
+      /** 记下焦点锚点：选中与得焦都会更新。 */
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
+        // 只处理选中与得焦两类事件
         if (e.type === 'ITEM.SELECT' || e.type === 'ITEM.FOCUS')
           context.set('focusedValue', e.value)
       },

@@ -37,6 +37,7 @@ function bounds(shape: SymbolName, size: number): { x0: number, y0: number, x1: 
   let y0 = Number.POSITIVE_INFINITY
   let x1 = Number.NEGATIVE_INFINITY
   let y1 = Number.NEGATIVE_INFINITY
+  // 把一个点并入外接矩形
   const add = (x: number, y: number): void => {
     x0 = Math.min(x0, x)
     y0 = Math.min(y0, y)
@@ -46,6 +47,7 @@ function bounds(shape: SymbolName, size: number): { x0: number, y0: number, x1: 
   const sink: PathSink = {
     moveTo: add,
     lineTo: add,
+    // 曲线按两个控制点与终点估外接矩形，宁大勿小
     bezierCurveTo: (a, b, c, d, x, y) => {
       add(a, b)
       add(c, d)
@@ -77,6 +79,7 @@ function bounds(shape: SymbolName, size: number): { x0: number, y0: number, x1: 
 export function createChartSprites(doc: Document): ChartSprites {
   const cache = new Map<string, Sprite | null>()
 
+  // 画一块精灵：按外接矩形（四周留出描边与 1px 余量）建离屏画布，填充 / 描边后连同偏移一起返回
   const make = (shape: SymbolName, size: number, fill: string | null, stroke: string | null, strokeWidth: number, dpr: number): Sprite | null => {
     const box = bounds(shape, size)
     const pad = (stroke ? strokeWidth / 2 : 0) + 1
@@ -88,15 +91,18 @@ export function createChartSprites(doc: Document): ChartSprites {
     canvas.width = Math.max(1, Math.ceil(width * dpr))
     canvas.height = Math.max(1, Math.ceil(height * dpr))
     const g = canvas.getContext('2d')
+    // 取不到 2D 上下文：这块精灵画不出来
     if (!g)
       return null
     g.setTransform(dpr, 0, 0, dpr, -left * dpr, -top * dpr)
     g.beginPath()
     symbol(shape, size, g)
+    // 有填充色才填充
     if (fill) {
       g.fillStyle = fill
       g.fill()
     }
+    // 有描边色且线宽大于 0 才描边
     if (stroke && strokeWidth > 0) {
       g.strokeStyle = stroke
       g.lineWidth = strokeWidth
@@ -106,17 +112,21 @@ export function createChartSprites(doc: Document): ChartSprites {
   }
 
   return {
+    // 把图形精灵画到 (x, y)：按样式取缓存，没有就现画一块；尺寸或坐标非法则不画
     draw(ctx, shape, size, fill, stroke, strokeWidth, x, y, dpr) {
       if (!(size > 0) || !Number.isFinite(x) || !Number.isFinite(y))
         return
       const key = `${shape}|${size}|${fill}|${stroke}|${strokeWidth}|${dpr}`
       let sprite = cache.get(key)
+      // 缓存里没有这种样式（null 也算已缓存：上次就画不出来）
       if (sprite === undefined) {
+        // 缓存满了整体清空，免得无限增长
         if (cache.size >= LIMIT)
           cache.clear()
         sprite = make(shape, size, fill, stroke, strokeWidth, dpr)
         cache.set(key, sprite)
       }
+      // 这种样式画不出精灵：不画
       if (!sprite)
         return
       // 左上角对齐到设备像素：图块与画布的像素格一一对应，不被插值抹糊

@@ -21,6 +21,7 @@ export interface CalendarPickerContext {
   rootRef: Ref<HTMLElement | null>
 }
 
+/** 建立日历选择器机器：三个变化回调单独传入，好让组件各发成两个事件；api 用 computed 包着，状态变了就重新生成；返回网格与根节点的引用。 */
 export function useCalendarPicker(
   props: CalendarPickerSchema['props'],
   onValueChange?: CalendarPickerSchema['props']['onValueChange'],

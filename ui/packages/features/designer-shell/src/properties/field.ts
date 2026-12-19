@@ -96,6 +96,7 @@ export interface PropertyField {
  */
 export function createPropertyField(options: PropertyFieldOptions, initial: PropertyFieldState): PropertyField {
   const editor = builtinEditor(options.control.kind)
+  // 内建里没有这种编辑方式：直接抛错，不静默兜底
   if (editor === undefined)
     throw new TypeError(`[xh] createPropertyField 只认内建的编辑方式，${options.control.kind} 不是`)
   const doc = options.ownerDocument
@@ -105,9 +106,11 @@ export function createPropertyField(options: PropertyFieldOptions, initial: Prop
   let localError: string | undefined
   let instance: FieldInstance | undefined
 
+  // 合并文案：缺省文案，再压配置里的 xh-designer-properties 一桶，最后压调用方传入的
   const translations = (): DesignerPropertiesTranslations => {
     const bucket = (resolveXhConfig(row.element).translations as Readonly<Record<string, Partial<DesignerPropertiesTranslations> | undefined>> | undefined)?.['xh-designer-properties']
     const out: Record<string, unknown> = { ...DEFAULT_PROPERTIES_TRANSLATIONS }
+    // 后面的层覆盖前面的；值为 undefined 的键跳过
     for (const layer of [bucket, options.translations]) {
       for (const [key, value] of Object.entries(layer ?? {})) {
         if (value !== undefined)
@@ -129,14 +132,17 @@ export function createPropertyField(options: PropertyFieldOptions, initial: Prop
     unitLabel: options.unitLabel ?? (unit => unit),
     toggleLimit: options.toggleLimit ?? 0,
     dataFields: options.dataFields,
+    // 只读时不派发
     setValue: (value) => {
       if (state.readonly !== true)
         options.setValue(value)
     },
+    // 只读时不封口
     commit: () => {
       if (state.readonly !== true)
         options.commit()
     },
+    // 就地错误变了才记下并刷新
     setLocalError: (message) => {
       if (localError === message)
         return
@@ -144,6 +150,7 @@ export function createPropertyField(options: PropertyFieldOptions, initial: Prop
       refresh()
     },
   })
+  // 刷新字段行（标题、说明、错误），再让编辑器按最新状态更新；错误以就地错误优先
   function refresh(): void {
     refreshFieldRow(row, {
       label: state.label ?? options.label,
@@ -156,6 +163,7 @@ export function createPropertyField(options: PropertyFieldOptions, initial: Prop
   }
 
   instance = editor(context())
+  // 一组控件按组排，单个控件放进字段里
   if (instance.group)
     placeAsGroup(row, instance.element)
   else

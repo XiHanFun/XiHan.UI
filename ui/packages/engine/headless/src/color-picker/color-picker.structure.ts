@@ -121,25 +121,31 @@ export function colorPickerStructure(model: ColorPickerStructureModel, options: 
     { key: 'saturation-area', tag: 'div', part: 'saturation-area', children: [{ key: 'area-thumb', tag: 'div', part: 'area-thumb' }] },
     sliderStructure('hue-slider', 'hue-slider'),
   ]
+  // 开了透明度才铺透明度滑块
   if (model.alpha)
     panel.push(sliderStructure('alpha-slider', 'alpha-slider'))
   panel.push({ key: 'channel-input', tag: 'input', part: 'channel-input', attrs: { channel: 'hex' } })
   const swatches = model.swatchPicker.swatches.map(node => node.value)
+  // 给了预设色才铺预设色板
   if (swatches.length > 0)
     panel.push(swatchPickerStructure('swatch-picker', 'swatch-picker', swatches))
   panel.push(swatchPickerStructure('recent-swatch-picker', 'recent-swatch-picker', model.recentSwatchPicker.swatches.map(node => node.value)))
+  // 多选才有「添加」
   if (multiple)
     panel.push({ key: 'confirm-trigger', tag: 'button', part: 'confirm-trigger', text: model.translations.confirmTrigger })
   // lazyMount / unmountOnExit 判为不挂时 content 节点照旧在，面板不铺
   const content: ColorPickerNode = { key: 'content', tag: 'div', part: 'content', children: options.contentMounted === false ? [] : panel }
 
   const nodes: ColorPickerNode[] = []
+  // 作者写了 label 插槽就留出插槽位；否则给了标题文字才铺 label
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
     nodes.push({ key: 'label', tag: 'label', part: 'label', text: options.label })
+  // 浮层形态有盒；常驻形态没有盒，取色面直接摆在标题之后
   if (!model.inline) {
     const control: ColorPickerNode[] = []
+    // 多选：盒里先铺标签行
     if (multiple) {
       control.push({
         key: 'tag-list',
@@ -178,8 +184,10 @@ export function colorPickerStructure(model: ColorPickerStructureModel, options: 
   else {
     nodes.push(content)
   }
+  // 需要表单影子才铺
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
+  // 浮层形态：content 放进 positioner 里
   if (!model.inline)
     nodes.push({ key: 'positioner', tag: 'div', part: 'positioner', children: [content] })
   return nodes

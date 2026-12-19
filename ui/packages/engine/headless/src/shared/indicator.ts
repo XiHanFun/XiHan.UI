@@ -36,15 +36,18 @@ export interface IndicatorBox {
  * 祖先链上任意一处 dir 或 CSS direction 都算数。
  */
 export function measureIndicatorBox(container: HTMLElement, item: HTMLElement, dir?: Direction): IndicatorBox | null {
+  // 条目不在容器里：量不了
   if (!container.contains(item))
     return null
   let left = 0
   let top = 0
   let node = item
+  // 沿 offsetParent 链往上累加偏移，直到走到容器
   while (node !== container) {
     left += node.offsetLeft
     top += node.offsetTop
     const parent = node.offsetParent as HTMLElement | null
+    // 没有定位祖先可循：按已经量到的那一段算
     if (!parent)
       break
     // 容器不是定位祖先：偏移量的是容器外的参照系
@@ -68,6 +71,7 @@ export function measureIndicatorBox(container: HTMLElement, item: HTMLElement, d
 
 /** 两次量测是否一样：作 cell 的 isEqual 用，量到同一结果不多推一次更新。 */
 export function sameIndicatorBox(a: IndicatorBox | null, b: IndicatorBox | null | undefined): boolean {
+  // 有一次没量到（null）：两次都没量到才算相同
   if (a == null || b == null)
     return a === b
   return a.inlineStart === b.inlineStart && a.blockStart === b.blockStart
@@ -92,22 +96,28 @@ export function trackIndicatorLayout(win: Window & typeof globalThis, options: I
   const { container, items, onChange } = options
   let disposed = false
   let frame = 0
+  // 合并到下一帧再通知变化；已排过队或已卸载则忽略
   const schedule = (): void => {
+    // 已卸载，或已排过队：忽略
     if (disposed || frame)
       return
     frame = win.requestAnimationFrame(() => {
       frame = 0
+      // 帧到了仍未卸载才通知
       if (!disposed)
         onChange()
     })
   }
 
   const resizeObserver = createResizeObserver(win, schedule)
+  // 重新登记要观察尺寸的节点：容器与当前所有条目（条目增减后要重来一遍）
   const observeAll = (): void => {
+    // 宿主没有 ResizeObserver：少盯这一路
     if (!resizeObserver)
       return
     resizeObserver.disconnect()
     resizeObserver.observe(container)
+    // 逐个条目登记观察
     for (const item of items())
       resizeObserver.observe(item)
   }
@@ -127,6 +137,7 @@ export function trackIndicatorLayout(win: Window & typeof globalThis, options: I
 
   return () => {
     disposed = true
+    // 帧还排着就取消
     if (frame)
       win.cancelAnimationFrame(frame)
     resizeObserver?.disconnect()
@@ -168,6 +179,7 @@ export interface LiquidIndicator {
   dispose: () => void
 }
 
+/** 条目沿某根轴的起止两条边（起点沿、终点沿） */
 function edgesOf(box: IndicatorBox, axis: IndicatorAxis): [number, number] {
   return axis === 'inline'
     ? [box.inlineStart, box.inlineStart + box.inlineSize]
@@ -187,6 +199,7 @@ export function createLiquidIndicator(options: LiquidIndicatorOptions): LiquidIn
   // 每一轮弹簧一个编号：上一轮被打断后迟到的收尾不再落定
   let round = 0
 
+  // 停掉两沿的弹簧并清空
   const stopEdges = (): void => {
     edges[0]?.stop()
     edges[1]?.stop()
@@ -194,8 +207,10 @@ export function createLiquidIndicator(options: LiquidIndicatorOptions): LiquidIn
     edges[1] = null
   }
 
+  // 弹簧每走一步：把两沿的位置合成指示器的盒（起点取较小者，长度为两沿之差），并算出拉长比例交给 onFrame
   const emit = (): void => {
     const [startEdge, endEdge] = edges
+    // 还没有落点或弹簧：不输出
     if (!target || !startEdge || !endEdge)
       return
     const start = roundTo(Math.min(startEdge.value, endEdge.value), 1)
@@ -213,6 +228,7 @@ export function createLiquidIndicator(options: LiquidIndicatorOptions): LiquidIn
   }
 
   return {
+    // 指示器落到 box（key 标识是哪一项）：液态材质下两沿弹簧追过去，否则直接到位交给皮肤过渡；box 为 null 表示没有落点
     place: (box, key, placing) => {
       const host = options.host()
       const moved = key !== lastKey || !!placing?.glide
@@ -222,6 +238,7 @@ export function createLiquidIndicator(options: LiquidIndicatorOptions): LiquidIn
       // 同一项又量了一遍（量测本就同步、推迟各跑一遍）：落点没变就接着走；
       // 走到一半落点变了（尺寸变化），两沿改追新落点，位置与速度都不跳
       if (!moved && running && box && target) {
+        // 落点变了：两沿改追新落点；没变就接着走
         if (!sameIndicatorBox(box, target)) {
           target = box
           const to = edgesOf(box, axis)
@@ -230,6 +247,7 @@ export function createLiquidIndicator(options: LiquidIndicatorOptions): LiquidIn
         }
         return
       }
+      // 不走弹簧的情形：没有落点、首次落位、没换项、没有宿主，或宿主不是液态材质
       if (!box || !current || !moved || !host || !isLiquidMaterial(host)) {
         round++
         stopEdges()
@@ -264,6 +282,7 @@ export function createLiquidIndicator(options: LiquidIndicatorOptions): LiquidIn
       })
       emit()
       void Promise.all(settled).then((results) => {
+        // 这一轮已被打断，或某支弹簧不是自然停下：不落定
         if (id !== round || results.some(result => result !== 'rest'))
           return
         current = target
@@ -313,12 +332,16 @@ export function createIndicatorPresence<B>(options: IndicatorPresenceOptions<B>)
   }
 
   return {
+    // 设置落点：从有到无先在原处淡出再清掉；之前落过位又从无到有则原地淡入；首次落位直接呈现
     set: (box) => {
       const prev = options.read()
+      // 没有落点：走淡出
       if (box == null) {
+        // 本来就没有落点，或已经在淡出：不重复
         if (prev == null || leaving)
           return
         const el = options.el()
+        // 找不到节点：直接清掉
         if (!el) {
           options.write(null)
           return
@@ -328,6 +351,7 @@ export function createIndicatorPresence<B>(options: IndicatorPresenceOptions<B>)
         const handle = animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: readMotion(el).duration('exit'), easing: easeOf(el, 'exit'), fill: 'forwards' })
         leaving = handle
         void handle.finished.then(() => {
+          // 淡出被新的落点打断（leaving 已换掉）：不清
           if (leaving !== handle)
             return
           leaving = null
@@ -339,6 +363,7 @@ export function createIndicatorPresence<B>(options: IndicatorPresenceOptions<B>)
       }
       const reveal = placed && (prev == null || leaving != null)
       let from = 0
+      // 淡出途中又有了落点：撤掉淡出，记下此刻的透明度作淡入起点
       if (leaving) {
         const el = options.el()
         from = el ? Number(el.ownerDocument.defaultView?.getComputedStyle(el).opacity ?? 0) || 0 : 0
@@ -347,14 +372,17 @@ export function createIndicatorPresence<B>(options: IndicatorPresenceOptions<B>)
       }
       options.write(box)
       placed = true
+      // 之前落过位、且是从无到有：等宿主提交后原地淡入
       if (reveal) {
         options.flush(() => {
           const el = options.el()
+          // 节点在才淡入
           if (el)
             appear(el, from)
         })
       }
     },
+    // 撤掉在途的淡出与淡入
     dispose: () => {
       leaving?.cancel()
       leaving = null

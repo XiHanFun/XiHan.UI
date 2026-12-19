@@ -133,8 +133,10 @@ export class XhNavigationMenuElement extends XhElement {
   private readonly linkValues = new WeakMap<HTMLElement, string>()
   private linkSeq = 0
 
+  /** 取链接节点的身份：第一次见到时分配 link-N，之后同一节点始终返回同一个。 */
   private linkValueOf(el: HTMLElement): string {
     let value = this.linkValues.get(el)
+    // 这个节点还没分配过身份
     if (value === undefined) {
       value = `link-${++this.linkSeq}`
       this.linkValues.set(el, value)
@@ -171,6 +173,7 @@ export class XhNavigationMenuElement extends XhElement {
     { scope: this.menuScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 汇总当前的元素属性，作为机器的 props 来源；每次属性变化都会重新取。 */
   private machineProps(): Partial<NavigationMenuSchema['props']> {
     return {
       collection: this.collection,
@@ -203,6 +206,7 @@ export class XhNavigationMenuElement extends XhElement {
 
   /** Presence 的身份与生命周期由 Headless 记账；WC 只报告真实 content 的接入与离场。 */
   private setPresence(value: string, presence: ExitGate['presence'], connected: boolean): void {
+    // 根机器没在运行：不报
     if (this.ctrl.service.getStatus() !== 'Started')
       return
     this.ctrl.service.send({
@@ -213,6 +217,7 @@ export class XhNavigationMenuElement extends XhElement {
     })
   }
 
+  /** 释放一个面板的退场闸门：先报离场、销毁闸门并直接收起，再从登记表里摘掉。 */
   private releaseExit(el: HTMLElement, entry: { value: string, gate: ExitGate }): void {
     this.setPresence(entry.value, entry.gate.presence, false)
     entry.gate.dispose()
@@ -220,7 +225,9 @@ export class XhNavigationMenuElement extends XhElement {
     this.exits.delete(el)
   }
 
+  /** 部件节点被摘掉时：已建退场闸门的面板立刻结清，不再等动画。 */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
+    // 只有 content 面板有闸门，其余节点没有登记
     for (const el of nodes) {
       const entry = this.exits.get(el)
       if (entry)
@@ -238,6 +245,7 @@ export class XhNavigationMenuElement extends XhElement {
    */
   private itemDisabled(el: HTMLElement): boolean {
     const disabled = this.declaredDisabled.read(el) ?? false
+    // 作者写了原生 disabled：摘掉，禁用态改由 aria-disabled 承接
     if (el.hasAttribute('disabled'))
       el.removeAttribute('disabled')
     return disabled
@@ -249,12 +257,14 @@ export class XhNavigationMenuElement extends XhElement {
     this.declaredDisabled.commit(el)
   }
 
+  /** 把 connect 的属性写到各角色节点上；每次属性或机器状态变化后都会重跑。 */
   protected wire(): void {
     const api = connectNavigationMenu(this.ctrl.service, wcNormalize)
 
     this.put('root', api.getRootProps())
     this.put('list', api.getListProps())
 
+    // 列表项可有多个：逐个打属性
     for (const el of this.getParts('item'))
       this.spreader.spread(el, api.getItemProps())
 
@@ -289,6 +299,7 @@ export class XhNavigationMenuElement extends XhElement {
       const open = api.isOpen(value)
       let entry = this.exits.get(el)
       if (!entry) {
+        // 这个面板第一次见：建退场闸门，并向机器登记接入
         const gate = createExitGate({
           open,
           onExitComplete: () => this.requestUpdate(),
@@ -298,6 +309,7 @@ export class XhNavigationMenuElement extends XhElement {
         this.setPresence(value, gate.presence, true)
       }
       else if (entry.value !== value) {
+        // 同一节点换了 value：旧 value 报离场，新 value 报接入
         this.setPresence(entry.value, entry.gate.presence, false)
         entry.value = value
         this.setPresence(value, entry.gate.presence, true)
@@ -323,10 +335,12 @@ export class XhNavigationMenuElement extends XhElement {
       this.setPartHidden(el, props.hidden === true)
     }
 
+    // 链接也是多实例：身份按节点分配，current 取作者写的标记
     for (const el of this.getParts('link'))
       this.spreader.spread(el, api.getLinkProps({ value: this.linkValueOf(el), current: authorFlag(el, 'current') }))
 
     const indicator = this.getPart('indicator')
+    // 作者写了指示条节点才接线；落点没量到时 connect 会带 hidden
     if (indicator) {
       const props = api.getIndicatorProps()
       this.spreader.spread(indicator, props)
@@ -334,6 +348,7 @@ export class XhNavigationMenuElement extends XhElement {
     }
 
     const viewport = this.getPart('viewport')
+    // 作者写了共享面板外壳才接线；没有展开项时收起
     if (viewport) {
       const props = api.getViewportProps()
       this.spreader.spread(viewport, props)
@@ -341,6 +356,7 @@ export class XhNavigationMenuElement extends XhElement {
     }
   }
 
+  /** 节点离开文档：未播完的退场立刻结清，再交给基类收尾。 */
   override disconnectedCallback(): void {
     // 退场没播完就离场：立刻结清并收起
     for (const [el, entry] of this.exits)

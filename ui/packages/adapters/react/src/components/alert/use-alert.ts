@@ -19,6 +19,7 @@ export interface AlertContext {
   presence: TitleDescriptionPresence
 }
 
+/** 起提示机器，并把标题与说明的在场情况交给机器，供根决定引用哪些 id。 */
 export function useAlert(props: AlertSchema['props']): AlertContext {
   const scope = useReactScope()
   const presence = useTitleDescriptionPresence()

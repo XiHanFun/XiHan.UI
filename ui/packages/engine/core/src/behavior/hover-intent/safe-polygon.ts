@@ -24,6 +24,7 @@ const EDGE_EPSILON = 1e-6
 /** 点在线段上（含两端）：离线段所在直线不到容差，且落在两端点围成的范围里。 */
 function onSegment(point: HoverPoint, a: HoverPoint, b: HoverPoint): boolean {
   const cross = (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)
+  // 偏离线段所在直线超过容差：不在线段上
   if (Math.abs(cross) > EDGE_EPSILON * Math.max(Math.hypot(b.x - a.x, b.y - a.y), 1))
     return false
   return point.x >= Math.min(a.x, b.x) - EDGE_EPSILON && point.x <= Math.max(a.x, b.x) + EDGE_EPSILON
@@ -32,9 +33,11 @@ function onSegment(point: HoverPoint, a: HoverPoint, b: HoverPoint): boolean {
 
 /** 点在多边形内（射线法）；落在任一条边或顶点上都算在内。 */
 export function pointInPolygon(point: HoverPoint, polygon: readonly HoverPoint[]): boolean {
+  // 不足三个顶点围不成多边形：不在内
   if (polygon.length < 3)
     return false
   let inside = false
+  // 逐条边做射线法，j 是上一个顶点
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i]!
     const b = polygon[j]!
@@ -44,6 +47,7 @@ export function pointInPolygon(point: HoverPoint, polygon: readonly HoverPoint[]
     // 边的竖直范围盖住该点，且交点在该点右侧，穿一次翻一次
     const intersects = (a.y > point.y) !== (b.y > point.y)
       && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
+    // 边跨过该点的水平线且交点在右侧：内外翻转一次
     if (intersects)
       inside = !inside
   }
@@ -63,6 +67,7 @@ export function safeTriangle(origin: HoverPoint, target: HoverRect, buffer = 6):
 
   const insideX = origin.x >= left && origin.x <= right
   const insideY = origin.y >= top && origin.y <= bottom
+  // 出发点已经在矩形里：安全区退化为整个矩形外扩 buffer
   if (insideX && insideY) {
     return [
       { x: left - buffer, y: top - buffer },
@@ -81,6 +86,7 @@ export function safeTriangle(origin: HoverPoint, target: HoverRect, buffer = 6):
   const dx = Math.max(dxLeft, dxRight)
   const dy = Math.max(dyTop, dyBottom)
 
+  // 出发点在矩形左右两侧（水平方向离得更远或一样远）：取离出发点近的那条竖边的两个角；否则取近的横边
   if (dx >= dy) {
     const x = dxLeft > dxRight ? left : right
     return [

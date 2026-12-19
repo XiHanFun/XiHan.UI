@@ -42,6 +42,7 @@ const SEGMENT_QUERY: ItemQuery = { scope: dateFieldAnatomy.name, part: 'segment'
 
 const DIGIT = /^\d$/
 
+/** 把机器状态投影成日期输入各部件的属性与命令；是否填完、是否越界、各段的区间与文字都在这里算出。 */
 export function connectDateField<T extends PropTypes>(
   service: Service<DateFieldSchema>,
   normalize: NormalizeProps<T>,
@@ -96,6 +97,7 @@ export function connectDateField<T extends PropTypes>(
   // 形态默认落 outline：不写时 root 如实投影，皮肤不再依赖缺省档
   const variant = prop('variant') ?? 'outline'
 
+  // 算出第 index 段（类型 type）的快照：取值、显示文字、可取区间、是否聚焦等
   const state = (type: DateSegmentType, index: number): DateFieldSegmentState => {
     const raw = segments[type]
     const range = dateSegmentRange(type, segments, { ...bounds, set: order, locale })
@@ -138,11 +140,13 @@ export function connectDateField<T extends PropTypes>(
   // granularity 之外的段带着 hidden 留在文档里（不卸载作者节点），移动时必须跳过它们
   const isSpare = (el: HTMLElement): boolean => el.hasAttribute('hidden')
 
+  // 聚焦第 index 个段位；下标无效（负数）时什么都不做
   const focusAt = (nodes: HTMLElement[], index: number): void => {
     if (index >= 0)
       focusSafely(nodes[index])
   }
 
+  // 从 el 所在的段位朝 intent 方向移动焦点：两端停住不回绕，跳过收起的段
   const moveFrom = (el: HTMLElement, intent: 'next' | 'prev' | 'first' | 'last'): void => {
     const nodes = nodesOf(el)
     // 两端停住不回绕
@@ -168,6 +172,7 @@ export function connectDateField<T extends PropTypes>(
     canClear,
     clearable,
     setValue: next => send({ type: 'VALUE.SET', value: next }),
+    // 清空值；关掉 clearable 时不生效
     clear: () => {
       if (clearable)
         send({ type: 'VALUE.CLEAR' })
@@ -191,6 +196,7 @@ export function connectDateField<T extends PropTypes>(
       'id': ids.label,
       // 段位是 div，不是可被 <label for> 标注的控件，所以不产出 for，点标题落到首段自己接管
       'data-disabled': dataAttr(disabled),
+      // 点标题：聚焦第一个没收起的段位；禁用时不响应
       'onClick': (event: MouseEvent) => {
         if (disabled)
           return
@@ -233,6 +239,7 @@ export function connectDateField<T extends PropTypes>(
 
     segmentOf: props => segmentStates[indexOf(props)],
 
+    // 一个段位的属性：按下标或段名定位；段集里没有这一段（多余的格）就收起而不卸载
     getSegmentProps: (props) => {
       const index = indexOf(props)
       const type = order[index]
@@ -277,11 +284,13 @@ export function connectDateField<T extends PropTypes>(
         'onKeyDown': spare
           ? undefined
           : (event: KeyboardEvent) => {
+              // 禁用，或带命令修饰键的组合键：不接管，交给浏览器
               if (disabled || hasCommandModifier(event))
                 return
               const el = event.currentTarget as HTMLElement
               const key = event.key
 
+              // 上下键：步进当前段，只读时不处理
               if (key === 'ArrowUp' || key === 'ArrowDown') {
                 if (!editable)
                   return
@@ -291,6 +300,7 @@ export function connectDateField<T extends PropTypes>(
                 return
               }
 
+              // 退格：清空当前段，只读时不处理
               if (key === 'Backspace') {
                 if (!editable)
                   return
@@ -304,6 +314,7 @@ export function connectDateField<T extends PropTypes>(
               // 换段与上下键仍归它，所以这一段只吃掉这两类键，其余照常往下走
               if (isMetaSegment(item.type)) {
                 const period = key === 'a' || key === 'A' ? 'am' : key === 'p' || key === 'P' ? 'pm' : null
+                // 按 a / p 直接指定上午或下午
                 if (period) {
                   if (!editable)
                     return
@@ -311,10 +322,12 @@ export function connectDateField<T extends PropTypes>(
                   send({ type: 'SEGMENT.PERIOD', period })
                   return
                 }
+                // 上下午段没有数字位：数字键在这里不作数
                 if (DIGIT.test(key))
                   return
               }
 
+              // 数字键：往当前段连续录入，只读时不处理
               if (DIGIT.test(key)) {
                 if (!editable)
                   return
@@ -331,6 +344,7 @@ export function connectDateField<T extends PropTypes>(
                   },
                 )
                 send({ type: 'SEGMENT.TYPE', segment: item.type, digit: key })
+                // 这一位敲满了当前段：焦点自动跳到下一个段位
                 if (result?.complete)
                   moveFrom(el, 'next')
                 return
@@ -338,6 +352,7 @@ export function connectDateField<T extends PropTypes>(
 
               // 只认水平轴与 Home/End，上下键已在前面接走
               const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(event.currentTarget as Element) })
+              // 不是左右键、Home、End：不接管
               if (!intent)
                 return
               event.preventDefault()
@@ -357,6 +372,7 @@ export function connectDateField<T extends PropTypes>(
         pressed: context.get('pressed'),
         press,
         label: clearLabel,
+        // 点清空钮：清值、单独通知 onClear，并把焦点送回第一个没收起的段位
         onClear: (event: MouseEvent) => {
           send({ type: 'VALUE.CLEAR' })
           // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -385,6 +401,7 @@ function isOutOfRange(
   bounds: { min: DateSegments | null, max: DateSegments | null },
 ): boolean {
   const { min, max } = bounds
+  // 早于下界算越界；否则再看是否晚于上界
   if (min && compareDateSegments(segments, min) < 0)
     return true
   return !!max && compareDateSegments(segments, max) > 0
@@ -392,6 +409,7 @@ function isOutOfRange(
 
 /** ISO 串 → 原生 Date。算不出来（空值、串坏了）就是 null，不抛给调用方。 */
 function toDate(iso: string | null, timeZone: string): Date | null {
+  // 空值：没有对应的日期
   if (!iso)
     return null
   try {

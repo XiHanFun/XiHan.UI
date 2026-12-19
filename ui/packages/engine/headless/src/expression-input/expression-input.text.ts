@@ -17,15 +17,19 @@ function isWordChar(char: string | undefined): boolean {
 
 /** 光标是否落在字符串、数字或写坏的数字里：这些地方不弹补全。 */
 function inLiteral(source: string, caret: number): boolean {
+  // 扫到光标位置为止的词元
   for (const token of scanTokens(source)) {
+    // 这个词元已在光标之后：后面的不用看了
     if (token.start >= caret)
       break
+    // 字符串：光标落在串里，或串没闭合，都算在字面量里；结束引号前是反斜杠则不算闭合
     if (token.kind === 'string') {
       const closed = token.end - token.start >= 2 && source[token.end - 1] === source[token.start] && source[token.end - 2] !== '\\'
       if (caret < token.end || !closed)
         return true
     }
     else if ((token.kind === 'number' || token.kind === 'unknown') && caret <= token.end && /^\d/.test(source.slice(token.start, token.end))) {
+      // 以数字开头的数字或写坏的数字，光标在它里面或紧跟其后：算在字面量里
       return true
     }
   }
@@ -38,15 +42,19 @@ function inLiteral(source: string, caret: number): boolean {
  * 光标落在字符串或数字里、或光标前那串以数字开头时返回 null。
  */
 export function expressionWordAt(source: string, caret: number): ExpressionInputWord | null {
+  // 光标在字符串或数字里：不补全
   if (inLiteral(source, caret))
     return null
   let start = caret
+  // 从光标往回取连续的名字字符
   while (start > 0 && isWordChar(source[start - 1]))
     start -= 1
   const word = source.slice(start, caret)
+  // 以数字开头的不是名字
   if (/^\d/.test(word))
     return null
   let member: string | null = null
+  // 前面紧挨着 `.`：往回取点之前由名字与点组成的路径，作为成员访问的对象
   if (source[start - 1] === '.') {
     let begin = start - 1
     while (begin > 0 && (isWordChar(source[begin - 1]) || source[begin - 1] === '.'))
@@ -62,15 +70,18 @@ export function expressionSignature(signature: FunctionSignature, t: Pick<Expres
   const { name, minArgs, maxArgs, params } = signature
   const count = maxArgs ?? Math.max(minArgs, 1)
   const names = Array.from({ length: count }, (_, index) => params[index] === undefined ? t.paramOrdinal(index + 1) : t.param(params[index]!))
+  // 参数个数不限：最后一个参数后接省略号
   if (maxArgs === null && names.length > 0)
     names[names.length - 1] = `${names[names.length - 1]}…`
   let text = names.slice(0, Math.min(minArgs, names.length)).join(', ')
   const optional = maxArgs === null ? names.slice(minArgs) : names.slice(minArgs, maxArgs)
+  // 可选参数依次套方括号接在后面
   for (const param of optional)
     text += text === '' ? `[${param}]` : `[, ${param}]`
   return `${name}(${text})`
 }
 
+/** 把宿主给的补全转成条目；没写 insert 时函数补成带括号的调用，光标停在括号里。 */
 function hostItem(completion: ExpressionCompletion): ExpressionInputItem {
   const insert = completion.insert ?? (completion.kind === 'function' ? `${completion.label}()` : completion.label)
   const caretOffset = completion.insert === undefined && completion.kind === 'function' ? completion.label.length + 1 : insert.length
@@ -85,6 +96,7 @@ function hostItem(completion: ExpressionCompletion): ExpressionInputItem {
   }
 }
 
+/** 名字是否以输入的词开头，不区分大小写。 */
 function startsWithWord(label: string, word: string): boolean {
   return label.toLowerCase().startsWith(word.toLowerCase())
 }
@@ -111,7 +123,9 @@ export function collectExpressionCompletions(input: ExpressionCompletionInput): 
     ? completions({ source, caret, word: word.word, member: word.member })
     : (completions ?? []).filter(completion => word.member === null && startsWithWord(completion.label, word.word))
   const items = host.map(hostItem)
+  // 带成员访问（点之后）时只列宿主给的条目，不列函数
   if (word.member === null) {
+    // 函数表里按前缀筛，名字不匹配的跳过
     for (const name of functions.names) {
       if (!startsWithWord(name, word.word))
         continue
@@ -129,6 +143,7 @@ export function collectExpressionCompletions(input: ExpressionCompletionInput): 
   }
   const seen = new Set<string>()
   return items.filter((item) => {
+    // 同一个 key 已出现过：丢弃后来的
     if (seen.has(item.key))
       return false
     seen.add(item.key)
@@ -142,6 +157,7 @@ export function collectExpressionCompletions(input: ExpressionCompletionInput): 
  */
 export function applyExpressionCompletion(source: string, word: ExpressionInputWord, caret: number, item: ExpressionInputItem): { value: string, caret: number } {
   const after = source.slice(caret)
+  // 函数条目后面已经紧跟着 `(`：只换名字，光标落进那个括号
   if (item.kind === 'function' && item.insert === `${item.label}()` && after.startsWith('(')) {
     const value = source.slice(0, word.start) + item.label + after
     return { value, caret: word.start + item.label.length + 1 }
@@ -155,6 +171,7 @@ export function expressionLineColumn(source: string, offset: number): { line: nu
   const before = source.slice(0, Math.max(0, Math.min(offset, source.length)))
   const lineStart = before.lastIndexOf('\n') + 1
   let line = 1
+  // 数光标之前有几个换行，得出行号
   for (const char of before) {
     if (char === '\n')
       line += 1
@@ -187,12 +204,16 @@ export function viewExpressionIssues(
  */
 export function expressionSegments(source: string, issues: readonly ExpressionInputIssueView[]): ExpressionInputSegment[] {
   const ranges: { start: number, end: number, view: ExpressionInputIssueView }[] = []
+  // 把每个问题换算成夹在源码范围内的区间
   for (const view of issues) {
     let start = Math.max(0, Math.min(view.issue.start, source.length))
     let end = Math.max(start, Math.min(view.issue.end, source.length))
+    // 空区间（如表达式没写完）要给一点宽度才画得出来
     if (start === end) {
+      // 源码为空：没处可画，这条问题不出分段
       if (source.length === 0)
         continue
+      // 不在末尾就占后面一个字符，在末尾只能占前面一个
       if (end < source.length)
         end += 1
       else
@@ -203,15 +224,19 @@ export function expressionSegments(source: string, issues: readonly ExpressionIn
   ranges.sort((a, b) => a.start - b.start || b.end - a.end)
   const segments: ExpressionInputSegment[] = []
   let cursor = 0
+  // 按起点排好后依次切段：每个问题占一段，问题之间的原文各连成一段
   for (const range of ranges) {
     const start = Math.max(range.start, cursor)
+    // 区间已被前一个问题完全盖住：跳过
     if (start >= range.end)
       continue
+    // 与上一个问题之间有间隙：先补一段没有问题的原文
     if (start > cursor)
       segments.push({ text: source.slice(cursor, start), start: cursor, end: start, issue: null, severity: null })
     segments.push({ text: source.slice(start, range.end), start, end: range.end, issue: range.view.index, severity: range.view.issue.severity ?? 'error' })
     cursor = range.end
   }
+  // 末尾还有没切的原文，或一个问题段都没有：补最后一段
   if (cursor < source.length || segments.length === 0)
     segments.push({ text: source.slice(cursor), start: cursor, end: source.length, issue: null, severity: null })
   return segments
@@ -219,8 +244,10 @@ export function expressionSegments(source: string, issues: readonly ExpressionIn
 
 /** 两份问题清单是否相同：按区间、问题码、说明、数据与严重程度逐条比。 */
 export function sameExpressionIssues(a: readonly ExpressionInputIssue[], b: readonly ExpressionInputIssue[] | undefined): boolean {
+  // 同一个数组：必然相同
   if (a === b)
     return true
+  // 另一份还没有：不同
   if (b === undefined)
     return false
   return a.length === b.length && a.every((issue, index) => {

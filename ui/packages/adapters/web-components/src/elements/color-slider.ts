@@ -109,6 +109,7 @@ export class XhColorSliderElement extends XhElement {
     { scope: this.sliderScope, onBuilt: svc => svc.refs.set('getTrackEl', () => this.getPart('track')), formField: false },
   )
 
+  /** 把元素上的 property 与表单状态收成机器的 props；禁用、只读、校验取解析后的最终状态。 */
   private machineProps(): Partial<ColorSliderSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -145,6 +146,7 @@ export class XhColorSliderElement extends XhElement {
   /** 值气泡的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。 */
   private readonly ownsValueText = createOwnedText()
 
+  /** 把 connect 算出的属性逐个打到作者写的部件上，值气泡的文字由元素代填。 */
   protected wire(): void {
     const api = connectColorSlider(this.services(), wcNormalize)
 
@@ -157,6 +159,7 @@ export class XhColorSliderElement extends XhElement {
 
     // 属性先落，再填显示文字；作者自己写了内容就归作者，元素不再改写
     const bubble = this.getPart('value-text')
+    // 作者写了值气泡才处理
     if (bubble) {
       this.spreader.spread(bubble, api.getValueTextProps())
       this.ownsValueText.fill(bubble, String(api.channelValue))

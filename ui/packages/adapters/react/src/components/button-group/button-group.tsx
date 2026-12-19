@@ -28,23 +28,30 @@ export interface XhButtonGroupProps extends ComponentPropsWithRef<'div'> {
   split?: boolean
 }
 
+/** 把 children 摊平：展开 Fragment，去掉空值与布尔值，留下真正要渲染的各段。 */
 function flattenChildren(children: ReactNode): ReactNode[] {
   const result: ReactNode[] = []
+  // 逐个子节点判断是展开还是保留
   for (const child of Children.toArray(children)) {
+    // Fragment：递归摊平里面的子节点并入结果
     if (isValidElement(child) && child.type === Fragment) {
       flattenChildren((child as ReactElement<{ children?: ReactNode }>).props.children).forEach(value => result.push(value))
       continue
     }
+    // 空值与布尔值不渲染，其余原样保留
     if (child !== null && child !== undefined && typeof child !== 'boolean')
       result.push(child)
   }
   return result
 }
 
+/** 摊平子节点；split 开启时在相邻两段之间插一条分隔线（装饰性，对读屏隐藏）。 */
 function renderChildren(children: ReactNode, api: ReturnType<typeof connectButtonGroup>): ReactNode[] {
   const nodes = flattenChildren(children)
+  // 不分段显示：直接用摊平后的子节点
   if (!api.split)
     return nodes
+  // 第一段前面不加；其余每段前插分隔线，线的方向与组的排列方向垂直
   return nodes.flatMap((node, index) => index === 0
     ? [node]
     : [

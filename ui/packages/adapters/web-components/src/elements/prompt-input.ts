@@ -87,6 +87,7 @@ export class XhPromptInputElement extends XhElement {
 
   private readonly ctrl = new MachineController<PromptInputSchema>(this, promptInputMachine, () => this.machineProps())
 
+  /** 把元素属性与回调整理成机器属性。 */
   private machineProps(): Partial<PromptInputSchema['props']> {
     return {
       value: this.value,
@@ -106,6 +107,7 @@ export class XhPromptInputElement extends XhElement {
     }
   }
 
+  /** 把连接层的属性写到根、控制层、输入框与发送钮上。 */
   protected wire(): void {
     const api = connectPromptInput(this.ctrl.service, wcNormalize)
 

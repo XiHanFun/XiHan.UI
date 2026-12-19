@@ -35,13 +35,17 @@ export function loadOverlayScrollbars(): Promise<void> {
 
 /** 给浮层里的滚动层配一套自绘滚动条；条子的实现在浮层第一次呈现时才加载。 */
 export function useOverlayScrollbars(options: OverlayScrollbarsOptions): ScrollbarsHandle {
+  // 浏览器里先登记交互预取，用户有动作时再加载块
   if (typeof document !== 'undefined')
     chunk.prefetchOnInteraction(document)
   const instance = shallowRef<{ measure: () => void } | null>(null)
   return {
+    // 渲染：块还没到返回空，浮层已呈现时开始加载；到了就渲染滚动条组件
     render: (): VNode[] => {
       const component = host.value
+      // 滚动条组件还没加载
       if (!component) {
+        // 浮层已呈现才开始加载
         if (options.present())
           void loadOverlayScrollbars()
         return []

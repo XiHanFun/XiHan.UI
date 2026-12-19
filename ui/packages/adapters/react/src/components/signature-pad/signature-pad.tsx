@@ -19,6 +19,7 @@ import { useSignaturePad } from './use-signature-pad'
 
 type SignaturePadProps = SignaturePadSchema['props']
 
+/** 空函数，给没有变更出口的影子输入占住 onChange。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：签名数据、笔迹路径与空态、落笔中标记，以及导出、清空、撤销与重做的动作。 */
@@ -64,6 +65,7 @@ export interface XhSignaturePadRootProps extends Omit<ComponentPropsWithRef<'div
   children?: SlotChildren<SignaturePadRootSlotProps>
 }
 
+/** 签名板根：把表单控件属性并入字段状态后交给机器，铺根节点；有 children 就当函数式插槽调用，否则铺标准结构。 */
 export function XhSignaturePadRoot({
   label,
   ariaLabel,
@@ -83,6 +85,7 @@ export function XhSignaturePadRoot({
   children,
   ...rest
 }: XhSignaturePadRootProps): ReactNode {
+  // 先合并字段 / fieldset 带来的禁用等状态与组件级缺省配置，再建机器
   const ctx = useSignaturePad(withXhConfig('signature-pad', useFormControlProps({
     ariaLabel,
     disabled,
@@ -170,6 +173,7 @@ export function XhSignaturePadControl({ children, ...rest }: XhSignaturePadContr
 }
 
 export interface XhSignaturePadGuideProps extends ComponentPropsWithRef<'line'> {}
+/** 基准线：画布里「签名写在这条线上」的参考横线，纯装饰。 */
 export function XhSignaturePadGuide({ ...rest }: XhSignaturePadGuideProps): ReactNode {
   const ctx = useSignaturePadContext()
   return <line {...mergeReactProps(ctx.api.getGuideProps(), rest)} />
@@ -183,6 +187,7 @@ export function XhSignaturePadPath({ ...rest }: XhSignaturePadPathProps): ReactN
 }
 
 export interface XhSignaturePadClearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 清空按钮：把画布上的笔迹整份清掉，清空本身可被撤销。 */
 export function XhSignaturePadClearTrigger({ children, ...rest }: XhSignaturePadClearTriggerProps): ReactNode {
   const ctx = useSignaturePadContext()
   return (
@@ -193,6 +198,7 @@ export function XhSignaturePadClearTrigger({ children, ...rest }: XhSignaturePad
 }
 
 export interface XhSignaturePadUndoTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 撤销按钮：退回上一笔之前的状态；没有可撤的笔迹时置灰。 */
 export function XhSignaturePadUndoTrigger({ children, ...rest }: XhSignaturePadUndoTriggerProps): ReactNode {
   const ctx = useSignaturePadContext()
   return (
@@ -203,6 +209,7 @@ export function XhSignaturePadUndoTrigger({ children, ...rest }: XhSignaturePadU
 }
 
 export interface XhSignaturePadRedoTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 重做按钮：把刚撤销的一笔恢复；没有可重做的内容时置灰。 */
 export function XhSignaturePadRedoTrigger({ children, ...rest }: XhSignaturePadRedoTriggerProps): ReactNode {
   const ctx = useSignaturePadContext()
   return (

@@ -26,8 +26,10 @@ export function shieldsParentsOnly(layer: Layer): boolean {
 
 /** 事件是否落在带 inert 豁免标记的子树里（穿透 portal 与 shadow）；这类子树内的交互不算层外交互。 */
 function isInInertExempt(e: Event): boolean {
+  // 路径上任一节点带豁免标记就是
   for (const node of e.composedPath()) {
     const el = node as Element
+    // 带了豁免标记
     if (typeof el.hasAttribute === 'function' && el.hasAttribute(DATA_INERT_EXEMPT))
       return true
   }
@@ -37,8 +39,10 @@ function isInInertExempt(e: Event): boolean {
 /** 对已经解析好的层节点判断目标属于层内 / 层的表面 / 层外。 */
 function isInsideResolved(e: Event, layer: Layer, node: HTMLElement | null): InsideResult {
   const path = e.composedPath()
+  // 路径含层节点：层内
   if (node !== null && path.includes(node))
     return { inside: true, onSurface: false }
+  // 落在分支上：层内
   if (dismissPathIncludes(path, layer.branches()))
     return { inside: true, onSurface: false }
   return { inside: false, onSurface: dismissPathIncludes(path, layer.surfaces()) }
@@ -56,10 +60,12 @@ function shouldDismissInSnapshot(
   layer: Layer,
   layerNode: HTMLElement | null,
 ): boolean {
+  // 事件落在 inert 豁免的子树里：不消解
   if (isInInertExempt(e))
     return false
   // 被命中的、悬停就出现的层留在原处的节点：更低的层把其中一个装在自己的内容里，就由它护着
   const guarded: Element[] = []
+  // 从栈顶向下找，先命中的层决定结果
   for (let i = layers.length - 1; i >= 0; i--) {
     const current = layers[i]!
     const node = current === layer ? layerNode : current.node()
@@ -76,8 +82,10 @@ function shouldDismissInSnapshot(
       guarded.push(...current.branches())
       continue
     }
+    // 来到目标层本身，而这次交互不在它里面：应当消解
     if (current === layer)
       return true
+    // 落在更上层的表面上：不消解
     if (onSurface)
       return false
   }

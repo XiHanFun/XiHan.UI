@@ -20,6 +20,7 @@ const parts = dialogAnatomy.build()
 const INTERACTIVE = 'button, a[href], input, select, textarea, [contenteditable=""], [contenteditable="true"], [role="button"], [tabindex]:not([tabindex="-1"])'
 
 /**
+ * 对话框的连接层：算出各部件属性与开合、拖动、确认挂起等对外读数。
  * intents 是页脚确定与取消两颗钮的意图与状态通道（见 DialogActionIntents）；不用这两颗钮时省略。
  */
 export function connectDialog<T extends PropTypes>(
@@ -46,9 +47,11 @@ export function connectDialog<T extends PropTypes>(
    * 挡掉文本选中与默认聚焦，面板从这一刻起跟手。
    */
   const startDrag = (event: PointerEvent): void => {
+    // 没开拖动或不是主键：不拖
     if (!draggable || event.button !== 0)
       return
     const hit = (event.target as Element | null)?.closest?.(INTERACTIVE)
+    // 按在拖动区里的按钮、链接或表单控件上（不是拖动区自己）：让它照常点
     if (hit && hit !== event.currentTarget)
       return
     event.preventDefault()
@@ -61,6 +64,7 @@ export function connectDialog<T extends PropTypes>(
   const gate = createConfirmGate(service, intents, () => send({ type: 'CLOSE', src: 'close-trigger' }))
   const pending = gate.isPending()
 
+  // 程序式开合：与现状相同不发事件；确认挂起时不允许从侧门收起
   const setOpen = (next: boolean): void => {
     // 确认尚未落定时，程序调用与触发器都不能从侧门收起；取消钮、关闭钮与兑现各有显式出口
     if (!next && gate.isLocked())
@@ -114,6 +118,7 @@ export function connectDialog<T extends PropTypes>(
       ...press('trigger'),
       // 确认挂起时触发器收不起面板（面板模态时它本就点不到）
       'onClick': () => {
+        // 确认挂起且面板开着：触发钮不收面板，其余情况切换开合
         if (!(open && gate.isLocked()))
           send({ type: 'TOGGLE' })
       },
@@ -180,13 +185,16 @@ export function connectDialog<T extends PropTypes>(
       'aria-disabled': draggable ? 'false' : 'true',
       'data-disabled': dataAttr(!draggable),
       'data-dragging': dataAttr(dragging),
+      // 按下把手：开始拖动，并把焦点补回把手
       'onPointerDown': (event: PointerEvent) => {
         startDrag(event)
         // 上一句挡掉了浏览器自带的聚焦，这里补回来：手拖完之后方向键要接着能挪
         if (draggable && event.button === 0)
           focusSafely(event.currentTarget as HTMLElement)
       },
+      // 方向键挪一步、Shift 挪大步，Enter / 空格回居中落点
       'onKeyDown': (event: KeyboardEvent) => {
+        // 没开拖动或带了命令修饰键：放行，不处理
         if (!draggable || hasCommandModifier(event))
           return
         // 激活键把面板送回居中落点：拖出去之后这是不靠鼠标的那条回收路

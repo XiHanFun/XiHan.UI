@@ -22,6 +22,7 @@ const MAX_COLUMN_OFFSET = 11
  * 落一个皮肤没有规则接的值，等于既不生效又看不出写错在哪。
  */
 function tier(value: number | undefined, max: number): string | undefined {
+  // 不是 1 到 max 的整数（没给、0、负数、小数、越界）：当作没写
   if (value == null || !Number.isInteger(value) || value < 1 || value > max)
     return undefined
   return String(value)
@@ -38,6 +39,7 @@ type Tiers = Record<'base' | GridBreakpoint, string | undefined>
 function tiers(value: GridColumns | GridSpan | GridOffset | GridRowSpan | undefined, max: number): Tiers {
   const byTier: GridColumnsByBreakpoint = value != null && typeof value === 'object' ? value : { base: value }
   const out = { base: tier(byTier.base, max) } as Tiers
+  // 逐个断点档取值，没写的档为 undefined
   for (const at of BREAKPOINT_TIERS)
     out[at] = tier(byTier[at], max)
   return out

@@ -73,6 +73,7 @@ export const XhTourRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: TourRootSlotProps) => VNode[]
   }>,
+  // 转发开合、步序、完成与放弃四类事件（含 v-model），建上下文下发，渲染根节点并经默认插槽交出状态与命令
   setup(props, { slots, emit }) {
     const ctx = useTour(withXhConfig('tour', props) as TourProps, {
       onOpenChange: (details) => {
@@ -110,6 +111,7 @@ export const XhTourBackdrop = defineComponent({
   name: 'XhTourBackdrop',
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到遮罩上
   inheritAttrs: false,
+  // 遮罩：搬到与浮层同一个落点，收起跟着退场闸门走
   setup(_, { slots, attrs }) {
     const ctx = useTourContext()
     // 与浮层同去一个落点：遮罩留在原地就会被面板甩下，两层不再叠在一起
@@ -128,6 +130,7 @@ export const XhTourSpotlight = defineComponent({
   name: 'XhTourSpotlight',
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到高亮框上
   inheritAttrs: false,
+  // 高亮框：与遮罩同落点；居中步不画
   setup(_, { attrs }) {
     const ctx = useTourContext()
     // 高亮框与遮罩是同一层暗幕的两半，必须一起搬
@@ -146,6 +149,7 @@ export const XhTourPositioner = defineComponent({
   name: 'XhTourPositioner',
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 定位层：搬进 portal 落点，收起跟着退场闸门走
   setup(_, { slots, attrs }) {
     const ctx = useTourContext()
     // 搬到 portal 落点：留在原地的话，宿主祖先只要建了层叠上下文就能盖住浮层
@@ -162,6 +166,7 @@ export const XhTourPositioner = defineComponent({
 
 export const XhTourContent = defineComponent({
   name: 'XhTourContent',
+  // 气泡内容：收起跟着退场闸门走，hidden 与内联 display 一并处理
   setup(_, { slots }) {
     const ctx = useTourContext()
     return () => h('div', {
@@ -178,6 +183,7 @@ export const XhTourContent = defineComponent({
 // 标题与描述的文字取自步骤声明，有插槽则用插槽
 export const XhTourTitle = defineComponent({
   name: 'XhTourTitle',
+  // 标题：登记进标题链，没写插槽就显示当前步的 title
   setup(_, { slots }) {
     const ctx = useTourContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -191,6 +197,7 @@ export const XhTourTitle = defineComponent({
 
 export const XhTourDescription = defineComponent({
   name: 'XhTourDescription',
+  // 说明：没写插槽就显示当前步的 description
   setup(_, { slots }) {
     const ctx = useTourContext()
     // 读不出一句话的说明不进描述链
@@ -205,6 +212,7 @@ export const XhTourDescription = defineComponent({
 
 export const XhTourProgressText = defineComponent({
   name: 'XhTourProgressText',
+  // 进度文案：没写插槽就显示 progressText
   setup(_, { slots }) {
     const ctx = useTourContext()
     return () => h(
@@ -218,6 +226,7 @@ export const XhTourProgressText = defineComponent({
 /** 圆点组：未提供默认插槽时按步数铺设圆点，作者提供后按作者的内容。 */
 export const XhTourProgressIndicator = defineComponent({
   name: 'XhTourProgressIndicator',
+  // 圆点组：没写插槽就按步数铺圆点，写了就用作者的
   setup(_, { slots }) {
     const ctx = useTourContext()
     return () => {
@@ -239,6 +248,7 @@ export const XhTourProgressDot = defineComponent({
     // 圆点对应的步序，0 基；兼收字符串
     index: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 单个圆点：index 兼收字符串
   setup(props) {
     const ctx = useTourContext()
     return () => h('div', ctx.api.value.getProgressDotProps({ index: Number(props.index) }))
@@ -247,6 +257,7 @@ export const XhTourProgressDot = defineComponent({
 
 export const XhTourPrevTrigger = defineComponent({
   name: 'XhTourPrevTrigger',
+  // 上一步按钮：首步时原生禁用
   setup(_, { slots }) {
     const ctx = useTourContext()
     return () => h('button', ctx.api.value.getPrevTriggerProps(), slots.default?.())
@@ -255,6 +266,7 @@ export const XhTourPrevTrigger = defineComponent({
 
 export const XhTourNextTrigger = defineComponent({
   name: 'XhTourNextTrigger',
+  // 下一步按钮：末步时它的语义是完成
   setup(_, { slots }) {
     const ctx = useTourContext()
     return () => h('button', ctx.api.value.getNextTriggerProps(), slots.default?.())
@@ -263,6 +275,7 @@ export const XhTourNextTrigger = defineComponent({
 
 export const XhTourSkipTrigger = defineComponent({
   name: 'XhTourSkipTrigger',
+  // 跳过按钮：放弃引导
   setup(_, { slots }) {
     const ctx = useTourContext()
     return () => h('button', ctx.api.value.getSkipTriggerProps(), slots.default?.())
@@ -271,6 +284,7 @@ export const XhTourSkipTrigger = defineComponent({
 
 export const XhTourCloseTrigger = defineComponent({
   name: 'XhTourCloseTrigger',
+  // 关闭按钮
   setup(_, { slots }) {
     const ctx = useTourContext()
     return () => h('button', ctx.api.value.getCloseTriggerProps(), slots.default?.())
@@ -279,6 +293,7 @@ export const XhTourCloseTrigger = defineComponent({
 
 export const XhTourArrow = defineComponent({
   name: 'XhTourArrow',
+  // 箭头：居中步不出
   setup() {
     const ctx = useTourContext()
     return () => h('div', ctx.api.value.getArrowProps())

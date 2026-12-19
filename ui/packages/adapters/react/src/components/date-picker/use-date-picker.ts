@@ -43,9 +43,10 @@ export interface DatePickerContext extends OverlayWiring {
   gridRef: RefObject<HTMLElement | null>
 }
 
+/** 创建日期选择器：编排机管开合与选中值，内嵌日历机与分段输入机共用同一份 scope；接上浮层生命周期与表单重置，并生成 connect 接口。 */
 export function useDatePicker(props: DatePickerSchema['props']): DatePickerContext {
   const idGenerator = useReactIdGenerator()
-  // 四台机器共用一份 scope，part id 里带组件名区分；两组段位不产出 id，同 scope 不会撞
+  // 三台机器共用一份 scope，part id 里带组件名区分；段位不产出 id，同 scope 不会撞
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
   const controlRef = useRef<HTMLElement | null>(null)
@@ -54,6 +55,7 @@ export function useDatePicker(props: DatePickerSchema['props']): DatePickerConte
   const gridRef = useRef<HTMLElement | null>(null)
   const serviceRef = useRef<Service<DatePickerSchema> | null>(null)
 
+  // 受控的 open 优先，其次 defaultOpen
   const initialOpen = (props.open ?? props.defaultOpen) ?? false
 
   const layer = useCallback((): Omit<Layer, 'id' | 'node' | 'surfaces'> => ({
@@ -71,6 +73,7 @@ export function useDatePicker(props: DatePickerSchema['props']): DatePickerConte
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 机器创建时放进定位引擎与节点取用函数：浮层锚点取整个输入行
     refs: (service: Service<MachineSchema>) => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取整个输入行
       service.refs.set('position', createDeferredPositionEngine())
@@ -80,8 +83,9 @@ export function useDatePicker(props: DatePickerSchema['props']): DatePickerConte
     },
   })
 
-  // 三台内嵌机器的 props 都从编排机现读，编排机须先建立
+  // 两台内嵌机器的 props 都从编排机现读，编排机须先建立
   const { present: labelled, register: registerLabel } = usePartPresence()
+  // 编排机：管开合与选中值；fieldset 禁用与宿主节点交给运行时处理
   const root = useMachine(datePickerMachine, () => ({ ...props, labelled }), {
     fieldset: useFieldsetDisabled,
     host: rootRef,
@@ -90,6 +94,7 @@ export function useDatePicker(props: DatePickerSchema['props']): DatePickerConte
   })
   serviceRef.current = root
 
+  // 内嵌日历机：props 由编排机现算，选中与聚焦经回调回到编排机
   const calendar = useMachine<CalendarPickerSchema>(calendarPickerMachine, () => datePickerCalendarProps(root), {
     scope,
     // 跨月后的焦点落点要等重渲，日历机器推迟一拍再从这里取网格现查
@@ -97,6 +102,7 @@ export function useDatePicker(props: DatePickerSchema['props']): DatePickerConte
       svc.refs.set('getGridEl', () => gridRef.current)
     },
   })
+  // 内嵌分段输入机：props 同样由编排机现算；formField 关掉，不并进外层字段组
   const field = useMachine<DateFieldSchema>(dateFieldMachine, () => datePickerFieldProps(root), { scope, formField: false })
   const services: DatePickerServices = { root, calendar, field }
 

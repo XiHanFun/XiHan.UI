@@ -108,6 +108,7 @@ export function settingValue(settings: DesignerSettings | undefined, section: Pi
  */
 export function resolveSettings(sections: readonly DesignerSettingsSection[], settings: DesignerSettings | undefined): DesignerSettings {
   const resolved: Record<string, JsonValue> = { ...settings }
+  // 各分区各条目取此刻的值：写了的用写的，没写的取缺省；有值才写进结果
   for (const section of sections) {
     for (const item of section.items) {
       const value = settingValue(settings, section, item)
@@ -131,9 +132,11 @@ export interface DesignerSettingsSource {
 export function collectSettingsSections(sources: readonly DesignerSettingsSource[]): DesignerSettingsSection[] {
   const owners = new Map<string, string>([DESIGNER_GENERAL_SETTINGS, DESIGNER_LANGUAGE_SETTINGS, DESIGNER_LAYOUT_SETTINGS, DESIGNER_TOOLBAR_SETTINGS, DESIGNER_HELP_SETTINGS, DESIGNER_SHORTCUT_SETTINGS, DESIGNER_ABOUT_SETTINGS].map(id => [id, '@xihan-ui/designer-shell']))
   const sections: DesignerSettingsSection[] = []
+  // 逐个来源登记它带的分区；分区 id 与内建的或先登记的重名就抛错
   for (const source of sources) {
     for (const section of source.settings ?? []) {
       const owner = owners.get(section.id)
+      // 这个 id 已被占用
       if (owner !== undefined)
         throw new DesignerExtensionError('settings-section', section.id, [owner, source.id])
       owners.set(section.id, source.id)
@@ -243,6 +246,7 @@ export function designerToolbarSettings(t: DesignerSettingsTranslations, options
     },
     { path: ['visible'], label: t.toolbarVisible, control: { kind: 'boolean' }, default: true, meta: { description: t.toolbarVisibleHint } },
   ]
+  // 给了命令表才有「按钮」表
   if (options.layout)
     items.push({ path: ['layout'], label: t.toolbarLayout, control: { kind: TOOLBAR_LAYOUT_CONTROL }, meta: { description: t.toolbarLayoutHint } })
   return { id: DESIGNER_TOOLBAR_SETTINGS, label: t.toolbar, order: 3, items }
@@ -265,6 +269,7 @@ export interface DesignerAboutSettings {
 /** 内建的「帮助」分区：一条几段说明，几颗跑命令的钮；都没有时没有条目。 */
 export function designerHelpSettings(t: DesignerSettingsTranslations, help: DesignerHelpSettings): DesignerSettingsSection {
   const items: DesignerSettingItem[] = []
+  // 有说明文字才加一条说明
   if ((help.notes?.length ?? 0) > 0)
     items.push({ path: ['guide'], label: t.helpGuide, control: { kind: 'note', paragraphs: help.notes! } })
   // 条目 id 取命令 id 的驼峰写法（start-tour → startTour），键是 help.startTour
@@ -327,6 +332,7 @@ export function toolbarVisibleOf(settings: DesignerSettings | undefined): boolea
 
 /** 条目在宿主管控下的状态：所在分区或条目本身被隐藏、锁定。 */
 export function settingPolicy(policy: DesignerSettingsPolicy | undefined, section: Pick<DesignerSettingsSection, 'id'>, item: Pick<DesignerSettingItem, 'path'>): 'hidden' | 'locked' | undefined {
+  // 没有宿主管控策略
   if (policy === undefined)
     return undefined
   return policy[settingKey(section, item)] ?? policy[section.id]

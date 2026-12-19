@@ -40,6 +40,7 @@ export function pointDistance(a: Vec, b: Vec): number {
 export function simulatedPressure(distance: number, size: number = SIGNATURE_PAD_SIZE): number {
   const span = Math.max(size, 1) * 2
   const raw = 1 - distance / span
+  // 间距不是有限数（坐标异常）：按压感下限处理
   if (!Number.isFinite(raw))
     return 0.2
   return Math.min(Math.max(raw, 0.2), 1)
@@ -55,10 +56,13 @@ export function strokeRadius(pressure: number, options: SignaturePadDrawingOptio
 /** 丢掉坐标不是有限数的点，以及与前一点完全重合的点——重合点量不出走向。 */
 function usablePoints(points: readonly SignaturePadPoint[]): SignaturePadPoint[] {
   const out: SignaturePadPoint[] = []
+  // 逐点筛选，留下坐标有效且不与前一个保留点重合的点
   for (const point of points) {
+    // 坐标不是有限数：丢掉
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y))
       continue
     const last = out[out.length - 1]
+    // 与前一个保留的点重合：丢掉
     if (last && last.x === point.x && last.y === point.y)
       continue
     out.push(point)
@@ -73,6 +77,7 @@ function tangentAt(points: readonly Vec[], index: number): Vec {
   const dx = next.x - prev.x
   const dy = next.y - prev.y
   const len = Math.sqrt(dx * dx + dy * dy)
+  // 前后点重合量不出方向：按 +x 方向
   if (!(len > 0))
     return { x: 1, y: 0 }
   return { x: dx / len, y: dy / len }
@@ -103,14 +108,17 @@ export function pathFromPoints(
   options: SignaturePadDrawingOptions = {},
 ): string {
   const pts = usablePoints(points)
+  // 一个可用点都没有：没有轮廓
   if (pts.length === 0)
     return ''
   const radii = pts.map(point => strokeRadius(point.pressure, options))
+  // 只有一个点：画成一个圆点
   if (pts.length === 1)
     return dotPath(pts[0]!, radii[0]!)
 
   const left: Vec[] = []
   const right: Vec[] = []
+  // 沿笔迹逐点算出左右两侧的偏移点
   for (let i = 0; i < pts.length; i++) {
     // 法线是走向逆时针转 90°：左侧加它、右侧减它
     const dir = tangentAt(pts, i)
@@ -121,9 +129,11 @@ export function pathFromPoints(
 
   const last = pts.length - 1
   const d = [`M${num(left[0]!.x)} ${num(left[0]!.y)}`]
+  // 先沿左侧走到末点
   for (let i = 1; i <= last; i++)
     d.push(`L${num(left[i]!.x)} ${num(left[i]!.y)}`)
   d.push(cap(radii[last]!, right[last]!))
+  // 到末点补半圆笔帽后，沿右侧倒着走回起点
   for (let i = last - 1; i >= 0; i--)
     d.push(`L${num(right[i]!.x)} ${num(right[i]!.y)}`)
   d.push(cap(radii[0]!, left[0]!))
@@ -146,6 +156,7 @@ function outlineKey(options: SignaturePadDrawingOptions): string {
 function strokeOutline(stroke: SignaturePadStroke, options: SignaturePadDrawingOptions): string {
   const key = outlineKey(options)
   const hit = outlineCache.get(stroke)
+  // 同一笔对象在同一组笔形参数下已算过：直接用缓存
   if (hit && hit.key === key)
     return hit.d
   const d = pathFromPoints(stroke.points, options)
@@ -159,8 +170,10 @@ export function strokesToPaths(
   options: SignaturePadDrawingOptions = {},
 ): string[] {
   const out: string[] = []
+  // 按笔画顺序转成轮廓串
   for (const stroke of strokes) {
     const d = strokeOutline(stroke, options)
+    // 一个可用点都没有的笔画不占位
     if (d !== '')
       out.push(d)
   }
@@ -181,6 +194,7 @@ export function lastStrokePath(
  * 填充写 currentColor：单独打开时按浏览器的初始文字色画，内嵌进页面时跟着上下文走。
  */
 export function signaturePadSvg(paths: readonly string[], surface: SignaturePadSurface): string {
+  // 没有任何笔迹：导出空串，而不是一份空 SVG
   if (paths.length === 0)
     return ''
   const w = Math.round(surface.width)

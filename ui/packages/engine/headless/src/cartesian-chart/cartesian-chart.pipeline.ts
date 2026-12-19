@@ -197,6 +197,7 @@ export function createCartesianPipeline(): CartesianPipeline {
   const rasterOf = memoizeLast(columnsRaster)
   const columnsA11yOf = memoizeLast(columnsA11y)
 
+  /** 列式数据走的管线：规格、派生与定义域是没有行的那一份，场景、无障碍与栅格由列视图单独算。 */
   const columnar = (input: CartesianPipelineInput, source: ColumnSource): CartesianModel => {
     const annotations = input.annotations ?? NO_ANNOTATIONS
     const hidden = hiddenOf(JSON.stringify([...input.hiddenSeries].sort()))
@@ -230,6 +231,7 @@ export function createCartesianPipeline(): CartesianPipeline {
   }
 
   return (input) => {
+    // 数据是列式数据源就走列式管线，否则走逐行管线
     if (isColumnSource(input.data))
       return columnar(input, input.data)
     const spec = normalize(input.data, input.series, input.xAxis, input.yAxis, input.orientation)

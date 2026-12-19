@@ -52,6 +52,7 @@ export interface XhSplitterRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: SlotChildren<SplitterRootSlotProps>
 }
 
+/** 分栏根：把配置交给机器、把根节点接给机器量矩形，并经 children 载荷交出尺寸与折叠方法。 */
 export function XhSplitterRoot({
   sizes,
   defaultSizes,
@@ -114,6 +115,7 @@ export interface XhSplitterPanelProps extends ComponentPropsWithRef<'div'> {
   index?: number | string
 }
 
+/** 面板：按 index 取 connect 给的面板属性（flex-basis 百分比等），与作者属性合并后渲染。 */
 export function XhSplitterPanel({ index = 0, children, ...rest }: XhSplitterPanelProps): ReactNode {
   const ctx = useSplitterContext()
   return (
@@ -133,6 +135,7 @@ export interface XhSplitterResizeTriggerProps extends ComponentPropsWithRef<'div
   index?: number | string
 }
 
+/** 分隔条：按 index 取 connect 给的分隔条属性，onFocus 改装成原生监听后与作者属性合并渲染。 */
 export function XhSplitterResizeTrigger({ index = 0, children, ...rest }: XhSplitterResizeTriggerProps): ReactNode {
   const ctx = useSplitterContext()
   // 分隔条上的 onFocus 是不冒泡的 DOM focus，React 的同名合成事件挂的是冒泡的 focusin：

@@ -69,6 +69,7 @@ export interface XhFieldArrayRootProps extends Omit<ComponentPropsWithRef<'div'>
   children?: SlotChildren<FieldArrayRootSlotProps>
 }
 
+/** 根部件：合入表单控件状态与全局配置后建机器（在 Form 里绑定表单服务），渲染作者的 children 或缺省结构。 */
 export function XhFieldArrayRoot({
   ariaLabel,
   value,
@@ -197,6 +198,7 @@ export interface XhFieldArrayItemProps extends ComponentPropsWithRef<'div'> {
   /** 下标由作者声明；兼收字符串，与另外两个适配器的属性口径对齐。 */
   index: number | string
 }
+/** 一行：把作者声明的下标取整，交给行内部件共用。 */
 export function XhFieldArrayItem({ index, children, ...rest }: XhFieldArrayItemProps): ReactNode {
   const ctx = useFieldArrayContext()
   const item = useMemo(() => ({ index: Math.trunc(Number(index)) }), [index])
@@ -218,6 +220,7 @@ export function XhFieldArrayItemLabel({ children, ...rest }: XhFieldArrayItemLab
 }
 
 export interface XhFieldArrayItemContentProps extends ComponentPropsWithRef<'div'> {}
+/** 行内的作者内容区。 */
 export function XhFieldArrayItemContent({ children, ...rest }: XhFieldArrayItemContentProps): ReactNode {
   const ctx = useFieldArrayContext()
   const item = useFieldArrayItemContext()
@@ -225,6 +228,7 @@ export function XhFieldArrayItemContent({ children, ...rest }: XhFieldArrayItemC
 }
 
 export interface XhFieldArrayItemActionProps extends ComponentPropsWithRef<'div'> {}
+/** 行尾的把手区。 */
 export function XhFieldArrayItemAction({ children, ...rest }: XhFieldArrayItemActionProps): ReactNode {
   const ctx = useFieldArrayContext()
   const item = useFieldArrayItemContext()
@@ -232,12 +236,14 @@ export function XhFieldArrayItemAction({ children, ...rest }: XhFieldArrayItemAc
 }
 
 export interface XhFieldArrayAddTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 新增一行的按钮。 */
 export function XhFieldArrayAddTrigger({ children, ...rest }: XhFieldArrayAddTriggerProps): ReactNode {
   const ctx = useFieldArrayContext()
   return <button {...mergeReactProps(ctx.api.getAddTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhFieldArrayItemDeleteTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 删除这一行的按钮。 */
 export function XhFieldArrayItemDeleteTrigger({ children, ...rest }: XhFieldArrayItemDeleteTriggerProps): ReactNode {
   const ctx = useFieldArrayContext()
   const item = useFieldArrayItemContext()
@@ -246,6 +252,7 @@ export function XhFieldArrayItemDeleteTrigger({ children, ...rest }: XhFieldArra
 
 /** 拖动把手：按住拖这一行换位，只接指针、不占 Tab 位（键盘用上移、下移）。不换序时收起。 */
 export interface XhFieldArrayItemDragTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 拖动这一行换位的把手。 */
 export function XhFieldArrayItemDragTrigger({ children, ...rest }: XhFieldArrayItemDragTriggerProps): ReactNode {
   const ctx = useFieldArrayContext()
   const item = useFieldArrayItemContext()
@@ -253,6 +260,7 @@ export function XhFieldArrayItemDragTrigger({ children, ...rest }: XhFieldArrayI
 }
 
 export interface XhFieldArrayMoveUpTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 把这一行上移的按钮。 */
 export function XhFieldArrayMoveUpTrigger({ children, ...rest }: XhFieldArrayMoveUpTriggerProps): ReactNode {
   const ctx = useFieldArrayContext()
   const item = useFieldArrayItemContext()
@@ -260,6 +268,7 @@ export function XhFieldArrayMoveUpTrigger({ children, ...rest }: XhFieldArrayMov
 }
 
 export interface XhFieldArrayMoveDownTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 把这一行下移的按钮。 */
 export function XhFieldArrayMoveDownTrigger({ children, ...rest }: XhFieldArrayMoveDownTriggerProps): ReactNode {
   const ctx = useFieldArrayContext()
   const item = useFieldArrayItemContext()
@@ -293,8 +302,10 @@ function renderDefaultStructure(
   renderItemCell?: (item: FieldArrayItem, column: FieldArrayColumn) => ReactNode,
 ): ReactNode[] {
   return renderStructure(fieldArrayStructure(api), FIELD_ARRAY_PARTS, (node) => {
+    // 列表排布的行内容出口：交出这一行的作者内容
     if (node.slot?.name === 'item-content')
       return renderItemContent?.(node.data as FieldArrayItem)
+    // 表格排布的单元格出口：交出这一行这一列的作者内容
     if (node.slot?.name === 'item-cell') {
       const cell = node.data as FieldArrayCellSlotData
       return renderItemCell?.(cell.item, cell.column)

@@ -67,6 +67,7 @@ function writeEndAt(current: readonly string[], index: TimeRangePickerEndIndex, 
  */
 export function trimTimeRangeHoles(value: readonly string[]): string[] {
   const out = [...value]
+  // 只裁尾部：前面的空位要留着，终点的下标不能前移
   while (out.length > 0 && out[out.length - 1] === '')
     out.pop()
   return out
@@ -75,9 +76,11 @@ export function trimTimeRangeHoles(value: readonly string[]): string[] {
 // 数组按位比：受控时每次读都归一成新数组，用默认的 Object.is 会把每次读写都判成变更。
 // 空串是占位，与该位缺席算同一件事
 function sameValues(a: readonly string[], b: readonly string[] | undefined): boolean {
+  // 没有可比的对象：当作不相等
   if (!b)
     return false
   const len = Math.max(a.length, b.length)
+  // 按较长的一边逐位比，缺位与空串等同
   for (let i = 0; i < len; i += 1) {
     if ((a[i] ?? '') !== (b[i] ?? ''))
       return false
@@ -85,6 +88,7 @@ function sameValues(a: readonly string[], b: readonly string[] | undefined): boo
   return true
 }
 
+/** 两端的段缓冲逐端比内容。 */
 function sameDrafts(a: readonly [TimeDraft, TimeDraft], b: readonly [TimeDraft, TimeDraft] | undefined): boolean {
   return !!b && sameTimeDraft(a[0], b[0]) && sameTimeDraft(a[1], b[1])
 }
@@ -97,10 +101,12 @@ function draftsFrom(value: readonly string[] | undefined): [TimeDraft, TimeDraft
   ]
 }
 
+/** 当前生效的精度，没给就取字段缺省精度。 */
 function currentGranularity(params: Params<TimeRangePickerSchema>): TimeGranularity {
   return params.prop('granularity') ?? TIME_FIELD_GRANULARITY
 }
 
+/** 当前生效的小时制：作者给了按作者的，否则由 locale 推出。 */
 function currentHourCycle(params: Params<TimeRangePickerSchema>): TimeHourCycle {
   return resolveHourCycle(params.prop('hourCycle'), params.prop('locale'))
 }
@@ -121,8 +127,10 @@ export function timeRangePickerBoundsAt(
   max: string | undefined,
 ): { min: string | undefined, max: string | undefined } {
   const other = timeRangePickerEndAt(value, index === 0 ? 1 : 0)
+  // 另一端还没填：不再收窄，只按 min / max
   if (other === '')
     return { min, max }
+  // 终点那组以起点为下界、与 min 取更大的；起点那组以终点为上界、与 max 取更小的
   if (index === 1)
     return { min: min == null || min < other ? other : min, max }
   return { min, max: max == null || max > other ? other : max }
@@ -170,16 +178,16 @@ function commitBoth(params: Params<TimeRangePickerSchema>, next: readonly string
   ))
 }
 
-/**
- * 值住在 context 的 cell 里，受控/非受控在 cell 收口；
- * 开合编进 FSM 状态，走守卫对加 CONTROLLED.* 影子事件加 watch 那一套。
- * 分段输入的每一条语义都直接调 time-field 导出的纯函数，两端各持一份缓冲，不在这里另写一份。
- */
 /** 时间列的滚动定位：打开时各列停到选中的那一格，选中换格时那一列平滑滚过去。 */
 function columnScrollTarget(params: Params<TimeRangePickerSchema>): ColumnScrollTarget {
   return columnScrollTargetOf(params, content => queryItems(content, timeRangePickerColumnQuery))
 }
 
+/**
+ * 值住在 context 的 cell 里，受控/非受控在 cell 收口；
+ * 开合编进 FSM 状态，走守卫对加 CONTROLLED.* 影子事件加 watch 那一套。
+ * 分段输入的每一条语义都直接调 time-field 导出的纯函数，两端各持一份缓冲，不在这里另写一份。
+ */
 export const timeRangePickerMachine = createMachine({
   name: 'time-range-picker',
   context: ({ prop, cell }) => ({
@@ -207,6 +215,7 @@ export const timeRangePickerMachine = createMachine({
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解与焦点资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
   effects: ['trackLayer'],
+  // 四条盯梢：受控开合回写、值变后同步段缓冲、禁用 / 只读 / 清空条件变化时松开按压、选中值变后时列滚到位
   watch: ({ track, prop, context, action }) => {
     // 开合受控时用户事件只发意图、不自改状态；宿主写回 open 后由这里派发影子事件无条件回写
     track([() => prop('open')], () => action(['syncOpen']))
@@ -243,6 +252,7 @@ export const timeRangePickerMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'setMoveFocusIn', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'setMoveFocusIn', 'setReturnFocus', 'invokeOnOpen'] },
         ],
+        // 与 OPEN 相同：受控只发意图，非受控才转入 open
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'setMoveFocusIn', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'setMoveFocusIn', 'setReturnFocus', 'invokeOnOpen'] },
@@ -258,10 +268,12 @@ export const timeRangePickerMachine = createMachine({
       // 定位只服务逻辑展开；行为资源由顶层 effect 延后到真实退场释放。
       effects: ['trackPosition', 'trackColumnScroll'],
       on: {
+        // 受控时只发意图，等宿主写回 open；非受控才收起。两条都先登记归还焦点
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
         ],
+        // 与 CLOSE 相同
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
@@ -305,6 +317,7 @@ export const timeRangePickerMachine = createMachine({
         draftOf: (params, event) => currentDraft(params, event.index),
         commit: (params, event, next) => commitDraft(params, event.index, next),
       }),
+      // 表单重置：值回到 defaultValue，段缓冲与数字输入缓冲一并清掉
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         params.context.reset('drafts')
@@ -317,8 +330,10 @@ export const timeRangePickerMachine = createMachine({
        */
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
+        // 没有按住的部件：不用管
         if (pressed == null)
           return
+        // 整体禁用，或只读时按住的不是触发钮：松开
         if (prop('disabled') || (prop('readOnly') && pressed !== 'trigger')) {
           context.set('pressed', null)
           return
@@ -326,6 +341,7 @@ export const timeRangePickerMachine = createMachine({
         const value = context.get('value')
         const dirty = timeRangePickerEndAt(value, 0) !== '' || timeRangePickerEndAt(value, 1) !== ''
           || context.get('drafts').some(draft => draft.hour != null || draft.minute != null || draft.second != null || draft.dayPeriod != null)
+        // 清空钮已无东西可清（或清空能力被关掉）：松开
         if (pressed === 'clear' && (!dirty || prop('clearable') === false))
           context.set('pressed', null)
       },
@@ -338,6 +354,7 @@ export const timeRangePickerMachine = createMachine({
       setInitialFocusedItem: (params) => {
         const index: TimeRangePickerEndIndex = params.context.get('focusedSegment')?.index ?? 0
         const first = timeRangePickerColumnsAt(params, index)[0]
+        // 这一端没有可选的列：不设锚点
         if (!first)
           return
         const current = segmentNumber(currentDraft(params, index), first.unit, currentHourCycle(params))
@@ -345,6 +362,7 @@ export const timeRangePickerMachine = createMachine({
         // 从输入段展开时保留段上的编辑焦点；从触发器展开则把空值落到第一项，
         // 避免焦点停在整列容器上，也让方向键与 Enter 立即有明确起点。
         const intent = params.context.get('focusIntent')
+        // 不要求把焦点移进浮层、落点意图是「已选」而这一段又没有值：不预设焦点格
         if (!params.context.get('moveFocusIn') && intent === 'selected' && selected == null)
           return
         const edge = intent === 'last' ? first.options.at(-1) : first.options[0]
@@ -355,6 +373,7 @@ export const timeRangePickerMachine = createMachine({
         )
       },
 
+      // 浮层里的格得到焦点：记下它所在的端、列和值，作为方向键的起点
       setFocusedItem: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'OPTION.FOCUS')
@@ -381,6 +400,7 @@ export const timeRangePickerMachine = createMachine({
         )
       },
 
+      // 整份写值：两端一起落，快捷选项与命令式 setValue 都走这里
       setValue: (params) => {
         const e = params.event.current()
         if (e.type !== 'VALUE.SET')
@@ -388,12 +408,14 @@ export const timeRangePickerMachine = createMachine({
         commitBoth(params, e.value)
       },
 
+      // 清空：两端的值、段缓冲与数字输入缓冲全部归零
       clearValue: (params) => {
         params.context.set('drafts', [emptyTimeDraft(), emptyTimeDraft()])
         params.context.set('value', [])
         params.context.set('typeBuffer', '')
       },
 
+      // 记下哪一端的哪一段拿到了焦点
       setFocusedSegment: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'SEGMENT.FOCUS')
@@ -415,13 +437,16 @@ export const timeRangePickerMachine = createMachine({
         const drafts = params.context.get('drafts')
         const next: [TimeDraft, TimeDraft] = [drafts[0], drafts[1]]
         let changed = false
+        // 缓冲与值对不上的那一端才重建，另一端保持原样
         for (const index of TIME_RANGE_PICKER_ENDS) {
           const end = timeRangePickerEndAt(value, index)
+          // 缓冲格式化出来的串已等于这一端的值：保留，免得抹掉填了一半的段
           if (formatTimeValue(drafts[index], granularity) === end)
             continue
           next[index] = draftFromTime(parseTimeValue(end))
           changed = true
         }
+        // 有任一端被拨回才写回 drafts
         if (changed)
           params.context.set('drafts', next)
       },
@@ -447,16 +472,20 @@ export const timeRangePickerMachine = createMachine({
       // 显式指定落焦点，两种落点都不交给 Tab 序列探测：探测按文档序取 content 的可 tab 后代，
       // 作者放在列前面的输入框会把焦点抢走，而键盘处理器挂在 content 上，方向键就此失灵。
       trackLayer: pickerTrackLayer<TimeRangePickerSchema>({
+        // 浮层打开时第一个落焦点的节点：先看有没有交接来的落点，再取锚点那一格，最后才是那一端首列本身
         initialFocus: (params) => {
           const { refs, context, scope } = params
           const content = refs.get('getContentEl')()
+          // content 还没挂上：等焦点域下一轮重试
           if (!content)
             return null
           const handedOff = pickerHandOffFocus(params)
+          // 有从触发钮或别处交接来的落点：直接用
           if (handedOff)
             return handedOff
           const column = context.get('focusedColumn')
           const value = context.get('focusedItem')
+          // 有锚点格：目标就是它；它还没进 DOM 或不能取焦点时返回 null，等下一轮重试
           if (column != null && value != null) {
             const el = findTimeRangePickerItem(content, column.index, column.unit, value)
             return canTakeFocus(el, scope) ? el : null

@@ -88,6 +88,7 @@ export function columnsKeyNumber(key: ChartKey): number {
 /** 时间轴的间隔与时区：给了时区用那个时区的墙上时间，否则 time 按本地、utc 按 UTC。 */
 export function intervalsOf(spec: CartesianColumnsSpec): { intervals: TimeIntervalSet, timeZone: string | undefined } {
   const zone = axisTimeZone(spec.base.xAxis)
+  // 作者指定了时区：刻度按该时区的墙上时间切
   if (zone)
     return { intervals: zonedTimeIntervals(zone)!, timeZone: zone }
   return spec.base.keyScale === 'utc' ? { intervals: utcIntervals, timeZone: 'UTC' } : { intervals: localIntervals, timeZone: undefined }
@@ -102,6 +103,7 @@ function affine(d0: number, d1: number, r0: number, r1: number): { to: (v: numbe
   }
 }
 
+/** 列式数据的布局：依次算出自变量窗口与露出的下标区间、数值定义域、按值着色与气泡的共用尺、坐标轴与绘图区，最后得到键到像素的映射与相邻键间距。 */
 export function layoutColumns(columns: CartesianColumns, input: CartesianColumnsLayoutInput): CartesianColumnsLayout {
   const { spec, key, visible } = columns
   const { base } = spec
@@ -119,7 +121,9 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   let windowX = FULL_WINDOW
   let keyRange: [number, number] = [0, Math.max(0, n - 1)]
   let domain: [number, number] = [0, 1]
+  // 等距轴：按行序号排列，窗口用下标区间表示，定义域两端各让半格
   if (spec.ordinal) {
+    // 缩放了自变量：窗口的键范围二分成露出的下标区间
     if (zoomX && zoomWindow.x && key && n > 0) {
       const a = columnsKeyNumber(zoomWindow.x[0])
       const b = columnsKeyNumber(zoomWindow.x[1])
@@ -133,10 +137,12 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   else {
     let lo = Number.POSITIVE_INFINITY
     let hi = Number.NEGATIVE_INFINITY
+    // 连续轴：定义域先取有序键列的首末
     if (key && n > 0) {
       lo = key[0] as number
       hi = key[n - 1] as number
     }
+    // 再并上不是主键列的系列自己的自变量范围
     for (const s of visible) {
       const e = s.xExtent?.extent(0, n)
       if (e) {
@@ -144,23 +150,29 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
         hi = Math.max(hi, e.max)
       }
     }
+    // 注释落在轴上的值也要包进来
     for (const v of annotationValues(annotations, 'x')) {
       lo = Math.min(lo, v)
       hi = Math.max(hi, v)
     }
     const xa = base.xAxis
+    // 作者指定的最小、最大值优先
     if (xa.min != null)
       lo = columnsKeyNumber(xa.min)
+    // 同上，最大值
     if (xa.max != null)
       hi = columnsKeyNumber(xa.max)
     keyExtent = !Number.isFinite(lo) || !Number.isFinite(hi) ? [0, 1] : lo === hi ? [lo - 1, hi + 1] : [lo, hi]
+    // 缩放了自变量：定义域取窗口对应的那一段
     if (zoomX && zoomWindow.x)
       windowX = ratioOf([columnsKeyNumber(zoomWindow.x[0]), columnsKeyNumber(zoomWindow.x[1])], keyExtent, 'linear')
     domain = isFullWindow(windowX) ? keyExtent : windowToDomain(windowX, keyExtent, 'linear') as [number, number]
   }
   let from = 0
   let to = n
+  // from 到 to 是真正要画的下标范围：两端各多留一格，线才能连到视口外
   if (key && n > 0) {
+    // 等距轴按露出的区间留边；连续轴按定义域二分
     if (spec.ordinal) {
       from = Math.max(0, keyRange[0] - 1)
       to = Math.min(n, keyRange[1] + 2)
@@ -179,8 +191,10 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   // —— 按值着色与气泡：全部数据共用一把尺 ——
   const color = columnsColorDomain(columns)
   let sizeMax: number | null = null
+  // 各系列气泡大小的最大值：全图共用一把半径尺
   for (const s of visible) {
     const z = s.sizeExtent?.extent(0, n)
+    // 没有大小列的系列不参与
     if (z)
       sizeMax = Math.max(sizeMax ?? 0, z.max)
   }
@@ -193,6 +207,7 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   const valueKind = log ? 'log' : 'linear'
   let windowY = FULL_WINDOW
   let valueExtent: [number, number] = value
+  // 数值轴的比例尺（绘图区高度定下来才算得出）：先取整刻度、记下整条轴的范围，再按纵向缩放窗口截出露出的一段
   const valueScaleOf = (plot: Rect): ContinuousScale => {
     const range: [number, number] = [plot.y + plot.height, plot.y]
     const make = (d: readonly [number, number]): ContinuousScale => continuousScaleOf(base.valueScale, d, range, base.yAxis)
@@ -206,9 +221,11 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   }
   const { intervals, timeZone } = intervalsOf(spec)
   const visibleCount = Math.max(1, to - from)
+  // 自变量轴的比例尺（绘图区宽度定下来才算得出）
   const keyScaleOf = (plot: Rect): AxisScale => {
     const r0 = plot.x
     const r1 = plot.x + plot.width
+    // 等距轴：下标线性映射到绘图区
     if (spec.ordinal)
       return scaleLinear({ domain, range: [r0, r1] })
     // K 线与柱两端让出半根，首尾那根整个落在绘图区里；只有散点时两端各收进一个点径
@@ -225,15 +242,18 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   // 等距轴的刻度：时间轴取跨过时间边界之后的第一根；数值的等距轴取整数下标
   const labelAt = (i: number): string => {
     const v = key?.[Math.round(i)]
+    // 键缺失或不是有限数：标签留空
     if (v == null || !Number.isFinite(v))
       return ''
     return spec.time ? formats.key(new Date(v)) : formats.key(v)
   }
   let ordinalTicks: number[] | undefined
   let ordinalLabel: ((i: number) => string) | undefined
+  // 等距轴自己挑刻度：按标签宽度估算放得下几个
   if (spec.ordinal && key && n > 0) {
     const sample = measurer.measure(labelAt(keyRange[0]), font).width
     const count = Math.max(2, Math.floor(size.width / (sample + metrics.labelGap * 4)))
+    // 时间键按时间边界取刻度、标签按刻度级别写；数值键取线性刻度，取整并去掉重复
     if (spec.time) {
       const ticks = ordinalTimeTicks(key, keyRange[0], keyRange[1] + 1, count, intervals)
       const format = createTimeFormat(locale, timeZone)
@@ -250,11 +270,14 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   }
   const keyTickFormat = perScale((scale) => {
     const label = ordinalLabel
+    // 等距轴：标签按下标取键
     if (label)
       return v => label(v as number)
     const own = base.xAxis.format
+    // 作者给了格式函数就用它
     if (typeof own === 'function')
       return v => own(v)
+    // 时间轴：作者给了日期格式按它写，否则用比例尺自带的刻度格式
     if (scale.kind === 'time' || scale.kind === 'utc') {
       if (isDateFormat(own)) {
         const dates = cachedDateTimeFormat(locale, { ...own, timeZone: timeZone ?? own.timeZone })
@@ -268,6 +291,7 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   })
   const valueTickFormat = perScale((scale) => {
     const own = base.yAxis.format
+    // 作者给了格式函数就用它，否则用比例尺的刻度格式
     if (typeof own === 'function')
       return v => own(v)
     const continuous = scale as ContinuousScale
@@ -323,13 +347,17 @@ export function layoutColumns(columns: CartesianColumns, input: CartesianColumns
   const mapping = affine(Number(d[0]!.valueOf()), Number(d[1]!.valueOf()), r[0]!, r[1]!)
   // 相邻两个键的间距：等距轴一格；连续轴取露出的一段里最近的两个键，K 线与柱按它定宽，不会叠在一起
   let step = spec.ordinal ? Math.abs(mapping.to(1) - mapping.to(0)) : Number.POSITIVE_INFINITY
+  // 连续轴：取露出范围里相邻两个键的最小像素间距
   if (!spec.ordinal && key) {
+    // 只看升序的相邻对
     for (let i = Math.max(from, 1); i < to; i++) {
       const gap = (key[i] as number) - (key[i - 1] as number)
+      // 间距为正才参与比较
       if (gap > 0)
         step = Math.min(step, Math.abs(mapping.to(key[i] as number) - mapping.to(key[i - 1] as number)))
     }
   }
+  // 没有可比的相邻键（比如只露出一个点）：退回最大柱宽
   if (!Number.isFinite(step))
     step = metrics.barMax
   return {

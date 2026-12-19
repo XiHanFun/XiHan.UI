@@ -17,8 +17,10 @@ export type DayPeriod = 'am' | 'pm'
  */
 export function dayPeriodLabel(period: DayPeriod, locale?: string): string {
   const fallback = period === 'am' ? 'AM' : 'PM'
+  // 没给 locale：用 AM / PM
   if (!locale)
     return fallback
+  // 取这个语言里上午 / 下午的写法；格式化失败退回 AM / PM
   try {
     const date = new Date(Date.UTC(2020, 0, 1, period === 'am' ? 6 : 18))
     const parts = cachedDateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' }).formatToParts(date)

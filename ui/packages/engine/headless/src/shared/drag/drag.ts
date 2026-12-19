@@ -37,7 +37,9 @@ export interface DropTarget {
  * 指示线该消失，把它夹到最近的一端会让人以为松手就落在那儿。
  */
 export function hitAlong(rects: readonly DragRect[], point: number, rtl = false): DropTarget | null {
+  // 找指针落在哪个候选里，再按前半 / 后半决定落在它之前还是之后；都不在则无落点
   for (const rect of rects) {
+    // 指针不在这个候选里：看下一个
     if (point < rect.start || point > rect.start + rect.size)
       continue
     // 几何上的前半 = 逻辑上的 before，除非文字方向反过来：
@@ -60,14 +62,19 @@ export function hitAlongNested(
   point: number,
   allowInside: (value: string) => boolean,
 ): DropTarget | null {
+  // 找指针落在哪个候选里，再按它在候选里的位置比例分三档
   for (const rect of rects) {
+    // 指针不在这个候选里：看下一个
     if (point < rect.start || point > rect.start + rect.size)
       continue
     const ratio = rect.size === 0 ? 0 : (point - rect.start) / rect.size
+    // 不允许放进去（叶子）：两档均分，前半 before、后半 after
     if (!allowInside(rect.value))
       return { targetValue: rect.value, position: ratio < 0.5 ? 'before' : 'after' }
+    // 前四分之一：before
     if (ratio < 0.25)
       return { targetValue: rect.value, position: 'before' }
+    // 后四分之一：after；中间一半落到下面的 inside
     if (ratio > 0.75)
       return { targetValue: rect.value, position: 'after' }
     return { targetValue: rect.value, position: 'inside' }
@@ -91,6 +98,7 @@ export function insertionIndex(
 ): number | null {
   const from = values.indexOf(dragValue)
   const at = values.indexOf(target.targetValue)
+  // 被拖项或落点项不在序列里，或落在自己身上：不是一次移动
   if (from < 0 || at < 0 || target.targetValue === dragValue)
     return null
   const shifted = from < at ? at - 1 : at
@@ -149,6 +157,7 @@ export function reorderFlat(
 ): { from: number, to: number, ids: string[] } | null {
   const from = ids.indexOf(id)
   const to = insertionIndex(ids, id, target)
+  // 被拖项不在序列里，或算下来还在原位：不重排
   if (from < 0 || to == null)
     return null
   const next = [...ids]
@@ -164,6 +173,7 @@ export function flatMoveCommand(
   intent: 'prev' | 'next',
 ): DropTarget | null {
   const at = ids.indexOf(id)
+  // 被拖项不在序列里，或序列只有它一项：没处可挪
   if (at < 0 || ids.length < 2)
     return null
   const neighbour = intent === 'prev' ? ids[at - 1] : ids[at + 1]
@@ -182,13 +192,17 @@ export function flatMoveIntentFromKey(
   axis: 'horizontal' | 'vertical',
   rtl = false,
 ): 'prev' | 'next' | null {
+  // 竖轴：上下键，不随文字方向翻
   if (axis === 'vertical') {
+    // 上键：往前
     if (key === 'ArrowUp')
       return 'prev'
+    // 下键：往后
     if (key === 'ArrowDown')
       return 'next'
     return null
   }
+  // 横轴：左右键，RTL 下翻转（向左 = 往后）
   if (key === 'ArrowLeft')
     return rtl ? 'next' : 'prev'
   if (key === 'ArrowRight')

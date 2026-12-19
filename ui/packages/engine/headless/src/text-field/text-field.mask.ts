@@ -17,6 +17,7 @@ const ACCEPTS: Record<MaskToken, RegExp> = {
   '*': /^[\p{L}\d]$/u,
 }
 
+/** 是不是占位符（9、a、*）。 */
 function isToken(char: string): char is MaskToken {
   return char === '9' || char === 'a' || char === '*'
 }
@@ -28,8 +29,10 @@ function isToken(char: string): char is MaskToken {
 export function parseTextFieldMask(mask: string): MaskCell[] {
   const cells: MaskCell[] = []
   const chars = Array.from(mask)
+  // 把掩码拆成格子：占位符是 slot，其余字符是 literal
   for (let i = 0; i < chars.length; i++) {
     const char = chars[i]!
+    // 反斜杠转义：它后面那个字符不论是不是占位符都当分隔符原样输出
     if (char === '\\' && i + 1 < chars.length)
       cells.push({ kind: 'literal', char: chars[++i]! })
     else
@@ -60,15 +63,20 @@ export function applyTextFieldMask(mask: string, input: string): TextFieldMaskRe
   let pending = ''
   let filled = 0
   let i = 0
+  // 按掩码的格子往后填，输入游标 i 只前进不回头
   for (const cell of cells) {
+    // 分隔符先挂起，等后面真有字符要填时才写出
     if (cell.kind === 'literal') {
       pending += cell.char
+      // 输入里正好是这个分隔符：就地吃掉，保证对排好的值再排一遍不变
       if (chars[i] === cell.char)
         i++
       continue
     }
+    // 占位符跳过它不接受的输入字符
     while (i < chars.length && !ACCEPTS[cell.token].test(chars[i]!))
       i++
+    // 输入用完了：后面的格子（连同挂起的分隔符）都不写
     if (i >= chars.length)
       break
     value += pending + chars[i]
@@ -92,6 +100,7 @@ export function isNumericTextFieldMask(mask: string): boolean {
  */
 export function fitToTextFieldMask(mask: string, next: string, caret: number | null): { value: string, caret: number } {
   const { value } = applyTextFieldMask(mask, next)
+  // 取不到光标：落在排好的值末尾
   if (caret == null)
     return { value, caret: value.length }
   return { value, caret: Math.min(applyTextFieldMask(mask, next.slice(0, caret)).value.length, value.length) }

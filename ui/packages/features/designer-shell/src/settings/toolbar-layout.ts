@@ -89,6 +89,7 @@ interface GroupView {
 
 let editors = 0
 
+/** 一个带文字的勾选框；返回外壳与里面的按钮根。 */
 function checkbox(doc: Document, label: HTMLElement[]): { host: CheckboxHost, root: HTMLElement } {
   const root = createAuthoredElement(doc, 'button', { 'data-xh-part': 'root', 'type': 'button' }, [createAuthoredElement(doc, 'span', { 'data-xh-part': 'indicator' })])
   const host: CheckboxHost = createAuthoredElement(doc, 'xh-checkbox', { size: 'sm' }, [
@@ -128,6 +129,7 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
     const kept = listed.flat().filter(id => hidden.has(id))
     return { groups: listed, ...(kept.length > 0 ? { hidden: kept } : {}) }
   }
+  // 非只读时才把此刻的定制写出去
   const commit = (): void => {
     if (!state?.readonly)
       write(current())
@@ -137,10 +139,12 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
   const keepFocus = (move: () => void): void => {
     const focused = doc.activeElement instanceof HTMLElement && element.contains(doc.activeElement) ? doc.activeElement : undefined
     move()
+    // 挪动后焦点丢了：还给原来那颗手柄
     if (focused && focused.isConnected && doc.activeElement !== focused)
       focused.focus()
   }
 
+  // 把一组的命令节点按 ids 的次序放进列表（插在落点指示之前），并同步记录与可排序的 id
   const placeCommands = (group: GroupView, ids: string[]): void => {
     const drop = group.list.querySelector(':scope > [data-xh-part="drop-indicator"], :scope > [data-part="drop-indicator"]')
     for (const id of ids)
@@ -149,6 +153,7 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
     group.sortable.ids = [...ids]
   }
 
+  // 建一条命令的行：勾选显示、图标与文字、快捷键、拖动手柄；勾选会改变隐藏集并封口
   const createCommand = (id: string): CommandView => {
     const icon = createAuthoredElement(doc, 'xh-icon', { 'data-scope': SCOPE, 'data-part': 'toolbar-command-icon', 'aria-hidden': 'true' }) as CommandView['icon']
     const text = createAuthoredElement(doc, 'span', { 'data-xh-part': 'text' })
@@ -157,9 +162,11 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
     box.host.setAttribute('data-part', 'toolbar-command-toggle')
     box.host.addEventListener('checked-change', (event) => {
       event.stopPropagation()
+      // 只读时不响应
       if (state?.readonly)
         return
       const { checked } = (event as CustomEvent<{ checked: boolean }>).detail
+      // 勾上：从隐藏集移出；取消勾选：加入隐藏集
       if (checked)
         hidden.delete(id)
       else
@@ -175,6 +182,7 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
     return view
   }
 
+  // 建一组：组勾选框（一键显隐整组）、拖动手柄、可拖拽排序的命令列表，并建好组里各条命令
   const createGroup = (ids: readonly string[]): GroupView => {
     groupIds += 1
     const id = `${prefix}-g${groupIds}`
@@ -193,9 +201,11 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
     const view: GroupView = { id, element: groupElement, sortable, list, checkbox: box.host, root: box.root, text, handle, commands: [] }
     box.host.addEventListener('checked-change', (event) => {
       event.stopPropagation()
+      // 只读时不响应
       if (state?.readonly)
         return
       const { checked } = (event as CustomEvent<{ checked: boolean }>).detail
+      // 整组勾选：组内每条命令一起显隐
       for (const command of view.commands) {
         if (checked)
           hidden.delete(command)
@@ -205,6 +215,7 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
       paint()
       commit()
     })
+    // 先给每条命令建行，再按次序放进组的列表
     for (const command of ids)
       createCommand(command)
     placeCommands(view, [...ids])
@@ -212,12 +223,14 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
   }
 
   outer.addEventListener('sort', (event) => {
+    // 只处理组之间的排序；组内命令排序的事件由下面一个监听接
     if (event.target !== outer)
       return
     event.stopPropagation()
     const ids = (event as CustomEvent<{ ids: string[] }>).detail.ids
     keepFocus(() => {
       groups = ids.map(id => groups.find(group => group.id === id)!)
+      // 按新次序把组节点重新插回
       for (const group of groups)
         outerRoot.insertBefore(group.element, outerDrop)
       outer.ids = [...ids]
@@ -228,6 +241,7 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
   outerRoot.addEventListener('sort', (event) => {
     const host = event.target as SortableHost
     const group = groups.find(item => item.sortable === host)
+    // 不是已登记的命令组：忽略
     if (!group)
       return
     event.stopPropagation()
@@ -238,6 +252,7 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
     const detail = (event as CustomEvent<{ fromList: string, toList: string, fromIds: string[], toIds: string[] }>).detail
     const from = groups.find(group => group.id === detail.fromList)
     const to = groups.find(group => group.id === detail.toList)
+    // 来源组或目标组不在表里：忽略
     if (!from || !to)
       return
     event.stopPropagation()
@@ -249,23 +264,28 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
     commit()
   })
   reset.addEventListener('click', () => {
+    // 只读时重置无效
     if (!state?.readonly)
       write(undefined)
   })
 
   /** 按设置里的值整份重铺。 */
   const build = (merged: readonly (readonly string[])[], nextHidden: ReadonlySet<string>): void => {
+    // 摘掉旧的组节点
     for (const group of groups)
       group.element.remove()
     commandViews.clear()
     hidden = new Set(nextHidden)
     groups = merged.map(ids => createGroup(ids))
+    // 按新次序插回
     for (const group of groups)
       outerRoot.insertBefore(group.element, outerDrop)
     outer.ids = groups.map(group => group.id)
   }
 
+  // 按此刻状态刷新文案与可用状态；组勾选框全显为选中、全隐为不选、部分显示为半选
   function paint(): void {
+    // 还没收到状态：不画
     if (!state)
       return
     const t = state.translations
@@ -285,6 +305,7 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
       const shown = group.commands.filter(id => !hidden.has(id)).length
       group.checkbox.checked = shown === 0 ? false : shown === group.commands.length ? true : 'indeterminate'
       group.checkbox.disabled = readonly || group.commands.length === 0
+      // 每条命令：文字、图标、快捷键与勾选
       for (const id of group.commands) {
         const view = commandViews.get(id)!
         const command = infoOf(id)
@@ -304,9 +325,11 @@ export function createToolbarLayoutEditor(doc: Document, write: (value: Designer
 
   return {
     element,
+    // 收到新状态：没有命令来源就清空；否则把设置值合并进缺省排布，与表上现状不同才整份重铺，最后刷新
     update(next) {
       state = next
       const source = next.source
+      // 没有命令来源：清空表
       if (!source) {
         build([], new Set())
         paint()

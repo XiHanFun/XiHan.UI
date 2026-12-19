@@ -48,6 +48,7 @@ export function colorPickerMaxRecent(max: number | undefined): number {
  * 解析不出的串不记。
  */
 export function colorPickerPushRecent(list: readonly string[], value: string, max: number): string[] {
+  // 上限为 0 或颜色解析不出：不推新色，只把旧列表截到上限
   if (max <= 0 || !colorParse(value))
     return [...list].slice(0, Math.max(0, max))
   return [value, ...list.filter(item => !colorSameColor(item, value))].slice(0, max)
@@ -60,7 +61,9 @@ interface EyeDropperLike {
 
 type EyeDropperCtor = new () => EyeDropperLike
 
+/** 取环境提供的屏幕取色接口；环境不支持返回 null。 */
 function eyeDropperCtor(scope: Scope): EyeDropperCtor | null {
+  // 读窗口可能抛：按不支持处理
   try {
     const ctor = (scope.getWin() as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper
     return typeof ctor === 'function' ? ctor : null
@@ -79,8 +82,10 @@ export function colorPickerHasEyeDropper(scope: Scope): boolean {
 /** 唤起屏幕取色。用户放弃与接口缺席一律以 promise 拒绝表达。 */
 export function colorPickerOpenEyeDropper(scope: Scope, signal?: AbortSignal): Promise<string> {
   const Ctor = eyeDropperCtor(scope)
+  // 环境没有屏幕取色接口：直接拒绝
   if (!Ctor)
     return Promise.reject(new Error('[xh] 当前环境不提供 EyeDropper'))
+  // 打开取色窗口，成功时取出十六进制色值
   try {
     return Promise.resolve(new Ctor().open(signal ? { signal } : undefined)).then(result => result.sRGBHex)
   }
@@ -94,47 +99,61 @@ type MachineParams = Params<ColorPickerSchema>
 
 type ColorPickerErrorSlot = keyof ColorPickerErrors
 
+/** 四类错误槽全空的初始值。 */
 function emptyErrors(): ColorPickerErrors {
   return { format: null, input: null, parse: null, eyeDropper: null }
 }
 
+/** 判断新旧两个错误是不是同一回事，用来避免重复通知。 */
 function sameError(a: ColorPickerErrorDetails | null, b: ColorPickerErrorDetails): boolean {
+  // 旧的为空或种类不同：不是同一个
   if (!a || a.type !== b.type)
     return false
+  // 格式错误：比格式串
   if (a.type === 'format' && b.type === 'format')
     return a.format === b.format
+  // 输入错误：比通道与输入的文字
   if (a.type === 'input' && b.type === 'input')
     return a.channel === b.channel && a.value === b.value
+  // 解析错误：比来源与出错的串
   if (a.type === 'parse' && b.type === 'parse')
     return a.source === b.source && a.value === b.value
   return a.type === 'eye-dropper' && b.type === 'eye-dropper' && Object.is(a.cause, b.cause)
 }
 
+/** 往某个错误槽写入错误并通知 onColorError；与槽里已有的相同则不动。 */
 function setError(params: MachineParams, slot: ColorPickerErrorSlot, error: ColorPickerErrorDetails): void {
   const current = params.context.get('errors')
+  // 同一个错误已经记着：不重复通知
   if (sameError(current[slot], error))
     return
   params.context.set('errors', { ...current, [slot]: error })
   params.prop('onColorError')?.(error)
 }
 
+/** 清空某个错误槽。 */
 function clearError(params: MachineParams, slot: ColorPickerErrorSlot): void {
   const current = params.context.get('errors')
+  // 本来就是空的
   if (current[slot] === null)
     return
   params.context.set('errors', { ...current, [slot]: null })
 }
 
+/** 清空全部错误槽。 */
 function clearAllErrors(params: MachineParams): void {
   const current = params.context.get('errors')
+  // 有任一槽非空才写
   if (Object.values(current).some(Boolean))
     params.context.set('errors', emptyErrors())
 }
 
+/** 值变了（挂载、重置、受控值改变）后对账：丢草稿与输入错误；值解析不出就记解析错误，解析得出则清掉。 */
 function syncValueError(params: MachineParams): void {
   params.context.set('draft', null)
   clearError(params, 'input')
   const value = params.context.get('value')
+  // 值解析得出：撤掉解析错误
   if (colorParse(value)) {
     clearError(params, 'parse')
     return
@@ -142,8 +161,10 @@ function syncValueError(params: MachineParams): void {
   setError(params, 'parse', { type: 'parse', source: 'external', value })
 }
 
+/** 对账 format 属性：不认识的格式记格式错误，认识的清掉。 */
 function syncFormatError(params: MachineParams): void {
   const format = params.prop('format') as string | undefined
+  // 格式合法：撤掉格式错误
   if (colorResolveFormat(format)) {
     clearError(params, 'format')
     return
@@ -151,6 +172,7 @@ function syncFormatError(params: MachineParams): void {
   setError(params, 'format', { type: 'format', format: String(format) })
 }
 
+/** 屏幕取色是不是被用户放弃（接口以 AbortError 拒绝）。 */
 function isEyeDropperCancel(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError'
 }
@@ -168,6 +190,7 @@ function currentHsva(params: MachineParams): ColorHsva {
 function applyHsva(params: MachineParams, next: ColorHsva, fromApi = false): void {
   const { context, prop } = params
   const format = colorResolveFormat(prop('format') as string | undefined)
+  // 格式写错不落值：记格式错误后返回，不悄悄改用别的写法
   if (!format) {
     syncFormatError(params)
     return
@@ -185,6 +208,7 @@ function applyHsva(params: MachineParams, next: ColorHsva, fromApi = false): voi
   // 单选未选时选定一个颜色：先离开未选再写值；值串与起调色相同时值本身没变，照样通知一次
   if (!isMultiple(params) && context.get('blank')) {
     context.set('blank', false)
+    // 起调色与要写的值串相同：值本身没变、cell 不会通知，这里补一次通知
     if (context.get('value') === value)
       prop('onValueChange')?.({ value: [value] })
   }
@@ -196,14 +220,17 @@ function applyHsva(params: MachineParams, next: ColorHsva, fromApi = false): voi
 function recordRecent(params: MachineParams): void {
   const { context, prop } = params
   const start = context.get('sessionValue')
+  // 这一轮取色没有记过起点：用户没改过色，无需处理
   if (start == null)
     return
   context.set('sessionValue', null)
   const value = context.get('value')
+  // 颜色其实没变：不记
   if (colorSameColor(start, value))
     return
   const current = context.get('recentColors')
   const next = colorPickerPushRecent(current, value, colorPickerMaxRecent(prop('maxRecentColors')))
+  // 列表确实变了才写
   if (!sameArray(next, current))
     context.set('recentColors', next)
 }
@@ -211,6 +238,7 @@ function recordRecent(params: MachineParams): void {
 /** 把一个外来的串收成工作色；解析不出时保留原值并显式报告来源。 */
 function applyValueString(params: MachineParams, raw: string, source: 'external' | 'api' | 'swatch' | 'eye-dropper'): void {
   const rgba = colorParse(raw)
+  // 解析不出：保留原值，记解析错误并带上来源
   if (!rgba) {
     setError(params, 'parse', { type: 'parse', source, value: raw })
     return
@@ -287,6 +315,7 @@ export function colorPickerRecentSwatchPickerProps(service: Service<ColorPickerS
   return swatchPickerProps(service, service.context.get('recentColors'), translations.recentSwatchGroup)
 }
 
+/** 喂给一台内嵌色块选择器的 props：格子取 swatches，选中值取当前工作色；多选或未选时不标选中，挑一格经 VALUE.SET 送回来。 */
 function swatchPickerProps(service: Service<ColorPickerSchema>, swatches: readonly string[], group: string): ColorSwatchPickerSchema['props'] {
   const { prop, context, send } = service
   const translations = resolveTranslations(COLOR_PICKER_EN_US, prop('translations'))
@@ -303,11 +332,14 @@ function swatchPickerProps(service: Service<ColorPickerSchema>, swatches: readon
       group,
       swatch: translations.swatch,
     },
+    // 色板挑中一格：先让工作色跟过去，多选再切换它在选中值里的去留
     onValueChange: ({ value }) => {
+      // 没有选中值：不处理
       if (value == null)
         return
       // 工作色先跟过去（取色面显示这一格），多选再切换它在选中值里的去留
       send({ type: 'VALUE.SET', value, source: 'swatch' })
+      // 多选：色板只是切换入口
       if (multiple)
         send({ type: 'VALUE.TOGGLE', value })
     },
@@ -319,8 +351,10 @@ function swatchPickerProps(service: Service<ColorPickerSchema>, swatches: readon
  * 不归一的 undefined 原样留着，那是「非受控」的唯一表达。
  */
 export function toColorPickerValues(input: string | readonly string[] | undefined): string[] | undefined {
+  // undefined 表示非受控，原样保留
   if (input === undefined)
     return undefined
+  // 裸串是单选的写法，空串即没有值
   if (typeof input === 'string')
     return input === '' ? [] : [input]
   return input.filter(value => value !== '')
@@ -331,6 +365,7 @@ export function colorPickerIncludes(values: readonly string[], color: string): b
   return values.some(value => colorSameColor(value, color))
 }
 
+/** 当前是不是多选。 */
 function isMultiple(params: Pick<MachineParams, 'prop'>): boolean {
   return params.prop('multiple') === true
 }
@@ -341,6 +376,7 @@ function clearShown(params: Pick<MachineParams, 'prop' | 'context'>): boolean {
   return prop('clearable') !== false && !isMultiple(params) && !prop('inline') && !context.get('blank')
 }
 
+/** 键盘步进的大小：Shift 大步 10，否则 1。 */
 function stepSize(large: boolean): number {
   return large ? 10 : 1
 }
@@ -357,6 +393,7 @@ export const colorPickerMachine = createMachine({
     opened: openedCell(cell, openAtMount(prop)),
     // 工作色：单选时它就是选中值（受控时直读 prop 的首项），多选时是浮层里调着的草稿、不对外通知
     value: cell<string>(() => {
+      // 多选时工作色只是浮层里调着的草稿，起调色用兜底色
       if (prop('multiple') === true)
         return { defaultValue: COLOR_FALLBACK }
       const controlled = toColorPickerValues(prop('value'))
@@ -373,7 +410,9 @@ export const colorPickerMachine = createMachine({
         value: multiple ? toColorPickerValues(prop('value')) : undefined,
         defaultValue: toColorPickerValues(prop('defaultValue')) ?? [],
         isEqual: sameArray,
+        // 选中值变化时通知宿主；单选不用这份 cell
         onChange: (value) => {
+          // 单选的变化走工作色那份 cell 通知，这里只管多选
           if (multiple)
             prop('onValueChange')?.({ value })
         },
@@ -381,6 +420,7 @@ export const colorPickerMachine = createMachine({
     }),
     // 单选的未选：value / defaultValue 给空数组、或按了清空钮；受控时直读 prop，多选恒为 false
     blank: cell<boolean>(() => {
+      // 多选没有「未选」标记，恒为 false
       if (prop('multiple') === true)
         return { defaultValue: false }
       const controlled = toColorPickerValues(prop('value'))
@@ -461,6 +501,7 @@ export const colorPickerMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // closed：浮层收起，只响应展开；常驻形态一开就落到 open
     closed: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
@@ -471,6 +512,7 @@ export const colorPickerMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
         ],
+        // 点触发钮切换：受控时只发展开意图，非受控才转到 open
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
@@ -478,6 +520,7 @@ export const colorPickerMachine = createMachine({
         'CONTROLLED.OPEN': { target: 'open' },
       },
     },
+    // open：浮层展开（或常驻形态），内部分 idle 闲置、dragging 拖取色区、picking 屏幕取色三段
     open: {
       initial: 'idle',
       entry: ['markOpened'],
@@ -493,6 +536,7 @@ export const colorPickerMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
         ],
+        // 点触发钮切换：常驻形态不收；受控时只发收起意图，非受控才转到 closed
         'TOGGLE': [
           { guard: 'isInline' },
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
@@ -503,6 +547,7 @@ export const colorPickerMachine = createMachine({
         'INLINE.CLOSE': { target: 'closed' },
       },
       states: {
+        // idle：展开后的闲置段；按下取色区进拖动，点取色按钮进屏幕取色
         idle: {
           on: {
             // 按下即跳，随后的拖动由 trackPointer 接手
@@ -510,6 +555,7 @@ export const colorPickerMachine = createMachine({
             'EYE_DROPPER.OPEN': { guard: 'canPick', target: 'open.picking', actions: ['clearEyeDropperError'] },
           },
         },
+        // dragging：指针拖着取色区，effect 挂文档级指针会话，移动持续改色，松手回 idle
         dragging: {
           effects: ['trackPointer'],
           on: {
@@ -517,6 +563,7 @@ export const colorPickerMachine = createMachine({
             'DRAG.END': { target: 'open.idle', actions: ['endDrag'] },
           },
         },
+        // picking：屏幕取色窗口打开中；有结果就落值，放弃或出错都回 idle（出错记错误）
         picking: {
           // 屏幕取色一开，窗口随即失焦、不会再来 keyup：按压面在这里就收，不等跟踪器的 onBlur
           entry: ['releaseEyeDropperPress'],
@@ -540,6 +587,7 @@ export const colorPickerMachine = createMachine({
       // 禁用与只读两颗都按不下；按钮自身的禁用随事件带入；清空钮收起时、环境没有 EyeDropper 时各自不进
       canPress: (params) => {
         const e = params.event.current()
+        // 不是按下事件、按钮自己禁用或整体禁用 / 只读：不进按压态
         if (e.type !== 'PRESS.START' || e.disabled || params.prop('disabled') || params.prop('readOnly'))
           return false
         return e.key === 'clear' ? clearShown(params) : params.context.get('eyeDropperSupported')
@@ -554,10 +602,13 @@ export const colorPickerMachine = createMachine({
       /** 多选的整份替换：解析不出的颜色丢掉，同一个颜色只留第一次出现的那一份。 */
       setSelected: (params) => {
         const e = params.event.current()
+        // 事件不对或不是多选：不处理
         if (e.type !== 'SELECTED.SET' || !isMultiple(params))
           return
         const next: string[] = []
+        // 逐个检查新值
         for (const value of e.value) {
+          // 解析得出且按颜色比还没收过的才收
           if (colorParse(value) && !colorPickerIncludes(next, value))
             next.push(value)
         }
@@ -566,6 +617,7 @@ export const colorPickerMachine = createMachine({
 
       /** 单选清回未选：工作色留着，下回打开从它接着调；值变化照常通知，送出空数组。 */
       clearValue: (params) => {
+        // 多选没有「未选」；单选已经未选也不重复通知
         if (isMultiple(params) || params.context.get('blank'))
           return
         params.context.set('blank', true)
@@ -574,16 +626,19 @@ export const colorPickerMachine = createMachine({
 
       /** 把工作色收进选中值：还没选过、没到上限才收；收完工作色留着，接着调就能添下一个。 */
       addValue: (params) => {
+        // 只有多选才有「添加」
         if (!isMultiple(params))
           return
         const color = params.context.get('value')
         const current = params.context.get('selected')
         const max = resolveMaxSelected(params.prop('maxSelected'))
+        // 工作色解析不出、已选过或已到上限：不收
         if (!colorParse(color) || colorPickerIncludes(current, color) || (max != null && current.length >= max))
           return
         params.context.set('selected', [...current, color])
       },
 
+      /** 摘掉一个选中色（按颜色比）。 */
       removeValue: (params) => {
         const e = params.event.current()
         if (e.type !== 'VALUE.REMOVE')
@@ -594,22 +649,28 @@ export const colorPickerMachine = createMachine({
       /** 色块点一下切换：选过的点掉，没选过的加进来（满了就加不进）。 */
       toggleValue: (params) => {
         const e = params.event.current()
+        // 事件不对或不是多选：不处理
         if (e.type !== 'VALUE.TOGGLE' || !isMultiple(params))
           return
         const current = params.context.get('selected')
+        // 已选中：点一下就摘掉
         if (colorPickerIncludes(current, e.value)) {
           params.context.set('selected', current.filter(value => !colorSameColor(value, e.value)))
           return
         }
         const max = resolveMaxSelected(params.prop('maxSelected'))
+        // 没选过但已到上限：加不进
         if (max != null && current.length >= max)
           return
         params.context.set('selected', [...current, e.value])
       },
+      /** 表单重置：工作色、锚、选中值或「未选」标记回到声明的默认，并清掉草稿、取色起点与全部错误，再对账一遍。 */
       resetToDefault: (params) => {
+        // 非受控才重置锚；受控时锚由外部给的值反解
         if (params.prop('value') === undefined)
           params.context.reset('anchor')
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
+        // 多选还原选中值，单选还原「未选」标记
         if (isMultiple(params))
           resetDeclaredValue(params, 'selected', 'value', 'defaultValue')
         else
@@ -624,6 +685,7 @@ export const colorPickerMachine = createMachine({
       // 只在受控（open 为布尔）时回写；open 变回 undefined = 转非受控，不强制关闭。常驻形态不认 open
       syncOpen: ({ prop, send }) => {
         const open = prop('open')
+        // open 为 undefined 是非受控，不回写；常驻形态不认 open
         if (open === undefined || prop('inline'))
           return
         send(open ? { type: 'CONTROLLED.OPEN' } : { type: 'CONTROLLED.CLOSE' })
@@ -631,17 +693,21 @@ export const colorPickerMachine = createMachine({
 
       // 常驻形态开关：打开即落展开态；关掉时 open 受控为真就留着，否则收起回到浮层形态
       syncInline: ({ prop, send }) => {
+        // 常驻形态开启：落到展开态
         if (prop('inline')) {
           send({ type: 'INLINE.SYNC' })
           return
         }
+        // 常驻形态关掉后：open 没被受控为真才收起
         if (!prop('open'))
           send({ type: 'INLINE.CLOSE' })
       },
 
       recordRecent,
 
+      /** 清空最近使用色。 */
       clearRecent: ({ context }) => {
+        // 本来就是空的：不写
         if (context.get('recentColors').length > 0)
           context.set('recentColors', [])
       },
@@ -649,6 +715,7 @@ export const colorPickerMachine = createMachine({
       syncValueError,
       syncFormatError,
 
+      /** 记下被按住的是清空钮还是取色按钮。 */
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -657,17 +724,23 @@ export const colorPickerMachine = createMachine({
       // 只收自己那一下：另一颗的 keyup 不该把正按着的这颗松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的不是正按着的那一颗：忽略
         if (e.type === 'PRESS.END' && context.get('pressed') === e.key)
           context.set('pressed', null)
       },
+      /** 取色按钮的按压面撤下（浮层收起、进入屏幕取色时）。 */
       releaseEyeDropperPress: ({ context }) => {
+        // 按着的是取色按钮才撤
         if (context.get('pressed') === 'eye-dropper')
           context.set('pressed', null)
       },
+      /** 按着的途中控件变得不可操作：替它松开。 */
       releaseWhenInert: (params) => {
         const pressed = params.context.get('pressed')
+        // 没按着任何一颗
         if (pressed == null)
           return
+        // 禁用、只读，或按着的清空钮已收起：松开
         if (params.prop('disabled') || params.prop('readOnly') || (pressed === 'clear' && !clearShown(params)))
           params.context.set('pressed', null)
       },
@@ -676,12 +749,14 @@ export const colorPickerMachine = createMachine({
         context.set('eyeDropperSupported', colorPickerHasEyeDropper(scope))
       },
 
+      /** 把外部、色板或取色按钮给的串收成工作色。 */
       setValue: (params) => {
         const e = params.event.current()
         if (e.type === 'VALUE.SET')
           applyValueString(params, e.value, e.source ?? 'api')
       },
 
+      /** 取色区按比例落点：x 对应饱和度，y 对应明度（向下变暗）。 */
       setArea: (params) => {
         const e = params.event.current()
         if (e.type !== 'AREA.SET')
@@ -689,6 +764,7 @@ export const colorPickerMachine = createMachine({
         applyHsva(params, { ...currentHsva(params), s: e.x * 100, v: (1 - e.y) * 100 })
       },
 
+      /** 键盘步进取色区：沿所选轴加减一步，Shift 为大步。 */
       stepArea: (params) => {
         const e = params.event.current()
         if (e.type !== 'AREA.STEP')
@@ -699,6 +775,7 @@ export const colorPickerMachine = createMachine({
         applyHsva(params, colorPickerWithArea(hsva, e.axis, base + e.direction * size))
       },
 
+      /** 取色区某条轴直接跳到最小或最大。 */
       areaToEdge: (params) => {
         const e = params.event.current()
         if (e.type !== 'AREA.TO_EDGE')
@@ -720,9 +797,11 @@ export const colorPickerMachine = createMachine({
         if (e.type !== 'INPUT.CHANGE')
           return
         params.context.set('draft', { channel: e.channel, text: e.value })
+        // 禁用或只读：只留草稿，不落值
         if (!params.guard('canInteract'))
           return
         const next = colorPickerApplyInput(currentHsva(params), e.channel, e.value, params.prop('alpha') ?? false)
+        // 收不了：记输入错误，草稿留着供继续修改
         if (!next) {
           setError(params, 'input', { type: 'input', channel: e.channel, value: e.value })
           return
@@ -737,9 +816,11 @@ export const colorPickerMachine = createMachine({
         if (e.type !== 'INPUT.COMMIT')
           return
         const draft = params.context.get('draft')
+        // 这个框没有草稿，或改不动：不处理
         if (!draft || draft.channel !== e.channel || !params.guard('canInteract'))
           return
         const next = colorPickerApplyInput(currentHsva(params), e.channel, draft.text, params.prop('alpha') ?? false)
+        // 收不了：记输入错误，保留草稿供修正
         if (!next) {
           setError(params, 'input', { type: 'input', channel: draft.channel, value: draft.text })
           return
@@ -752,6 +833,7 @@ export const colorPickerMachine = createMachine({
         clearError(params, 'input')
       },
 
+      /** 开始拖动：记下拖的是哪个目标并立即落点。 */
       startDrag: (params) => {
         const e = params.event.current()
         if (e.type !== 'DRAG.START')
@@ -760,9 +842,11 @@ export const colorPickerMachine = createMachine({
         applyPoint(params, e.point)
       },
 
+      /** 拖动中随指针移动改色。 */
       dragMove: (params) => {
         const e = params.event.current()
         const target = params.context.get('dragTarget')
+        // 不是移动事件，或当前没在拖
         if (e.type !== 'DRAG.MOVE' || !target)
           return
         applyPoint(params, e.point)
@@ -770,21 +854,25 @@ export const colorPickerMachine = createMachine({
 
       endDrag: ({ context }) => context.set('dragTarget', null),
 
+      /** 屏幕取色拿到颜色：按串落值。 */
       setValueFromEyeDropper: (params) => {
         const e = params.event.current()
         if (e.type === 'EYE_DROPPER.RESULT')
           applyValueString(params, e.value, 'eye-dropper')
       },
 
+      /** 记下屏幕取色出错。 */
       setEyeDropperError: (params) => {
         const e = params.event.current()
         if (e.type === 'EYE_DROPPER.ERROR')
           setError(params, 'eyeDropper', { type: 'eye-dropper', cause: e.cause })
       },
 
+      /** 开始新一轮屏幕取色前，清掉上次的取色错误，以及来自取色的解析错误。 */
       clearEyeDropperError: (params) => {
         clearError(params, 'eyeDropper')
         const parseError = params.context.get('errors').parse
+        // 解析错误是取色带来的才清
         if (parseError?.source === 'eye-dropper')
           clearError(params, 'parse')
       },
@@ -862,6 +950,7 @@ export const colorPickerMachine = createMachine({
       runEyeDropper: ({ scope, send }) => {
         let disposed = false
         let controller: AbortController | null = null
+        // 取窗口自己的 AbortController，拿不到就不带 signal
         try {
           controller = new (scope.getWin().AbortController)()
         }
@@ -871,10 +960,12 @@ export const colorPickerMachine = createMachine({
 
         colorPickerOpenEyeDropper(scope, controller?.signal).then(
           (value) => {
+            // 已拆卸：丢弃迟到的结果
             if (!disposed)
               send({ type: 'EYE_DROPPER.RESULT', value })
           },
           (error) => {
+            // 已拆卸：丢弃；用户放弃算取消，其他算出错
             if (!disposed)
               send(isEyeDropperCancel(error) ? { type: 'EYE_DROPPER.CANCEL' } : { type: 'EYE_DROPPER.ERROR', cause: error })
           },

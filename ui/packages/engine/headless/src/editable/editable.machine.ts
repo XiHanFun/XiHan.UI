@@ -38,6 +38,7 @@ function hasLimit(maxLength: number | undefined): maxLength is number {
  * 原生 maxlength 只拦键盘输入这一路，setValue 与直接写 input.value 再派事件都绕得过去。
  */
 export function clampEditableValue(value: string, maxLength: number | undefined): string {
+  // 没设长度上限：原样返回
   if (!hasLimit(maxLength))
     return value
   return value.length > maxLength ? value.slice(0, maxLength) : value
@@ -54,6 +55,7 @@ export function editableInputSize(value: string, placeholder: string | undefined
   return Math.max(1, [...text].length)
 }
 
+/** 可编辑文本机器：preview 显示文字，edit 显示输入框；值走受控 cell，编辑态走守卫加影子事件。 */
 export const editableMachine = createMachine({
   name: 'editable',
   refs: () => ({
@@ -89,6 +91,7 @@ export const editableMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // preview：只读展示，点击 / 双击 / 聚焦 / 编辑钮进入编辑；edit：输入框在场，提交或撤销后回 preview
     preview: {
       // 进编辑态后编辑钮藏起（Enter 在 keydown 即 click），不会再来 keyup，按压面随状态一起收
       exit: ['releasePress'],
@@ -119,6 +122,7 @@ export const editableMachine = createMachine({
           { guard: 'isEditControlled', actions: ['commitValue', 'invokeEditOff'] },
           { target: 'preview', actions: ['commitValue', 'invokeEditOff'] },
         ],
+        // 两条候选：受控只执行回退并通知宿主，由宿主决定是否真的离开编辑态；非受控直接回 preview
         'EDIT.CANCEL': [
           { guard: 'isEditControlled', actions: ['revertValue', 'invokeEditOff'] },
           { target: 'preview', actions: ['revertValue', 'invokeEditOff'] },
@@ -151,11 +155,13 @@ export const editableMachine = createMachine({
       },
     },
     actions: {
+      // 表单重置：值还原到 defaultValue，并把撤销落点同步成这份值
       resetToDefault: (params) => {
         if (resetDeclaredValue(params, 'value', 'value', 'defaultValue'))
           params.context.set('committedValue', params.context.get('value'))
       },
 
+      // 写值前按 maxLength 截断
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET')
@@ -164,6 +170,7 @@ export const editableMachine = createMachine({
       snapshotValue: ({ context }) => {
         context.set('committedValue', context.get('value'))
       },
+      // 提交：把当前值定为新的撤销落点，并通知宿主（带上提交前的落点值）
       commitValue: ({ context, prop }) => {
         const value = context.get('value')
         const previousValue = context.get('committedValue')
@@ -171,6 +178,7 @@ export const editableMachine = createMachine({
         // 值没变也发：这条事件表示用户确认过一次；要跳过无变化的提交，调用方比对 previousValue
         prop('onValueCommit')?.({ value, previousValue })
       },
+      // 撤销：把值写回上次提交的落点，并通知宿主丢弃了哪个值
       revertValue: ({ context, prop }) => {
         const value = context.get('committedValue')
         const discardedValue = context.get('value')
@@ -179,6 +187,7 @@ export const editableMachine = createMachine({
           context.set('value', value)
         prop('onValueRevert')?.({ value, discardedValue })
       },
+      // 记下正被按住的那颗钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -191,6 +200,7 @@ export const editableMachine = createMachine({
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 编辑钮被按住期间控件变成禁用 / 只读：替它松开
       releaseWhenInert: ({ context, prop }) => {
         if (context.get('pressed') === 'edit-trigger' && (prop('disabled') || prop('readOnly')))
           context.set('pressed', null)
@@ -214,6 +224,7 @@ export const editableMachine = createMachine({
       trackEditFocus: ({ refs, prop, scope, state, flush }) => {
         let disposed = false
         flush(() => {
+          // 已拆卸（又离开了编辑态）：不再搬焦点
           if (disposed)
             return
           const input = refs.get('getInputEl')()
@@ -233,6 +244,7 @@ export const editableMachine = createMachine({
           if (!input || scope.getActiveElement() !== input)
             return
           const preview = refs.get('getPreviewEl')()
+          // 没有预览节点可还：不处理
           if (!preview)
             return
           flush(() => {
@@ -263,14 +275,18 @@ function focusWhenVisible(
   alive: () => boolean,
   afterFocus?: () => void,
 ): void {
+  // 聚焦一次，没落下就下一帧再试，直到次数用尽
   const attempt = (remaining: number): void => {
+    // 已拆卸或状态已变：放弃
     if (!alive())
       return
     focusSafely(el)
+    // 焦点已落在目标上：做收尾（如全选）并结束
     if (scope.getActiveElement() === el) {
       afterFocus?.()
       return
     }
+    // 还有重试次数：等下一帧再来
     if (remaining > 0)
       scope.getWin().requestAnimationFrame(() => attempt(remaining - 1))
   }
@@ -283,6 +299,7 @@ function focusWhenVisible(
  */
 function selectAll(el: HTMLElement): void {
   const select = (el as HTMLInputElement).select
+  // 目标有 select 方法（输入框）才调用
   if (typeof select === 'function')
     select.call(el)
 }

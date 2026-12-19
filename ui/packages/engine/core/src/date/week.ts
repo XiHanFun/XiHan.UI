@@ -35,9 +35,12 @@ const WEEKEND_GROUPS: ReadonlyArray<readonly [readonly DayOfWeek[], string]> = [
   [[5, 6], 'BH DZ EG IL IQ JO KW LY OM QA SA SD SY YE'],
 ]
 
+/** 把「值 + 空格分隔的地区列表」的分组摊平成「地区 → 值」的查找表。 */
 function tableOf<V>(groups: ReadonlyArray<readonly [V, string]>): Map<string, V> {
   const table = new Map<string, V>()
+  // 每一组一个取值
   for (const [value, regions] of groups) {
+    // 组里的每个地区都映射到这个取值
     for (const region of regions.split(' '))
       table.set(region, value)
   }
@@ -55,13 +58,16 @@ const FW_DAYS: Readonly<Record<string, DayOfWeek>> = { mon: 1, tue: 2, wed: 3, t
 function unicodeKeyword(tag: string, key: string): string | undefined {
   const subtags = tag.toLowerCase().split(/[-_]/)
   const start = subtags.indexOf('u')
+  // 没有 -u- 扩展
   if (start < 0)
     return undefined
+  // 在 -u- 扩展里逐个子标签找目标键
   for (let i = start + 1; i < subtags.length; i += 1) {
     const subtag = subtags[i]!
     // 下一个单字母子标签开始另一段扩展
     if (subtag.length === 1)
       return undefined
+    // 找到目标键：收集它后面的值（值的子标签比键长，长度大于 2）
     if (subtag === key) {
       const values: string[] = []
       for (let j = i + 1; j < subtags.length && subtags[j]!.length > 2; j += 1)
@@ -75,6 +81,7 @@ function unicodeKeyword(tag: string, key: string): string | undefined {
 /** locale 所属的地区：-u-rg- 覆写优先，其次显式地区，再次按语言推断（zh → CN，ar → EG）。 */
 function regionOf(locale: string): string | undefined {
   const rg = unicodeKeyword(locale, 'rg')
+  // 有 -u-rg- 覆写时以它的前两位地区码为准
   if (rg && /^[a-z]{2}/.test(rg))
     return rg.slice(0, 2).toUpperCase()
   const tag = new Intl.Locale(locale)
@@ -89,12 +96,15 @@ const cache = new Map<string, WeekInfo>()
  */
 export function getWeekInfo(locale: string): WeekInfo {
   let info = cache.get(locale)
+  // 没算过这个 locale：现算并缓存；查找表在首次需要时才建
   if (!info) {
     firstDayTable ??= tableOf(FIRST_DAY_GROUPS)
     weekendTable ??= tableOf(WEEKEND_GROUPS)
     const region = regionOf(locale)
     const fw = FW_DAYS[unicodeKeyword(locale, 'fw') ?? '']
+    // 周首日优先级：-u-fw- 显式指定 > 日历为 iso8601（周一）> 地区表 > 缺省周一
     const firstDay = fw ?? (unicodeKeyword(locale, 'ca') === 'iso8601' ? 1 : (region && firstDayTable.get(region)) || 1)
+    // 周末取地区表，查不到用缺省周末
     const weekend = (region && weekendTable.get(region)) || DEFAULT_WEEKEND
     info = Object.freeze({ firstDay, weekend: Object.freeze([...weekend]) })
     cache.set(locale, info)
@@ -102,10 +112,13 @@ export function getWeekInfo(locale: string): WeekInfo {
   return info
 }
 
+/** 读周首日选项：字符串按 locale 查，数字必须是 1–7 的整数。 */
 function firstDayOf(weekStart: WeekStart): DayOfWeek {
+  // 传的是 locale
   if (typeof weekStart === 'string')
     return getWeekInfo(weekStart).firstDay
   const day = requireInteger(weekStart, 'weekStart')
+  // 数字超出 1–7
   if (day < 1 || day > 7)
     throw new RangeError(`[xh] weekStart 须在 1–7 之间，收到 ${day}`)
   return day as DayOfWeek

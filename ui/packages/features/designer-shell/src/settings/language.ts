@@ -33,12 +33,14 @@ export const DESIGNER_LANGUAGES: readonly { readonly value: DesignerLanguage, re
 /** 跟随系统挑不到时用的语言。 */
 const FALLBACK_LANGUAGE: DesignerLanguage = 'en-US'
 
+/** 值是不是设计器支持的语言。 */
 function isDesignerLanguage(value: unknown): value is DesignerLanguage {
   return DESIGNER_LANGUAGES.some(language => language.value === value)
 }
 
 /** 中文按书写系统定简繁：Hant 是繁体、Hans 是简体；没写书写系统时台湾、香港、澳门是繁体，其余是简体。 */
 function chineseOf(subtags: readonly string[]): DesignerLanguage {
+  // 明写了书写系统：Hant 是繁体，Hans 是简体
   if (subtags.includes('hant'))
     return 'zh-TW'
   if (subtags.includes('hans'))
@@ -51,15 +53,19 @@ function chineseOf(subtags: readonly string[]): DesignerLanguage {
  * 否则取同一语言的那一种（中文按书写系统与地区分简繁）；都挑不到时是 undefined。
  */
 export function matchDesignerLanguage(preferred: readonly string[]): DesignerLanguage | undefined {
+  // 按偏好先后看，第一个能对上的就返回
   for (const tag of preferred) {
     const lower = tag.toLowerCase()
     const exact = DESIGNER_LANGUAGES.find(language => language.value.toLowerCase() === lower)
+    // 完全一致（不分大小写）
     if (exact)
       return exact.value
     const [primary, ...subtags] = lower.split('-')
+    // 中文单独按书写系统与地区定简繁
     if (primary === 'zh')
       return chineseOf(subtags)
     const same = DESIGNER_LANGUAGES.find(language => language.value.slice(0, language.value.indexOf('-')).toLowerCase() === primary)
+    // 同一种语言的其他地区写法：对到设计器有的那一种
     if (same)
       return same.value
   }
@@ -72,6 +78,7 @@ export function matchDesignerLanguage(preferred: readonly string[]): DesignerLan
  */
 export function designerLanguageOf(settings: DesignerSettings | undefined, preferred: readonly string[] = globalThis.navigator?.languages ?? []): DesignerLanguage | undefined {
   const value = settings?.[DESIGNER_SETTING_KEYS.language]
+  // 跟随系统：按浏览器语言偏好挑，挑不到用 en-US
   if (value === 'system')
     return matchDesignerLanguage(preferred) ?? FALLBACK_LANGUAGE
   return isDesignerLanguage(value) ? value : undefined

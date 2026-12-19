@@ -50,6 +50,7 @@ export class PortalLeaseController {
   sync(active: boolean): void {
     const source = this.options.source()
     const roots = this.options.roots()
+    // 不该持有（浮层收起、来源缺失或没有根）：释放租约，真释放了才通知变化
     if (!active || !source || !roots.length) {
       if (this.release())
         this.options.onChange()
@@ -58,6 +59,7 @@ export class PortalLeaseController {
 
     const target = this.resolveTarget()
 
+    // 来源、落点与根都没变：沿用现有租约
     if (
       this.lease?.source === source
       && this.lease.target === target
@@ -77,6 +79,7 @@ export class PortalLeaseController {
     this.release()
   }
 
+  /** 释放租约；返回之前是否持有过。 */
   private release(): boolean {
     const lease = this.lease
     if (!lease)
@@ -86,6 +89,7 @@ export class PortalLeaseController {
     return true
   }
 
+  /** 解析落点：优先取实例自己的容器，其次取配置里的；解析不到或出错时先释放租约再抛。 */
   private resolveTarget(): Element {
     const resolver = this.options.portalContainer?.() ?? this.options.config()?.portalContainer
     let target: Element | null | undefined
@@ -93,12 +97,15 @@ export class PortalLeaseController {
       target = resolver?.()
     }
     catch (error) {
+      // 解析函数出错：先释放租约再抛
       if (this.release())
         this.options.onChange()
       throw error
     }
+    // 有落点：用它
     if (target)
       return target
+    // 没解析到：先释放租约，再抛错
     if (this.release())
       this.options.onChange()
     throw new Error(`[xh] ${this.options.name} 的 portalContainer 必须返回已连接的同 Document Element`)

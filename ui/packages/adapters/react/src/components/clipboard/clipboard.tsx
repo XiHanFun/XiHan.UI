@@ -35,6 +35,7 @@ export interface XhClipboardRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<ClipboardRootSlotProps>
 }
 
+/** 剪贴板根：并入全局配置的缺省后建机器，向后代提供上下文，把复制状态与 copy 方法交给 children。 */
 export function XhClipboardRoot({
   value,
   timeout,
@@ -76,6 +77,7 @@ export function XhClipboardRoot({
 XhClipboardRoot.xhEvents = ['status-change', 'copy-error'] as const
 
 export interface XhClipboardLabelProps extends ComponentPropsWithRef<'label'> {}
+/** 标题：渲出时向根登记，输入与按钮的 aria-labelledby 才会指过来。 */
 export function XhClipboardLabel({ children, ...rest }: XhClipboardLabelProps): ReactNode {
   const ctx = useClipboardContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -89,6 +91,7 @@ export function XhClipboardLabel({ children, ...rest }: XhClipboardLabelProps): 
 }
 
 export interface XhClipboardControlProps extends ComponentPropsWithRef<'div'> {}
+/** 输入与按钮的外框。 */
 export function XhClipboardControl({ children, ...rest }: XhClipboardControlProps): ReactNode {
   const ctx = useClipboardContext()
   return (
@@ -118,6 +121,7 @@ export function XhClipboardInput({ ...rest }: XhClipboardInputProps): ReactNode 
 }
 
 export interface XhClipboardCopyTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 复制钮。 */
 export function XhClipboardCopyTrigger({ children, ...rest }: XhClipboardCopyTriggerProps): ReactNode {
   const ctx = useClipboardContext()
   // 原生 <button>，激活行为交给平台
@@ -158,4 +162,5 @@ export function XhClipboardIndicator({ copied = false, children, ...rest }: XhCl
   )
 }
 
+/** 空函数：给只读输入的 onChange 占位，文本由机器持有。 */
 function noop(): void {}

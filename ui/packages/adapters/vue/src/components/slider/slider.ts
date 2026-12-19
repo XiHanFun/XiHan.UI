@@ -74,6 +74,7 @@ export const XhSliderRoot = defineComponent({
     default?: (props: SliderRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // 按顺序：把机器的通知转成 Vue 事件，接上表单属性建机器并提供上下文，最后渲染根节点
   setup(props, { slots, emit }) {
     const notify: SliderProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -102,6 +103,7 @@ export const XhSliderRoot = defineComponent({
 
 export const XhSliderLabel = defineComponent({
   name: 'XhSliderLabel',
+  // 标题部件
   setup(_, { slots }) {
     const ctx = useSliderContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -112,6 +114,7 @@ export const XhSliderLabel = defineComponent({
 
 export const XhSliderControl = defineComponent({
   name: 'XhSliderControl',
+  // 控制区部件：包住轨道、刻度与拇指，接收按下即跳的指针
   setup(_, { slots }) {
     const ctx = useSliderContext()
     return () => h('div', ctx.api.value.getControlProps(), slots.default?.())
@@ -120,6 +123,7 @@ export const XhSliderControl = defineComponent({
 
 export const XhSliderTrack = defineComponent({
   name: 'XhSliderTrack',
+  // 轨道部件
   setup(_, { slots }) {
     const ctx = useSliderContext()
     // 轨道节点交给机器，矩形在指针事件里现量
@@ -135,6 +139,7 @@ export const XhSliderTickGroup = defineComponent({
   slots: Object as SlotsType<{
     tick?: (props: SliderTickSlotProps) => VNode[]
   }>,
+  // 刻度组部件
   setup(_, { slots }) {
     const ctx = useSliderContext()
     // 刻度整组自动铺：圆点 + 文案（点文案跳值）；tick 插槽可换文案内容
@@ -151,6 +156,7 @@ export const XhSliderTickGroup = defineComponent({
 
 export const XhSliderRange = defineComponent({
   name: 'XhSliderRange',
+  // 已选区间部件
   setup(_, { slots }) {
     const ctx = useSliderContext()
     return () => h('div', ctx.api.value.getRangeProps(), slots.default?.())
@@ -163,6 +169,7 @@ export const XhSliderThumb = defineComponent({
     /** 第几个滑块，多滑块时必须逐个写明（`:index="i"`）；兼收字符串。 */
     index: { type: [Number, String] as PropType<number | string>, default: 0 },
   },
+  // 拇指部件：下标收成合法整数后提供给内部的值气泡与影子输入
   setup(props, { slots }) {
     const ctx = useSliderContext()
     const index = computed(() => normalizeItemIndex(props.index))
@@ -176,6 +183,7 @@ export const XhSliderThumb = defineComponent({
 
 export const XhSliderValueText = defineComponent({
   name: 'XhSliderValueText',
+  // 值气泡部件
   setup(_, { slots }) {
     const { index } = useSliderThumbContext()
     const ctx = useSliderContext()
@@ -190,6 +198,7 @@ export const XhSliderValueText = defineComponent({
 
 export const XhSliderHiddenInput = defineComponent({
   name: 'XhSliderHiddenInput',
+  // 表单影子输入部件：取所在拇指的下标
   setup() {
     const { index } = useSliderThumbContext()
     const ctx = useSliderContext()
@@ -211,8 +220,10 @@ const SLIDER_PARTS = {
 /** 刻度组自己按 marks 铺圆点与文案，铺结构时去掉这两格。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 没有 part 的节点不是部件：原样保留
     if (!('part' in node))
       return [node]
+    // 刻度的圆点与文案由刻度组自己铺：这里去掉
     if (node.part === 'tick' || node.part === 'tick-label')
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]

@@ -37,12 +37,15 @@ const TOLERANCE = 0.5
 export function fitOverflowCount(layout: OverflowLayout): number {
   const { available, ends, reserve } = layout
   const count = ends.length
+  // 没有条目
   if (count === 0)
     return 0
+  // 全部放得下：一个不收，也不必给入口让位
   if (ends[count - 1]! <= available + TOLERANCE)
     return count
   const room = available - reserve + TOLERANCE
   let fit = 0
+  // 先给入口让出位置，再从头数最多能放下几个
   while (fit < count && ends[fit]! <= room)
     fit += 1
   return fit
@@ -64,6 +67,7 @@ export interface OverflowSpan {
 export function overflowOutsideWindow(spans: readonly OverflowSpan[], window: OverflowSpan): number[] {
   const outside: number[] = []
   spans.forEach((span, index) => {
+    // 条目没有整个落在窗口内（两端各留半像素余量）：算窗口外
     if (span.start < window.start - TOLERANCE || span.end > window.end + TOLERANCE)
       outside.push(index)
   })
@@ -87,6 +91,7 @@ export interface MeasureOverflowOptions {
   dir?: Direction
 }
 
+/** 解析像素字符串，空值与非有限数记 0。 */
 function px(value: string | undefined): number {
   const parsed = Number.parseFloat(value ?? '')
   return Number.isFinite(parsed) ? parsed : 0
@@ -103,10 +108,12 @@ export function measureOverflowLayout(options: MeasureOverflowOptions): Overflow
   const { container, items, trigger, axis, concealed } = options
   const inline = axis === 'inline'
   const mainSize = (el: HTMLElement): number => (inline ? el.offsetWidth : el.offsetHeight)
+  // 容器没有排布：不量，返回 null
   if (mainSize(container) === 0)
     return null
 
   const revealed = concealed.filter(el => el.hidden)
+  // 把上一轮收起的条目临时露出来，量完再收回
   for (const el of revealed)
     el.hidden = false
   try {
@@ -119,10 +126,12 @@ export function measureOverflowLayout(options: MeasureOverflowOptions): Overflow
     let available: number
     let start: number
     let endOf: (el: HTMLElement) => number
+    // 横排：可用长度扣掉两侧内边距；起点与末端按书写方向算（rtl 从右往左）
     if (inline) {
       const padStart = px(rtl ? style?.paddingRight : style?.paddingLeft)
       const padEnd = px(rtl ? style?.paddingLeft : style?.paddingRight)
       available = container.clientWidth - padStart - padEnd
+      // rtl：以右边缘为起点
       if (rtl) {
         start = rect.right - (px(style?.borderRightWidth) + padStart) * scale
         endOf = el => (start - el.getBoundingClientRect().left) / scale
@@ -133,6 +142,7 @@ export function measureOverflowLayout(options: MeasureOverflowOptions): Overflow
       }
     }
     else {
+      // 竖排：从上往下算
       const padStart = px(style?.paddingTop)
       available = container.clientHeight - padStart - px(style?.paddingBottom)
       start = rect.top + (container.clientTop + padStart) * scale
@@ -147,6 +157,7 @@ export function measureOverflowLayout(options: MeasureOverflowOptions): Overflow
     }
   }
   finally {
+    // 无论量得成不成，都把临时露出的条目收回去
     for (const el of revealed)
       el.hidden = true
   }
@@ -185,18 +196,24 @@ export function trackOverflowLayout(win: Window & typeof globalThis, options: Tr
   let frame = 0
   /** 这一帧里有没有要重量的变化。 */
   let remeasure = false
+  // 排一帧回调：measure 为真表示要重新量排布；同一帧内多次触发合并成一次
   const schedule = (measure: boolean): void => {
+    // 已停止
     if (disposed)
       return
     remeasure ||= measure
+    // 这一帧已经排过：只合并「要重量」的标记
     if (frame)
       return
     frame = win.requestAnimationFrame(() => {
       frame = 0
+      // 有要重量的变化，或没给 onDescribe（没有只改描述的分支）：走完整的 onChange
       const full = remeasure || onDescribe === undefined
       remeasure = false
+      // 帧里已停止：不回调
       if (disposed)
         return
+      // 要重量：走完整 onChange；否则只调 onDescribe（只是可及名、按下态、禁用这类声明变了）
       if (full)
         onChange()
       else
@@ -206,11 +223,14 @@ export function trackOverflowLayout(win: Window & typeof globalThis, options: Tr
   const scheduleMeasure = (): void => schedule(true)
 
   const resizeObserver = createResizeObserver(win, scheduleMeasure)
+  // 重新登记要观察尺寸的节点：容器加上当前所有条目
   const observeAll = (): void => {
+    // 宿主没有 ResizeObserver：不观察
     if (!resizeObserver)
       return
     resizeObserver.disconnect()
     resizeObserver.observe(container)
+    // 条目逐个登记
     for (const node of nodes())
       resizeObserver.observe(node)
   }
@@ -219,6 +239,7 @@ export function trackOverflowLayout(win: Window & typeof globalThis, options: Tr
   const MutationObserverCtor = win.MutationObserver
   const mutationObserver = typeof MutationObserverCtor === 'function'
     ? new MutationObserverCtor((records) => {
+        // 有子节点增减就重新登记观察对象；除纯属性变化外都要重新量
         if (records.some(record => record.type === 'childList'))
           observeAll()
         schedule(records.some(record => record.type !== 'attributes'))
@@ -238,6 +259,7 @@ export function trackOverflowLayout(win: Window & typeof globalThis, options: Tr
 
   return () => {
     disposed = true
+    // 还排着的帧撤掉
     if (frame)
       win.cancelAnimationFrame(frame)
     resizeObserver?.disconnect()

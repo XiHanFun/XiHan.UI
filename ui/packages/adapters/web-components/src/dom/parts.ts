@@ -22,6 +22,7 @@ export function discoverParts(
   const visited = new Set<Element>()
   const hostOwner = host.tagName.toLowerCase().replace(/^xh-/, '')
 
+  // 把一个节点记进部件表：每个节点只记一次；声明归给别的宿主的不认；没有 data-xh-part 的不记
   const collect = (el: HTMLElement): void => {
     if (visited.has(el))
       return
@@ -45,7 +46,9 @@ export function discoverParts(
    * 典型是流式正文里挂进来的行内引用角标，它们在 xh-markdown-stream 里，却是外层 xh-citation 的 trigger。
    */
   function claimNested(nested: Element): void {
+    // 嵌套子树里显式声明归本宿主的角色节点
     for (const el of Array.from(nested.querySelectorAll<HTMLElement>(`[${PART_OWNER_ATTR}="${hostOwner}"]`))) {
+      // 只认离它最近的那台同类宿主；再往里嵌的归那一台自己
       if (el.parentElement?.closest(host.localName) !== host)
         continue
       collect(el)
@@ -53,6 +56,7 @@ export function discoverParts(
     }
   }
 
+  // 往下遍历子节点：嵌套的 xh-* 元素不钻进去（归它自己管），其余逐个记进部件表并继续往下
   function walk(node: Element): void {
     for (const child of Array.from(node.children)) {
       if (child.tagName.toLowerCase().startsWith('xh-')) {
@@ -75,6 +79,7 @@ export function discoverParts(
   }
 
   walk(host)
+  // 外部根同样先记进部件表，再往下遍历
   for (const root of externalRoots) {
     collect(root)
     walk(root)

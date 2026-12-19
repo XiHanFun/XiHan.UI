@@ -56,6 +56,7 @@ export const XhFloatButtonRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FloatButtonRootSlotProps) => VNode[]
   }>,
+  // 先把开合与位置的变化接成 emit（update:xxx 供 v-model 用），再建状态机并下发上下文，最后渲染根壳：根节点引用交给机器，插槽拿到 open 与 setOpen
   setup(props, { slots, emit }) {
     const notify: FloatButtonNotifiers = {
       onOpenChange: (details) => {
@@ -80,6 +81,7 @@ export const XhFloatButtonRoot = defineComponent({
 /** 原生 button：Enter / Space 的激活与 Tab 停靠都由平台提供。 */
 export const XhFloatButtonTrigger = defineComponent({
   name: 'XhFloatButtonTrigger',
+  // 触发按钮
   setup(_, { slots }) {
     const ctx = useFloatButtonContext()
     return () => h('button', ctx.api.value.getTriggerProps(), slots.default?.())
@@ -89,6 +91,7 @@ export const XhFloatButtonTrigger = defineComponent({
 /** 展开的动作组；收起时带 hidden，其中的按钮一并退出 Tab 序列。 */
 export const XhFloatButtonList = defineComponent({
   name: 'XhFloatButtonList',
+  // 展开的动作组
   setup(_, { slots }) {
     const ctx = useFloatButtonContext()
     return () => h('div', ctx.api.value.getListProps(), slots.default?.())

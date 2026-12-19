@@ -56,6 +56,7 @@ export type KeyTextTable = Readonly<Record<string, string | { readonly mac: stri
 /** 按归一化键名查表；表里没有的键（字母、数字、标点）用大写形式，单个字母正好读成字母本身。 */
 export function keyText(table: KeyTextTable, key: string, platform: KbdResolvedPlatform): string {
   const hit = Object.hasOwn(table, key) ? table[key] : undefined
+  // 表里没有这个键：字母、数字、标点直接用大写形式
   if (hit === undefined)
     return key.toUpperCase()
   return typeof hit === 'string' ? hit : hit[platform]
@@ -180,6 +181,7 @@ function resolveMod(platform: KbdResolvedPlatform): HotkeyModifier {
 /** 单个词翻成一枚键。 */
 function toSegment(source: string, platform: KbdResolvedPlatform, text: HotkeyText): HotkeySegment {
   const alias = lookup(MODIFIER_ALIAS, source.toLowerCase())
+  // 是修饰键别名
   if (alias) {
     const key = alias === 'Mod' ? resolveMod(platform) : alias
     return {
@@ -250,6 +252,7 @@ const ARIA_KEY_VALUE: Record<string, string> = { Space: ' ', Plus: '+' }
 export function ariaKeyshortcut(keys: readonly string[] | undefined, platform?: KbdPlatform): string | undefined {
   const segments = formatHotkey(keys, platform)
   const mains = segments.filter(segment => !segment.modifier)
+  // 必须恰好一个主键，只有修饰键或多个主键的组合按不出来
   if (mains.length !== 1)
     return undefined
   const modifiers = new Set(segments.filter(segment => segment.modifier).map(segment => segment.key))
@@ -269,6 +272,7 @@ export function parseAriaKeyshortcuts(value: string | null | undefined): readonl
     const keys = shortcut.split('+')
     const main = keys.at(-1)!
     const modifiers = keys.slice(0, -1)
+    // 主键为空、或主键本身是修饰键、或前面有不是修饰键的词：这一条不合写法，丢掉
     if (main === '' || ARIA_MODIFIERS.has(main) || !modifiers.every(key => ARIA_MODIFIERS.has(key)))
       return []
     return [[...modifiers, lookup(ARIA_KEY_VALUE, main) ?? main]]
@@ -282,10 +286,13 @@ export function parseAriaKeyshortcuts(value: string | null | undefined): readonl
  * 只比 key 的话带 Alt 的组合在 Mac 上永远命中不了。
  */
 function hitsMainKey(event: HotkeyEvent, key: string): boolean {
+  // 先直接比 event.key，不区分大小写
   if (event.key.toLowerCase() === key.toLowerCase())
     return true
+  // 字母键回退到物理键位 KeyX：Mac 上按住 ⌥ 会改写 event.key
   if (/^[a-z]$/i.test(key))
     return event.code === `Key${key.toUpperCase()}`
+  // 数字键同理回退到 DigitN
   if (/^\d$/.test(key))
     return event.code === `Digit${key}`
   return false
@@ -337,8 +344,10 @@ const SYMBOL_CODE: Record<string, string> = {
  * 按物理键位比（表里没有的符号仍比 event.key），按出来的字是什么不管。
  */
 function hitsSymbolKey(event: HotkeyEvent, key: string, shift: boolean): boolean {
+  // 没写 Shift：只看按出来的字符，Shift 按没按下都算
   if (!shift)
     return event.key === key
+  // 写了 Shift 却没按着 Shift
   if (!event.shiftKey)
     return false
   const code = lookup(SYMBOL_CODE, key)
@@ -359,9 +368,11 @@ export function matchesHotkey(
 ): boolean {
   const segments = formatHotkey(keys, platform)
   const mains = segments.filter(segment => !segment.modifier)
+  // 必须恰好一个主键，否则组合按不出来，永不命中
   if (mains.length !== 1)
     return false
   const modifiers = new Set(segments.filter(segment => segment.modifier).map(segment => segment.key))
+  // 修饰键逐个全等：多按或少按任何一个都不命中
   if (event.metaKey !== modifiers.has('Meta'))
     return false
   if (event.ctrlKey !== modifiers.has('Control'))
@@ -369,8 +380,10 @@ export function matchesHotkey(
   if (event.altKey !== modifiers.has('Alt'))
     return false
   const main = mains[0]!.key
+  // 符号键的 Shift 另算，不参与上面的全等比较
   if (isSymbolKey(main))
     return hitsSymbolKey(event, main, modifiers.has('Shift'))
+  // 非符号键：Shift 也要全等
   if (event.shiftKey !== modifiers.has('Shift'))
     return false
   return hitsMainKey(event, main)
@@ -396,13 +409,17 @@ const NON_TYPING_INPUT_TYPES = new Set([
  * 它们按键盘不产生文字。
  */
 export function isTypingTarget(target: EventTarget | null): boolean {
+  // 不是 HTML 元素（如 document、window 或 null）
   if (!isHTMLElement(target))
     return false
+  // 可编辑区（contenteditable）
   if (target.isContentEditable)
     return true
   const tag = target.tagName.toLowerCase()
+  // 多行文本框和下拉框都会吃键盘输入
   if (tag === 'textarea' || tag === 'select')
     return true
+  // 其余非 input 元素（按钮、链接等）不是打字的地方
   if (tag !== 'input')
     return false
   return !NON_TYPING_INPUT_TYPES.has((target as HTMLInputElement).type)

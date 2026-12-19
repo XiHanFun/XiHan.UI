@@ -76,6 +76,7 @@ export const XhTextFieldRoot = defineComponent({
     default?: (props: TextFieldRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // 先把 value-change 同步成 update:value，再并入表单控件与全局配置建出机器；渲染时有默认插槽交给作者，否则按标准结构铺
   setup(props, { slots, emit }) {
     const notify: TextFieldProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -103,6 +104,7 @@ export const XhTextFieldRoot = defineComponent({
 
 export const XhTextFieldLabel = defineComponent({
   name: 'XhTextFieldLabel',
+  // 标题部件：渲出来就登记，让输入框的 aria-labelledby 指向它
   setup(_, { slots }) {
     const ctx = useTextFieldContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -114,6 +116,7 @@ export const XhTextFieldLabel = defineComponent({
 
 export const XhTextFieldControl = defineComponent({
   name: 'XhTextFieldControl',
+  // 视觉盒部件：输入框与清空按钮的容器
   setup(_, { slots }) {
     const ctx = useTextFieldContext()
     // 视觉盒：输入框与清空按钮都放进来，皮肤把描边、底色、聚焦环画在它身上
@@ -127,6 +130,7 @@ export const XhTextFieldInput = defineComponent({
     /** 输入框渲染为哪个标签，默认 input；写 textarea 即多行宿主，接入 autoSize 自动高度。 */
     as: { type: String as PropType<TextFieldInputHost>, default: 'input' },
   },
+  // 输入框部件：渲染 input 或 textarea，叠上字段接线；多行宿主按 autoSize 量高
   setup(props) {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -134,13 +138,17 @@ export const XhTextFieldInput = defineComponent({
     const fieldLabel = useFieldLabelWiring()
     const ctx = useTextFieldContext()
     const el = ref<HTMLTextAreaElement | null>(null)
+    // 记下多行宿主节点；宿主换了节点时旧 textarea 归还内联样式
     const setInputRef = (node: unknown): void => {
       const next = props.as === 'textarea' ? node as HTMLTextAreaElement | null : null
+      // 宿主换了节点（input 与 textarea 互换）：旧 textarea 归还内联样式
       if (el.value && el.value !== next)
         autoSizeTextarea(el.value, false)
       el.value = next
     }
+    // 按当前 autoSize 给多行宿主量一次高
     const syncAutoSize = (): void => {
+      // 当前宿主是单行 input：没有 textarea 可量
       if (el.value)
         autoSizeTextarea(el.value, ctx.api.value.autoSize)
     }
@@ -148,6 +156,7 @@ export const XhTextFieldInput = defineComponent({
     onMounted(syncAutoSize)
     onUpdated(syncAutoSize)
     onBeforeUnmount(() => {
+      // 卸载前归还接管的内联样式，放掉节点引用
       if (el.value)
         autoSizeTextarea(el.value, false)
       el.value = null
@@ -163,6 +172,7 @@ export const XhTextFieldInput = defineComponent({
 
 export const XhTextFieldPrefix = defineComponent({
   name: 'XhTextFieldPrefix',
+  // 前缀部件：装饰段（货币符、图标等）
   setup(_, { slots }) {
     const ctx = useTextFieldContext()
     return () => h('span', ctx.api.value.getPrefixProps(), slots.default?.())
@@ -171,6 +181,7 @@ export const XhTextFieldPrefix = defineComponent({
 
 export const XhTextFieldSuffix = defineComponent({
   name: 'XhTextFieldSuffix',
+  // 后缀部件：装饰段（单位、图标等）
   setup(_, { slots }) {
     const ctx = useTextFieldContext()
     return () => h('span', ctx.api.value.getSuffixProps(), slots.default?.())
@@ -180,6 +191,7 @@ export const XhTextFieldSuffix = defineComponent({
 /** 在途指示：盒里输入框之后的一枚加载环，未开启 loading 时收起；对读屏隐藏，在途经输入框的 aria-busy 上报。 */
 export const XhTextFieldLoading = defineComponent({
   name: 'XhTextFieldLoading',
+  // 在途指示部件：没开 loading 时由 connect 收起
   setup(_, { slots }) {
     const ctx = useTextFieldContext()
     return () => h('span', ctx.api.value.getLoadingProps(), slots.default?.())
@@ -188,6 +200,7 @@ export const XhTextFieldLoading = defineComponent({
 
 export const XhTextFieldClearTrigger = defineComponent({
   name: 'XhTextFieldClearTrigger',
+  // 清空按钮部件：点击清值并通知 clear，焦点回到输入框
   setup(_, { slots }) {
     const ctx = useTextFieldContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -200,6 +213,7 @@ export const XhTextFieldCount = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: TextFieldCountSlotProps) => VNode[]
   }>,
+  // 字数部件：没写插槽时显示「已用 / 上限」，没设上限只显示已用
   setup(_, { slots }) {
     const ctx = useTextFieldContext()
     return () => {
@@ -228,6 +242,7 @@ const TEXT_FIELD_PARTS = {
 const XhTextFieldTextarea = defineComponent({
   name: 'XhTextFieldTextarea',
   inheritAttrs: false,
+  // 把 as 固定成 textarea，其余属性透传给 XhTextFieldInput，供多行标准结构使用
   setup(_, { attrs, slots }) {
     return () => h(XhTextFieldInput, { ...attrs, as: 'textarea' }, slots)
   },

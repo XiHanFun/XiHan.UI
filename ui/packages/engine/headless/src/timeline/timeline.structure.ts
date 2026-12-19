@@ -32,13 +32,16 @@ type TimelineNode = StructureNode<(typeof TIMELINE_STRUCTURE_PARTS)[number]>
 /** 内容里的三块，次序是时刻、标题、说明，给了哪一项才铺哪一块；机读时间写在 time 上。 */
 function contentStructure(meta: TimelineNodeMeta): TimelineNode[] {
   const out: TimelineNode[] = []
+  // 给了时刻才铺 time；作者另给 datetime 时写成机读属性
   if (meta.time != null) {
     out.push(meta.datetime != null
       ? { key: 'time', tag: 'time', part: 'time', attrs: { datetime: meta.datetime }, text: meta.time }
       : { key: 'time', tag: 'time', part: 'time', text: meta.time })
   }
+  // 给了标题才铺
   if (meta.title != null)
     out.push({ key: 'title', tag: 'div', part: 'title', text: meta.title })
+  // 给了说明才铺
   if (meta.description != null)
     out.push({ key: 'description', tag: 'div', part: 'description', text: meta.description })
   return out
@@ -47,6 +50,7 @@ function contentStructure(meta: TimelineNodeMeta): TimelineNode[] {
 /** 一条事件：坐标列（给了 label 才铺）、圆点、连线、内容；语气写在条目上，圆点从条目取。 */
 function itemStructure(meta: TimelineNodeMeta): TimelineNode {
   const children: TimelineNode[] = []
+  // 给了坐标 label 才铺坐标列
   if (meta.label != null)
     children.push({ key: 'label', tag: 'div', part: 'label', text: meta.label })
   children.push(

@@ -32,9 +32,11 @@ const translationsCache = new WeakMap<object, FunnelChartTranslations>()
 
 /** 合并作者给的文案；同一个覆盖对象只合并一次，管线的无障碍段才不会因为文案对象每次新建而重算。 */
 export function funnelTranslations(overrides: Partial<FunnelChartTranslations> | undefined): FunnelChartTranslations {
+  // 作者没给覆盖：直接用缺省文案
   if (!overrides)
     return FUNNEL_TRANSLATIONS
   let hit = translationsCache.get(overrides)
+  // 这个覆盖对象还没合并过：合并后记下，下次直接取
   if (!hit) {
     hit = resolveChartTranslations(FUNNEL_TRANSLATIONS, overrides)
     translationsCache.set(overrides, hit)
@@ -75,11 +77,13 @@ export function funnelModelOf(source: FunnelModelSource): FunnelModel {
 
 /** 引用在可见阶段里的次序；隐藏或已不在数据里的阶段返回 −1。 */
 export function funnelStageIndex(model: FunnelModel, ref: ChartDatumRef | null | undefined): number {
+  // 没给引用：不在任何阶段上
   if (!ref)
     return -1
   return model.derived.visible.findIndex(s => s.spec.id === ref.seriesId)
 }
 
+/** 阶段 → 数据引用：序列名取阶段名，序号取它在原数据里的行。 */
 function refOf(stage: FunnelStage): ChartDatumRef {
   return { seriesId: stage.spec.id, index: stage.spec.row }
 }
@@ -98,13 +102,16 @@ export function funnelFirstRef(model: FunnelModel): ChartDatumRef | null {
 /** 悬停、聚焦或点击到某个阶段时报告的内容：数值与两种转化率。 */
 export function funnelDetails(model: FunnelModel, ref: ChartDatumRef): ChartDatumDetails | null {
   const at = funnelStageIndex(model, ref)
+  // 阶段被隐藏或已不在数据里：没有可报告的内容
   if (at < 0)
     return null
   const stage = model.derived.visible[at]!
   const anchor = model.scene?.geometry.get(stage.spec.id)?.anchor ?? { x: 0, y: 0 }
   const formatted: Record<string, string> = { key: stage.spec.name, value: model.formats.value(stage.spec.value) }
+  // 第一阶段没有相对上一阶段的转化率，有值才写入
   if (stage.previous != null)
     formatted.previous = model.formats.rate(stage.previous)
+  // 相对第一阶段的转化率同理，有值才写入
   if (stage.first != null)
     formatted.first = model.formats.rate(stage.first)
   return {
@@ -130,12 +137,16 @@ export interface FunnelActive {
 /** 激活的阶段：指针优先，其次键盘，都没有时看受控的 activeKey（另一张图联动过来的阶段名）。 */
 export function funnelActive(model: FunnelModel, context: Pick<ChartBaseContext, 'hover' | 'focused' | 'focusWithin' | 'dismissed' | 'activeKey'>): FunnelActive | null {
   const source = chartActiveSource(context)
+  // 指针悬停优先：悬停的阶段还在图里才算
   if (source === 'pointer' && context.hover && funnelStageIndex(model, context.hover.ref) >= 0)
     return { ref: context.hover.ref, source }
+  // 其次是键盘焦点的阶段
   if (source === 'keyboard' && context.focused && funnelStageIndex(model, context.focused) >= 0)
     return { ref: context.focused, source }
+  // 都没有时看外部联动：没被收起、给了 activeKey 才查
   if (source == null && !context.dismissed && context.activeKey != null) {
     const stage = model.derived.visible.find(s => s.spec.name === String(context.activeKey))
+    // 按阶段名在可见阶段里找，找得到才算（来源记为 linked）
     if (stage)
       return { ref: refOf(stage), source: 'linked' }
   }
@@ -149,6 +160,7 @@ export function funnelActive(model: FunnelModel, context: Pick<ChartBaseContext,
 export function funnelNavTarget(model: FunnelModel, from: ChartDatumRef, intent: ChartNavIntent): ChartDatumRef | null {
   const visible = model.derived.visible
   const at = funnelStageIndex(model, from)
+  // 起点不在可见阶段里（已隐藏）：没处可走
   if (at < 0)
     return null
   const page = chartPageSize(visible.length)
@@ -165,6 +177,7 @@ export function funnelNavTarget(model: FunnelModel, from: ChartDatumRef, intent:
             : intent === 'page-prev'
               ? Math.max(0, at - page)
               : at
+  // 原地不动，或越过了两端：不移动
   if (target === at || target < 0 || target >= visible.length)
     return null
   return refOf(visible[target]!)
@@ -173,10 +186,13 @@ export function funnelNavTarget(model: FunnelModel, from: ChartDatumRef, intent:
 /** 指针命中：落在哪个阶段的那一行里就是哪个阶段，窄的阶段两侧的空白也算，指着那一行就能读。 */
 export function funnelHitTest(model: FunnelModel, _x: number, y: number): ChartDatumRef | null {
   const scene = model.scene
+  // 还没排好版：命中不了
   if (!scene)
     return null
   const gap = scene.layout.metrics.gap
+  // 落在某个阶段那一行里（含上下各半个间隙）就命中它，只看纵向
   for (const g of scene.layout.stages) {
+    // 阶段行的纵向范围：含上下各半个间隙
     if (y >= g.y - gap / 2 && y <= g.y + g.height + gap / 2)
       return refOf(g.stage)
   }
@@ -188,9 +204,11 @@ const EMPTY_OVERLAY: FunnelOverlay = Object.freeze({ over: [] })
 /** 前景层：键盘聚焦时在阶段外画一圈焦点环，隔一道表面间隙；形状随阶段。 */
 export function funnelOverlay(model: FunnelModel, focused: { ref: ChartDatumRef, ring: boolean } | null): FunnelOverlay {
   const scene = model.scene
+  // 还没排好版，或不需要画焦点环（鼠标聚焦）：不画
   if (!scene || !focused?.ring)
     return EMPTY_OVERLAY
   const g = scene.geometry.get(focused.ref.seriesId)
+  // 聚焦的阶段不在图里：不画
   if (!g)
     return EMPTY_OVERLAY
   const inset = scene.layout.metrics.gap + 1
@@ -213,15 +231,19 @@ export function funnelOverlay(model: FunnelModel, focused: { ref: ChartDatumRef,
 
 /** 提示框的内容：头部是阶段名，下面是数值与两种转化率（第一阶段只有数值）。 */
 export function funnelTooltip(model: FunnelModel, active: FunnelActive | null, translations: FunnelChartTranslations): FunnelTooltipModel | null {
+  // 没有激活的阶段：没有提示框
   if (!active)
     return null
   const at = funnelStageIndex(model, active.ref)
+  // 激活的阶段已不在可见阶段里：没有提示框
   if (at < 0)
     return null
   const stage = model.derived.visible[at]!
   const rows: FunnelTooltipModel['rows'][number][] = [{ key: 'value', name: translations.valueLabel, value: model.formats.value(stage.spec.value) }]
+  // 有相对上一阶段的转化率才加这一行
   if (stage.previous != null)
     rows.push({ key: 'previous', name: translations.previousLabel, value: model.formats.rate(stage.previous) })
+  // 有相对第一阶段的转化率才加这一行
   if (stage.first != null)
     rows.push({ key: 'first', name: translations.firstLabel, value: model.formats.rate(stage.first) })
   return { header: stage.spec.name, rows }

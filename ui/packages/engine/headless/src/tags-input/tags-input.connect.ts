@@ -29,6 +29,7 @@ function atInputStart(el: HTMLInputElement): boolean {
   return (start == null || start === 0) && (end == null || end === 0)
 }
 
+/** 把标签输入框的机器状态投影成三端共用的 connect 接口：各部件属性、事件处理与派生量。 */
 export function connectTagsInput<T extends PropTypes>(
   service: Service<TagsInputSchema>,
   normalize: NormalizeProps<T>,
@@ -90,8 +91,10 @@ export function connectTagsInput<T extends PropTypes>(
 
   /** 往左走一格；已经在第一个就停住，不回绕。 */
   const prevTag = (from: string | null): string | null => {
+    // 没有标签：没处可走
     if (count === 0)
       return null
+    // 光标还在输入框：往左走到最后一个标签
     if (from == null)
       return value[count - 1]!
     const index = value.indexOf(from)
@@ -100,6 +103,7 @@ export function connectTagsInput<T extends PropTypes>(
 
   /** 往右走一格；走出末尾即返回 null，光标交回输入框。 */
   const nextTag = (from: string | null): string | null => {
+    // 光标已在输入框里：没有再往右的标签
     if (from == null)
       return null
     const index = value.indexOf(from)
@@ -130,7 +134,9 @@ export function connectTagsInput<T extends PropTypes>(
         closable: true,
         open,
         translations: { close: label.deleteItem(item.value) },
+        // 标签的删除钮被按下（open 变 false）：摘掉这一枚，焦点原来在这一枚里就交回输入框
         onOpenChange: ({ open: next }) => {
+          // 只处理收起，打开不用管
           if (next)
             return
           // 判据是焦点当下正落在这一枚里：删完钮就没了，焦点会掉到 body 上。
@@ -221,11 +227,13 @@ export function connectTagsInput<T extends PropTypes>(
       'aria-label': prop('ariaLabel'),
       // 显式 true/false：省略是没说，显式 false 是明确说了不是
       'aria-disabled': disabled ? 'true' : 'false',
+      // 点在容器空白处：把焦点交给输入框
       'onPointerDown': (event: PointerEvent) => {
         // 只认容器自己的空白处，点在标签、删除按钮、输入框上时各归各的处理器
         if (event.currentTarget !== event.target || event.button !== 0 || disabled)
           return
         const input = inputOf(event.currentTarget as HTMLElement)
+        // 找不到输入框：不处理
         if (!input)
           return
         // 挡掉浏览器把容器设成 activeElement 的默认行为，焦点直接给输入框
@@ -257,16 +265,20 @@ export function connectTagsInput<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
       'data-readonly': dataAttr(readOnly),
       'data-invalid': dataAttr(invalid),
+      // 输入文字变化：交给机器（打出断词符会断成标签），再把框里的文字对回机器的结果
       'onInput': (event: Event) => {
         const el = event.currentTarget as HTMLInputElement
         send({ type: 'INPUT.CHANGE', value: el.value })
         // 机器可能把这一次输入改写掉（断词、只剩空白、受控宿主不写回）；
         // 值若没变宿主不会重渲，须手动把框里的文本对回来
         const next = context.get('inputValue')
+        // 框里的文字与机器的结果不一致：改回去
         if (el.value !== next)
           el.value = next
       },
+      // 粘贴：开了 addOnPaste 时按断词符拆成标签一并加入；不能整体加入时交回浏览器照常粘贴
       'onPaste': (event: ClipboardEvent) => {
+        // 不可编辑或没开粘贴成标签：交给浏览器
         if (!editable || !prop('addOnPaste'))
           return
         const tags = splitTags(event.clipboardData?.getData('text') ?? '', delimiters)
@@ -279,16 +291,20 @@ export function connectTagsInput<T extends PropTypes>(
         event.preventDefault()
         send({ type: 'TAG.ADD', values: tags })
       },
+      // 输入框失焦：焦点真的离开整个组件才交给机器，按 blurBehavior 处理剩下的文字
       'onBlur': (event: FocusEvent) => {
+        // 禁用或只读：不处理
         if (!editable)
           return
         // 只有焦点真的离开整个组件才算失焦；点删除按钮、跳进就地编辑框都还在组件里
         const el = event.currentTarget as HTMLElement
         const owner = el.closest<HTMLElement>(parts.root.selector) ?? el.closest<HTMLElement>(parts.control.selector)
+        // 焦点仍在组件内（如点了删除钮、进了就地编辑框）：不算离开
         if (contains(owner, event.relatedTarget as Node | null))
           return
         send({ type: 'INPUT.BLUR' })
       },
+      // 键盘：Enter 提交文字或进入编辑，Escape 退出标签导航，Backspace / Delete 删除，方向键与 Home / End 在标签间走
       'onKeyDown': (event: KeyboardEvent) => {
         // 带 Ctrl/Meta/Alt 的组合归浏览器与读屏，一律不接
         if (!editable || hasCommandModifier(event))
@@ -342,7 +358,9 @@ export function connectTagsInput<T extends PropTypes>(
           return
         }
 
+        // Delete 只删光标所在（高亮）的标签
         if (event.key === 'Delete') {
+          // 没有高亮的标签：不接管
           if (highlightedValue == null)
             return
           event.preventDefault()
@@ -352,6 +370,7 @@ export function connectTagsInput<T extends PropTypes>(
 
         // 左键只在光标贴着最左端且没有选区时才接管，否则会把光标左移吞掉
         if (event.key === 'ArrowLeft') {
+          // 没有标签，或光标不在输入框最左端（含有选区）：交给浏览器
           if (count === 0 || !atInputStart(el))
             return
           event.preventDefault()
@@ -390,6 +409,7 @@ export function connectTagsInput<T extends PropTypes>(
     getItemPreviewProps: item => mergeProps<T['element']>(
       hostedTag(item).getRootProps(),
       normalize.element({
+        // 双击预览：开了就地编辑就进入编辑
         onDblclick: () => {
           if (canEditTags)
             send({ type: 'TAG.EDIT', value: item.value })
@@ -406,6 +426,7 @@ export function connectTagsInput<T extends PropTypes>(
       hostedTag(item).getCloseTriggerProps(),
       normalize.button({
         tabindex: -1,
+        // 按下删除钮不抢走输入框的焦点
         onPointerDown: (event: PointerEvent) => {
           // 只认主键，右键留给上下文菜单；焦点留在输入框，删完还能接着打字
           if (event.button === 0)
@@ -429,14 +450,19 @@ export function connectTagsInput<T extends PropTypes>(
       'readonly': readOnly || undefined,
       // 编辑框没有可见标题，不给名字读屏只会念编辑框
       'aria-label': label.editTagInput(item.value),
+      // 就地编辑框输入：只在正编辑这一枚时同步编辑缓冲
       'onInput': (event: Event) => {
+        // 不是正在编辑的这一枚：忽略
         if (editedValue !== item.value)
           return
         send({ type: 'EDIT.CHANGE', value: (event.currentTarget as HTMLInputElement).value })
       },
+      // 就地编辑框键盘：Enter 提交改写，Escape 取消，其余按键不接管
       'onKeyDown': (event: KeyboardEvent) => {
+        // 不是正在编辑的这一枚，或带命令修饰键：不接
         if (editedValue !== item.value || hasCommandModifier(event))
           return
+        // 只认 Enter 与 Escape
         if (event.key !== 'Enter' && event.key !== 'Escape')
           return
         // 输入框先拿到再送事件：改成空白等于删掉标签，整块节点会随之离开文档
@@ -449,6 +475,7 @@ export function connectTagsInput<T extends PropTypes>(
         if (!rejected)
           back?.focus()
       },
+      // 编辑框失焦：提交改写
       'onBlur': () => {
         // 判据是本节点正是当下在编辑的那一个，别的编辑框迟到的失焦不该提交这次编辑
         if (editedValue !== item.value)
@@ -468,6 +495,7 @@ export function connectTagsInput<T extends PropTypes>(
         pressed: context.get('pressed'),
         press,
         label: label.clearTrigger,
+        // 点清空钮：清空标签与文字，焦点先交回输入框，再单独通知 onClear
         onClear: (event: MouseEvent) => {
           const el = event.currentTarget as HTMLElement
           // 清完这个按钮会收起，收起的元素持不住焦点，须先把焦点交回输入框

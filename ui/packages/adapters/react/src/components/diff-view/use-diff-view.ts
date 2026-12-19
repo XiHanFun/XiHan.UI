@@ -23,6 +23,7 @@ export interface DiffViewContext {
   registerHeader: () => () => void
 }
 
+/** 建差异视图机器并接 connect；头部在场数转成 labelled 传给机器，决定表格名字指向头部还是文件路径。 */
 export function useDiffView(props: Props): DiffViewContext {
   const scope = useReactScope()
   const [headerCount, setHeaderCount] = useState(0)

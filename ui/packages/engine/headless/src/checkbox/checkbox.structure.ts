@@ -46,6 +46,7 @@ export function checkboxStructure(options: CheckboxStructureOptions = {}): Check
       ? { key: 'indicator', tag: 'span', part: 'indicator', slot: { name: 'indicator' } }
       : { key: 'indicator', tag: 'span', part: 'indicator' },
   ]
+  // 要提交表单才带影子输入
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

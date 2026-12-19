@@ -64,6 +64,7 @@ export function buildHeatmapThresholds(max: number, levels: number): number[] {
   const peak = Math.max(1, Math.floor(max))
   const edges = steps > 1 ? scaleQuantize({ domain: [0, peak], levels: steps }).thresholds() : []
   const out: number[] = []
+  // 每档的下界至少比上一档大 1，低档不会被挤空
   for (const edge of [0, ...edges]) {
     const previous = out.at(-1) ?? 0
     out.push(Math.max(previous + 1, Math.ceil(edge)))
@@ -79,8 +80,10 @@ export function normalizeHeatmapThresholds(thresholds: readonly number[]): numbe
 /** 同一组分界只建一次比例尺：一张网格几百格都查同一把尺。 */
 const levelScales = new WeakMap<readonly number[], LevelScale>()
 
+/** 按分界值取档位标尺；同一个分界数组只建一次（按数组引用缓存）。 */
 function levelScaleOf(thresholds: readonly number[]): LevelScale {
   let scale = levelScales.get(thresholds)
+  // 这组分界值还没建过标尺：建好存下
   if (!scale) {
     scale = scaleThreshold({ thresholds: normalizeHeatmapThresholds(thresholds) })
     levelScales.set(thresholds, scale)
@@ -90,6 +93,7 @@ function levelScaleOf(thresholds: readonly number[]): LevelScale {
 
 /** 计数落在第几档：没有数据恒是第 0 档，thresholds 每越过一条就进一档。 */
 export function heatmapLevelOf(count: number, thresholds: readonly number[]): number {
+  // 没有数据（计数不大于 0）恒是第 0 档
   if (!(count > 0))
     return 0
   return levelScaleOf(thresholds).map(count) ?? 0
@@ -114,6 +118,7 @@ export function heatmapScaleOfValues(
   let min = 0
   let total = 0
   const seen: number[] = []
+  // 一遍扫出最大值、最小值与总和
   for (const value of values) {
     total += value
     seen.push(value)
@@ -130,6 +135,7 @@ export function heatmapScaleOfValues(
     : max
   const continuous = !!options.continuous
   const declared = options.thresholds ? normalizeHeatmapThresholds(options.thresholds) : []
+  // 作者写了分界值：以它为准，档数随之定死
   if (declared.length > 0)
     return { levels: declared.length + 1, thresholds: declared, max, min, total, mode, midpoint, extent, continuous, declared: true }
   // 档数非数字（属性写成 levels="abc" 就是 NaN）时退回缺省：
@@ -146,6 +152,7 @@ export function heatmapScaleOfValues(
 
 /** 0-100，留两位小数；满档一端为 0 时恒为 0。 */
 function positionOf(amount: number, extent: number): number {
+  // 满档一端或数值不大于 0：位置恒在起点
   if (!(extent > 0) || !(amount > 0))
     return 0
   return Math.round(Math.min(1, amount / extent) * 10000) / 100
@@ -158,6 +165,7 @@ function positionOf(amount: number, extent: number): number {
  * 低于中点走负向一侧、高于中点走正向一侧。连续色阶不改档位，只让位置跟着数值走。
  */
 export function heatmapPlaceOf(value: number, scale: HeatmapScale): { level: number, polarity: HeatmapPolarity | null, percent: number } {
+  // 发散色阶：按离中点的距离分档，高于或低于中点决定走哪一侧
   if (scale.mode === 'diverging') {
     const offset = value - scale.midpoint
     const distance = Math.abs(offset)
@@ -184,11 +192,14 @@ export function heatmapPlaceOf(value: number, scale: HeatmapScale): { level: num
 export function heatmapLegendEntries(scale: HeatmapScale): HeatmapLegendEntry[] {
   const top = Math.max(1, scale.levels - 1)
   const at = (level: number): number => heatmapLevelPercent(level, scale.levels)
+  // 发散色阶：负向满档 → 中点 → 正向满档，两侧对称
   if (scale.mode === 'diverging') {
     const out: HeatmapLegendEntry[] = []
+    // 负向一侧从满档排到第 1 档
     for (let level = top; level >= 1; level--)
       out.push({ level, polarity: 'negative', percent: at(level) })
     out.push({ level: 0, polarity: null, percent: 0 })
+    // 正向一侧从第 1 档排到满档
     for (let level = 1; level <= top; level++)
       out.push({ level, polarity: 'positive', percent: at(level) })
     return out
@@ -201,6 +212,7 @@ export function heatmapScaleOf(options: HeatmapGridOptions, counts: Map<string, 
   const startTime = parseHeatmapDate(options.startDate)
   const endTime = parseHeatmapDate(options.endDate)
   const inRange: number[] = []
+  // 只取日期合法、且落在区间内的天
   for (const [date, count] of counts) {
     const time = parseHeatmapDate(date)
     if (time == null)

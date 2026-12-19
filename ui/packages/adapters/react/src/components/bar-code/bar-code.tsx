@@ -64,6 +64,7 @@ export function XhBarCode({
   } satisfies BarCodeProps, reactNormalize)
 
   const geometry: ReactElement[] = []
+  // 有条才画那一条合并的 path
   if (api.path !== '')
     geometry.push(<path key="bars" data-xh-geom="bars" d={api.path} />)
   api.text.forEach((run, i) => {

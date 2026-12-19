@@ -40,6 +40,7 @@ interface Slot {
   parent: Element | null
 }
 
+/** 记下条目此刻的排布位：相对 offsetParent 的位置与尺寸，换位时拿它与新位置比较。 */
 function slotOf(el: HTMLElement): Slot {
   return { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight, parent: el.offsetParent }
 }
@@ -47,6 +48,7 @@ function slotOf(el: HTMLElement): Slot {
 /** 计算样式里正在生效的 translate（上一段换位的过渡还没走完时不为零）。 */
 function currentTranslate(el: HTMLElement, win: Window): [number, number] {
   const value = win.getComputedStyle(el).translate
+  // 没有 translate（none）：当前没有补偿位移
   if (!value || value === 'none')
     return [0, 0]
   const [x = '0', y = '0'] = value.split(/\s+/)
@@ -61,13 +63,16 @@ function currentTranslate(el: HTMLElement, win: Window): [number, number] {
  * 返回这一次有没有真的推出去（没位移、translate 通道下正在播关键帧的不算）。
  */
 function shift(el: HTMLElement, dx: number, dy: number, win: Window, channel: 'translate' | 'transform' = 'translate'): boolean {
+  // 没有位移：不用补偿
   if (dx === 0 && dy === 0)
     return false
+  // transform 通道：交给 glideBy 沿 transform 走一段
   if (channel === 'transform') {
     glideBy(el, dx, dy)
     return true
   }
   const running = el.getAnimations?.().some(animation => 'animationName' in animation && animation.playState === 'running')
+  // translate 通道下条目正在播进退场关键帧：关键帧也写 translate，补偿会被盖掉，放弃
   if (running)
     return false
   const [cx, cy] = currentTranslate(el, win)
@@ -77,9 +82,11 @@ function shift(el: HTMLElement, dx: number, dy: number, win: Window, channel: 't
   el.style.setProperty('translate', `${dx + cx}px ${dy + cy}px`)
   // 读一次计算样式，让反向补偿这一帧先生效，撤掉之后的变化才会走过渡
   void win.getComputedStyle(el).translate
+  // 还原条目原来内联的 translate；没写过就整条撤掉，过渡由此开始
   if (translate)
     el.style.setProperty('translate', translate)
   else el.style.removeProperty('translate')
+  // transition 同理：原来写过就还原，没写过就撤掉
   if (transition)
     el.style.setProperty('transition', transition)
   else el.style.removeProperty('transition')
@@ -91,6 +98,7 @@ function shift(el: HTMLElement, dx: number, dy: number, win: Window, channel: 't
  * 与 {@link GHOST_ATTR}。列表离场与密集展开的收起共用
  */
 export function markGhost(el: HTMLElement): void {
+  // 整棵子树逐个节点摘掉 DETACHED_ATTRS 里列的属性
   for (const node of [el, ...el.querySelectorAll('*')]) {
     for (const name of DETACHED_ATTRS)
       node.removeAttribute(name)
@@ -106,6 +114,7 @@ function inGhost(el: Element): boolean {
   return el.closest(`[${GHOST_ATTR}]`) !== null
 }
 
+/** 按文档顺序排序的比较函数：b 在 a 之后返回 -1，否则返回 1。 */
 function byDocumentOrder(a: Element, b: Element): number {
   return a.compareDocumentPosition(b) & 4 /* DOCUMENT_POSITION_FOLLOWING */ ? -1 : 1
 }
@@ -122,6 +131,7 @@ function standIn(source: HTMLElement): HTMLElement {
   const to = copy.querySelectorAll('input, textarea, select')
   from.forEach((control, index) => {
     const target = to[index]
+    // select 按选中下标复制；其余输入类控件复制 value 与 checked
     if (target instanceof HTMLSelectElement && control instanceof HTMLSelectElement) {
       target.selectedIndex = control.selectedIndex
     }
@@ -139,9 +149,11 @@ const glides = new WeakMap<Element, { cancel: () => void }>()
 /** transform 此刻叠出的平移（在途的换位动画算进去）；没有平移为 [0, 0]。 */
 function currentShift(el: HTMLElement, win: Window): [number, number] {
   const value = win.getComputedStyle(el).transform
+  // 没有 transform：无位移
   if (!value || value === 'none')
     return [0, 0]
   const m = value.match(/^matrix\((.+)\)$/)
+  // 不是 2D 矩阵写法：当作没有位移
   if (!m)
     return [0, 0]
   const parts = m[1]!.split(',').map(Number)
@@ -155,6 +167,7 @@ function currentShift(el: HTMLElement, win: Window): [number, number] {
  */
 export function glideBy(el: HTMLElement, dx: number, dy: number): void {
   const win = el.ownerDocument.defaultView
+  // 元素不在带 Window 的文档里：无从动画
   if (!win)
     return
   const [cx, cy] = glides.has(el) ? currentShift(el, win) : [0, 0]
@@ -162,6 +175,7 @@ export function glideBy(el: HTMLElement, dx: number, dy: number): void {
   glides.delete(el)
   const x = dx + cx
   const y = dy + cy
+  // 补偿后没有位移：不用走
   if (x === 0 && y === 0)
     return
   const motion = readMotion(el)
@@ -171,6 +185,7 @@ export function glideBy(el: HTMLElement, dx: number, dy: number): void {
   })
   glides.set(el, handle)
   void handle.finished.then(() => {
+    // 播完后摘掉登记；若已被新的一段顶替，就保留新的
     if (glides.get(el) === handle)
       glides.delete(el)
   })
@@ -182,6 +197,7 @@ export function glideBy(el: HTMLElement, dx: number, dy: number): void {
  */
 export function glideFrom(el: HTMLElement, from: { left: number, top: number }): void {
   const win = el.ownerDocument.defaultView
+  // 元素不在带 Window 的文档里：无从动画
   if (!win)
     return
   const [cx, cy] = glides.has(el) ? currentShift(el, win) : [0, 0]
@@ -250,6 +266,13 @@ export interface TrackListMotionOptions extends TrackArrivalsOptions {
   enabled?: () => boolean
 }
 
+/**
+ * 盯住容器里条目的到达、换位与离场，返回停止函数。
+ * 开始时按 initial 处理已有条目：为 arrive 时算第一批到达，否则打 data-instant 直接呈现。
+ * 之后每一批 DOM 变更里：新插进来或重新露出的条目按文档顺序到达；留下来的已知条目排布位变了就反向补偿换位；
+ * 被卸下的已知条目在原处放一份替身，播完退场再移除。ResizeObserver 负责尺寸变化后重新量排布位。
+ * 停止函数断开全部观察，并立刻收掉还在播的替身。
+ */
 export function trackListMotion(container: Element, options: TrackListMotionOptions): () => void {
   const { item } = options
   const placeholders = options.depart ?? true
@@ -271,13 +294,17 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
   /** 重量排布位；藏起来的条目不记，重新露出来时算到达。 */
   function measure(): void {
     const next = new Map<HTMLElement, Slot>()
+    // 逐个量当前的排布位
     for (const el of items()) {
+      // 没有 offsetParent：藏着或不占盒，不记，重新露出来时按到达算
       if (el.offsetParent === null)
         continue
       next.set(el, slotOf(el))
+      // 第一次记下的条目开始观察尺寸
       if (!slots.has(el))
         resizer?.observe(el)
     }
+    // 上一轮记着、这一轮没有的条目（卸下或藏起）：停止观察尺寸
     for (const el of slots.keys()) {
       if (!next.has(el))
         resizer?.unobserve(el)
@@ -286,18 +313,21 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
   }
 
   const present = items()
+  // 首批条目：initial 为 arrive 时算第一批到达播进场，否则打 data-instant 直接呈现
   if (options.initial === 'arrive')
     arrive(present)
   else present.forEach(el => el.setAttribute(INSTANT_ATTR, ''))
   measure()
 
   const Observer = win?.MutationObserver
+  // 没有 Window 或 MutationObserver：不盯增删，只保留尺寸观察
   if (!win || typeof Observer !== 'function')
     return () => resizer?.disconnect()
 
   /** 换位：从旧排布位（加上在途的补偿）过渡到新排布位。挪了位置返回 true。 */
   function reflow(el: HTMLElement, from: Slot): boolean {
     const to = slotOf(el)
+    // 换了参照父级（比如跨层级挪动）：排布位不在同一坐标系，不补偿
     if (to.parent !== from.parent)
       return false
     return shift(el, from.left - to.left, from.top - to.top, win!, channel)
@@ -322,7 +352,9 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
     let finish = (): void => {}
     const presence = createPresence({
       open: true,
+      // 退场播完、不再渲染时收掉替身
       onRenderedChange: (rendered) => {
+        // 还在渲染就不管，渲染结束才收
         if (!rendered)
           finish()
       },
@@ -342,32 +374,42 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
     const added = new Set<HTMLElement>()
     const revealed = new Set<HTMLElement>()
     const removed: Array<{ el: HTMLElement, parent: Node, next: Node | null }> = []
+    // 把 node 自己以及子孙里匹配条目选择器的元素收进 into
     const collect = (node: Node, into: Set<HTMLElement>): void => {
+      // 不是元素节点
       if (node.nodeType !== 1)
         return
       const el = node as HTMLElement
+      // 已在离场或本身是替身的：不再当新到
       if (departing.has(el) || inGhost(el))
         return
+      // 自己匹配条目选择器
       if (el.matches(item))
         into.add(el)
+      // 子孙里匹配的也收（一整块外壳插进来时）
       for (const inner of el.querySelectorAll<HTMLElement>(item))
         into.add(inner)
     }
+    // 逐条处理变更记录：节点增删分新到与离场候选；hidden 被撤掉算重新露出；部件身份晚到算新到
     for (const record of records) {
+      // 节点增删
       if (record.type === 'childList') {
         record.addedNodes.forEach(node => collect(node, added))
         // 回调时被删的节点已经离开文档：带祖先限定的条目选择器（某一摞里的卡片）在它身上匹配不上，
         // 先按上一轮量过排布位的已知条目认，没量过的再看选择器
         record.removedNodes.forEach((node) => {
+          // 已在离场、或本身是替身的节点被卸下：忽略
           if (node.nodeType !== 1 || departing.has(node as Element) || (node as Element).hasAttribute(GHOST_ATTR))
             return
           const el = node as HTMLElement
+          // 已知条目（量过排布位）或匹配条目选择器的：记作离场候选
           if (slots.has(el) || el.matches(item)) {
             removed.push({ el, parent: record.target, next: record.nextSibling })
             return
           }
           // 删的是包着条目的外壳：里面的已知条目替它离场
           if (wrapped) {
+            // 删的是外壳：里面包着的已知条目逐个替它离场
             for (const known of slots.keys()) {
               if (el.contains(known))
                 removed.push({ el: known, parent: record.target, next: record.nextSibling })
@@ -376,6 +418,7 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
         })
       }
       else if (record.attributeName === 'hidden') {
+        // hidden 从有到无：条目重新露出，当作到达
         if (record.oldValue !== null && !(record.target as Element).hasAttribute('hidden'))
           collect(record.target, revealed)
       }
@@ -401,6 +444,7 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
 
     // 换位：留下来的已知条目（位置另有测量负责的集合不补偿）
     const moved = new Set<HTMLElement>()
+    // 留下来的已知条目：还连着文档、不在离场、仍在容器里的尝试补偿换位，挪了位置的记入 moved
     for (const [el, from] of compensate() ? slots : []) {
       if (el.isConnected && !departing.has(el) && container.contains(el) && reflow(el, from))
         moved.add(el)
@@ -413,10 +457,12 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
     // 起点取那个条目此刻的整段补偿，两者一路保持原来的间距；translate 通道下新到的条目正播进场关键帧，照旧不补偿
     if (channel === 'transform' && arrived.length > 0) {
       const order = items()
+      // 逐个新到条目找最近的、正在滑动的邻居：先找它前面的（由近及远），再找后面的
       for (const el of arrived) {
         const at = order.indexOf(el)
         const near = [...order.slice(0, at).reverse(), ...order.slice(at + 1)]
         const lead = near.find(other => glides.has(other) && other.offsetParent === el.offsetParent)
+        // 没有在途的邻居：不用带
         if (!lead)
           continue
         const [x, y] = currentShift(lead, win)
@@ -426,14 +472,17 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
 
     // 离场：回调时已不在文档里的已知条目；同一批里被挪了位置的还在文档里，算换位
     if (placeholders && container.isConnected) {
+      // 逐个处理离场候选
       for (const { el, parent, next } of removed) {
         const slot = slots.get(el)
+        // 量过排布位、回调时确已离开文档、原父级仍在容器里、宿主没说它在自己的退场里：才放替身
         if (slot && !el.isConnected && parent.isConnected && container.contains(parent) && !options.exiting?.(el))
           depart(el, parent, next, slot)
       }
     }
 
     measure()
+    // 有条目换了位：通知调用方
     if (reflowed)
       options.onReflow?.()
   })
@@ -444,6 +493,7 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
   return () => {
     observer.disconnect()
     resizer?.disconnect()
+    // 停止时把还在播的替身全部收掉
     for (const finish of ghosts)
       finish()
   }
@@ -466,10 +516,12 @@ interface LayoutPoint {
   ref: Element | null
 }
 
+/** 条目相对容器的排布位：沿 offsetParent 链累加到容器为止，同时返回链尾的参照元素，用来判断两次量的是不是同一个坐标系。 */
 function layoutPoint(el: HTMLElement, container: Element): LayoutPoint {
   let x = el.offsetLeft
   let y = el.offsetTop
   let ref = el.offsetParent
+  // 一路向上累加，直到链尾不是元素、是容器本身，或已跑出容器
   while (ref instanceof HTMLElement && ref !== container && container.contains(ref)) {
     x += ref.offsetLeft
     y += ref.offsetTop
@@ -490,6 +542,7 @@ function layoutPoint(el: HTMLElement, container: Element): LayoutPoint {
 export function trackReorder(container: Element, options: TrackReorderOptions): () => void {
   const win = container.ownerDocument.defaultView
   const Observer = win?.MutationObserver
+  // 没有 Window 或 MutationObserver：不盯，返回空的停止函数
   if (!win || typeof Observer !== 'function')
     return () => {}
   const identity = options.key
@@ -502,8 +555,10 @@ export function trackReorder(container: Element, options: TrackReorderOptions): 
   const keyOf = (el: HTMLElement): unknown => (identity ? identity(el) : el)
 
   const before = new Map<unknown, LayoutPoint>()
+  // 先记下每个条目此刻的排布位
   for (const el of items()) {
     const key = keyOf(el)
+    // 取不到身份的条目不记
     if (key != null)
       before.set(key, layoutPoint(el, container))
   }
@@ -512,14 +567,19 @@ export function trackReorder(container: Element, options: TrackReorderOptions): 
     node.nodeType === 1 && !(node as Element).hasAttribute(GHOST_ATTR) && ((node as Element).matches(options.item) || (node as Element).querySelector(options.item) != null))
 
   const observer = new Observer((records) => {
+    // 这一批里没有条目被增删：继续等下一批
     if (!records.some(record => record.type === 'childList' && (touchesItems(record.addedNodes) || touchesItems(record.removedNodes))))
       return
+    // 只补这一次：先断开观察，之后宿主再怎么变都不管
     observer.disconnect()
+    // 宿主重排完成：逐个对照之前记下的位置
     for (const el of items()) {
       const from = before.get(keyOf(el))
+      // 之前没记过（新出现的条目）：不补偿
       if (!from)
         continue
       const to = layoutPoint(el, container)
+      // 参照元素没变（同一坐标系）才补偿，换了参照的不补偿
       if (to.ref === from.ref)
         shift(el, from.x - to.x, from.y - to.y, win)
     }

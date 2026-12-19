@@ -23,6 +23,7 @@ import { useImageCropper } from './use-image-cropper'
 
 type ImageCropperProps = ImageCropperSchema['props']
 
+/** 空处理函数：受控 range 输入需要一个 onChange，真正的写值走连接层的 onInput。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：裁切矩形与图片自然尺寸、缩放、旋转与翻转、两种拖动标记，以及修改值、修改呈现与出图。 */
@@ -70,6 +71,7 @@ export interface XhImageCropperRootProps extends Omit<ComponentPropsWithRef<'div
   children?: SlotChildren<ImageCropperRootSlotProps>
 }
 
+/** 裁切器根：把表单字段属性与组件缺省合并后起状态机，渲染根节点并把 ref 登记给上下文。 */
 export function XhImageCropperRoot({
   ariaLabel,
   src,
@@ -204,6 +206,7 @@ export function XhImageCropperImage({ ...rest }: XhImageCropperImageProps): Reac
 }
 
 export interface XhImageCropperCropAreaProps extends ComponentPropsWithRef<'div'> {}
+/** 裁切框：可拖动平移、方向键微调的区域，内含把手。 */
 export function XhImageCropperCropArea({ children, ...rest }: XhImageCropperCropAreaProps): ReactNode {
   const ctx = useImageCropperContext()
   return (
@@ -233,6 +236,7 @@ export function XhImageCropperCropHandle({ position, children, ...rest }: XhImag
 }
 
 export interface XhImageCropperGridProps extends ComponentPropsWithRef<'div'> {}
+/** 构图参考线，纯装饰。 */
 export function XhImageCropperGrid({ children, ...rest }: XhImageCropperGridProps): ReactNode {
   const ctx = useImageCropperContext()
   return (
@@ -260,6 +264,7 @@ export function XhImageCropperZoomSlider({ ...rest }: XhImageCropperZoomSliderPr
 }
 
 export interface XhImageCropperRotateSliderProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue' | 'type'> {}
+/** 旋转滑块：原生 range，值的写入走连接层的 onInput，这里只补一个空 onChange 免得 React 报受控警告。 */
 export function XhImageCropperRotateSlider({ ...rest }: XhImageCropperRotateSliderProps): ReactNode {
   const ctx = useImageCropperContext()
   return (

@@ -65,13 +65,17 @@ export type TreeSelectRootSlotProps = Pick<
 function reportNodeFocus(ctx: TreeSelectContext, el: Ref<HTMLElement | null>, value: () => string): void {
   let registered: string | null = null
   watch(value, (next, prev) => {
+    // 值没变：不用重新上报
     if (next === prev)
       return
     const { service } = ctx
+    // 机器还没启动或已停机：此刻送事件会出错，先不报
     if (service.getStatus() !== 'Started')
       return
+    // 值变了而且本节点正持有焦点：把焦点节点改报成新值
     if (el.value && service.scope.getActiveElement() === el.value)
       service.send({ type: 'NODE.FOCUS', value: next })
+    // 已向机器登记过挂载：把登记从旧值挪到新值
     if (registered !== null) {
       service.send({ type: 'NODE.UNMOUNT', value: prev })
       service.send({ type: 'NODE.MOUNT', value: next })
@@ -79,6 +83,7 @@ function reportNodeFocus(ctx: TreeSelectContext, el: Ref<HTMLElement | null>, va
     }
   })
   onMounted(() => queueMicrotask(() => {
+    // 机器没起来：不登记，卸载时也就没有对应的卸载事件
     if (ctx.service.getStatus() !== 'Started')
       return
     registered = value()
@@ -168,6 +173,7 @@ export const XhTreeSelectRoot = defineComponent({
     default?: (props: TreeSelectRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // 按顺序：包装各个对外通知（回调 + update:*）→ 接入字段组禁用 → 建上下文 → 提供给子部件 → 渲染（有默认插槽用插槽，没有就铺标准结构）
   setup(props, { slots, emit }) {
     const notifyValue: TreeSelectProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -234,6 +240,7 @@ export const XhTreeSelectRoot = defineComponent({
 
 export const XhTreeSelectLabel = defineComponent({
   name: 'XhTreeSelectLabel',
+  // 标签部件：渲出来就登记，让可聚焦部件的 aria-labelledby 指向它
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -244,6 +251,7 @@ export const XhTreeSelectLabel = defineComponent({
 
 export const XhTreeSelectControl = defineComponent({
   name: 'XhTreeSelectControl',
+  // 字段盒部件：把 DOM 节点交给上下文，供列表面板与盒子同宽、左缘对齐
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     // 描边、底色与聚焦环所在的那一层，触发按钮与尾部动作钮在里面并排
@@ -256,6 +264,7 @@ export const XhTreeSelectControl = defineComponent({
 
 export const XhTreeSelectTrigger = defineComponent({
   name: 'XhTreeSelectTrigger',
+  // 触发按钮：并入字段的说明、校验与标签接线，并把 DOM 节点交给上下文
   setup(_, { slots }) {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -272,6 +281,7 @@ export const XhTreeSelectTrigger = defineComponent({
 
 export const XhTreeSelectValueText = defineComponent({
   name: 'XhTreeSelectValueText',
+  // 选中项文字部件
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     // 有插槽用插槽，否则显示选中项文本或 placeholder
@@ -285,6 +295,7 @@ export const XhTreeSelectValueText = defineComponent({
 
 export const XhTreeSelectTagList = defineComponent({
   name: 'XhTreeSelectTagList',
+  // 标签行部件
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     // 标签行：可见标签与 +N 那一枚在里面并排；无选中时连接层给 hidden，value-text 回来显示占位文字
@@ -295,6 +306,7 @@ export const XhTreeSelectTagList = defineComponent({
 /** 标签文字所在的块（tag 的 label）：截断规则挂在这一层。 */
 export const XhTreeSelectTagLabel = defineComponent({
   name: 'XhTreeSelectTagLabel',
+  // 标签文字部件
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     return () => h('span', ctx.api.value.getTagLabelProps(), slots.default?.())
@@ -307,6 +319,7 @@ export const XhTreeSelectTagLabel = defineComponent({
  * 库自身填入的文字（+N，没有折叠时是空串）恒包 label，三个适配器渲染出同一棵树。
  */
 function tagChildren(content: VNode[] | string | undefined): VNode[] | string | undefined {
+  // 只有纯文字才补包一层 label；作者自己写了节点就原样放行
   if (typeof content === 'string')
     return [h(XhTreeSelectTagLabel, null, () => content)]
   return slotIsPlainText(content) ? [h(XhTreeSelectTagLabel, null, () => content)] : content
@@ -319,6 +332,7 @@ export const XhTreeSelectTag = defineComponent({
     /** 它代表哪个选中值。 */
     value: { type: String, required: true },
   },
+  // 单个选中值的标签：把它代表的值提供给里面的删除按钮
   setup(props, { slots }) {
     const ctx = useTreeSelectContext()
     provideTreeSelectTag({ value: () => props.value })
@@ -329,6 +343,7 @@ export const XhTreeSelectTag = defineComponent({
 /** 折叠的标签合成的一个标签：同样是 tag 的 root；有插槽时使用插槽，否则显示 +N。没有折叠的标签时连接层写 hidden。 */
 export const XhTreeSelectOverflowTag = defineComponent({
   name: 'XhTreeSelectOverflowTag',
+  // 折叠标签（+N）部件
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     return () => h(
@@ -342,6 +357,7 @@ export const XhTreeSelectOverflowTag = defineComponent({
 /** 标签中的删除按钮：即所在标签那份 tag 的 close-trigger（data-scope="tag"），可及名使用 translations.deleteItem；点按移除所在标签的选中值。 */
 export const XhTreeSelectItemDeleteTrigger = defineComponent({
   name: 'XhTreeSelectItemDeleteTrigger',
+  // 标签里的删除按钮：删的是所在标签那个值
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const tag = useTreeSelectTagContext()
@@ -351,6 +367,7 @@ export const XhTreeSelectItemDeleteTrigger = defineComponent({
 
 export const XhTreeSelectIndicator = defineComponent({
   name: 'XhTreeSelectIndicator',
+  // 展开指示图标
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -359,6 +376,7 @@ export const XhTreeSelectIndicator = defineComponent({
 
 export const XhTreeSelectClearTrigger = defineComponent({
   name: 'XhTreeSelectClearTrigger',
+  // 清空按钮：没有值可清时由连接层负责隐藏与禁用
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -373,6 +391,7 @@ export const XhTreeSelectPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 浮层壳：经 Portal 搬到浮层落点，并挂上自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useTreeSelectContext()
     // 树的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner。
@@ -398,6 +417,7 @@ export const XhTreeSelectPositioner = defineComponent({
 
 const XhTreeSelectAutoEmpty = defineComponent({
   name: 'XhTreeSelectAutoEmpty',
+  // 没有节点时的自动空态：作者自己写了空态部件就让位
   setup() {
     const ctx = useTreeSelectContext()
     const content = useTreeSelectContentContext()
@@ -413,6 +433,7 @@ const XhTreeSelectAutoEmpty = defineComponent({
 
 const XhTreeSelectAutoLoading = defineComponent({
   name: 'XhTreeSelectAutoLoading',
+  // 数据在途的自动占位：作者自己写了加载部件就让位
   setup() {
     const ctx = useTreeSelectContext()
     const content = useTreeSelectContentContext()
@@ -427,14 +448,17 @@ const XhTreeSelectAutoLoading = defineComponent({
 
 export const XhTreeSelectContent = defineComponent({
   name: 'XhTreeSelectContent',
+  // 浮层内容：统计作者手写的空态与加载占位，据此决定要不要补自动版本
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const authoredEmptyCount = ref(0)
     const authoredLoadingCount = ref(0)
+    // 登记一个手写部件：计数加一，返回的注销函数只生效一次
     const register = (count: Ref<number>): (() => void) => {
       count.value += 1
       let active = true
       return () => {
+        // 已经注销过：不再重复减计数
         if (!active)
           return
         active = false
@@ -463,6 +487,7 @@ export const XhTreeSelectContent = defineComponent({
 /** 浮层内搜索框：放在 content 中、tree 之前；没开 searchable 时带 hidden。 */
 export const XhTreeSelectInput = defineComponent({
   name: 'XhTreeSelectInput',
+  // 浮层内搜索框
   setup() {
     const ctx = useTreeSelectContext()
     return () => h('input', ctx.api.value.getInputProps())
@@ -471,6 +496,7 @@ export const XhTreeSelectInput = defineComponent({
 
 export const XhTreeSelectTree = defineComponent({
   name: 'XhTreeSelectTree',
+  // 树容器（role=tree），把 DOM 节点交给上下文供滚动与虚拟化使用
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     return () => h('div', {
@@ -485,6 +511,7 @@ export const XhTreeSelectItem = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 叶子条目：焦点变化与挂载登记由 reportNodeFocus 负责
   setup(props, { slots }) {
     const ctx = useTreeSelectContext()
     const node = computed<TreeSelectNodeProps>(() => ({ value: props.value }))
@@ -501,6 +528,7 @@ export const XhTreeSelectItem = defineComponent({
 
 export const XhTreeSelectItemText = defineComponent({
   name: 'XhTreeSelectItemText',
+  // 条目文字
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -511,6 +539,7 @@ export const XhTreeSelectItemText = defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhTreeSelectItemDescription = defineComponent({
   name: 'XhTreeSelectItemDescription',
+  // 条目第二行说明文字
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -521,6 +550,7 @@ export const XhTreeSelectItemDescription = defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhTreeSelectItemSuffix = defineComponent({
   name: 'XhTreeSelectItemSuffix',
+  // 条目行尾的作者内容
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -530,6 +560,7 @@ export const XhTreeSelectItemSuffix = defineComponent({
 
 export const XhTreeSelectItemIndicator = defineComponent({
   name: 'XhTreeSelectItemIndicator',
+  // 条目选中指示
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -537,7 +568,9 @@ export const XhTreeSelectItemIndicator = defineComponent({
   },
 })
 
+/** 分支的加载反馈整组：加载中、失败、重试、空结果四块，各自的显隐由连接层决定。 */
 function renderBranchFeedback(ctx: TreeSelectContext, node: TreeSelectNodeProps): VNode[] {
+  // 该分支没发起过按需加载：不出任何加载反馈
   if (ctx.api.value.branchLoadState(node.value) == null)
     return []
   return [
@@ -553,6 +586,7 @@ export const XhTreeSelectBranch = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 分支节点：自己也是 treeitem，焦点上报与叶子条目同一套，后面跟加载反馈
   setup(props, { slots }) {
     const ctx = useTreeSelectContext()
     const node = computed<TreeSelectNodeProps>(() => ({ value: props.value }))
@@ -570,6 +604,7 @@ export const XhTreeSelectBranch = defineComponent({
 
 export const XhTreeSelectBranchControl = defineComponent({
   name: 'XhTreeSelectBranchControl',
+  // 分支的控制行
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -579,6 +614,7 @@ export const XhTreeSelectBranchControl = defineComponent({
 
 export const XhTreeSelectBranchTrigger = defineComponent({
   name: 'XhTreeSelectBranchTrigger',
+  // 分支的展开 / 收起触发区
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -588,6 +624,7 @@ export const XhTreeSelectBranchTrigger = defineComponent({
 
 export const XhTreeSelectBranchIndicator = defineComponent({
   name: 'XhTreeSelectBranchIndicator',
+  // 分支展开箭头
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -597,6 +634,7 @@ export const XhTreeSelectBranchIndicator = defineComponent({
 
 export const XhTreeSelectBranchText = defineComponent({
   name: 'XhTreeSelectBranchText',
+  // 分支文字
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -606,6 +644,7 @@ export const XhTreeSelectBranchText = defineComponent({
 
 export const XhTreeSelectBranchContent = defineComponent({
   name: 'XhTreeSelectBranchContent',
+  // 分支子节点容器
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -616,6 +655,7 @@ export const XhTreeSelectBranchContent = defineComponent({
 
 export const XhTreeSelectBranchLoading = defineComponent({
   name: 'XhTreeSelectBranchLoading',
+  // 分支加载中占位，没写内容就用内置文案
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -625,6 +665,7 @@ export const XhTreeSelectBranchLoading = defineComponent({
 
 export const XhTreeSelectBranchError = defineComponent({
   name: 'XhTreeSelectBranchError',
+  // 分支加载失败提示，没写内容就用内置文案
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -634,6 +675,7 @@ export const XhTreeSelectBranchError = defineComponent({
 
 export const XhTreeSelectBranchRetryTrigger = defineComponent({
   name: 'XhTreeSelectBranchRetryTrigger',
+  // 分支加载失败后的重试按钮
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -643,6 +685,7 @@ export const XhTreeSelectBranchRetryTrigger = defineComponent({
 
 export const XhTreeSelectBranchEmpty = defineComponent({
   name: 'XhTreeSelectBranchEmpty',
+  // 分支加载完却没有子节点时的提示
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const { node } = useTreeSelectNodeContext()
@@ -652,6 +695,7 @@ export const XhTreeSelectBranchEmpty = defineComponent({
 
 export const XhTreeSelectEmpty = defineComponent({
   name: 'XhTreeSelectEmpty',
+  // 手写空态：挂上时登记，卸载前注销，让自动空态让位
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const content = useTreeSelectContentContext()
@@ -663,6 +707,7 @@ export const XhTreeSelectEmpty = defineComponent({
 
 export const XhTreeSelectLoading = defineComponent({
   name: 'XhTreeSelectLoading',
+  // 手写加载占位：挂上时登记，卸载前注销，让自动占位让位
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     const content = useTreeSelectContentContext()
@@ -674,6 +719,7 @@ export const XhTreeSelectLoading = defineComponent({
 
 export const XhTreeSelectFooter = defineComponent({
   name: 'XhTreeSelectFooter',
+  // 浮层底部的操作区
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     // 浮层底部的操作区：写在 content 里、tree 的兄弟，
@@ -685,6 +731,7 @@ export const XhTreeSelectFooter = defineComponent({
 export const XhTreeSelectHiddenInput = defineComponent({
   name: 'XhTreeSelectHiddenInput',
   inheritAttrs: false,
+  // 隐藏输入：每个选中值一个，必填又没选值时补一个空值占位
   setup(_, { attrs }) {
     const ctx = useTreeSelectContext()
     // 表单出口，不写这个部件即不参与表单提交

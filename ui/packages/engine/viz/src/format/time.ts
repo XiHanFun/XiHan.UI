@@ -75,6 +75,7 @@ function fieldReader(timeZone: string | undefined): (date: Date) => Fields {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
   return (date) => {
     const out: Record<string, number> = {}
+    // 把拆出的各个字段按类型收进对象
     for (const part of parts.formatToParts(date))
       out[part.type] = Number(part.value)
     const time = +date
@@ -91,14 +92,19 @@ function fieldReader(timeZone: string | undefined): (date: Date) => Fields {
 
 /** 日期恰好落在的最粗一级边界。 */
 function alignedLevel(f: Fields): TimeIntervalName {
+  // 从最细的一级往上找：第一个非零的字段说明日期只对齐到这一级；都为零再看日与月
   if (f.millisecond !== 0)
     return 'millisecond'
+  // 秒非零：对齐到秒
   if (f.second !== 0)
     return 'second'
+  // 分钟非零：对齐到分钟
   if (f.minute !== 0)
     return 'minute'
+  // 小时非零：对齐到小时
   if (f.hour !== 0)
     return 'hour'
+  // 日不是 1：对齐到日
   if (f.day !== 1)
     return 'day'
   return f.month !== 0 ? 'month' : 'year'
@@ -113,8 +119,10 @@ const BUILT_LIMIT = 16
 export function createTimeFormat(locale: string, timeZone?: string): TimeFormat {
   const key = `${locale}|${timeZone ?? ''}`
   let format = built.get(key)
+  // 这个语言与时区的格式还没建过
   if (!format) {
     format = buildTimeFormat(locale, timeZone)
+    // 缓存满了：删掉最早建的那个（Map 按插入次序）
     if (built.size >= BUILT_LIMIT)
       built.delete(built.keys().next().value!)
     built.set(key, format)
@@ -122,11 +130,15 @@ export function createTimeFormat(locale: string, timeZone?: string): TimeFormat 
   return format
 }
 
+/** 建一组时间格式：tick 给轴刻度用，full 给提示等完整文字用；Intl 格式按需创建并缓存。 */
 function buildTimeFormat(locale: string, timeZone: string | undefined): TimeFormat {
   const formats = new Map<string, Intl.DateTimeFormat>()
+  // 取缓存的 Intl.DateTimeFormat，没有就按选项（带上时区）新建
   const formatWith = (options: Intl.DateTimeFormatOptions, key: string): Intl.DateTimeFormat => {
     let format = formats.get(key)
+    // 还没建过
     if (!format) {
+      // 语言标签或时区不合法时构造会抛错，转成统一错误
       try {
         format = new Intl.DateTimeFormat(locale, timeZone === undefined ? options : { ...options, timeZone })
       }
@@ -141,20 +153,25 @@ function buildTimeFormat(locale: string, timeZone: string | undefined): TimeForm
   formatWith(TICK_OPTIONS.year, 'tick:year')
   const read = fieldReader(timeZone)
 
+  // 校验日期与时间粒度
   const check = (date: Date, level: TimeIntervalName): void => {
+    // 无效日期
     if (Number.isNaN(+date))
       throw invalidArgument('date 不是有效日期', { date })
+    // 不是已知的时间粒度
     if (!LEVELS.includes(level))
       throw invalidArgument('未知的时间粒度', { level })
   }
 
   return Object.freeze({
+    // 刻度标签：日期恰好落在比刻度间隔更粗的一级边界上时，用那一级的写法（如 1 月 1 日写年份），否则按刻度间隔写
     tick(date: Date, interval: TimeIntervalName): string {
       check(date, interval)
       const aligned = alignedLevel(read(date))
       const level = LEVELS.indexOf(aligned) > LEVELS.indexOf(interval) ? aligned : interval
       return formatWith(TICK_OPTIONS[level], `tick:${level}`).format(date)
     },
+    // 完整的时间文字：按指定粒度写到那一级
     full(date: Date, granularity: TimeIntervalName): string {
       check(date, granularity)
       return formatWith(FULL_OPTIONS[granularity], `full:${granularity}`).format(date)

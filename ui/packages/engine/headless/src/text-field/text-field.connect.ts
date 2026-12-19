@@ -22,6 +22,7 @@ const parts = textFieldAnatomy.build()
 /** 输入法组合开始时框里的值：组合落定后按它判这一次插入了什么。 */
 const composeBase = new WeakMap<Element, string>()
 
+/** 把状态机投影成文本框的 API 与各部件属性：派生禁用、只读、字数、能否清空等状态，并接上输入、输入法组合、回车提交与 Escape 清空。 */
 export function connectTextField<T extends PropTypes>(
   service: Service<TextFieldSchema>,
   normalize: NormalizeProps<T>,
@@ -56,20 +57,25 @@ export function connectTextField<T extends PropTypes>(
   // 直接改节点：宿主随后按同一个值重渲，值没变就不再挪光标。email 这类不支持选区的类型 selectionStart 为 null，不动光标
   const mask = prop('mask') || undefined
   const masked = mask ? applyTextFieldMask(mask, value) : undefined
+  // 用户输入后把节点里的值收住：有掩码按掩码重排，否则按 maxLength 截取，同时还原光标
   const fitInput = (el: HTMLInputElement | HTMLTextAreaElement, prev: string): void => {
     // 掩码：值重排、光标落到排好之后的位置，同样直接改节点
     if (mask) {
       const fit = fitToTextFieldMask(mask, el.value, el.selectionStart)
+      // 排好的值与输入不同才回写节点
       if (fit.value !== el.value)
         el.value = fit.value
+      // 光标可用才设置（email 等类型取不到选区）
       if (el.selectionStart != null)
         el.setSelectionRange(fit.caret, fit.caret)
       return
     }
     const fit = fitToMaxLength(prev, el.value, maxLength)
+    // 没超出上限：不用动
     if (!fit)
       return
     el.value = fit.value
+    // 光标可用才设置（email 等类型取不到选区）
     if (el.selectionStart != null)
       el.setSelectionRange(fit.caret, fit.caret)
   }
@@ -163,6 +169,7 @@ export function connectTextField<T extends PropTypes>(
       'data-invalid': dataAttr(invalid),
       'data-empty': dataAttr(empty),
       'data-at-max': dataAttr(atLimit),
+      // 输入：组合中的中间态原样记下，否则先按上限 / 掩码收住再写入机器；多行宿主再重新量高
       'onInput': (event: Event) => {
         const el = event.target as HTMLInputElement | HTMLTextAreaElement
         // 输入法组合中（compositionstart 到 compositionend 之间）的中间态原样收下，落定时再按上限收住。
@@ -180,12 +187,14 @@ export function connectTextField<T extends PropTypes>(
       'onCompositionStart': (event: CompositionEvent) => {
         composeBase.set(event.currentTarget as Element, value)
       },
+      // 输入法组合结束：按组合开始前的值与上限收住结果，再正式写入机器
       'onCompositionEnd': (event: CompositionEvent) => {
         const el = event.currentTarget as HTMLInputElement | HTMLTextAreaElement
         fitInput(el, composeBase.get(el) ?? value)
         composeBase.delete(el)
         send({ type: 'VALUE.SET', value: el.value })
       },
+      // 键盘：回车提交（仅单行、可编辑、非连发、非组合中），Escape 在可清空时清空值
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的按键属于输入法候选框，组件一律不接：选字时按的回车不是提交
         if (isComposingEvent(event))
@@ -239,6 +248,7 @@ export function connectTextField<T extends PropTypes>(
         pressed: context.get('pressed'),
         press,
         label: label.clearTrigger,
+        // 清空钮点击：清值并通知 onClear，再把焦点还给输入框
         onClear: () => {
           send({ type: 'VALUE.CLEAR' })
           // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字

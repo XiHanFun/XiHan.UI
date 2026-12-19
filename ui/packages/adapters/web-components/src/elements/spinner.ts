@@ -75,6 +75,7 @@ export class XhSpinnerElement extends XhElement {
     translations: this.translations,
   }))
 
+  /** 按当前状态给根、文案、容器、内容与遮罩节点铺上属性。 */
   protected wire(): void {
     const api = connectSpinner(this.ctrl.service, wcNormalize)
 

@@ -65,43 +65,57 @@ export function describeElement(el: Element): string {
  */
 export function stackingCauseOf(el: HTMLElement): StackingCause | null {
   const view = el.ownerDocument.defaultView
+  // 没有窗口（拿不到计算样式）：认为不建
   if (!view)
     return null
   const style = view.getComputedStyle(el)
   const read = (property: string): string => style.getPropertyValue(property)
   const cause = (property: string): StackingCause => ({ property, value: read(property) })
 
+  // 初始值为 none 的那一组属性：只要不是 none 就建层叠上下文
   for (const property of NONE_INITIAL) {
     if (!unset(read(property), 'none'))
       return cause(property)
   }
+  // 保留 3D 的变换样式
   if (read('transform-style') === 'preserve-3d')
     return cause('transform-style')
   const opacity = Number.parseFloat(read('opacity'))
+  // 半透明
   if (Number.isFinite(opacity) && opacity < 1)
     return cause('opacity')
+  // 混合模式不是 normal
   if (!unset(read('mix-blend-mode'), 'normal'))
     return cause('mix-blend-mode')
+  // 强制隔离
   if (read('isolation') === 'isolate')
     return cause('isolation')
+  // contain 取了 layout、paint、strict 或 content
   if (CONTAIN.test(read('contain')))
     return cause('contain')
+  // content-visibility 为 auto 或 hidden
   if (/^(?:auto|hidden)$/.test(read('content-visibility')))
     return cause('content-visibility')
+  // 带尺寸的容器查询类型
   if (CONTAINER_TYPE.test(read('container-type')))
     return cause('container-type')
+  // will-change 声明了会建层叠上下文的属性
   if (WILL_CHANGE.test(read('will-change')))
     return cause('will-change')
 
   const position = read('position')
+  // 固定与粘性定位总是建
   if (position === 'fixed' || position === 'sticky')
     return cause('position')
+  // z-index 为 auto：不建
   if (unset(read('z-index'), 'auto'))
     return null
+  // 定位元素带了 z-index：建
   if (position === 'relative' || position === 'absolute')
     return cause('z-index')
   // flex/grid 子项的 z-index 不必定位也生效
   const parent = el.parentElement
+  // flex 或 grid 子项的 z-index 不必定位也生效
   if (parent && FLEX_OR_GRID.test(view.getComputedStyle(parent).display))
     return cause('z-index')
   return null
@@ -116,10 +130,12 @@ export function stackingCauseOf(el: HTMLElement): StackingCause | null {
 export function findStackingTrap(positioner: HTMLElement): StackingTrap | null {
   const doc = positioner.ownerDocument
   const stop = doc.body ?? doc.documentElement
+  // 沿父链往上走到 body 止步；撞上外层浮层的 positioner 就停，那一层归它自己的宿主查
   for (let node = positioner.parentElement; node && node !== stop; node = node.parentElement) {
     if (node.dataset.part === 'positioner')
       return null
     const cause = stackingCauseOf(node)
+    // 命中就交出困住它的祖先与原因
     if (cause)
       return { ancestor: node, cause }
   }
@@ -131,9 +147,11 @@ export function findStackingTrap(positioner: HTMLElement): StackingTrap | null {
  * 通道静默时直接返回，不做扫描。
  */
 export function reportStackingTrap(positioner: HTMLElement, scope: string | undefined, instanceId: string): void {
+  // 诊断通道静默：不做扫描
   if (getDiagnostics().getLevel() === 'silent')
     return
   const trap = findStackingTrap(positioner)
+  // 没被困住：不报
   if (!trap)
     return
   const where = describeElement(trap.ancestor)

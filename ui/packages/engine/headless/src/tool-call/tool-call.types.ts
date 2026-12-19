@@ -35,6 +35,7 @@ export function isToolCallErrored(phase: ToolCallPhase): boolean {
 
 /** 阶段对应的语气，给徽章之类的纯样式联动用。 */
 export function toneOfToolCallPhase(phase: ToolCallPhase): Tone {
+  // 阶段映射语气；未列出的（已有输入）按 neutral
   switch (phase) {
     case 'input-streaming':
       return 'info'
@@ -198,6 +199,7 @@ export interface ToolCallTranslations {
 
 /** 由两个时刻计算时长；任一缺席、或倒序，都无法计算。 */
 export function toolCallDuration(startTime?: number, endTime?: number): number | undefined {
+  // 缺任一时刻，或结束早于开始（倒序）：无法计算
   if (startTime === undefined || endTime === undefined)
     return undefined
   const ms = endTime - startTime

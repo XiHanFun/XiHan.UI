@@ -79,6 +79,10 @@ export interface XhSideNavRootProps extends RootElementProps {
   children?: SlotChildren<SideNavRootSlotProps>
 }
 
+/**
+ * 侧栏导航根：建机器与 api；作者没写 children 就按数据铺标准结构，
+ * 写了就把状态与命令作为载荷交给 children，供折叠开关这类外部控件使用。
+ */
 export function XhSideNavRoot({
   collection,
   value,
@@ -153,6 +157,7 @@ export function XhSideNavRoot({
 XhSideNavRoot.xhEvents = ['value-change', 'expanded-value-change'] as const
 
 export interface XhSideNavListProps extends ComponentPropsWithRef<'ul'> {}
+/** 导航列表容器 */
 export function XhSideNavList({ children, ...rest }: XhSideNavListProps): ReactNode {
   const ctx = useSideNavContext()
   return <ul {...mergeReactProps(ctx.api.getListProps(), rest)}>{children}</ul>
@@ -222,6 +227,7 @@ export function XhSideNavGroup({ value, children, ...rest }: XhSideNavGroupProps
 export interface XhSideNavGroupLabelProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
+/** 分组标题，身份由 value 指定 */
 export function XhSideNavGroupLabel({ value, children, ...rest }: XhSideNavGroupLabelProps): ReactNode {
   const ctx = useSideNavContext()
   return <div {...mergeReactProps(ctx.api.getGroupLabelProps({ value }), rest)}>{children}</div>
@@ -232,6 +238,7 @@ export interface XhSideNavGroupListProps extends ComponentPropsWithRef<'ul'> {}
 export function XhSideNavGroupList({ children, ...rest }: XhSideNavGroupListProps): ReactNode {
   const ctx = useSideNavContext()
   const group = useSideNavGroupContext()
+  // 不在分组里：直接报错提示用法
   if (!group)
     throw new Error('[xh] XhSideNavGroupList 要放在 XhSideNavGroup 里')
   return <ul {...mergeReactProps(ctx.api.getGroupListProps({ value: group.value }), rest)}>{children}</ul>
@@ -240,6 +247,7 @@ export function XhSideNavGroupList({ children, ...rest }: XhSideNavGroupListProp
 export interface XhSideNavBranchProps extends Omit<ComponentPropsWithRef<'li'>, 'value'> {
   value: string
 }
+/** 可展开的分支：提供分支身份给内部部件，并把自己登记进所在分组 */
 export function XhSideNavBranch({ value, children, ...rest }: XhSideNavBranchProps): ReactNode {
   const ctx = useSideNavContext()
   const node = useMemo(() => ({ value }), [value])
@@ -252,6 +260,7 @@ export function XhSideNavBranch({ value, children, ...rest }: XhSideNavBranchPro
 }
 
 export interface XhSideNavBranchTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 分支入口按钮：焦点与指针进出会触发弹出面板与名称提示，因此改用原生监听 */
 export function XhSideNavBranchTrigger({ children, ...rest }: XhSideNavBranchTriggerProps): ReactNode {
   const ctx = useSideNavContext()
   const node = useSideNavNodeContext()
@@ -266,12 +275,14 @@ export function XhSideNavBranchTrigger({ children, ...rest }: XhSideNavBranchTri
 }
 
 export interface XhSideNavBranchTextProps extends ComponentPropsWithRef<'span'> {}
+/** 分支文字 */
 export function XhSideNavBranchText({ children, ...rest }: XhSideNavBranchTextProps): ReactNode {
   const ctx = useSideNavContext()
   return <span {...mergeReactProps(ctx.api.getBranchTextProps(), rest)}>{children}</span>
 }
 
 export interface XhSideNavBranchIndicatorProps extends ComponentPropsWithRef<'span'> {}
+/** 分支的展开指示符 */
 export function XhSideNavBranchIndicator({ children, ...rest }: XhSideNavBranchIndicatorProps): ReactNode {
   const ctx = useSideNavContext()
   const node = useSideNavNodeContext()
@@ -286,6 +297,10 @@ export interface XhSideNavBranchContentProps extends ComponentPropsWithRef<'ul'>
   /** 本分支弹层的 Portal 容器；优先于应用级配置。 */
   container?: () => Element | null
 }
+/**
+ * 分支内容：展开态原地渲染子列表；折叠成图标栏后以弹出面板形式搬到浮层落点，
+ * 并为这个面板接上退场闸门，把面板的接入与离场报给机器。
+ */
 export function XhSideNavBranchContent({ children, container, ...rest }: XhSideNavBranchContentProps): ReactNode {
   const ctx = useSideNavContext()
   const node = useSideNavNodeContext()
@@ -298,29 +313,36 @@ export function XhSideNavBranchContent({ children, container, ...rest }: XhSideN
     config: ctx.config,
     isOpen: () => (ctx.api.getPopoutPositionerProps({ value })).hidden !== true,
     contentRef: panelRef,
+    // 闸门的接入状态变了：next 有值是面板接入，为空是面板离场
     onPresence: (next) => {
       const previous = presenceRef.current
       presenceRef.current = next
+      // 机器还没启动或已停机：不上报
       if (ctx.service.getStatus() !== 'Started')
         return
+      // 面板接入：向机器登记
       if (next)
         ctx.service.send({ type: 'PRESENCE.SET', value, presence: next, connected: true })
       else if (previous)
+        // 面板离场：用此前登记的那份闸门通知机器撤销
         ctx.service.send({ type: 'PRESENCE.SET', value, presence: previous, connected: false })
     },
   })
   useEffect(() => {
     const presence = presenceRef.current
+    // 闸门还没接入或机器不在运行：不登记
     if (!presence || ctx.service.getStatus() !== 'Started')
       return
     ctx.service.send({ type: 'PRESENCE.SET', value, presence, connected: true })
     return () => {
+      // 卸载或身份变化时撤销登记；机器已停机就不用再报
       if (ctx.service.getStatus() === 'Started')
         ctx.service.send({ type: 'PRESENCE.SET', value, presence, connected: false })
     }
   }, [ctx.service, value])
 
   const contentProps = ctx.api.getBranchContentProps({ value })
+  // 平铺分支：没有定位层，原地渲染
   if (!ctx.api.isPopoutPanel(value)) {
     // 平铺分支没有定位层，原地渲染
     return <ul {...mergeReactProps(contentProps, rest)}>{children}</ul>
@@ -377,6 +399,7 @@ export function XhSideNavTooltip({ container }: XhSideNavTooltipProps): ReactNod
     // 提示只参与 Escape 仲裁与栈顶判定：不陷焦点、不锁滚动、没有遮罩；对着的那一行记为本层分支
     layer: () => ({ kind: 'inline', branches: () => [anchor()].filter(Boolean) as Element[], isModal: () => false }),
     node: () => contentRef.current,
+    // 给内嵌的提示机器注入定位引擎、锚点（当前对着的那一行）、浮层元素与提示组
     refs: (service) => {
       service.refs.set('position', createDeferredPositionEngine())
       service.refs.set('getAnchorEl', anchor)
@@ -428,6 +451,7 @@ export function XhSideNavTooltip({ container }: XhSideNavTooltipProps): ReactNod
 }
 
 export interface XhSideNavLinkTextProps extends ComponentPropsWithRef<'span'> {}
+/** 链接文字 */
 export function XhSideNavLinkText({ children, ...rest }: XhSideNavLinkTextProps): ReactNode {
   const ctx = useSideNavContext()
   return <span {...mergeReactProps(ctx.api.getLinkTextProps(), rest)}>{children}</span>
@@ -442,6 +466,7 @@ export function XhSideNavLink({ value, asChild, children, ...rest }: XhSideNavLi
   // 身份报给外面的列表项与分组：搜索时它们据此决定整行、整组收不收
   const reportItem = useSideNavItemContext()
   useIsomorphicLayoutEffect(() => {
+    // 外面没有列表项或分组需要知道身份：不上报
     if (!reportItem)
       return
     reportItem(value)

@@ -26,8 +26,10 @@ export function createStrictContext<T>(name: string, message: string): StrictCon
   const key: InjectionKey<T> = Symbol.for(name)
   return {
     provide: value => provide(key, value),
+    // 严格读取：读不到就抛错；useOptional 读不到则返回 null
     use: () => {
       const value = inject(key, null)
+      // 没有提供者：部件用在了对应 Root 之外
       if (value == null)
         throw new Error(message)
       return value

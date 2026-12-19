@@ -188,10 +188,13 @@ export interface PropertyValueIssue {
 
 /** 判断值是否已填写：undefined、null、空串、空数组与空对象视为未填写。 */
 export function isFilled(value: JsonValue | undefined): boolean {
+  // 这三种值算没填
   if (value === undefined || value === null || value === '')
     return false
+  // 数组看有没有元素
   if (Array.isArray(value))
     return value.length > 0
+  // 对象看有没有键；其余（数字、布尔，包括 0 与 false）都算已填
   if (isPlainObject(value))
     return Object.keys(value).length > 0
   return true
@@ -199,6 +202,7 @@ export function isFilled(value: JsonValue | undefined): boolean {
 
 /** 按被编辑的对象求值显示条件；equals 与 oneOf 按 JSON 值比较。 */
 export function evaluateCondition(condition: PropertyCondition, target: JsonValue | undefined): boolean {
+  // 组合条件：all 全部成立、any 任一成立、not 取反
   if ('all' in condition)
     return condition.all.every(item => evaluateCondition(item, target))
   if ('any' in condition)
@@ -206,6 +210,7 @@ export function evaluateCondition(condition: PropertyCondition, target: JsonValu
   if ('not' in condition)
     return !evaluateCondition(condition.not, target)
   const value = getJsonAt(target, condition.path)
+  // 叶子条件：equals 与取到的值全等，oneOf 命中任一候选，否则按 filled 对比是否已填
   if ('equals' in condition)
     return jsonEquals(value, condition.equals)
   if ('oneOf' in condition)
@@ -213,11 +218,15 @@ export function evaluateCondition(condition: PropertyCondition, target: JsonValu
   return isFilled(value) === condition.filled
 }
 
+/** 给条件树里每个叶子条件的路径加上前缀，组合条件逐层递归。 */
 function nestCondition(prefix: JsonPath, condition: PropertyCondition): PropertyCondition {
+  // 组合条件：对每个子条件递归加前缀；叶子条件改写自己的路径
   if ('all' in condition)
     return { all: condition.all.map(item => nestCondition(prefix, item)) }
+  // any 同理
   if ('any' in condition)
     return { any: condition.any.map(item => nestCondition(prefix, item)) }
+  // not 同理
   if ('not' in condition)
     return { not: nestCondition(prefix, condition.not) }
   return { ...condition, path: [...prefix, ...condition.path] }
@@ -256,19 +265,24 @@ export function groupProperties<D extends PropertyDescriptor<{ readonly kind: st
   order: readonly string[] = [],
 ): PropertyGroup<D>[] {
   const buckets = new Map<string | undefined, D[]>()
+  // 只收当前显示的属性，按分组归桶（没有分组的归在 undefined 这一桶）
   for (const descriptor of descriptors) {
+    // 条件没满足的属性不显示，也不参与分组
     if (!isPropertyVisible(descriptor, target))
       continue
     const bucket = buckets.get(descriptor.group)
+    // 这个分组已有桶就追加，没有就新建；桶的建立次序就是分组首次出现的次序
     if (bucket)
       bucket.push(descriptor)
     else
       buckets.set(descriptor.group, [descriptor])
   }
+  // 排序：order 里列出且有内容的分组在前，其余具名分组按首次出现的次序
   const named = [...buckets.keys()].filter((group): group is string => group !== undefined)
   const ordered = [...order.filter(group => buckets.has(group)), ...named.filter(group => !order.includes(group))]
   const result: PropertyGroup<D>[] = ordered.map(group => ({ group, properties: buckets.get(group)! }))
   const ungrouped = buckets.get(undefined)
+  // 没有分组的属性单独成一组，放在最后
   if (ungrouped)
     result.push({ group: undefined, properties: ungrouped })
   return result
@@ -278,6 +292,7 @@ const HEX_COLOR = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i
 
 /** 检查一个数字是否符合数值约束。 */
 function checkNumber(constraints: PropertyNumberConstraints, value: JsonValue | undefined): PropertyValueIssueCode | undefined {
+  // 依次判断：类型、整数、范围，返回第一个问题码；min、max 含边界，exclusiveMin 不含
   if (typeof value !== 'number' || !Number.isFinite(value))
     return 'invalid-type'
   if (constraints.integer && !Number.isInteger(value))
@@ -292,6 +307,7 @@ function checkNumber(constraints: PropertyNumberConstraints, value: JsonValue | 
 
 /** 条件树这一层的形状：组有 logic 与 conditions，条件有 field 与 operator，子组同样检查。 */
 function isFilterGroupShape(value: unknown): boolean {
+  // 条件组：logic 只能是 and / or，conditions 是数组；每个节点要么是子组（递归检查），要么是带 field 与 operator 的条件
   if (!isPlainObject(value) || (value.logic !== 'and' && value.logic !== 'or') || !Array.isArray(value.conditions))
     return false
   return value.conditions.every(node => isPlainObject(node) && ('conditions' in node
@@ -301,15 +317,19 @@ function isFilterGroupShape(value: unknown): boolean {
 
 /** findOptionViolation 的问题码换成取值问题码：缺了 value 或要求的 label 是 required，tone 不是色调名是 invalid-option，其余是类型不对。 */
 function optionCode(found: OptionViolation, item: Readonly<Record<string, unknown>>): PropertyValueIssueCode {
+  // 把通用选项检查的问题码换成属性值的问题码，没列出的都归为类型不对
   switch (found.code) {
     case 'unknown-key':
       return 'unknown-key'
     case 'duplicate-value':
       return 'duplicate-value'
+    // 缺了 value 是 required，否则是类型不对
     case 'invalid-value':
       return item.value === undefined ? 'required' : 'invalid-type'
+    // 缺了 label 是 required，否则是类型不对
     case 'invalid-label':
       return item.label === undefined ? 'required' : 'invalid-type'
+    // 是字符串却不是色调名：invalid-option；不是字符串：invalid-type
     case 'invalid-tone':
       return typeof item.tone === 'string' ? 'invalid-option' : 'invalid-type'
     default:
@@ -349,23 +369,31 @@ const TREE_OPTION_MAX_DEPTH = 32
  * （按值相等判，数字按数值）。问题落在 at 下这一项的那个键上，这一项不是对象时落在 at 上。
  */
 function optionIssue(item: JsonValue, at: JsonPath, rules: OptionRules, seen: Set<JsonPrimitive>): PropertyValueIssue | undefined {
+  // 这一项不是对象
   if (!isPlainObject(item))
     return { code: 'invalid-type', path: at }
   const { children: _children, ...own } = item
+  // 交给通用的选项检查；树选项检查本项时先去掉 children，子项另行递归
   const found = findOptionViolation([rules.tree ? own : item], { strict: true, tree: rules.tree, requireLabel: rules.requireLabel, isValue: OPTION_VALUE_CHECKS[rules.valueType] })
+  // 有违规：pointer 的第三段是出问题的键（形如 /0/value），问题落到那个键上，取不到键就落在这一项上
   if (found !== undefined) {
     const key = found.pointer.split('/')[2]
     return { code: optionCode(found, item), path: key === undefined ? at : [...at, pointerToken(key)] }
   }
+  // 不允许禁用的列表里不能出现 disabled 键
   if (!rules.allowDisabled && Object.hasOwn(item, 'disabled'))
     return { code: 'unknown-key', path: [...at, 'disabled'] }
   const option = item as { readonly value: JsonPrimitive, readonly label?: string }
+  // value 不能是空串
   if (option.value === '')
     return { code: 'required', path: [...at, 'value'] }
+  // 日期类的 value 写法要合法
   if ((rules.valueType === 'date' || rules.valueType === 'datetime') && !isIsoText(rules.valueType, option.value as string))
     return { code: 'invalid-value', path: [...at, 'value'] }
+  // 要求 label 时，label 不能是空串（没写的情况上面已经查过）
   if (rules.requireLabel && option.label === '')
     return { code: 'required', path: [...at, 'label'] }
+  // 同一列表里 value 不能重复，通过就登记下来
   if (seen.has(option.value))
     return { code: 'duplicate-value', path: [...at, 'value'] }
   seen.add(option.value)
@@ -374,12 +402,15 @@ function optionIssue(item: JsonValue, at: JsonPath, rules: OptionRules, seen: Se
 
 /** 选项列表里按先后的第一处问题，见 optionIssue。 */
 function optionsIssue(control: Extract<PropertyControl, { kind: 'options' }>, value: JsonValue): PropertyValueIssue | undefined {
+  // 选项列表本身必须是数组
   if (!Array.isArray(value))
     return { code: 'invalid-type', path: [] }
   const rules: OptionRules = { requireLabel: control.requireLabel === true, allowDisabled: control.allowDisabled !== false, valueType: control.valueType ?? 'string', tree: false }
   const seen = new Set<JsonPrimitive>()
+  // 按先后检查每一项，第一个有问题的就返回；重复按整张列表判
   for (const [index, item] of value.entries()) {
     const found = optionIssue(item, [index], rules, seen)
+    // 找到第一处问题就停
     if (found !== undefined)
       return found
   }
@@ -391,14 +422,18 @@ function optionsIssue(control: Extract<PropertyControl, { kind: 'options' }>, va
  * children 或整棵树不是数组报 invalid-type，层数超过 32 报 invalid-value，落在那一层的列表上。
  */
 function treeOptionsIssue(list: JsonValue, at: JsonPath, rules: OptionRules, depth: number): PropertyValueIssue | undefined {
+  // 这一层不是数组
   if (!Array.isArray(list))
     return { code: 'invalid-type', path: at }
+  // 嵌套层数超过上限
   if (depth > TREE_OPTION_MAX_DEPTH)
     return { code: 'invalid-value', path: at }
   const seen = new Set<JsonPrimitive>()
+  // 每一层各自去重；先查本项再查它的 children（先序），第一个有问题的就返回
   for (const [index, item] of list.entries()) {
     const found = optionIssue(item, [...at, index], rules, seen)
       ?? ((item as JsonObject).children === undefined ? undefined : treeOptionsIssue((item as JsonObject).children!, [...at, index, 'children'], rules, depth + 1))
+    // 找到第一处问题就停
     if (found !== undefined)
       return found
   }
@@ -411,10 +446,13 @@ function treeOptionsIssue(list: JsonValue, at: JsonPath, rules: OptionRules, dep
  * 各种类的问题码见 checkPropertyValue。
  */
 export function findPropertyValueIssue(control: PropertyControl, value: JsonValue): PropertyValueIssue | undefined {
+  // 选项列表与选项树各有自己的检查，问题可以落在列表里的某一项上
   if (control.kind === 'options')
     return optionsIssue(control, value)
+  // 选项树：从第一层开始，层数从 1 算
   if (control.kind === 'treeOptions')
     return treeOptionsIssue(value, [], { requireLabel: control.requireLabel === true, allowDisabled: control.allowDisabled !== false, valueType: 'string', tree: true }, 1)
+  // 其余种类只有一个问题码，问题落在值本身
   const code = valueCode(control, value)
   return code === undefined ? undefined : { code, path: [] }
 }
@@ -432,7 +470,9 @@ export function checkPropertyValue(control: PropertyControl, value: JsonValue): 
   return findPropertyValueIssue(control, value)?.code
 }
 
+/** 按内建编辑方式检查单个值，返回问题码；符合时为 undefined。 */
 function valueCode(control: Exclude<PropertyControl, { kind: 'options' | 'treeOptions' }>, value: JsonValue): PropertyValueIssueCode | undefined {
+  // 按编辑方式的种类分别检查
   switch (control.kind) {
     case 'text':
       return typeof value === 'string' ? undefined : 'invalid-type'
@@ -442,7 +482,9 @@ function valueCode(control: Exclude<PropertyControl, { kind: 'options' | 'treeOp
       return typeof value === 'boolean' ? undefined : 'invalid-type'
     case 'select': {
       const allowed = (item: JsonValue): boolean => control.options.some(option => option.value === item)
+      // select：多选时值必须是数组且每项都在选项里，单选时值必须在选项里
       if (control.multiple) {
+        // 多选的值必须是数组
         if (!Array.isArray(value))
           return 'invalid-type'
         return value.every(allowed) ? undefined : 'invalid-option'
@@ -452,36 +494,43 @@ function valueCode(control: Exclude<PropertyControl, { kind: 'options' | 'treeOp
     case 'tags':
       return Array.isArray(value) && value.every(item => typeof item === 'string') ? undefined : 'invalid-type'
     case 'color':
+      // color：必须是字符串，且是 transparent 或十六进制色
       if (typeof value !== 'string')
         return 'invalid-type'
       return value === 'transparent' || HEX_COLOR.test(value) ? undefined : 'invalid-color'
     case 'json':
       return undefined
     case 'dataField':
+      // dataField：空串（还没选）或合法的路径文本
       if (typeof value !== 'string')
         return 'invalid-type'
       return value === '' || isJsonPathText(value) ? undefined : 'invalid-value'
     case 'sides': {
+      // sides：四边的对象，不许有多余的键，每条边都按数值约束检查
       if (!isPlainObject(value))
         return 'invalid-type'
       if (Object.keys(value).some(key => !(PROPERTY_SIDES as readonly string[]).includes(key)))
         return 'unknown-key'
       for (const side of PROPERTY_SIDES) {
         const code = checkNumber(control, value[side])
+        // 某条边不合法就返回它的问题码
         if (code !== undefined)
           return code
       }
       return undefined
     }
     case 'format':
+      // format：必须是对象，且通过格式描述的检查
       if (!isPlainObject(value))
         return 'invalid-type'
       return checkFormatSpec(value, control.kinds === undefined ? {} : { kinds: control.kinds }).length === 0 ? undefined : 'invalid-value'
     case 'filter':
+      // filter：必须是对象，且条件树形状正确
       if (!isPlainObject(value))
         return 'invalid-type'
       return isFilterGroupShape(value) ? undefined : 'invalid-value'
     case 'swatch':
+      // swatch：值在预设色里，或允许自定义（custom）时是十六进制色
       if (typeof value !== 'string')
         return 'invalid-type'
       return control.options.some(option => option.value === value) || (control.custom === true && HEX_COLOR.test(value)) ? undefined : 'invalid-option'
@@ -522,25 +571,34 @@ export function checkProperties<C extends { readonly kind: string } = PropertyCo
   const push = (code: string, descriptor: PropertyDescriptor<C>, inner: JsonPath = []): void => {
     issues.push({ code, path: [...base, ...descriptor.path, ...inner], ...(options.target ? { target: options.target } : {}) })
   }
+  // 逐个描述检查被编辑对象上对应的值
   for (const descriptor of descriptors) {
+    // 被条件隐藏的属性不检查
     if (!isPropertyVisible(descriptor, target))
       continue
     const value = getJsonAt(target, descriptor.path)
+    // 没填：必填的报 required；完全没有值（undefined）到此为止，其余空值（空串、空数组等）继续往下查类型
     if (!isFilled(value)) {
+      // 必填项没填
       if (descriptor.required)
         push('required', descriptor)
+      // 属性根本不存在：没有值可查，跳过
       if (value === undefined)
         continue
     }
     const kind = descriptor.control.kind
     const controls = options.controls ?? {}
+    // 内建编辑方式：按内建的约束检查值
     if ((BUILTIN_CONTROL_KINDS as readonly string[]).includes(kind)) {
       const issue = findPropertyValueIssue(descriptor.control as unknown as PropertyControl, value!)
+      // 值不合法：问题落在值内部出问题的那一处
       if (issue !== undefined)
         push(issue.code, descriptor, issue.path)
       continue
     }
+    // 登记过的编辑方式交给它自己的 check；既没登记也不是内建的是 unknown-control
     const code = Object.hasOwn(controls, kind) ? controls[kind]!.check?.(value!, descriptor.control) : 'unknown-control'
+    // 有问题码就记一条
     if (code !== undefined)
       push(code, descriptor)
   }
@@ -550,7 +608,9 @@ export function checkProperties<C extends { readonly kind: string } = PropertyCo
 /** 把描述里的缺省值写进对象：路径处没有值的才写，中间缺少的对象键补成空对象；没有可写的返回同一个对象。 */
 export function applyDefaults<T extends JsonValue>(target: T, descriptors: readonly PropertyDescriptor<{ readonly kind: string }>[]): T {
   let result = target
+  // 只补路径处还没有值的缺省值，中间缺失的对象会补成空对象
   for (const descriptor of descriptors) {
+    // 缺省值有定义，且路径处还没有值才写入
     if (descriptor.default !== undefined && getJsonAt(result, descriptor.path) === undefined)
       result = setJsonAt(result, descriptor.path, descriptor.default, { createMissing: true }).root
   }
@@ -618,11 +678,14 @@ export function mergePropertyEditorTables<E>(layers: readonly (PropertyEditorLay
   const byControl: Record<string, E> = {}
   const byPath: Record<string, E> = {}
   const byTarget: Record<string, Record<string, E>> = {}
+  // 从前到后叠加：同一个键后面的层覆盖前面的
   for (const layer of layers) {
+    // 跳过空层
     if (!layer)
       continue
     Object.assign(byControl, layer.byControl)
     Object.assign(byPath, layer.byPath)
+    // byTarget 是两级表：按目标种类再逐个合并各自的子表
     for (const [kind, table] of Object.entries(layer.byTarget ?? {}))
       byTarget[kind] = { ...byTarget[kind], ...table }
   }

@@ -66,6 +66,7 @@ export const XhCarouselRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: CarouselRootSlotProps) => VNode[]
   }>,
+  // 先建 notify，把页码变化同时发成 page-change 与 update:page；再建机器并经 provide 下发，渲染根节点，状态与方法交给默认插槽
   setup(props, { slots, emit }) {
     const notify: CarouselProps['onPageChange'] = (details) => {
       emit('page-change', details)
@@ -98,6 +99,7 @@ export const XhCarouselRoot = defineComponent({
 
 export const XhCarouselViewport = defineComponent({
   name: 'XhCarouselViewport',
+  // 取上下文，渲染视口 div（读屏播报区域与拖拽手势都挂在它上面）
   setup(_, { slots }) {
     const ctx = useCarouselContext()
     return () => h('div', ctx.api.value.getViewportProps(), slots.default?.())
@@ -106,6 +108,7 @@ export const XhCarouselViewport = defineComponent({
 
 export const XhCarouselList = defineComponent({
   name: 'XhCarouselList',
+  // 取上下文，渲染轨道 div（位移、过渡开关随页码与拖拽更新）
   setup(_, { slots }) {
     const ctx = useCarouselContext()
     return () => h('div', ctx.api.value.getListProps(), slots.default?.())
@@ -118,6 +121,7 @@ export const XhCarouselItem = defineComponent({
     // 下标由作者声明，兼收字符串以支持模板里写 index="0"
     index: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 取上下文，按 index（字符串转数字）渲染一张幻灯片
   setup(props, { slots }) {
     const ctx = useCarouselContext()
     return () => h(
@@ -130,6 +134,7 @@ export const XhCarouselItem = defineComponent({
 
 export const XhCarouselPrevTrigger = defineComponent({
   name: 'XhCarouselPrevTrigger',
+  // 取上下文，渲染上一页按钮
   setup(_, { slots }) {
     const ctx = useCarouselContext()
     return () => h('button', ctx.api.value.getPrevTriggerProps(), slots.default?.())
@@ -138,6 +143,7 @@ export const XhCarouselPrevTrigger = defineComponent({
 
 export const XhCarouselNextTrigger = defineComponent({
   name: 'XhCarouselNextTrigger',
+  // 取上下文，渲染下一页按钮
   setup(_, { slots }) {
     const ctx = useCarouselContext()
     return () => h('button', ctx.api.value.getNextTriggerProps(), slots.default?.())
@@ -155,6 +161,7 @@ export const XhCarouselAutoplayTrigger = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: { stopped: boolean }) => VNode[]
   }>,
+  // 取上下文，渲染播放 / 暂停开关，并把「用户是否已按停」交给插槽
   setup(_, { slots }) {
     const ctx = useCarouselContext()
     return () => h(
@@ -167,6 +174,7 @@ export const XhCarouselAutoplayTrigger = defineComponent({
 
 export const XhCarouselIndicatorGroup = defineComponent({
   name: 'XhCarouselIndicatorGroup',
+  // 取上下文，渲染分页点容器
   setup(_, { slots }) {
     const ctx = useCarouselContext()
     return () => h('div', ctx.api.value.getIndicatorGroupProps(), slots.default?.())
@@ -179,6 +187,7 @@ export const XhCarouselIndicator = defineComponent({
     // 指示点对应的页码，0 基；兼收字符串
     index: { type: [Number, String] as PropType<number | string>, required: true },
   },
+  // 取上下文，按 index（字符串转数字）渲染一个分页点
   setup(props, { slots }) {
     const ctx = useCarouselContext()
     return () => h(

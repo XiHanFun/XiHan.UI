@@ -34,17 +34,20 @@ export const PREFIX_COLUMN_ID: Record<TableColumnKind, string> = {
  * order 里指向已不存在的列时直接跳过，不留空位。
  */
 export function orderColumnIds(ids: readonly string[], order?: readonly string[]): string[] {
+  // 没给偏好列序：保持原顺序
   if (!order || order.length === 0)
     return [...ids]
   const known = new Set(ids)
   const seen = new Set<string>()
   const out: string[] = []
+  // 先放偏好列序里点到的列；已经不存在的与重复出现的跳过
   for (const id of order) {
     if (!known.has(id) || seen.has(id))
       continue
     seen.add(id)
     out.push(id)
   }
+  // 再把偏好里没提到的列按原顺序补在后面
   for (const id of ids) {
     if (!seen.has(id))
       out.push(id)
@@ -74,10 +77,12 @@ export function resolveTableColumns(
   const ordered = orderColumnIds([...defs.keys()], preference?.order)
 
   const data: TableColumn[] = []
+  // 按偏好列序取数据列：隐藏的整列跳过（不进网格，也不占列号）；偏好里的宽度与冻结覆盖列定义
   for (const id of ordered) {
     if (hidden.has(id))
       continue
     const def = defs.get(id)
+    // 偏好里的 id 对应的列定义已不存在：跳过
     if (!def)
       continue
     const width = preference?.widths?.[id]
@@ -102,6 +107,7 @@ export function resolveTableColumns(
  */
 export function tableLeafColumns(columns: readonly TableColumnBase[]): TableColumnBase[] {
   const out: TableColumnBase[] = []
+  // 深度优先：带 children 的是分组，继续往里走；没有 children 的才是叶子列
   const walk = (nodes: readonly TableColumnBase[]): void => {
     for (const column of nodes) {
       if (column.children?.length)
@@ -116,6 +122,7 @@ export function tableLeafColumns(columns: readonly TableColumnBase[]): TableColu
 /** 叶子列 id → 自根而下的分组链；不在任何分组里的列没有条目。 */
 export function tableColumnAncestors(columns: readonly TableColumnBase[]): Map<string, TableColumnBase[]> {
   const out = new Map<string, TableColumnBase[]>()
+  // 记下每个叶子列自根而下经过的分组链；列 id 重复时取先出现的
   const walk = (nodes: readonly TableColumnBase[], chain: TableColumnBase[]): void => {
     for (const column of nodes) {
       if (column.children?.length)
@@ -141,15 +148,18 @@ export function buildTableHeaderRows(
 ): TableHeaderCell[][] {
   const chainOf = (id: string): readonly TableColumnBase[] => ancestors.get(id) ?? []
   let depth = 1
+  // 表头层数 = 最深的分组链长度 + 1，没有分组时只有一层
   for (const column of columns)
     depth = Math.max(depth, chainOf(column.id).length + 1)
 
   const rows: TableHeaderCell[][] = Array.from({ length: depth }, () => [])
+  // 一层一行，每层从左往右扫生效列
   for (let level = 1; level <= depth; level++) {
     let i = 0
     while (i < columns.length) {
       const leaf = columns[i]!
       const chain = chainOf(leaf.id)
+      // 这一层上该列有分组祖先：相邻且属于同一个分组的叶子列并成一个分组格，跨它们的列数
       if (level <= chain.length) {
         const group = chain[level - 1]!
         let j = i + 1
@@ -159,6 +169,7 @@ export function buildTableHeaderRows(
         i = j
         continue
       }
+      // 这一层没有分组祖先：叶子列在它起始的那一层出列头并纵向跨到最后一层，起始层以下各层放被覆盖的占位
       const start = chain.length + 1
       rows[level - 1]!.push({
         id: leaf.id,

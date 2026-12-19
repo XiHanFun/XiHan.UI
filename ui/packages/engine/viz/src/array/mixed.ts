@@ -18,16 +18,21 @@ export interface CollateOptions {
  * 空字符串、0 与 false 都不是缺失值。
  */
 export function isMissing(value: unknown): boolean {
+  // null 与 undefined 是缺失
   if (value === null || value === undefined)
     return true
+  // 数值 NaN 也是缺失
   if (typeof value === 'number')
     return Number.isNaN(value)
+  // 无效的 Date
   if (value instanceof Date)
     return Number.isNaN(value.getTime())
   return false
 }
 
+/** 类型的排序号：boolean 0、number 1、Date 2、string 3、其它 4。 */
 function typeRank(value: unknown): number {
+  // 按 typeof 分类，对象里只有 Date 单独成类
   switch (typeof value) {
     case 'boolean':
       return 0
@@ -40,6 +45,7 @@ function typeRank(value: unknown): number {
   }
 }
 
+/** 取数的符号：-1、0、1。 */
 function sign(n: number): -1 | 0 | 1 {
   return n < 0 ? -1 : n > 0 ? 1 : 0
 }
@@ -52,12 +58,15 @@ function sign(n: number): -1 | 0 | 1 {
 export function compareMixed(a: unknown, b: unknown, options: CollateOptions = {}): -1 | 0 | 1 {
   const am = isMissing(a)
   const bm = isMissing(b)
+  // 有缺失值：缺失排在非缺失之后；两边都缺失视为相等
   if (am || bm)
     return am === bm ? 0 : am ? 1 : -1
   const ra = typeRank(a)
   const rb = typeRank(b)
+  // 类型不同：按类型排序号定先后
   if (ra !== rb)
     return ra < rb ? -1 : 1
+  // 同类型：按各自的规则比较
   switch (ra) {
     case 0:
       return a === b ? 0 : a ? 1 : -1
@@ -66,6 +75,7 @@ export function compareMixed(a: unknown, b: unknown, options: CollateOptions = {
     case 2:
       return sign((a as Date).getTime() - (b as Date).getTime())
     case 3:
+      // 配了 collate 就用它比字符串，否则按码元顺序
       if (options.collate)
         return sign(options.collate(a as string, b as string))
       return a === b ? 0 : (a as string) < (b as string) ? -1 : 1
@@ -74,9 +84,12 @@ export function compareMixed(a: unknown, b: unknown, options: CollateOptions = {
   }
 }
 
+/** 其它类型的值编码：bigint 加 n 后缀；其余尽量用 JSON，序列化失败（如循环引用）时退回 String。 */
 function encodeOther(value: unknown): string {
+  // bigint 不能 JSON 序列化，单独编码
   if (typeof value === 'bigint')
     return `#${value.toString()}n`
+  // 序列化可能抛错
   try {
     return `?${JSON.stringify(value)}`
   }
@@ -90,8 +103,10 @@ function encodeOther(value: unknown): string {
  * 缺失值共用一个编码；-0 与 0 相同；Date 按时刻；字符串 '1' 与数值 1 不同。
  */
 export function valueKey(value: unknown): string {
+  // 缺失值共用一个编码
   if (isMissing(value))
     return '_'
+  // 按类型加不同前缀，这样字符串 '1' 与数值 1 编码不同
   switch (typeof value) {
     case 'boolean':
       return value ? 'b1' : 'b0'

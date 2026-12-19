@@ -13,12 +13,16 @@ export function cascaderSearchCandidates(
   changeOnSelect: boolean,
 ): CascaderSearchCandidate[] {
   const out: CascaderSearchCandidate[] = []
+  // 递归摊平：沿途累计路径、显示名与「祖先是否禁用」
   const walk = (nodes: readonly CascaderNode[], path: string[], labels: string[], disabled: boolean): void => {
+    // 同一层逐个处理
     for (const node of nodes) {
       const nextPath = [...path, node.value]
       const nextLabels = [...labels, node.label ?? node.value]
       const nextDisabled = disabled || !!node.disabled
+      // 有子项的是分支
       if (node.children?.length) {
+        // changeOnSelect 打开时分支自己也是一条候选
         if (changeOnSelect)
           out.push({ path: nextPath, labels: nextLabels, disabled: nextDisabled })
         walk(node.children, nextPath, nextLabels, nextDisabled)
@@ -44,8 +48,10 @@ export function cascaderFilterCandidates(
   filter?: CascaderFilter,
 ): CascaderSearchCandidate[] {
   const q = query.trim()
+  // 没有检索词：返回全量，不调用谓词
   if (!q)
     return [...candidates]
+  // 作者给了 filter 就用它判
   if (filter)
     return candidates.filter(candidate => filter(candidate, q))
   const needle = q.toLowerCase()
@@ -65,11 +71,14 @@ export function cascaderResolveSearchHighlight(
   results: readonly CascaderSearchSelectable[],
   stored: number,
 ): number {
+  // 没有候选：没有高亮
   if (results.length === 0)
     return -1
   const start = Math.min(Math.max(stored, 0), results.length - 1)
+  // 从起点往后找第一个没禁用的，绕一圈回到起点为止
   for (let step = 0; step < results.length; step++) {
     const at = (start + step) % results.length
+    // 落在没禁用的候选上就是它
     if (!results[at]!.disabled)
       return at
   }
@@ -87,15 +96,20 @@ export function cascaderStepSearch(
   loop: boolean,
 ): number {
   const size = results.length
+  // 没有候选：不动
   if (size === 0)
     return -1
+  // 最多走一整圈，一圈里都找不到可选的就放弃
   for (let step = 1; step <= size; step++) {
     let at = from + delta * step
+    // 越过两端
     if (at < 0 || at >= size) {
+      // 不循环：停在原地，由调用方决定是否保留当前高亮
       if (!loop)
         return -1
       at = ((at % size) + size) % size
     }
+    // 落在可选候选上就是它
     if (!results[at]!.disabled)
       return at
   }

@@ -20,6 +20,7 @@ export function dragAnnouncement(kind: DragAnnounceKind, input: DragAnnounceInpu
   // 给了 into 就报带容器的那一套。rejected 那一档没有落点可言，恒走原句
   if (into !== undefined && kind !== 'rejected') {
     const container = into ?? t?.rootLevel ?? DRAG_EN_US.rootLevel
+    // 带容器的播报：优先用带容器的文案，退到普通文案，最后用英文缺省
     switch (kind) {
       case 'moved':
         return t?.movedInto?.(name, container, position, total)
@@ -36,6 +37,7 @@ export function dragAnnouncement(kind: DragAnnounceKind, input: DragAnnounceInpu
     }
   }
 
+  // 普通播报：优先用作者给的文案，没给就用英文缺省
   switch (kind) {
     case 'moved':
       return t?.moved?.(name, position, total) ?? DRAG_EN_US.moved(name, position, total)

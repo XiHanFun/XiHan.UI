@@ -36,6 +36,7 @@ export interface ExpressionInputContext extends OverlayWiring {
   contentRef: RefObject<HTMLElement | null>
 }
 
+/** 建表达式输入框的上下文：备好各部件的节点引用、浮层与状态机，并接上表单重置。 */
 export function useExpressionInput(props: ExpressionInputSchema['props']): ExpressionInputContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -60,6 +61,7 @@ export function useExpressionInput(props: ExpressionInputSchema['props']): Expre
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 给机器注册取节点的入口：定位引擎，以及浮层、输入框、镜像层（用时才读 ref）
     refs: (service) => {
       service.refs.set('position', createDeferredPositionEngine())
       service.refs.set('getFloatingEl', () => positionerRef.current)
@@ -70,10 +72,12 @@ export function useExpressionInput(props: ExpressionInputSchema['props']): Expre
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const [issuesCount, setIssuesCount] = useState(0)
+  // 问题列表部件挂载时计数，机器据此得知描述链能否引用它
   const registerIssues = useCallback(() => {
     setIssuesCount(n => n + 1)
     return () => setIssuesCount(n => n - 1)
   }, [])
+  // 输入框实际渲染成 textarea 时以它为准，否则取根上的 multiline
   const [inputMultiline, setMultiline] = useState<boolean | null>(null)
   const multiline = inputMultiline ?? !!props.multiline
   const service = useMachine(expressionInputMachine, () => ({

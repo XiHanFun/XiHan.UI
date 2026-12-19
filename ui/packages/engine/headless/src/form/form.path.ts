@@ -35,6 +35,7 @@ export type FormPathRecord<T> = Record<string, T> & {
   readonly [PATH_ENTRIES]?: ReadonlyMap<FormPathKey, PathEntry<T>>
 }
 
+/** 数组路径至少一段，且每段是字符串或有限数字；不合格就抛错。 */
 function validArrayPath(path: readonly FormPathSegment[]): void {
   if (path.length === 0 || path.some(segment => typeof segment !== 'string' && (typeof segment !== 'number' || !Number.isFinite(segment))))
     throw new TypeError('[xh] FormPath 数组必须至少含一段有效 string 或 finite number')
@@ -42,6 +43,7 @@ function validArrayPath(path: readonly FormPathSegment[]): void {
 
 /** 稳定且带类型标签的内部键；不要把它展示给用户。 */
 export function formPathKey(path: FormPath): FormPathKey {
+  // 字符串路径是单键
   if (typeof path === 'string')
     return `string:${JSON.stringify(path)}`
   validArrayPath(path)
@@ -50,6 +52,7 @@ export function formPathKey(path: FormPath): FormPathKey {
 
 /** 面向文案与诊断的可读表示；它不是存储键，也不解析字符串中的点。 */
 export function formPathDisplay(path: FormPath): string {
+  // 字符串路径原样展示
   if (typeof path === 'string')
     return path
   validArrayPath(path)
@@ -63,15 +66,18 @@ export function formPathDisplay(path: FormPath): string {
  * 因而 `user.email` 仍是一个段，不会与 `['user', 'email']` 混淆。
  */
 export function formArrayItemPath(name: FormPath, index: number): readonly FormPathSegment[] {
+  // 行下标必须是非负整数
   if (!Number.isInteger(index) || index < 0)
     throw new TypeError('[xh] FieldArray 行下标必须是非负整数')
   return [...(typeof name === 'string' ? [name] : name), index]
 }
 
+/** 取路径作为数组前缀：字符串当一段，数组原样。 */
 function arrayPrefix(name: FormPath): readonly FormPathSegment[] {
   return typeof name === 'string' ? [name] : name
 }
 
+/** 两条路径的每一段是否逐段相同。 */
 function sameSegments(a: readonly FormPathSegment[], b: readonly FormPathSegment[]): boolean {
   return a.length === b.length && a.every((segment, index) => Object.is(segment, b[index]))
 }
@@ -83,16 +89,20 @@ function sameSegments(a: readonly FormPathSegment[], b: readonly FormPathSegment
  * 的第一层数字下标会迁移。删掉的行返回 null，调用方据此删除关联状态。
  */
 export function rebaseFormArrayPath(path: FormPath, name: FormPath, mutation: FormArrayMutation): FormPath | null {
+  // 字符串路径没有下标，不参加迁移
   if (typeof path === 'string')
     return path
   const prefix = arrayPrefix(name)
+  // 路径不在这个数组名下：不动
   if (path.length <= prefix.length || !sameSegments(path.slice(0, prefix.length), prefix))
     return path
   const current = path[prefix.length]
+  // 数组名后面那一段不是有效行号：不动
   if (typeof current !== 'number' || !Number.isInteger(current) || current < 0)
     return path
 
   let next = current
+  // 按变更类型算这一行的新行号：插入点及其后的后移，删除的行返回 null、其后的前移，移动按区间平移，替换时超出新长度的行丢弃
   switch (mutation.type) {
     case 'insert':
       if (current >= mutation.index)
@@ -117,6 +127,7 @@ export function rebaseFormArrayPath(path: FormPath, name: FormPath, mutation: Fo
         return null
       break
   }
+  // 行号没变：原样返回
   if (next === current)
     return path
   const out = [...path]
@@ -124,14 +135,17 @@ export function rebaseFormArrayPath(path: FormPath, name: FormPath, mutation: Fo
   return out
 }
 
+/** 取表里的数组路径索引；没有就是空表。 */
 function entriesOf<T>(record: FormPathRecord<T>): ReadonlyMap<FormPathKey, PathEntry<T>> {
   return record[PATH_ENTRIES] ?? new Map()
 }
 
 /** 按路径取值；字符串始终只读自己的单键。 */
 export function getFormPathValue<T>(record: FormPathRecord<T> | undefined, path: FormPath): T | undefined {
+  // 没有表
   if (!record)
     return undefined
+  // 字符串路径直接按键读
   if (typeof path === 'string')
     return record[path]
   return entriesOf(record).get(formPathKey(path))?.value
@@ -139,6 +153,7 @@ export function getFormPathValue<T>(record: FormPathRecord<T> | undefined, path:
 
 /** 是否明确存有这个路径（值可以恰好为 undefined）。 */
 export function hasFormPathValue<T>(record: FormPathRecord<T> | undefined, path: FormPath): boolean {
+  // 没有表
   if (!record)
     return false
   return typeof path === 'string'
@@ -150,6 +165,7 @@ export function hasFormPathValue<T>(record: FormPathRecord<T> | undefined, path:
  * 结构共享地写一条路径。数组路径只进不可枚举 Map，绝不作为 Record 的隐式数组键。
  */
 export function setFormPathValue<T>(record: FormPathRecord<T>, path: FormPath, value: T): FormPathRecord<T> {
+  // 字符串路径：值相同就原样返回，否则复制后写入
   if (typeof path === 'string') {
     if (Object.hasOwn(record, path) && Object.is(record[path], value))
       return record
@@ -159,6 +175,7 @@ export function setFormPathValue<T>(record: FormPathRecord<T>, path: FormPath, v
   }
   const key = formPathKey(path)
   const current = entriesOf(record).get(key)
+  // 值相同：原样返回
   if (current && Object.is(current.value, value))
     return record
   const next = new Map(entriesOf(record))
@@ -170,6 +187,7 @@ export function setFormPathValue<T>(record: FormPathRecord<T>, path: FormPath, v
 
 /** 删除一条路径；主要给逐字段错误合并使用。 */
 export function deleteFormPathValue<T>(record: FormPathRecord<T>, path: FormPath): FormPathRecord<T> {
+  // 字符串路径：没有这个键就原样返回，否则复制后删掉
   if (typeof path === 'string') {
     if (!Object.hasOwn(record, path))
       return record
@@ -178,6 +196,7 @@ export function deleteFormPathValue<T>(record: FormPathRecord<T>, path: FormPath
     return out
   }
   const key = formPathKey(path)
+  // 没有这条数组路径：原样返回
   if (!entriesOf(record).has(key))
     return record
   const next = new Map(entriesOf(record))
@@ -189,9 +208,11 @@ export function deleteFormPathValue<T>(record: FormPathRecord<T>, path: FormPath
 
 /** 所有路径，先保留字符串对象键的插入顺序，再保留数组路径的显式插入顺序。 */
 export function formPathEntries<T>(record: FormPathRecord<T> | undefined): Array<readonly [FormPath, T]> {
+  // 没有表
   if (!record)
     return []
   const out: Array<readonly [FormPath, T]> = Object.keys(record).map(key => [key, record[key]!] as const)
+  // 数组路径按登记顺序接在字符串键后面
   for (const { path, value } of entriesOf(record).values())
     out.push([path, value])
   return out
@@ -200,6 +221,7 @@ export function formPathEntries<T>(record: FormPathRecord<T> | undefined): Array
 /** 创建带数组路径的一张表；字符串项仍可直接读取。 */
 export function createFormPathRecord<T>(entries: Iterable<readonly [FormPath, T]>): FormPathRecord<T> {
   let out = {} as FormPathRecord<T>
+  // 逐条写入
   for (const [path, value] of entries)
     out = setFormPathValue(out, path, value)
   return out
@@ -209,6 +231,7 @@ export function createFormPathRecord<T>(entries: Iterable<readonly [FormPath, T]
 export function cloneFormPathRecord<T>(record: FormPathRecord<T> | undefined): FormPathRecord<T> {
   const out = { ...record } as FormPathRecord<T>
   const entries = entriesOf(record ?? out)
+  // 有数组路径才带上索引
   if (entries.size)
     Object.defineProperty(out, PATH_ENTRIES, { value: new Map(entries) })
   return out
@@ -225,6 +248,7 @@ export function rebaseFormPathRecord<T>(
 ): FormPathRecord<T> {
   let changed = false
   const next: Array<readonly [FormPath, T]> = []
+  // 逐条按迁移结果改写路径，被删的行丢掉
   for (const [path, value] of formPathEntries(record)) {
     const mapped = rebaseFormArrayPath(path, name, mutation)
     if (mapped === null) {
@@ -238,14 +262,17 @@ export function rebaseFormPathRecord<T>(
   return changed ? createFormPathRecord(next) : record
 }
 
+/** 两张路径表是否内容一致：字符串键与数组路径都逐项比。 */
 export function sameFormPathRecords<T>(a: FormPathRecord<T>, b: FormPathRecord<T> | undefined): boolean {
   if (!b)
     return false
   const aKeys = Object.keys(a)
+  // 字符串键的个数或值不同
   if (aKeys.length !== Object.keys(b).length || !aKeys.every(key => Object.hasOwn(b, key) && Object.is(a[key], b[key])))
     return false
   const aEntries = entriesOf(a)
   const bEntries = entriesOf(b)
+  // 数组路径的条数不同
   if (aEntries.size !== bEntries.size)
     return false
   for (const [key, entry] of aEntries) {

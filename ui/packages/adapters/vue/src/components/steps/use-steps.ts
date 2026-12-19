@@ -21,6 +21,7 @@ export interface StepsContext {
   contents: Ref<number>
 }
 
+/** 建步骤条机器；面板挂载后的登记数决定机器是否认为有面板（根挂上之前按有面板处理）。 */
 export function useSteps(
   props: StepsSchema['props'],
   onValueChange?: StepsSchema['props']['onValueChange'],

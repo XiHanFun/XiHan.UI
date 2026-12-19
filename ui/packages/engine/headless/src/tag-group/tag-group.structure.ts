@@ -79,11 +79,13 @@ function itemStructure(node: TagGroupNodeMeta, slotted: StructureSlotted): TagGr
 export function tagGroupStructure(model: TagGroupStructureModel, options: TagGroupStructureOptions = {}): TagGroupStructureNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: TagGroupStructureNode[] = []
+  // 标题：作者提供内容就留出插槽位，只给了文字就铺文字标题，都没有就不铺
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
     nodes.push({ key: 'label', tag: 'span', part: 'label', text: options.label })
   nodes.push({ key: 'list', tag: 'div', part: 'list', children: model.collection.map(node => itemStructure(node, slotted)) })
+  // 给了 name 才铺表单出口
   if (options.hiddenInput)
     nodes.push({ key: 'hidden-input', tag: 'input', part: 'hidden-input' })
   return nodes

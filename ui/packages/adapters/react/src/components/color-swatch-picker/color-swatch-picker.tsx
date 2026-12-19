@@ -53,6 +53,7 @@ export interface XhColorSwatchPickerRootProps extends RootElementProps {
   children?: SlotChildren<ColorSwatchPickerRootSlotProps>
 }
 
+/** 色板根部件：建立机器与上下文，把标题接到组上；写了 children 由作者铺格子，否则按 swatches 铺标准结构。 */
 export function XhColorSwatchPickerRoot({
   ariaLabel,
   swatches,
@@ -128,6 +129,7 @@ XhColorSwatchPickerRoot.xhEvents = ['value-change'] as const
 
 export interface XhColorSwatchPickerLabelProps extends ComponentPropsWithRef<'span'> {}
 
+/** 标题：渲出来才登记，根的 aria-labelledby 才会指向它。 */
 export function XhColorSwatchPickerLabel({ children, ...rest }: XhColorSwatchPickerLabelProps): ReactNode {
   const ctx = useColorSwatchPickerContext()
   // 渲出来了才登记：根的 aria-labelledby 只在这个节点真在场时才指过来
@@ -153,19 +155,24 @@ export function XhColorSwatchPickerItem({ value, label, disabled, children, ...r
   useEffect(() => {
     const prev = previous.current
     previous.current = value
+    // 值没变：不用重报焦点格
     if (prev === value)
       return
     const svc = ctx.service
+    // 机器已停机：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 本格持有焦点：把新 value 报为焦点格
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'ITEM.FOCUS', value })
   }, [ctx.service, value])
   // 卸载时上报整组失焦：按「本节点当下正持有焦点」判定，不按 value 比对
   useIsomorphicLayoutEffect(() => () => {
     const svc = ctx.service
+    // 机器已停机：不再送事件
     if (svc.getStatus() !== 'Started')
       return
+    // 本格持有焦点：上报整组失焦
     if (itemEl.current && svc.scope.getActiveElement() === itemEl.current)
       svc.send({ type: 'GROUP.BLUR' })
   }, [ctx.service])
@@ -190,6 +197,7 @@ export function XhColorSwatchPickerItem({ value, label, disabled, children, ...r
   )
 }
 
+/** 影子输入的 onChange 占位：选中态攥在机器里，这份输入没有自己的变更出口。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件。 */
@@ -201,10 +209,13 @@ const COLOR_SWATCH_PICKER_PARTS = {
 /** 格子自己装配表单影子、色块面与选中标记：铺结构时去掉这几格。 */
 const SELF_ASSEMBLED: ReadonlySet<string> = new Set(['hidden-input', 'swatch', 'indicator'])
 
+/** 铺标准结构时去掉格子自行装配的几个部件。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 不是带部件名的结构节点：原样保留
     if (!('part' in node))
       return [node]
+    // 格子自己铺的部件：去掉
     if (SELF_ASSEMBLED.has(node.part))
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]

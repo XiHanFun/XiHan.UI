@@ -35,8 +35,10 @@ export function useTitleDescriptionPresence(): TitleDescriptionPresence {
 /** 部件挂载期间登记在场，卸载时撤销；present 给出时每次渲染后现判。 */
 export function useTitleDescriptionPart(presence: TitleDescriptionPresence, part: TitleDescriptionPart, present: () => boolean = () => true): void {
   let counted = false
+  // 与登记状态对齐：现在该在场与已计数的不一致才加减计数
   const sync = (): void => {
     const next = present()
+    // 在场状态没变：不动
     if (next === counted)
       return
     presence.counts[part] += next ? 1 : -1
@@ -45,6 +47,7 @@ export function useTitleDescriptionPart(presence: TitleDescriptionPresence, part
   onMounted(sync)
   onUpdated(sync)
   onBeforeUnmount(() => {
+    // 卸载时还计着数就撤销
     if (counted)
       presence.counts[part]--
     counted = false

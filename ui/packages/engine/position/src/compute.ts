@@ -85,19 +85,23 @@ function isVertical(side: Side): boolean {
   return side === 'top' || side === 'bottom'
 }
 
+/** 把 placement（如 `top-start`）拆成侧边与对齐，没写对齐按 `center`。 */
 export function splitPlacement(placement: Placement): { side: Side, align: Align } {
   const [side, align] = placement.split('-') as [Side, Align | undefined]
   return { side, align: align ?? 'center' }
 }
 
+/** 把侧边与对齐拼回 placement，居中时只写侧边。 */
 export function joinPlacement(side: Side, align: Align): Placement {
   return (align === 'center' ? side : `${side}-${align}`) as Placement
 }
 
 /** 交叉轴上按 align 取起点：start 与锚点起始缘齐平，end 与结束缘齐平，center 居中。 */
 function alignOn(anchorStart: number, anchorSize: number, floatingSize: number, align: Align): number {
+  // 与锚点起始缘齐平
   if (align === 'start')
     return anchorStart
+  // 与锚点结束缘齐平
   if (align === 'end')
     return anchorStart + anchorSize - floatingSize
   return anchorStart + anchorSize / 2 - floatingSize / 2
@@ -108,6 +112,7 @@ function alignOn(anchorStart: number, anchorSize: number, floatingSize: number, 
  * 块轴（left / right 两侧的纵向对齐）不受文字方向影响，不走这里。
  */
 function inlineAlign(align: Align, dir: Direction | undefined): Align {
+  // 非 RTL，或居中：不用翻
   if (dir !== 'rtl' || align === 'center')
     return align
   return align === 'start' ? 'end' : 'start'
@@ -120,6 +125,7 @@ function coordsFor(input: ComputeInput, side: Side, align: Align): { x: number, 
   const cross = input.crossOffset ?? 0
   // 行内轴的结束方向随文字方向翻：RTL 下往左
   const inlineCross = input.dir === 'rtl' ? -cross : cross
+  // 上下两侧：横向按行内对齐（RTL 会翻）加行内交叉偏移，纵向离锚点一个主轴间距；左右两侧反过来
   switch (side) {
     case 'top':
       return { x: alignOn(anchor.x, anchor.width, floating.width, inline) + inlineCross, y: anchor.y - floating.height - offset }
@@ -139,6 +145,7 @@ function overflowOn(
   clip: PositionEdges,
   side: Side,
 ): number {
+  // 按落在的那一侧，量对应那条边越出了多少
   switch (side) {
     case 'top':
       return clip.top - coords.y
@@ -166,9 +173,11 @@ function arrowOn(
   coords: { x: number, y: number },
 ): { x?: number, y?: number } | undefined {
   const spec = input.arrow
+  // 没要箭头：不算
   if (!spec)
     return undefined
   const margin = spec.size / 2 + Math.max(0, spec.padding ?? 0)
+  // 上下两侧：箭头在横向定位，RTL 下换成距右缘的量；左右两侧在纵向定位
   if (isVertical(side)) {
     const width = input.floating.width
     const center = input.anchor.x + input.anchor.width / 2 - coords.x
@@ -186,6 +195,7 @@ function arrowOn(
 /** 主轴上这一侧还剩多少：从可用区域那条边量到锚点那条边，扣掉 offset 与 padding。 */
 function mainAxisSpace(input: ComputeInput, side: Side, pad: number): number {
   const { anchor, clip, offset } = input
+  // 按落在的那一侧，量从可用区域那条边到锚点那条边的距离
   switch (side) {
     case 'top':
       return anchor.y - clip.top - offset - pad
@@ -212,6 +222,7 @@ function spaceOn(
   const pad = Math.max(0, spec.padding ?? 0)
   const fullWidth = Math.max(0, input.clip.right - input.clip.left - pad * 2)
   const fullHeight = Math.max(0, input.clip.bottom - input.clip.top - pad * 2)
+  // 盖住了锚点：两个方向都按可用区域整条边算
   if (overlapped)
     return { availableWidth: fullWidth, availableHeight: fullHeight }
   const main = Math.max(0, mainAxisSpace(input, side, pad))
@@ -225,14 +236,17 @@ function spaceOn(
  * 空间量法与回报给调用方的可用空间同一套余量，够门槛的一侧交给调用方限高之后就放得下，不必盖。
  */
 function shouldOverlap(input: ComputeInput, side: Side, coords: { x: number, y: number }): boolean {
+  // 没开盖住锚点的选项
   if (!input.overlap)
     return false
+  // 这一侧放得下：不用盖
   if (overflowOn(coords, input.floating, input.clip, side) <= 0)
     return false
   const pad = Math.max(0, input.size?.padding ?? input.padding)
   return mainAxisSpace(input, side, pad) < input.overlap.minSize
 }
 
+/** 算浮层的落点：先取请求那一侧的原始落点，再依次翻面、沿交叉轴挪位、必要时盖住锚点，最后算箭头与可用空间。 */
 export function computePlacement(input: ComputeInput): ComputeOutput {
   const requested = splitPlacement(input.placement)
   let side = requested.side
@@ -242,9 +256,11 @@ export function computePlacement(input: ComputeInput): ComputeOutput {
   // 主轴放不下就翻到对侧，对侧越出得更多则不翻——两边都放不下时守着请求的那一侧
   if (input.flip) {
     const overflow = overflowOn(coords, input.floating, input.clip, side)
+    // 请求的这一侧越出了可用区域
     if (overflow > 0) {
       const opposite = OPPOSITE[side]
       const flipped = coordsFor(input, opposite, align)
+      // 对侧越出得比这侧少才翻，否则守着请求的那一侧
       if (overflowOn(flipped, input.floating, input.clip, opposite) < overflow) {
         side = opposite
         coords = flipped
@@ -254,7 +270,9 @@ export function computePlacement(input: ComputeInput): ComputeOutput {
 
   // 交叉轴顶到边就沿轴挪回来，不改落在哪一侧
   const pad = Math.max(0, input.padding)
+  // 开了 shift：交叉轴越界就沿交叉轴挪回可用区域内
   if (input.shift) {
+    // 上下两侧交叉轴是横向，左右两侧是纵向
     if (isVertical(side)) {
       coords = {
         ...coords,
@@ -272,7 +290,9 @@ export function computePlacement(input: ComputeInput): ComputeOutput {
   // 两侧都放不下、这一侧又窄得不值得挤：主轴上也挪回可用区域里，盖住锚点的一部分。
   // placement 仍报落定的那一侧，进退场方向与箭头朝向跟着它走
   const overlapped = shouldOverlap(input, side, coords)
+  // 决定要盖住锚点：主轴方向也挪回可用区域内
   if (overlapped) {
+    // 上下两侧主轴是纵向，左右两侧是横向
     if (isVertical(side)) {
       coords = {
         ...coords,
@@ -296,6 +316,7 @@ export function computePlacement(input: ComputeInput): ComputeOutput {
   }
 
   // 可用空间同样算在最后：量的必须是 side 翻定之后那一侧，按请求的那一侧算会差出整整一个面板
+  // 没要可用空间：只返回落点与箭头
   if (!input.size)
     return output
   return { ...output, ...spaceOn(input, side, input.size, overlapped), anchorWidth: input.anchor.width }
@@ -316,6 +337,7 @@ export function intersectEdges(a: PositionEdges, b: PositionEdges): PositionEdge
  * 零长度的锚点（光标这类点锚点）按点判：压在边界上仍算在区间内。
  */
 function clippedOnAxis(start: number, size: number, min: number, max: number): boolean {
+  // 点锚点：压在边界上仍算在区间内
   if (size <= 0)
     return start < min || start > max
   return start + size <= min || start >= max

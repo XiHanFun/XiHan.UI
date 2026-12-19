@@ -170,14 +170,18 @@ const translations = {
     zoomEndLabel: 'Fin de la fenêtre',
     aggregatedCaption: ({ caption, rows, ranges }) => `${caption} (${rows} lignes regroupées en ${ranges} plages)`,
     annotationSummary: items => items.map(item => `${item.label}${item.series ? ` (${item.series})` : ''} : ${item.value}.`).join(' '),
+    // 直角坐标图的读屏摘要：先报系列数与范围，再逐系列报最低与最高
     summary: (model) => {
+      // 一个数据点都没有：只报无数据
       if (!model.range || model.series.every(s => s.count === 0))
         return NO_DATA
       const { first, last, count } = model.range
       const head = `${model.seriesCount} ${model.seriesCount < 2 ? 'série' : 'séries'}, ${count} ${count < 2 ? 'point' : 'points'} entre ${first} et ${last}.`
       const lines = model.series.flatMap((s) => {
+        // 这个系列没有数值：跳过不报
         if (!s.min || !s.max)
           return []
+        // 最低与最高是同一点（只有一个点）：只报一次
         if (s.min.key === s.max.key && s.min.value === s.max.value)
           return `${s.name} : ${s.max.value} (${s.max.key}).`
         return `${s.name} : minimum ${s.min.value} (${s.min.key}), maximum ${s.max.value} (${s.max.key}).`
@@ -382,14 +386,19 @@ const translations = {
     valueLabel: 'Valeur',
     previousLabel: 'Depuis l’étape précédente',
     firstLabel: 'Depuis la première étape',
+    // 漏斗图的读屏摘要：阶段数与首末值，再补整体转化率和流失最多的一步
     summary: (model) => {
+      // 没有阶段：只报无数据
       if (model.stageCount === 0 || !model.first || !model.last)
         return NO_DATA
+      // 只有一个阶段：没有转化可言，报它自己就够
       if (model.stageCount === 1)
         return `1 étape : ${model.first.name} ${model.first.value}.`
       const parts = [`${model.stageCount} étapes, depuis ${model.first.name} (${model.first.value}) jusqu’à ${model.last.name} (${model.last.value}).`]
+      // 算得出整体转化率才报
       if (model.overall)
         parts.push(`Conversion globale : ${model.overall}.`)
+      // 有流失才指出流失最多的一步
       if (model.steepest)
         parts.push(`Plus forte baisse entre ${model.steepest.from} et ${model.steepest.to}, ${model.steepest.rate} conservés.`)
       return parts.join(' ')
@@ -397,8 +406,10 @@ const translations = {
   },
   'graph-chart': {
     ...chart,
+    // 节点的读屏名称：所属系列、数值（有才报）、连线条数
     datumLabel: (details) => {
       const parts = [details.seriesName]
+      // 节点带数值才报数值
       if (details.formatted.value)
         parts.push(details.formatted.value)
       parts.push(`${details.formatted.links ?? '0'} ${Number(details.values.links ?? 0) < 2 ? 'lien' : 'liens'}`)
@@ -411,7 +422,9 @@ const translations = {
     linksLabel: 'Liens',
     incomingLabel: 'Entrants',
     outgoingLabel: 'Sortants',
+    // 关系图的读屏摘要：节点与连线总数，再报连线最多的节点
     summary: (model) => {
+      // 没有节点：只报无数据
       if (model.nodeCount === 0)
         return NO_DATA
       const head = `${model.nodeCount} ${model.nodeCount < 2 ? 'nœud' : 'nœuds'}, ${model.linkCount} ${model.linkCount < 2 ? 'lien' : 'liens'}.`
@@ -443,7 +456,9 @@ const translations = {
     levelLabel: level => `Niveau ${level}`,
     parentShareLabel: 'Part du parent',
     rootShareLabel: 'Part du total',
+    // 层级图的读屏摘要：当前层的项数与合计，再报最大的一项
     summary: (model) => {
+      // 当前层没有子项：只报无数据
       if (model.childCount === 0)
         return NO_DATA
       const head = `${model.root} : ${model.childCount} ${model.childCount < 2 ? 'élément' : 'éléments'}, total ${model.total}.`
@@ -548,12 +563,15 @@ const translations = {
     nameLabel: 'Nom',
     valueLabel: 'Valeur',
     shareLabel: 'Part',
+    // 饼图的读屏摘要：扇区数与合计，再报最大和最小的扇区
     summary: (model) => {
       const first = model.slices[0]
       const last = model.slices.at(-1)
+      // 没有扇区：只报无数据
       if (model.sliceCount === 0 || !first || !last)
         return NO_DATA
       const head = `${model.sliceCount} ${model.sliceCount < 2 ? 'secteur' : 'secteurs'}, total ${model.total}.`
+      // 只有一个扇区：不分最大最小
       if (model.sliceCount === 1)
         return `${head} ${first.name} : ${first.share}.`
       return `${head} Le plus grand : ${first.name} ${first.share}. Le plus petit : ${last.name} ${last.share}.`
@@ -572,9 +590,12 @@ const translations = {
     next: 'Question suivante',
     progress: (current, total) => `Question ${current} sur ${total}`,
     submitted: 'Réponses envoyées',
+    // 题目下方的选择数量提示，按上下限换说法
     selectionRange: (min, max) => {
+      // 没设上限：只说至少选几项
       if (max === undefined)
         return `Choisissez au moins ${min} ${min < 2 ? 'option' : 'options'}`
+      // 上下限相同：要求恰好这么多项
       if (min === max)
         return `Choisissez ${min} ${min < 2 ? 'option' : 'options'}`
       return min > 1 ? `Choisissez entre ${min} et ${max} options` : `Choisissez jusqu’à ${max} ${max < 2 ? 'option' : 'options'}`
@@ -583,11 +604,14 @@ const translations = {
   'radar-chart': {
     ...chart,
     nameLabel: 'Nom',
+    // 雷达图的读屏摘要：系列与指标数，再逐系列报最高和最低的指标
     summary: (model) => {
+      // 没有系列：只报无数据
       if (model.seriesCount === 0)
         return NO_DATA
       const head = `${model.seriesCount} ${model.seriesCount < 2 ? 'série' : 'séries'} sur ${model.indicatorCount} ${model.indicatorCount < 2 ? 'indicateur' : 'indicateurs'}.`
       const parts = model.series.map((s) => {
+        // 这个系列一个数值都没有
         if (!s.highest)
           return `${s.name} : aucune valeur.`
         return s.lowest
@@ -613,7 +637,9 @@ const translations = {
     valueLabel: 'Valeur',
     inflowLabel: 'Depuis',
     outflowLabel: 'Vers',
+    // 桑基图的读屏摘要：节点与流的条数、合计，再报最大的一条流
     summary: (model) => {
+      // 没有流：只报无数据
       if (model.linkCount === 0)
         return NO_DATA
       const head = `${model.nodeCount} ${model.nodeCount < 2 ? 'nœud' : 'nœuds'}, ${model.linkCount} flux, total ${model.total}.`
@@ -644,9 +670,12 @@ const translations = {
     droppedInList: (name, listName, listPosition, position) => `Dépôt terminé : ${name} dans ${listName}, liste ${listPosition}, en position ${position}.`,
   },
   'sparkline': {
+    // 迷你图的读屏摘要：胜负图报各有几次，其余报范围、参考值与末值走向
     summary: (model) => {
+      // 没有数据点：只报无数据
       if (model.count === 0)
         return NO_DATA
+      // 胜负图：报胜、负次数，有平局再加上平
       if (model.variant === 'win-loss') {
         const parts = [`${model.wins} ${model.wins < 2 ? 'victoire' : 'victoires'}`, `${model.losses} ${model.losses < 2 ? 'défaite' : 'défaites'}`]
         if (model.ties > 0)
@@ -654,12 +683,15 @@ const translations = {
         return `${model.count} ${model.count < 2 ? 'résultat' : 'résultats'} : ${parts.join(', ')}.`
       }
       const reference = model.reference == null ? '' : ` Référence : ${model.reference}.`
+      // 只有一个点：没有范围和走向可报
       if (model.count === 1)
         return `1 point : ${model.last}.${reference}`
       const range = model.min === model.max ? `tous égaux à ${model.max}` : `compris entre ${model.min} et ${model.max}`
       const head = `${model.count} points, ${range}.${reference}`
+      // 首末相同：说明持平
       if (model.direction === 'flat')
         return `${head} Dernière valeur ${model.last}, identique à la première.`
+      // 算不出变化量：只报末值
       if (model.change == null)
         return `${head} Dernière valeur ${model.last}.`
       return `${head} Dernière valeur ${model.last}, en ${model.direction === 'up' ? 'hausse' : 'baisse'} de ${model.change} par rapport à la première.`

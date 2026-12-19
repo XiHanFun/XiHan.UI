@@ -13,6 +13,7 @@ const { createMachine } = setup<ImageSchema>()
 /** 回退延迟归一：负数与 NaN 按 0 处理，Infinity 保留（表示加载期间永不露面）。 */
 export function resolveFallbackDelay(delay: number | undefined): number {
   const ms = delay ?? 0
+  // 非数字或不大于 0：不延迟，回退内容立即可露面
   if (Number.isNaN(ms) || ms <= 0)
     return 0
   return ms
@@ -31,6 +32,7 @@ export function imageFallbackVisible(status: ImageSchema['state'], fallbackVisib
 /** 预览层里看的那张图：preview 写成对象且给了 src 时取它，否则取 src；预览没开、或两处都没有地址时为 undefined。 */
 export function resolveImagePreviewSrc(props: Pick<ImageSchema['props'], 'src' | 'preview'>): string | undefined {
   const { preview } = props
+  // 没开预览：没有可看的图
   if (!preview)
     return undefined
   const src = (typeof preview === 'object' ? preview.src : undefined) || props.src
@@ -62,6 +64,7 @@ export const imageMachine = createMachine({
   // 换图重走一轮；loading→loading 用 reenter 重跑 entry 并重挂计时器。
   // 预览的开合与加载相位无关：载入中、失败了都能打开，大图在预览层里另走一遍加载。
   on: {
+    // 换图：有 src 就重入 loading（重跑 entry、重挂延迟计时器），没有 src 直接落 error
     'SRC.CHANGE': [
       { guard: 'hasSrc', target: 'loading', reenter: true, actions: ['beginSwap'] },
       { target: 'error', actions: ['beginSwap'] },
@@ -71,6 +74,7 @@ export const imageMachine = createMachine({
     'PREVIEW.CLOSE': { actions: ['closePreview'] },
   },
   states: {
+    // idle：首帧停靠态，等 resolveSrc 推迟一拍后发 SRC.CHANGE 再决议；期间图已就绪也能直接落 loaded / error
     idle: {
       effects: ['resolveSrc'],
       // 决议落地前图片已就绪（缓存命中）时也接事件
@@ -79,6 +83,7 @@ export const imageMachine = createMachine({
         'IMAGE.ERROR': { target: 'error' },
       },
     },
+    // loading：进入时通知并复位回退可见性；延迟到点才露回退内容，load / error 落到对应终态
     loading: {
       entry: ['invokeLoading', 'resetFallback'],
       effects: ['trackFallbackDelay'],
@@ -88,6 +93,7 @@ export const imageMachine = createMachine({
         'after.fallbackDelay': { actions: ['showFallback'] },
       },
     },
+    // loaded：记下已显示的地址并结束换图过渡，再次换图由全局 SRC.CHANGE 重入 loading
     loaded: {
       entry: ['invokeLoaded', 'rememberSrc', 'endSwap'],
     },
@@ -108,11 +114,15 @@ export const imageMachine = createMachine({
        */
       beginSwap: ({ context, prop, scope }) => {
         const previous = context.get('shownSrc')
+        // 上一张载好过、又换成了不同的地址：才需要放旧图替身
         if (previous && previous !== prop('src'))
           beginImageSwap(scope, scope.getById<HTMLImageElement>(scope.partId('image', 'image')), previous)
       },
+      // 记下已经载好的这一张：下次换图时用它的地址放替身
       rememberSrc: ({ context, prop }) => context.set('shownSrc', prop('src') ?? null),
+      // 换图收尾：新图载好或失败，把旧图替身淡出
       endSwap: ({ context, scope, state }) => {
+        // 失败了就忘掉上一张的地址：下次换图不再放旧图替身
         if (state.matches('error'))
           context.set('shownSrc', null)
         endImageSwap(scope)
@@ -130,10 +140,12 @@ export const imageMachine = createMachine({
       },
       openPreview: ({ context }) => context.set('previewOpen', true),
       closePreview: ({ context }) => context.set('previewOpen', false),
+      /** 预览相关属性变了：预览层开着但已没有可看的图时，把它收起。 */
       syncPreview: ({ context, prop }) => {
         if (context.get('previewOpen') && resolveImagePreviewSrc({ src: prop('src'), preview: prop('preview') }) === undefined)
           context.set('previewOpen', false)
       },
+      /** 记下占位层或回退层的节点此刻是否仍在渲染（淡出播完前仍算渲染中）。 */
       setPartRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PART.RENDERED')
@@ -166,6 +178,7 @@ export const imageMachine = createMachine({
         let disposed = false
 
         flush(() => {
+          // 已离开 idle 或已卸载：不再决议
           if (!disposed)
             send({ type: 'SRC.CHANGE' })
         })

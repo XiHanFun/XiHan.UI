@@ -27,6 +27,7 @@ export interface PasswordInputContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建密码框的机器：接 scope、字段集禁用、表单重置，并把标题是否在场告诉机器；返回 connect 出的 api 与根节点引用。 */
 export function usePasswordInput(props: PasswordInputSchema['props']): PasswordInputContext {
   // 机器切换明暗后要按 id 把光标放回输入框，scope 必须是这一实例固定的那一个
   const scope = useReactScope()

@@ -25,6 +25,7 @@ export interface ColorSliderContext {
   trackRef: Ref<HTMLElement | null>
 }
 
+/** 建立颜色滑块：自己一台机器加内嵌的一台滑杆，并算出 connect 的 api。 */
 export function useColorSlider(
   props: ColorSliderSchema['props'],
   handlers: Pick<ColorSliderSchema['props'], 'onValueChange' | 'onValueChangeEnd'> = {},

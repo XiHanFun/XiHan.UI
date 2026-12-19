@@ -37,6 +37,7 @@ export interface EmptyStateStructureOptions {
 
 /** 一段文字：插槽有内容时交给作者，否则写给的文字；两者都没有（或是空串）时这一段不铺。 */
 function textPart(part: 'title' | 'description', text: string | undefined, slotted: StructureSlotted): EmptyStateNode | null {
+  // 插槽有内容：交给作者
   if (slotted(part))
     return { key: part, tag: 'p', part, slot: { name: part } }
   return text != null && text !== '' ? { key: part, tag: 'p', part, text } : null
@@ -50,10 +51,12 @@ function textPart(part: 'title' | 'description', text: string | undefined, slott
 export function emptyStateStructure(options: EmptyStateStructureOptions = {}): EmptyStateNode[] {
   const slotted: StructureSlotted = name => options.slotted?.(name) ?? false
   const nodes: EmptyStateNode[] = []
+  // 插画、图标、操作区只来自插槽，给了才铺
   if (slotted('media'))
     nodes.push({ key: 'media', tag: 'div', part: 'media', slot: { name: 'media' } })
   if (slotted('indicator'))
     nodes.push({ key: 'indicator', tag: 'span', part: 'indicator', slot: { name: 'indicator' } })
+  // 标题与说明：插槽优先，其次文字，都没有就不铺
   for (const node of [textPart('title', options.title, slotted), textPart('description', options.description, slotted)]) {
     if (node)
       nodes.push(node)

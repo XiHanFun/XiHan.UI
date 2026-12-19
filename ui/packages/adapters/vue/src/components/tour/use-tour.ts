@@ -34,6 +34,7 @@ export interface TourContext {
   presence: TitleDescriptionPresence
 }
 
+/** 建引导的机器与上下文：起机器，登记模态层与三张视觉表面，再接退场闸门。 */
 export function useTour(
   props: TourSchema['props'],
   notify: Pick<TourSchema['props'], 'onOpenChange' | 'onValueChange' | 'onComplete' | 'onSkip'> = {},
@@ -68,6 +69,7 @@ export function useTour(
       // 限定在区域里时罩住那块区域：引导途中区域里新开的层（如抽屉）排在引导之下
       covers: () => resolveTourBoundary(scope, service.prop('boundary')),
     }),
+    // 告诉机器怎么取定位层与气泡节点，并注入定位引擎
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点由机器按每步 target 自行解析
       service.refs.set('position', createDeferredPositionEngine())

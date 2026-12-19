@@ -29,6 +29,7 @@ export function observePosition(
   const MAX_ARM_ATTEMPTS = 5
   let armAttempts = 0
 
+  // 两个矩形的位置与尺寸相差都不到 1px，视为没动
   function sameSpot(a: DOMRect, b: DOMRect): boolean {
     return Math.abs(a.top - b.top) < 1 && Math.abs(a.left - b.left) < 1
       && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1
@@ -44,18 +45,23 @@ export function observePosition(
    */
   function armMove(threshold = 1): void {
     disarmMove()
+    // 已销毁、没有锚点，或宿主不支持 IntersectionObserver：不检测移动
     if (disposed || !anchor || typeof win.IntersectionObserver !== 'function')
       return
+    // 校准重挂的次数用完：放弃移动检测
     if (armAttempts >= MAX_ARM_ATTEMPTS)
       return
 
     const rect = anchor.getBoundingClientRect()
     const view = viewportEdges(win)
+    // 锚点量不出尺寸（不可见）：没法圈定根区域
     if (rect.width <= 0 || rect.height <= 0)
       return
+    // 锚点没整个落在视口里：根区域会退化，不挂
     if (rect.top < view.top || rect.left < view.left || rect.right > view.right || rect.bottom > view.bottom)
       return
 
+    // 用锚点此刻的位置圈出根区域：四条边各往里收到锚点的边上
     const rootMargin = [
       -Math.floor(rect.top),
       -Math.floor(view.right - rect.right),
@@ -64,9 +70,12 @@ export function observePosition(
     ].map(value => `${value}px`).join(' ')
 
     let initial = true
+    // 观察交叉比：锚点一挪动，交叉比就不再是圈定时的值
     moveObserver = new win.IntersectionObserver((entries) => {
       const ratio = entries[entries.length - 1]?.intersectionRatio ?? 0
+      // 交叉比与阈值不一致
       if (ratio !== threshold) {
+        // 已校准过，现在对不上：锚点被挪走了，重置计数并安排一次重算
         if (!initial) {
           armAttempts = 0
           schedule()
@@ -97,14 +106,18 @@ export function observePosition(
     moveObserver.observe(anchor)
   }
 
+  // 安排一次重算：同一帧内的多次触发合并成一次
   function schedule(): void {
+    // 已销毁，或这一帧已经排过
     if (disposed || frame != null)
       return
     frame = win.requestAnimationFrame(() => {
       frame = null
+      // 帧回调时已销毁
       if (disposed)
         return
       update()
+      // 重算落点之后，按锚点的新位置重挂移动检测
       armMove()
     })
   }
@@ -113,6 +126,7 @@ export function observePosition(
     ...scrollableAncestors(anchor),
     ...scrollableAncestors(floating),
   ])
+  // 滚动祖先、窗口滚动、窗口缩放、元素尺寸变化都触发重算
   for (const target of scrollTargets)
     target.addEventListener('scroll', schedule, { passive: true })
   win.addEventListener('scroll', schedule, { passive: true })
@@ -121,6 +135,7 @@ export function observePosition(
   const resizeObserver = typeof win.ResizeObserver === 'function'
     ? new win.ResizeObserver(() => schedule())
     : null
+  // 锚点是虚拟点时没有元素可观察尺寸
   if (anchor)
     resizeObserver?.observe(anchor)
   resizeObserver?.observe(floating)
@@ -129,9 +144,11 @@ export function observePosition(
 
   return () => {
     disposed = true
+    // 停止：标记销毁，撤销待执行的帧、监听与观察器
     if (frame != null)
       win.cancelAnimationFrame(frame)
     frame = null
+    // 撤掉各滚动容器上的监听
     for (const target of scrollTargets)
       target.removeEventListener('scroll', schedule)
     win.removeEventListener('scroll', schedule)

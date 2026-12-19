@@ -19,6 +19,7 @@ export interface TextFieldContext {
   api: ComputedRef<TextFieldApi>
 }
 
+/** 建出文本框的机器与 connect：标题登记数决定输入框是否 aria-labelledby 指向标题，api 随机器状态重算。 */
 export function useTextField(
   props: TextFieldSchema['props'],
   onValueChange?: TextFieldSchema['props']['onValueChange'],

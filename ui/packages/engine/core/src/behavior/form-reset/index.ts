@@ -19,7 +19,9 @@ export interface FormResetBridgeOptions {
 
 const INERT: Disposable = { disposed: true, dispose: () => {} }
 
+/** 取节点所在的元素：元素自己；其它节点取父元素。 */
 function elementOf(node: Node | null | undefined): Element | null {
+  // 没有节点
   if (!node)
     return null
   return isElement(node) ? node : node.parentElement
@@ -35,12 +37,15 @@ function elementOf(node: Node | null | undefined): Element | null {
  */
 export function createFormResetBridge(options: FormResetBridgeOptions): Disposable {
   const root = elementOf(options.getNode())?.getRootNode?.()
+  // 根节点不是文档或影子根（组件还没接入）：不监听，返回空操作
   if (!root || !(isDocument(root) || isShadowRoot(root)))
     return INERT
   const target = root as Document | ShadowRoot
 
+  // reset 事件处理：确认重置的是组件所属的那个 form 且没被拦下，才回调 onReset
   const handler = (event: Event): void => {
     const form = event.target
+    // 事件目标不是 form：忽略
     if (!isHTMLElement(form) || form.localName !== 'form')
       return
     const node = elementOf(options.getNode())
@@ -48,10 +53,12 @@ export function createFormResetBridge(options: FormResetBridgeOptions): Disposab
     // 显式归属优先；空 ID、失效 ID 不回退祖先。按 root 查找，与原生 form 属性同域。
     // 缺省仍比对 closest 而不是 contains，外层重置不误伤嵌套表单里的组件。
     const owner = formId === undefined ? node?.closest('form') : target.getElementById(formId)
+    // 重置的不是组件所属的表单：忽略
     if (!isHTMLElement(owner) || owner.localName !== 'form' || owner !== form)
       return
     // 同步读：会拦重置的那一方挂在 form 元素自己身上（目标期），必定早于这里的冒泡期监听。
     // 拦下的重置里作者自己的原生控件也没还原，组件单方面还原会拼出半份默认值
+    // 重置被拦下（preventDefault）：不还原
     if (event.defaultPrevented)
       return
     options.onReset()
@@ -60,10 +67,13 @@ export function createFormResetBridge(options: FormResetBridgeOptions): Disposab
   target.addEventListener('reset', handler)
   let disposed = false
   return {
+    // 是否已释放
     get disposed() {
       return disposed
     },
+    // 摘掉监听，重复调用无副作用
     dispose: () => {
+      // 已释放
       if (disposed)
         return
       disposed = true
@@ -81,6 +91,7 @@ export function createServiceFormResetBridge<T extends MachineSchema>(getService
   return createFormResetBridge({
     getNode,
     getFormId: () => getService().prop('form') as string | undefined,
+    // 机器已启动才发 FORM.RESET，没启动就忽略
     onReset: () => {
       const service = getService()
       if (service.getStatus() === 'Started')

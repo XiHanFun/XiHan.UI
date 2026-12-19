@@ -24,6 +24,7 @@ export interface PromptInputContext {
   api: ComputedRef<PromptInputApi>
 }
 
+/** 建立提示输入：创建机器，把回调并进机器属性，返回响应式的 api。 */
 export function usePromptInput(props: Props, callbacks: PromptInputNotifiers = {}): PromptInputContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)

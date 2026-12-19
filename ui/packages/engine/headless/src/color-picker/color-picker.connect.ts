@@ -41,6 +41,7 @@ function mountAttrs(root: Dict, mount: Dict): Dict {
   return { ...root, ...mount }
 }
 
+/** 把主机器与四台内嵌机器（两条滑块、两组色板）连成取色器 api：算出各部件的属性与状态投影，交互只转成事件送给机器。 */
 export function connectColorPicker<T extends PropTypes>(
   services: ColorPickerServices,
   normalize: NormalizeProps<T>,
@@ -163,6 +164,7 @@ export function connectColorPicker<T extends PropTypes>(
     if (hasCommandModifier(event))
       return
     const handler = table[event.key]
+    // 这个键不归取色区管：放过，不拦默认行为
     if (!handler)
       return
     event.preventDefault()
@@ -220,7 +222,9 @@ export function connectColorPicker<T extends PropTypes>(
     swatchPicker,
     recentSwatchPicker,
     inputText,
+    // 开合 api：只在与当前状态不同时才派发 OPEN / CLOSE
     setOpen: (next) => {
+      // 已经是目标状态：不重复派发
       if (next !== open)
         send({ type: next ? 'OPEN' : 'CLOSE' })
     },
@@ -295,7 +299,9 @@ export function connectColorPicker<T extends PropTypes>(
       selectionTags.tag(v).getCloseTriggerProps(),
       normalize.button({
         tabindex: -1,
+        // 按下主键时拦掉默认行为，删除钮不夺走焦点
         onPointerDown: (event: PointerEvent) => {
+          // 只拦主键
           if (event.button === 0)
             event.preventDefault()
         },
@@ -319,12 +325,15 @@ export function connectColorPicker<T extends PropTypes>(
       'aria-invalid': invalid ? 'true' : 'false',
       // 单体控件走原生 disabled。只读不禁用：浮层照开，进去只是改不动
       'disabled': nativeDisabled || undefined,
+      // 点触发钮切换展开；禁用时不响应
       'onClick': () => {
+        // 禁用的控件按不动
         if (!disabled)
           send({ type: 'TOGGLE' })
       },
       // 多选时触发钮是键盘入口：退格摘掉最后一个选中值，与 Select 多选同一手势
       'onKeyDown': (event: KeyboardEvent) => {
+        // 多选下退格摘掉最后一个；单选、改不动、带修饰键或没有选中值时放过
         if (!multiple || !interactive || event.key !== 'Backspace' || hasCommandModifier(event) || selected.length === 0)
           return
         event.preventDefault()
@@ -344,6 +353,7 @@ export function connectColorPicker<T extends PropTypes>(
         pressed: pressed === 'clear',
         press: press('clear', !canClear),
         label: label.clearTrigger,
+        // 清空：送清空事件、通知宿主，再把焦点还给触发钮
         onClear: (event: MouseEvent) => {
           send({ type: 'VALUE.CLEAR' })
           prop('onClear')?.()
@@ -385,7 +395,6 @@ export function connectColorPicker<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -413,6 +422,7 @@ export function connectColorPicker<T extends PropTypes>(
       'data-inline': dataAttr(inline),
       // 常驻形态没有收起这一刻：焦点离开取色面即一轮取色结束，颜色变了就记进最近使用色
       'onFocusOut': (event: FocusEvent) => {
+        // 常驻形态下焦点移出了取色面：这一轮取色结束
         if (inline && !contains(event.currentTarget as HTMLElement, event.relatedTarget as Node | null))
           send({ type: 'SESSION.END' })
       },
@@ -460,6 +470,7 @@ export function connectColorPicker<T extends PropTypes>(
         insetInlineStart: colorPickerPercent(hsva.s / 100),
         insetBlockStart: colorPickerPercent(1 - hsva.v / 100),
       },
+      // 方向键调饱和度与明度，Shift 大步进，Home / End 跳到横轴两端；改不动时放行给页面
       'onKeyDown': (event: KeyboardEvent) => {
         // 推不动时不吞键，放行给页面滚动
         if (!interactive)
@@ -519,6 +530,7 @@ export function connectColorPicker<T extends PropTypes>(
         'onInput': (event: Event) => {
           send({ type: 'INPUT.CHANGE', channel, value: (event.target as HTMLInputElement).value })
         },
+        // 回车收下输入框里的字；输入法组合期间、带修饰键、按住连发都不处理
         'onKeyDown': (event: KeyboardEvent) => {
           // 回车即收下。不 preventDefault 的话，取色器落在表单里会顺手把表单提交掉
           // 组合期间的按键属于输入法候选框，组件一律不接
@@ -549,7 +561,9 @@ export function connectColorPicker<T extends PropTypes>(
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；
       // 屏幕取色一开窗口即失焦，机器在 picking 入口就撤下
       ...press('eye-dropper', !interactive || !eyeDropperSupported),
+      // 点击唤起屏幕取色；改不动或环境不支持时不响应
       'onClick': () => {
+        // 可操作且环境支持才发起
         if (interactive && eyeDropperSupported)
           send({ type: 'EYE_DROPPER.OPEN' })
       },
@@ -584,7 +598,9 @@ export function connectColorPicker<T extends PropTypes>(
       // 已经选过、选满了或改不动时按不下去，原生 disabled 一并退出 Tab 序列
       'disabled': !(panelInteractive && addable) || undefined,
       'data-disabled': dataAttr(!canAdd),
+      // 点击「添加」：工作色可添加时收进选中值
       'onClick': () => {
+        // 不可添加（已选过、选满了或改不动）：不响应
         if (canAdd)
           send({ type: 'VALUE.ADD' })
       },

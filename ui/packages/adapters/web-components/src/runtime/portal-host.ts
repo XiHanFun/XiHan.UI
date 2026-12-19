@@ -25,6 +25,7 @@ export abstract class XhPortalHostElement extends XhElement {
   /** 本实例的 Portal 目标解析器；显式设置后不回退 xh-config 或 RuntimeConfig。 */
   declare portalContainer?: PortalContainerResolver
 
+  /** 建租约控制器：落点取宿主自己的 portalContainer，没有则取全局配置里的。 */
   protected createPortalLeaseController(
     options: Omit<PortalLeaseControllerOptions, 'portalContainer'>,
   ): PortalLeaseController {
@@ -34,6 +35,7 @@ export abstract class XhPortalHostElement extends XhElement {
     })
   }
 
+  /** 建带锚点的 Portal 控制器：落点解析同上。 */
   protected createAnchoredPortalController(
     options: Omit<AnchoredPortalControllerOptions, 'portalContainer'>,
   ): AnchoredPortalController {

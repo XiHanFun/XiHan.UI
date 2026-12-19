@@ -35,6 +35,7 @@ export class XhAvatarGroupElement extends XhElement {
   declare maxVisible?: number
   declare size?: Size
 
+  /** 每次更新后把 connect 算出的属性写回根与溢出项。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectAvatarGroup(this.configured('avatar-group', {

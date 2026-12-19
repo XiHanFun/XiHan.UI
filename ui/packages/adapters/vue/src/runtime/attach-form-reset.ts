@@ -15,6 +15,7 @@ import { getCurrentInstance, onBeforeUnmount, onMounted } from 'vue'
  */
 export function attachFormReset<T extends MachineSchema>(service: Service<T>): void {
   const instance = getCurrentInstance()
+  // 在组件之外使用，或机器没声明表单重置：不建桥
   if (!instance || !declaresFormReset(service.machine))
     return
 

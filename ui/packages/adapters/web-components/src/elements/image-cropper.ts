@@ -33,10 +33,13 @@ import { MachineController } from '../runtime/machine-controller'
  * 读不出四个有限数就当没写：留下 NaN 会一路写进定位百分比与表单值。
  */
 const RECT_CONVERTER = {
+  // 属性字符串转裁切矩形；读不出就当没写
   fromAttribute: (v: string | null): ImageCropperRect | undefined => {
+    // 属性缺席或为空：未指定
     if (v == null || v.trim() === '')
       return undefined
     const n = v.split(',').map(Number)
+    // 不是四个有限数：当没写，免得 NaN 流进定位与表单值
     if (n.length !== 4 || n.some(x => !Number.isFinite(x)))
       return undefined
     return { x: n[0]!, y: n[1]!, width: n[2]!, height: n[3]! }
@@ -48,10 +51,13 @@ const RECT_CONVERTER = {
  * 认不出的词当没写：翻错一条轴比不翻更难察觉。
  */
 const FLIP_CONVERTER = {
+  // 属性字符串转翻转状态；认不出就当没写
   fromAttribute: (v: string | null): ImageCropperFlip | undefined => {
+    // 属性缺席：未指定
     if (v == null)
       return undefined
     const words = v.trim().split(/\s+/).filter(Boolean)
+    // 出现了 horizontal / vertical 以外的词：当没写
     if (words.some(word => word !== 'horizontal' && word !== 'vertical'))
       return undefined
     return { horizontal: words.includes('horizontal'), vertical: words.includes('vertical') }
@@ -214,6 +220,7 @@ export class XhImageCropperElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性收成机器的 props，禁用与只读按宿主与 fieldset 的状态合成，变更事件回送给作者。 */
   private machineProps(): Partial<ImageCropperSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -309,6 +316,7 @@ export class XhImageCropperElement extends XhElement {
     return raw != null && Object.hasOwn(HANDLE_POSITIONS, raw) ? raw as ImageCropperHandlePosition : null
   }
 
+  /** 接线：给各单实例部件铺属性，再给每个把手与翻转按钮按它自报的身份接行为。 */
   protected wire(): void {
     const api = connectImageCropper(this.ctrl.service, wcNormalize)
 
@@ -325,6 +333,7 @@ export class XhImageCropperElement extends XhElement {
     // 报不出合法方位就整个不铺——退回某个缺省方位的话八个把手会全拉同一个角，界面看着正常、拖谁都一样
     for (const el of this.getParts('crop-handle')) {
       const position = this.handlePosition(el)
+      // 把手没写出合法方位：报诊断、跳过这一个
       if (position == null) {
         reportDiagnostic({
           code: DIAGNOSTIC_CODES.warn,
@@ -342,6 +351,7 @@ export class XhImageCropperElement extends XhElement {
     // 翻转按钮同样是多实例 part，身份取节点自报的 axis 属性；报不出合法轴就不接行为
     for (const el of this.getParts('flip-trigger')) {
       const axis = this.flipAxis(el)
+      // 翻转按钮没写出合法的轴：报诊断、跳过这一颗
       if (axis == null) {
         reportDiagnostic({
           code: DIAGNOSTIC_CODES.warn,

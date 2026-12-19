@@ -37,11 +37,13 @@ export function trackPartPresence(options: PartPresenceOptions): () => void {
   track([open], () => {
     detach?.()
     detach = undefined
+    // 展开：立即进入在场态
     if (open()) {
       presence.update(true)
       return
     }
     flush(() => {
+      // 等宿主提交之后又被展开了：不再走退场
       if (open())
         return
       const node = scope.getById(id)
@@ -67,11 +69,13 @@ export function waitForTransition(node: Element | null, property: string, done: 
   const transitions = node && typeof node.getAnimations === 'function'
     ? node.getAnimations().filter(animation => 'transitionProperty' in animation && animation.transitionProperty === property)
     : []
+  // 没有正在播这个属性的过渡：即刻回调
   if (!transitions.length) {
     done()
     return () => {}
   }
   void Promise.allSettled(transitions.map(transition => transition.finished)).then(() => {
+    // 等的过程中没被撤销才回调
     if (!cancelled)
       done()
   })
@@ -90,17 +94,20 @@ export function waitForSubtreeAnimations(node: Element | null, done: () => void)
   let cancelled = false
   const animations = node && typeof node.getAnimations === 'function'
     ? node.getAnimations({ subtree: true }).filter((animation) => {
+        // 只认有时间线、还没播完的有限 CSS 动画
         if (!('animationName' in animation) || !animation.effect)
           return false
         const end = animation.effect.getComputedTiming().endTime
         return Number.isFinite(end) && Number(end) > 0 && animation.playState !== 'finished'
       })
     : []
+  // 没有在播的动画：即刻回调
   if (!animations.length) {
     done()
     return () => {}
   }
   void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+    // 等的过程中没被撤销才回调
     if (!cancelled)
       done()
   })

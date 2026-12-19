@@ -27,6 +27,7 @@ export const XhHighlight = defineComponent({
     caseSensitive: Boolean,
     tone: { type: String as PropType<Tone> },
   },
+  // 把 text 与 keyword 并进全局缺省，算出切段；渲染 span，命中的片段画成 mark，其余是纯文本
   setup(props) {
     // 没有状态机，全局配置（组件级缺省）在这里并进来
     const configured = withXhConfig('highlight', props)

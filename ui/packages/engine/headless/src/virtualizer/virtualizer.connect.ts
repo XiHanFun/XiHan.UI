@@ -16,6 +16,7 @@ import {
 
 const parts = virtualizerAnatomy.build()
 
+/** 把虚拟化机器的状态投影成 root、viewport、content、item 的属性，并提供滚动、量尺寸与聚焦条目的命令式方法。 */
 export function connectVirtualizer<T extends PropTypes>(
   service: Service<VirtualizerSchema>,
   normalize: NormalizeProps<T>,
@@ -38,14 +39,17 @@ export function connectVirtualizer<T extends PropTypes>(
    */
   const kernel = (): VirtualizerCore | null => refs.get('getVirtualizer')()
 
+  // 按下标把焦点交给已登记的条目外壳：外壳自己匹配就用它，否则找里面匹配的节点，再退到部件属主；找不到返回 false
   const focusRegisteredItem = (index: number, options: CollectionVirtualizerFocusOptions): boolean => {
     const wrapper = refs.get('itemElements').get(index)
+    // 这一条还没渲出来（没登记外壳）
     if (!wrapper)
       return false
     const target = wrapper.matches(options.selector)
       ? wrapper
       : wrapper.querySelector<HTMLElement>(options.selector)
         ?? wrapper.querySelector<HTMLElement>('[data-xh-part-owner]')
+    // 外壳里没有可聚焦的目标
     if (!target)
       return false
     refs.set('pendingFocus', null)
@@ -58,20 +62,25 @@ export function connectVirtualizer<T extends PropTypes>(
   }
 
   let collectionVirtualizer = refs.get('collectionVirtualizer')
+  // 集合虚拟化桥只建一次并存进 refs，之后每次 connect 复用同一个对象，身份保持稳定
   if (!collectionVirtualizer) {
     collectionVirtualizer = {
+      // 条目总数现取，不缓存
       get count() {
         return service.prop('count') ?? 0
       },
       scrollToIndex,
+      // 滚到目标条目再聚焦：条目还没渲出来时先记下，等它登记时补上聚焦
       focusIndex: (index: number, options: CollectionVirtualizerFocusOptions): void => {
         kernel()?.scrollToIndex(index, options.align ?? 'auto')
+        // 外壳还没登记：记成待聚焦
         if (!focusRegisteredItem(index, options))
           refs.set('pendingFocus', { index, selector: options.selector })
       },
       getRenderedItemRoots: (): readonly HTMLElement[] => [...(refs.get('getContentEl')()?.children ?? [])]
         .map(element => element.firstElementChild)
         .filter((element): element is HTMLElement => element instanceof scope.getWin().HTMLElement),
+      // 滚动容器形态现取
       get scrollContainer() {
         return service.prop('scrollContainer') ?? 'viewport'
       },
@@ -99,9 +108,11 @@ export function connectVirtualizer<T extends PropTypes>(
      * 判据取节点自报的 data-index，与内核反查下标用的是同一个属性。
      */
     measureElement: (element) => {
+      // 节点已卸载：不量
       if (!element)
         return
       const index = Number(element.getAttribute('data-index'))
+      // 这一条不在当前窗口里（已收起）：不量
       if (!findVirtualizerItem(snapshot.items, index))
         return
       kernel()?.measureElement(element)
@@ -110,18 +121,22 @@ export function connectVirtualizer<T extends PropTypes>(
     // 量视口那件事落在机器里，这里只递一个意图。
     // 先确认内核在：它由效应在挂载后填入，同时是机器已经跑起来了吗的判据，挂载前送事件会抛
     measure: () => {
+      // 内核还没建起来：不送事件
       if (kernel())
         send({ type: 'MEASURE' })
     },
 
+    // 登记或注销某一条的外壳节点，供按下标聚焦时查找
     registerItemElement: (index, element) => {
       const elements = refs.get('itemElements')
+      // 节点没了：注销这一条
       if (!element) {
         elements.delete(index)
         return
       }
       elements.set(index, element)
       const pending = refs.get('pendingFocus')
+      // 正等着聚焦的就是这一条：它刚挂上，补上聚焦
       if (pending?.index === index)
         focusRegisteredItem(index, { selector: pending.selector, align: 'auto' })
     },

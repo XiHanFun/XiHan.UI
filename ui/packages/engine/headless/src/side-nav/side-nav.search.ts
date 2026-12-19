@@ -20,6 +20,7 @@ export function resolveSideNavSearch(
   collection: readonly SideNavNode[],
   options: { inputValue: string, filter: SideNavFilter | undefined, railed: boolean },
 ): TreeSearchView<SideNavNode> | null {
+  // 排布落成图标栏：过滤暂停，不裁树
   if (options.railed)
     return null
   return resolveTreeSearch(collection, options.inputValue, options.filter ?? defaultSideNavFilter)

@@ -14,8 +14,10 @@ export interface PerDocumentRegistry<T> {
 export function createPerDocumentRegistry<T>(factory: (doc: Document) => T): PerDocumentRegistry<T> {
   const map = new WeakMap<Document, T>()
   return {
+    /** 取这个 Document 的实例，第一次访问时用 factory 创建并缓存。 */
     get(doc: Document): T {
       let inst = map.get(doc)
+      // 这个文档还没有实例
       if (!inst) {
         inst = factory(doc)
         map.set(doc, inst)

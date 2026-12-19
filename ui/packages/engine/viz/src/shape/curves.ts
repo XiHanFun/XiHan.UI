@@ -20,26 +20,34 @@ export interface Curve {
   readonly draw: (points: readonly Point[], sink: PathSink, mode: CurveMode) => void
 }
 
+/** 曲线起笔：面积的回程（area-bottom）接着上沿末端连线，其余模式另起一条子路径。 */
 function begin(sink: PathSink, mode: CurveMode, [x, y]: Point): void {
+  // 面积回程：从上沿末端连过来
   if (mode === 'area-bottom')
     sink.lineTo(x, y)
   else
     sink.moveTo(x, y)
 }
 
+/** 收尾：折线（line 模式）只有一个点时闭合子路径，其余不处理。 */
 function finish(sink: PathSink, mode: CurveMode, count: number): void {
+  // 折线只有一个点
   if (mode === 'line' && count === 1)
     sink.closePath()
 }
 
+/** 取下标 i 的点。 */
 function at(points: readonly Point[], i: number): Point {
   return points[i] as Point
 }
 
+/** 直线连接各点。 */
 function drawLinear(points: readonly Point[], sink: PathSink, mode: CurveMode): void {
+  // 没有点
   if (points.length === 0)
     return
   begin(sink, mode, at(points, 0))
+  // 逐点连线
   for (let i = 1; i < points.length; i++)
     sink.lineTo(at(points, i)[0], at(points, i)[1])
   finish(sink, mode, points.length)
@@ -51,7 +59,9 @@ export const curveLinear: Curve = /* @__PURE__ */ Object.freeze({ name: 'linear'
 /** 闭合折线（雷达的缺省）。 */
 export const curveLinearClosed: Curve = /* @__PURE__ */ Object.freeze({
   name: 'linearClosed',
+  // 闭合折线：按面积上沿的方式画，最后闭合
   draw(points: readonly Point[], sink: PathSink, mode: CurveMode) {
+    // 没有点
     if (points.length === 0)
       return
     drawLinear(points, sink, mode === 'line' ? 'area-top' : mode)
@@ -63,18 +73,24 @@ export const curveLinearClosed: Curve = /* @__PURE__ */ Object.freeze({
 function stepCurve(name: string, t: number): Curve {
   return Object.freeze({
     name,
+    // 阶梯线：每两点之间补转折点
     draw(points: readonly Point[], sink: PathSink, mode: CurveMode) {
+      // 没有点
       if (points.length === 0)
         return
+      // 面积的回程点序是反的，转折位置取 1 − t
       const s = mode === 'area-bottom' ? 1 - t : t
       begin(sink, mode, at(points, 0))
+      // 逐段：先到转折的横坐标，竖着换到下一点的高度，再横着到下一点
       for (let i = 1; i < points.length; i++) {
         const [x0, y0] = at(points, i - 1)
         const [x1, y1] = at(points, i)
         const xm = x0 * (1 - s) + x1 * s
+        // 转折点不在起点上才补第一段横线
         if (xm !== x0)
           sink.lineTo(xm, y0)
         sink.lineTo(xm, y1)
+        // 转折点不在终点上才补最后一段横线
         if (xm !== x1)
           sink.lineTo(x1, y1)
       }
@@ -96,6 +112,7 @@ export const curveStepAfter: Curve = /* @__PURE__ */ stepCurve('stepAfter', 1)
  */
 function drawMonotone(points: readonly Point[], sink: PathSink, mode: CurveMode, transpose: boolean): void {
   const n = points.length
+  // 少于三个点：不足以插值，画直线
   if (n < 3) {
     drawLinear(points, sink, mode)
     return
@@ -103,6 +120,7 @@ function drawMonotone(points: readonly Point[], sink: PathSink, mode: CurveMode,
   const xs = points.map(p => (transpose ? p[1] : p[0]))
   const ys = points.map(p => (transpose ? p[0] : p[1]))
   const secant: number[] = []
+  // 相邻两点的割线斜率（两点 x 相同时记 0）
   for (let k = 0; k < n - 1; k++) {
     const h = (xs[k + 1] as number) - (xs[k] as number)
     secant.push(h === 0 ? 0 : ((ys[k + 1] as number) - (ys[k] as number)) / h)
@@ -110,13 +128,16 @@ function drawMonotone(points: readonly Point[], sink: PathSink, mode: CurveMode,
   const tangent: number[] = Array.from<number>({ length: n }).fill(0)
   tangent[0] = secant[0] as number
   tangent[n - 1] = secant[n - 2] as number
+  // 内部点的切线：两侧割线同号取平均；异号或为 0（极值点）置 0
   for (let k = 1; k < n - 1; k++) {
     const a = secant[k - 1] as number
     const b = secant[k] as number
     tangent[k] = a * b <= 0 ? 0 : (a + b) / 2
   }
+  // 收紧切线，保证每一段保持单调
   for (let k = 0; k < n - 1; k++) {
     const delta = secant[k] as number
+    // 割线为 0（平段）：两端切线置 0
     if (delta === 0) {
       tangent[k] = 0
       tangent[k + 1] = 0
@@ -125,6 +146,7 @@ function drawMonotone(points: readonly Point[], sink: PathSink, mode: CurveMode,
     const alpha = (tangent[k] as number) / delta
     const beta = (tangent[k + 1] as number) / delta
     const radius = alpha * alpha + beta * beta
+    // (α, β) 落在半径 3 的圆外：按比例收回圆上
     if (radius > 9) {
       const tau = 3 / Math.sqrt(radius)
       tangent[k] = tau * alpha * delta
@@ -133,6 +155,7 @@ function drawMonotone(points: readonly Point[], sink: PathSink, mode: CurveMode,
   }
   const emit = (x: number, y: number): Point => (transpose ? [y, x] : [x, y])
   begin(sink, mode, at(points, 0))
+  // 每段写一条三次贝塞尔：控制点在三分之一宽度处沿切线延伸
   for (let k = 0; k < n - 1; k++) {
     const x0 = xs[k] as number
     const x1 = xs[k + 1] as number
@@ -170,11 +193,13 @@ function catmullRomSegment(sink: PathSink, p0: Point, p1: Point, p2: Point, p3: 
   const d23 = Math.sqrt(Math.hypot(p3[0] - p2[0], p3[1] - p2[1]))
   let c1: Point = p1
   let c2: Point = p2
+  // 前一段太短（点几乎重合）：第一个控制点退化成端点
   if (d01 > EPSILON) {
     const a = 2 * d01 * d01 + 3 * d01 * d12 + d12 * d12
     const n = 3 * d01 * (d01 + d12)
     c1 = [(p1[0] * a - p0[0] * d12 * d12 + p2[0] * d01 * d01) / n, (p1[1] * a - p0[1] * d12 * d12 + p2[1] * d01 * d01) / n]
   }
+  // 后一段太短：第二个控制点退化成端点
   if (d23 > EPSILON) {
     const b = 2 * d23 * d23 + 3 * d23 * d12 + d12 * d12
     const m = 3 * d23 * (d23 + d12)
@@ -186,13 +211,16 @@ function catmullRomSegment(sink: PathSink, p0: Point, p1: Point, p2: Point, p3: 
 /** 平滑且不打结的曲线（雷达平滑）。两端用端点自身作邻点。 */
 export const curveCatmullRom: Curve = /* @__PURE__ */ Object.freeze({
   name: 'catmullRom',
+  // 向心 Catmull–Rom 曲线
   draw(points: readonly Point[], sink: PathSink, mode: CurveMode) {
     const n = points.length
+    // 少于三个点：画直线
     if (n < 3) {
       drawLinear(points, sink, mode)
       return
     }
     begin(sink, mode, at(points, 0))
+    // 逐段画，两端缺邻点时用端点自身
     for (let i = 0; i < n - 1; i++)
       catmullRomSegment(sink, at(points, Math.max(0, i - 1)), at(points, i), at(points, i + 1), at(points, Math.min(n - 1, i + 2)))
   },
@@ -201,13 +229,16 @@ export const curveCatmullRom: Curve = /* @__PURE__ */ Object.freeze({
 /** 闭合的向心 Catmull–Rom，首尾互为邻点。 */
 export const curveCatmullRomClosed: Curve = /* @__PURE__ */ Object.freeze({
   name: 'catmullRomClosed',
+  // 闭合的向心 Catmull–Rom 曲线
   draw(points: readonly Point[], sink: PathSink, mode: CurveMode) {
     const n = points.length
+    // 少于三个点：按闭合折线画
     if (n < 3) {
       curveLinearClosed.draw(points, sink, mode)
       return
     }
     begin(sink, mode === 'line' ? 'area-top' : mode, at(points, 0))
+    // 首尾互为邻点，画完整圈后闭合
     for (let i = 0; i < n; i++)
       catmullRomSegment(sink, at(points, (i - 1 + n) % n), at(points, i), at(points, (i + 1) % n), at(points, (i + 2) % n))
     sink.closePath()
@@ -217,6 +248,7 @@ export const curveCatmullRomClosed: Curve = /* @__PURE__ */ Object.freeze({
 /** 均匀三次 B 样条，首尾钳在端点上。曲线只逼近中间的点，不经过它们。 */
 function drawBasis(points: readonly Point[], sink: PathSink, mode: CurveMode): void {
   const n = points.length
+  // 少于三个点：画直线
   if (n < 3) {
     drawLinear(points, sink, mode)
     return
@@ -235,6 +267,7 @@ function drawBasis(points: readonly Point[], sink: PathSink, mode: CurveMode): v
       (a[1] + 4 * b[1] + c[1]) / 6,
     )
   }
+  // 中间各段按相邻三点的 B 样条画
   for (let i = 2; i < n; i++)
     segment(at(points, i - 2), at(points, i - 1), at(points, i))
   const last = at(points, n - 1)
@@ -249,13 +282,16 @@ export const curveBasis: Curve = /* @__PURE__ */ Object.freeze({ name: 'basis', 
  * 捆绑曲线：先把控制点朝首尾连线拉直（beta = 1 不拉直，0 拉成直线），再画 B 样条。
  * 用于关系图的边捆绑：beta 越小，同向的边越聚成一束。
  */
+// 捆绑强度必须在 [0, 1] 内
 export function curveBundle(beta = 0.85): Curve {
   if (!(beta >= 0 && beta <= 1))
     throw invalidArgument('捆绑强度 beta 必须在 [0, 1] 内', { beta })
   return Object.freeze({
     name: 'bundle',
+    // 先把中间点朝首尾连线拉直，再画 B 样条
     draw(points: readonly Point[], sink: PathSink, mode: CurveMode) {
       const n = points.length
+      // 少于三个点：画直线
       if (n < 3) {
         drawLinear(points, sink, mode)
         return
@@ -275,13 +311,17 @@ export function curveBundle(beta = 0.85): Curve {
 function bumpCurve(name: string, vertical: boolean): Curve {
   return Object.freeze({
     name,
+    // 相邻两点之间画一条三次贝塞尔
     draw(points: readonly Point[], sink: PathSink, mode: CurveMode) {
+      // 没有点
       if (points.length === 0)
         return
       begin(sink, mode, at(points, 0))
+      // 逐段
       for (let i = 1; i < points.length; i++) {
         const [x0, y0] = at(points, i - 1)
         const [x1, y1] = at(points, i)
+        // 纵向：控制点在两点纵向的中线上；否则在横向的中线上
         if (vertical) {
           const ym = (y0 + y1) / 2
           sink.bezierCurveTo(x0, ym, x1, ym, x1, y1)
@@ -309,11 +349,14 @@ export function pointRadial(angle: number, radius: number): Point {
 /** 径向连接：点按 [角度, 半径] 给出，控制点取两点半径的中值（径向树）。 */
 export const curveBumpRadial: Curve = /* @__PURE__ */ Object.freeze({
   name: 'bumpRadial',
+  // 径向：点是 [角度, 半径]，控制点取两点半径的中值
   draw(points: readonly Point[], sink: PathSink, mode: CurveMode) {
+    // 没有点
     if (points.length === 0)
       return
     const first = at(points, 0)
     begin(sink, mode, pointRadial(first[0], first[1]))
+    // 逐段
     for (let i = 1; i < points.length; i++) {
       const [a0, r0] = at(points, i - 1)
       const [a1, r1] = at(points, i)

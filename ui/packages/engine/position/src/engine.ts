@@ -45,17 +45,21 @@ function boxEdges(box: PositionBox): PositionEdges {
 
 /** size 选项归一：true 即只用默认余量，关掉时不给计算层。 */
 function sizeSpec(size: PositionOptions['size']): { padding: number } | undefined {
+  // 没开 size：不给计算层
   if (!size)
     return undefined
   return { padding: (size === true ? undefined : size.padding) ?? SHIFT_PADDING }
 }
 
+/** 创建定位引擎：`attach` 时挂上跟随更新并立即算一次，把结果交给 `onResult`，返回停止函数。 */
 export function createPositionEngine(): PositionEnginePort {
   return {
+    // 挂上定位：锚点可能是真实元素，也可能是虚拟点（如光标）
     attach(anchor: Anchor, floating: HTMLElement, options: PositionOptions, onResult: (r: PositionResult) => void) {
       const anchorEl = isHtmlElement(anchor) ? anchor : null
       const win = getWindow(floating)
 
+      // 一次完整计算：量锚点、浮层与可用区域，换算到包含块的坐标系，交给计算层求落点，再把结果回报
       const update = (): void => {
         const view = viewportEdges(win)
         const anchorViewport = anchorBox(anchor)

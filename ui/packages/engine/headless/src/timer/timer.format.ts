@@ -38,6 +38,7 @@ export function isTimerUnit(value: string | null | undefined): value is TimerUni
 
 /** 间隔归一：非有限数与非正数退回一秒，其余取整并抬到一帧以上。 */
 export function resolveTimerInterval(interval: number | undefined): number {
+  // 没给、非有限数或非正数：退回缺省的一秒
   if (interval == null || !Number.isFinite(interval) || interval <= 0)
     return TIMER_INTERVAL
   return Math.max(Math.trunc(interval), TIMER_INTERVAL_MIN)
@@ -45,6 +46,7 @@ export function resolveTimerInterval(interval: number | undefined): number {
 
 /** 起始值归一：非有限数与负数一律按 0——时间不从负数开始数。 */
 export function resolveTimerStart(startValue: number | undefined): number {
+  // 没给、非有限数或不为正：从 0 起
   if (startValue == null || !Number.isFinite(startValue) || startValue <= 0)
     return 0
   return startValue
@@ -57,6 +59,7 @@ export function resolveTimerStart(startValue: number | undefined): number {
  * 不能归成 0——那会变成「一开跑就已经到点」，秒表从此按不动。
  */
 export function resolveTimerTarget(targetValue: number | undefined, countdown: boolean): number | undefined {
+  // 没给或不合法：倒计时落到 0，正计时没有终点
   if (targetValue == null || !Number.isFinite(targetValue) || targetValue < 0)
     return countdown ? 0 : undefined
   return targetValue
@@ -69,6 +72,7 @@ export function resolveTimerTarget(targetValue: number | undefined, countdown: b
 export function timerTotalMs(startValue: number | undefined, targetValue: number | undefined, countdown: boolean): number | undefined {
   const start = resolveTimerStart(startValue)
   const target = resolveTimerTarget(targetValue, countdown)
+  // 没有终点：总时长未知
   if (target == null)
     return undefined
   return Math.max(countdown ? start - target : target - start, 0)
@@ -95,6 +99,7 @@ export function timerValueAt(
     return Math.max(start - passed, floor)
   }
   const value = start + passed
+  // 正计时没有终点：一直往上走
   if (target == null)
     return value
   // 正着走时终点是上界，且不可能低于起点
@@ -167,6 +172,7 @@ export function formatTimerText(value: number, format?: string): string {
   const hours = /D/.test(pattern) ? segments.hours : segments.hours + segments.days * 24
   return pattern.replace(TEXT_TOKEN, (token) => {
     const width = token.length
+    // 按记号的首字母取对应的段：D 天、H 时、m 分、s 秒，其余是毫秒
     switch (token[0]) {
       case 'D':
         return padInteger(segments.days, width)
@@ -201,6 +207,7 @@ export function timerRunOf(props: {
   targetValue?: number
   countdown?: boolean
 }): TimerRun {
+  // 受控剩余量在场：它就是起点，方向锁成倒着走、终点是 0
   if (props.value != null)
     return { startValue: props.value, targetValue: 0, countdown: true }
   return { startValue: props.startValue, targetValue: props.targetValue, countdown: !!props.countdown }

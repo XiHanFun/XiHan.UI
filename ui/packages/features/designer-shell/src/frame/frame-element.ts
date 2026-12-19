@@ -237,27 +237,34 @@ export class XhDesignerFrameElement extends XhReactiveElement {
    * 拖动工具开着时 Esc 退回点选。
    */
   readonly #onKeyDown = (event: KeyboardEvent): void => {
+    // 事件已被里面的元件处理过：不再管
     if (event.defaultPrevented)
       return
+    // 单独按 F10（不带修饰键）：在菜单栏与原来的焦点处之间切换；真的切换了才拦下事件
     if (event.key === 'F10' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       if (this.#toggleMenubarFocus())
         event.preventDefault()
       return
     }
+    // 以下只处理 Esc
     if (event.key !== 'Escape')
       return
+    // 焦点在菜单栏里：回到按 F10 进来前的地方
     if (this.#leaveMenubar()) {
       event.preventDefault()
       return
     }
+    // 否则拖动工具开着时，Esc 退回点选工具
     if (this.#canvasTool !== 'pan')
       return
     this.canvasTool = 'select'
     event.preventDefault()
   }
 
+  /** 窄屏断点的媒体查询变了：更新窄屏标志，收起抽屉；焦点原来在菜单栏里的，重排后落到此刻看得见的入口 */
   readonly #onNarrowChange = (): void => {
     const narrow = this.#narrowQuery !== undefined && !this.#narrowQuery.matches
+    // 宽窄没变：不处理
     if (narrow === this.#narrow)
       return
     this.#narrow = narrow
@@ -266,7 +273,9 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.requestUpdate()
   }
 
+  /** 指针抬起：分隔条拖动结束，把拖出的大小派发出去（布局锁定时不派发） */
   readonly #onPointerUp = (): void => {
+    // 没在拖分隔条
     if (!this.#resizing)
       return
     this.#resizing = false
@@ -274,23 +283,28 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       this.#flush('resize')
   }
 
+  /** 页面滚动时小窗要重新落位，它是按视口坐标放的 */
   readonly #onScroll = (): void => {
     if (this.#floats.size > 0)
       this.#placeFloats()
   }
 
+  /** 接入文档：建骨架、同步区、盯住 dir 与尺寸变化、登记成放置目标，再监听滚动、指针抬起、按键与窄屏媒体查询 */
   override connectedCallback(): void {
     super.connectedCallback()
     this.#ensureParts()
     this.#syncRegions()
+    // 环境有 MutationObserver：盯 dir 属性，变了就重排
     if (typeof MutationObserver === 'function') {
       this.#dirObserver ??= new MutationObserver(() => this.requestUpdate())
       this.#dirObserver.observe(this, { attributes: true, attributeFilter: ['dir'] })
     }
+    // 环境有 ResizeObserver：尺寸变了就重新量最小尺寸
     if (typeof ResizeObserver === 'function') {
       this.#resizeObserver ??= new ResizeObserver(() => this.#measure())
       this.#resizeObserver.observe(this)
     }
+    // 重复接入时先释放上一次的放置目标登记
     this.#releaseDrop?.()
     this.#releaseDrop = registerDropTarget<unknown>(this, {
       over: (point, payload) => this.#dragOver(point, payload),
@@ -321,8 +335,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     return this.#canvasTool
   }
 
+  /** 画布工具只认 pan，其余一律当作 select；变了才写，并标记画布、派发 canvas-tool-change */
   set canvasTool(value: DesignerCanvasTool) {
     const next = value === 'pan' ? 'pan' : 'select'
+    // 没变：不处理
     if (next === this.#canvasTool)
       return
     this.#canvasTool = next
@@ -332,8 +348,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 画布区标上此刻的工具：拖动时写 data-canvas-tool="pan"，点选时不写。 */
   #paintCanvasTool(): void {
+    // 只给中间的画布区写工具标记：拖动时写 data-canvas-tool="pan"，点选时去掉
     for (const region of this.#regionList()) {
       const element = region.position === 'center' ? this.#regions.get(region.name)?.element : undefined
+      // 拖动工具：写标记；点选工具：去掉标记
       if (this.#canvasTool === 'pan')
         element?.setAttribute('data-canvas-tool', 'pan')
       else
@@ -348,6 +366,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 元素在菜单栏区里。 */
   #inMenubar(element: Element | null): boolean {
+    // 没有元素就不在菜单栏里
     if (element === null)
       return false
     return this.#regionList().some(region => region.position === 'menubar' && this.#regions.get(region.name)?.element.contains(element) === true)
@@ -361,11 +380,14 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** F10：焦点不在菜单栏里就交给它的入口、记下原处；已经在菜单栏里就回到原处。菜单栏没显示时什么都不做，返回 false。 */
   #toggleMenubarFocus(): boolean {
     const active = this.#activeElement()
+    // 焦点已经在菜单栏里：再按 F10 就是回到原处
     if (this.#inMenubar(active))
       return this.#leaveMenubar()
     const entry = this.#menubarEntry()
+    // 菜单栏没显示：什么都不做
     if (!entry)
       return false
+    // 记下 F10 之前的焦点处（页面 body 不算），之后好回去
     this.#menubarReturn = active instanceof HTMLElement && active !== this.ownerDocument.body ? active : undefined
     entry.focus()
     return true
@@ -374,9 +396,11 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 焦点在菜单栏里时回到按 F10 进来前的地方；没有可回的地方（Tab 进来的，或原处已经不在了）时返回 false。 */
   #leaveMenubar(): boolean {
     const target = this.#menubarReturn
+    // 焦点不在菜单栏里，或没有可回的地方（Tab 进来的）
     if (!this.#inMenubar(this.#activeElement()) || target === undefined)
       return false
     this.#menubarReturn = undefined
+    // 原来的地方已经不在文档里了
     if (!target.isConnected)
       return false
     target.focus()
@@ -393,13 +417,16 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     return this.#narrow ? this.#drawer : undefined
   }
 
+  /** 窄屏下手动开关某一侧的抽屉；undefined 表示全部收起。非窄屏或值没变时不动 */
   set openDrawer(value: 'start' | 'end' | undefined) {
+    // 抽屉只在窄屏有效；值没变不动
     if (!this.#narrow || this.#drawer === value)
       return
     this.#drawer = value
     this.requestUpdate()
   }
 
+  /** 断开：停掉所有观察器，撤掉放置目标登记与各处监听，释放窄屏查询与小窗拖动；还有没派发的小窗位置就立即派发 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.#dirObserver?.disconnect()
@@ -423,6 +450,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.#narrowQuery = undefined
     this.#floatDrag?.release()
     this.#floatDrag = undefined
+    // 小窗位置的派发还在等计时：取消计时并立刻派发
     if (this.#floatTimer !== undefined) {
       clearTimeout(this.#floatTimer)
       this.#floatTimer = undefined
@@ -441,10 +469,12 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     return inputs === undefined || inputs[0] !== this.regions || inputs[1] !== this.layout || inputs[2] !== this.defaultLayout || inputs[3] !== this.layoutPolicy
   }
 
+  /** 记下这一轮用到的输入，下次据此分辨是宿主改了布局还是外框自己改的 */
   #recordInputs(): void {
     this.#inputs = [this.regions, this.layout, this.defaultLayout, this.layoutPolicy]
   }
 
+  /** 按此刻的区、布局、缺省布局与宿主管控解析出完整布局 */
   #resolve(): ResolvedDesignerLayout {
     return resolveDesignerLayout(this.#regionList(), this.layout, this.defaultLayout, this.layoutPolicy)
   }
@@ -452,28 +482,36 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 这个区是否显示：中间区与工具栏总是显示；菜单栏与状态栏看有没有内容；面板与画布浮动件看布局（浮出的也算）。 */
   showsPanel(name: string): boolean {
     const region = this.#regionList().find(item => item.name === name)
+    // 没登记的区
     if (region === undefined)
       return false
+    // 中间区与顶部工具栏总是显示
     if (region.position === 'center' || region.position === 'top')
       return true
+    // 菜单栏与状态栏：有内容才显示
     if (region.position === 'menubar' || region.position === 'status')
       return this.#hasContent(name)
+    // 宿主策略把这块面板藏掉了
     if (this.layoutPolicy?.panels?.[name] === 'hidden')
       return false
     return !this.resolvedLayout.hidden.includes(name)
   }
 
+  /** 渲染入口：先确保骨架并同步各区，输入变了就重新解析布局，再按布局排版 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const parts = this.#ensureParts()
     this.#syncRegions()
     let external = false
+    // 区、布局、缺省布局或策略任一变了（或首次）才重新解析布局
     if (this.#state === undefined || changed.has('regions') || changed.has('layout') || changed.has('defaultLayout') || changed.has('layoutPolicy')) {
       const next = this.#resolve()
+      // 解析出的布局与当前不同才换上；是宿主改了 layout 引起的，要标记成外部变更，好强制重建结构
       if (this.#state === undefined || !designerLayoutEquals(next, this.#state)) {
         external = this.#state !== undefined && changed.has('layout')
         this.#state = next
       }
+      // 宿主传入了 layout，或首次：把它当作已派发过的基线，免得把它再派发回去
       if (changed.has('layout') || this.#emitted === undefined)
         this.#emitted = this.#state
       this.#recordInputs()
@@ -483,6 +521,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 方法改了布局：当场按新布局重排（rebuild 为真时签名没变也重建），已经画过一轮才做。 */
   #relayout(rebuild: boolean): void {
+    // 还没画过一轮、没有排版签名或没接入文档：现在不用重排
     if (this.#parts === undefined || this.#layoutKey === '' || !this.isConnected)
       return
     this.#render(this.#parts, rebuild)
@@ -504,19 +543,24 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       minimized ? [Math.round(this.#foldedHeight), Math.round(this.#bodyHeight / 8)] : 0,
     ])
     const rebuilt = key !== this.#layoutKey || rebuild
+    // 排版的签名变了或要求强制重建：重建结构，并让焦点留在原来的元素上
     if (rebuilt) {
       this.#layoutKey = key
       const root = this.getRootNode() as Document | ShadowRoot
       const focused = root.activeElement instanceof HTMLElement && this.contains(root.activeElement) ? root.activeElement : undefined
       this.#build(parts, plan)
+      // 重建会搬动节点、焦点可能丢掉：元素还在文档里就把焦点还给它
       if (focused?.isConnected && root.activeElement !== focused)
         focused.focus({ preventScroll: true })
       this.#restoreFocus()
     }
+    // 逐个区刷新面板头与关闭钮的文案和显隐
     for (const region of this.#regionList()) {
       const parts = this.#regions.get(region.name)
+      // 卡片式的区：刷新面板头
       if (parts?.card)
         this.#paintCard(region, parts.card, t)
+      // 菜单栏的关闭钮：只在 closable 时显示
       if (parts?.close) {
         parts.close.hidden = this.closable !== true
         setAttributes(parts.close, { 'aria-label': t.close })
@@ -528,16 +572,21 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       const region = this.#regionList().find(item => item.name === name)
       return region?.label ?? region?.title ?? name
     }
+    // 分隔条触发器的名字：只给区名的按区名；底栏叫「调整底栏大小」；左右栏按当前方向取「左 / 右」
     const nameOf = (target: FrameSplitterTarget | undefined): string => {
+      // 没写目标，或目标就是区名：按区的名字
       if (target === undefined || typeof target === 'string')
         return t.resize(labelOf(target ?? ''))
+      // 底部那一栏
       if (target.column === 'bottom')
         return t.resizeBottom
       return this.#sideOf(target.column) === 'left' ? t.resizeLeft : t.resizeRight
     }
+    // 各分隔条的名字变了才写
     for (const splitter of this.#splitters) {
       const names = splitter.triggers.map(nameOf)
       const key = JSON.stringify([t.layout, names])
+      // 名字没变，跳过
       if (splitter.names === key)
         continue
       splitter.names = key
@@ -549,8 +598,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       this.#menubarRefocus = false
       this.#menubarEntry()?.focus()
     }
+    // 窄屏：开着的那一侧抽屉按此刻的面板打开，其余收起
     for (const position of ['start', 'end'] as const) {
       const drawer = this.#drawers[position]
+      // 这一侧还没建过抽屉（非窄屏，或这一侧从来没有面板）
       if (!drawer)
         continue
       const regions = plan.docks[position]
@@ -558,6 +609,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       if (this.#drawer === position && regions.length === 0)
         this.#drawer = undefined
       const open = this.#narrow && this.#drawer === position && regions.length > 0
+      // 抽屉开关与目标不一致才写
       if (drawer.element.open !== open)
         drawer.element.open = open
       drawer.element.placement = this.#sideOf(position)
@@ -575,22 +627,26 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const close = this.closable === true
     let changed = refit || close !== this.#closeFitted
     this.#closeFitted = close
+    // 盯的部件变了：换新的观察对象，并要求重量
     if (watched.length !== this.#centerWatched.length || watched.some((node, index) => node !== this.#centerWatched[index])) {
       changed = true
       this.#centerWatched = watched
       this.#centerResize?.disconnect()
       this.#centerMutation?.disconnect()
+      // 盯尺寸变化
       if (typeof ResizeObserver === 'function') {
         this.#centerResize ??= new ResizeObserver(() => this.#fitMenubarCenter())
         for (const node of watched)
           this.#centerResize.observe(node)
       }
+      // 盯正中一段里作者内容的增删与文字变化
       if (typeof MutationObserver === 'function') {
         this.#centerMutation ??= new MutationObserver(() => this.#fitMenubarCenter())
         for (const parts of this.#menubarParts())
           this.#centerMutation.observe(parts.zones.center!, { childList: true, subtree: true, characterData: true })
       }
     }
+    // 要重量就量一次
     if (changed)
       this.#fitMenubarCenter()
   }
@@ -607,6 +663,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     fitMenubarCenter(this.ownerDocument.defaultView, this.#menubarParts())
   }
 
+  /** 取外框的文案：元素自己给的压在全局配置之上 */
   #translations(): DesignerFrameTranslations {
     return this.#config.translations<DesignerFrameTranslations>(TAG, DEFAULT_TRANSLATIONS, this.translations)
   }
@@ -620,9 +677,11 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 一侧的抽屉：局部、非模态，Esc 收起；第一次用到时建。 */
   #ensureDrawer(position: DrawerPosition): FrameDrawer {
     const existing = this.#drawers[position]
+    // 这一侧抽屉已建过：直接复用
     if (existing)
       return existing
     const drawer = createDrawerParts(this.ownerDocument, this.#sideOf(position), () => {
+      // 抽屉被自己收起（Esc、点外面）时同步状态，仍是这一侧才算
       if (this.#drawer === position) {
         this.#drawer = undefined
         this.requestUpdate()
@@ -637,14 +696,17 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     return this.#dir ?? this.#readDirection()
   }
 
+  /** 读此刻的书写方向（从右往左写时为 rtl） */
   #readDirection(): 'ltr' | 'rtl' {
     return this.ownerDocument.defaultView?.getComputedStyle(this).direction === 'rtl' ? 'rtl' : 'ltr'
   }
 
+  /** 区清单：宿主给了就用宿主的，否则用内置的区 */
   #regionList(): readonly DesignerFrameRegion[] {
     return this.regions ?? DESIGNER_FRAME_REGIONS
   }
 
+  /** 按名字找区，没登记返回 undefined */
   #regionOf(name: string): DesignerFrameRegion | undefined {
     return this.#regionList().find(region => region.name === name)
   }
@@ -655,7 +717,9 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     return (parts?.close !== undefined && this.closable === true) || Object.values(parts?.zones ?? {}).some(zone => zone.childElementCount > 0)
   }
 
+  /** 懒建骨架：骨架还在自己的子树里就复用，被清掉了才重建 */
   #ensureParts(): Parts {
+    // 骨架还在自己的子树里：复用，被清掉了才重建
     if (this.#parts?.top.parentElement === this)
       return this.#parts
     this.#parts = createFrameParts(this)
@@ -665,16 +729,20 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 把尺寸槽给的下限（像素）折成占外框的百分比，量出面板头与中间一行的高度；变化够大时重排。 */
   #measure(): void {
     const parts = this.#parts
+    // 还没建骨架
     if (!parts)
       return
+    // 有浮出的小窗时一并重新落位
     if (this.#floats.size > 0)
       this.#placeFloats()
     const width = parts.body.clientWidth
     const height = parts.body.clientHeight
     const next: Partial<Record<DesignerFrameResizable, number>> = {}
+    // 把各栏尺寸槽给的像素下限折算成占外框的百分比，同时留出画布最小宽度
     for (const position of ['start', 'end', 'bottom'] as const) {
       const extent = position === 'bottom' ? height : width
       const size = position === 'bottom' ? parts.probes[position].offsetHeight : parts.probes[position].offsetWidth
+      // 外框与探针都量得出尺寸才折算
       if (extent > 0 && size > 0)
         next[position] = Math.min(size / extent * 100, 100 - CENTER_MIN_SIZE)
     }
@@ -683,6 +751,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const stack = Math.abs(header - this.#foldedHeight) >= 1 || Math.abs(height - this.#bodyHeight) >= 8
     this.#foldedHeight = header
     this.#bodyHeight = height
+    // 下限没变，且没有收成标题条的栈需要重排：不重排
     if (!changed && !(stack && (this.#state?.minimized.length ?? 0) > 0))
       return
     this.#measuredMin = next
@@ -705,6 +774,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const doc = this.ownerDocument
     const parts = createRegionParts(doc, region, () => this.#nextId('title'))
     parts.close?.addEventListener('click', () => emitEvent(this, 'close', {}))
+    // 菜单栏等没有卡片的区到此为止
     if (!parts.card)
       return parts
     const { element } = parts
@@ -714,13 +784,16 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     minimize.addEventListener('click', () => this.setPanelMinimized(region.name, !this.resolvedLayout.minimized.includes(region.name)))
     // 菜单第一次点开时才建：没有条目的 <xh-menu> 升级时会报缺部件
     let menu: XhMenuElement | undefined
+    // 这个区的「更多」菜单宿主：第一次点开时才建，之后复用
     const ensureMenu = (): XhMenuElement => {
+      // 菜单已经建过：复用
       if (menu)
         return menu
       const host = createAuthoredElement(doc, 'xh-menu') as XhMenuElement
       host.open = false
       host.anchor = menuTrigger
       host.collection = this.#menuItems(region.name)
+      // 菜单自己收起（点外面、Esc 等）时按它要的开合写回
       host.addEventListener('open-change', (event) => {
         if (event.target !== host)
           return
@@ -733,17 +806,20 @@ export class XhDesignerFrameElement extends XhReactiveElement {
         const value = (event as CustomEvent<{ value: string }>).detail.value
         // 窄屏时菜单开在抽屉那一层里：等菜单这一层释放了再动布局（隐藏最后一块面板会收起抽屉），焦点交回「更多」钮
         const layer = this.#narrow ? getLayerRegistry(this.ownerDocument).list().find(item => item.branches().includes(menuTrigger)) : undefined
+        // 窄屏时菜单开在抽屉那一层里：等这一层释放了再动布局；否则直接执行
         if (layer === undefined) {
           this.#runMenuAction(region.name, value)
           return
         }
         const registry = getLayerRegistry(this.ownerDocument)
         const off = registry.subscribe((layers) => {
+          // 菜单所在的层还在：继续等
           if (layers.includes(layer))
             return
           off()
           queueMicrotask(() => {
             this.#runMenuAction(region.name, value)
+            // 焦点交回「更多」钮（它还在文档里时）
             if (menuTrigger.isConnected)
               menuTrigger.focus()
           })
@@ -755,6 +831,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       return host
     }
     menuTrigger.addEventListener('click', () => {
+      // 点「更多」钮：菜单开着就收起；否则按此刻状态刷新条目与名字，再打开
       if (menu?.open) {
         menu.open = false
         return
@@ -767,9 +844,11 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     close.addEventListener('click', () => this.#closePanel(region.name))
     header.addEventListener('pointerdown', event => this.#startPanelDrag(event, region.name, element, header))
     header.addEventListener('dblclick', (event) => {
+      // 在面板头里的控件上双击不当作收起 / 展开
       if (fromControl(event.target, header))
         return
       const abilities = this.#abilities(region.name)
+      // 允许收成标题条的面板：双击面板头切换收起与展开
       if (abilities?.minimizable)
         this.setPanelMinimized(region.name, !this.resolvedLayout.minimized.includes(region.name))
     })
@@ -783,18 +862,23 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #syncRegions(): void {
     const names = new Set<string>()
     const orphans: Element[] = []
+    // 逐个登记的区：结构签名没变就沿用原容器，变了新建并把旧容器里的作者内容搬过来
     for (const region of this.#regionList()) {
       names.add(region.name)
       const existing = this.#regions.get(region.name)
       const signature = `${regionKindOf(region)}:${isDesignerDockRegion(region) && region.title !== undefined}`
+      // 签名没变：沿用
       if (existing?.signature === signature)
         continue
       const next = this.#createRegion(region)
+      // 结构换了：把旧容器里的作者内容搬进新容器，再替换到原来的位置
       if (existing) {
         const generated = new Set<Element>([...Object.values(existing.zones), ...(existing.card ? [existing.card.header] : [])])
         next.content.append(...Array.from(existing.content.children).filter(child => !generated.has(child)))
+        // 各段里的内容搬到新结构里同名的段；新结构没有这一段的先收进 orphans
         for (const [zone, node] of Object.entries(existing.zones)) {
           const target = next.zones[zone]
+          // 新结构里有同名的段
           if (target)
             target.append(...Array.from(node.children))
           else
@@ -805,12 +889,15 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       }
       this.#regions.set(region.name, next)
     }
+    // 登记里不再有的区：作者内容收进停放处，并撤掉区、它的菜单与小窗
     for (const name of [...this.#regions.keys()]) {
+      // 这个区已经不在登记里
       if (!names.has(name)) {
         // 撤掉的区里的作者内容收进停放处藏着，这个区再登记时由插槽重新领走
         const existing = this.#regions.get(name)!
         const generated = new Set<Element>([...Object.values(existing.zones), ...(existing.card ? [existing.card.header] : [])])
         orphans.push(...Array.from(existing.content.children).filter(child => !generated.has(child)))
+        // 各段里的作者内容也一并收走
         for (const zone of Object.values(existing.zones))
           orphans.push(...Array.from(zone.children))
         existing.element.remove()
@@ -830,15 +917,18 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const center = this.#regionList().find(region => region.position === 'center')
     const signatures = [...this.#regions.entries()].map(([name, parts]) => `${name}=${parts.signature}`)
     const key = JSON.stringify([signatures, center?.name])
+    // 没接入文档，或登记没变：不重新接插槽
     if (!this.isConnected || key === this.#slotsKey)
       return
     this.#slotsKey = key
     this.#releaseSlots?.()
     const targets: Record<string, HTMLElement> = {}
+    // 给每个区算插槽落点：缺省段（没有分段的区取内容区）以及按「区名-段名」命名的各段
     for (const region of this.#regionList()) {
       const parts = this.#regions.get(region.name)!
       const fallbackZone = DEFAULT_ZONE[region.position]
       targets[region.name] = fallbackZone === undefined ? parts.content : parts.zones[fallbackZone]!
+      // 各段另以「区名-段名」为名可单独领内容
       for (const [zone, node] of Object.entries(parts.zones))
         targets[`${region.name}-${zone}`] = node
     }
@@ -848,16 +938,19 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 各段与面板头操作区的内容变了就重排：状态栏有没有内容决定显不显示，操作区空着时收起。 */
   #observeZones(): void {
+    // 环境没有 MutationObserver：不盯各段变化
     if (typeof MutationObserver !== 'function')
       return
     this.#zoneObserver?.disconnect()
     this.#zoneObserver = new MutationObserver(() => this.requestUpdate())
+    // 盯每个区的各个段
     for (const parts of this.#regions.values()) {
       for (const zone of Object.values(parts.zones))
         this.#zoneObserver.observe(zone, { childList: true })
     }
   }
 
+  /** 取面板此刻的能力（可移动、可浮出、可收起、可关闭），区没登记时为 undefined */
   #abilities(name: string): ReturnType<typeof designerPanelAbilities> | undefined {
     const region = this.#regionOf(name)
     return region === undefined ? undefined : designerPanelAbilities(region, this.layoutPolicy)
@@ -867,25 +960,30 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #observeActions(card: CardParts): void {
     if (typeof ResizeObserver !== 'function')
       return
+    // 面板头或操作区的尺寸变了：每张卡片重新核对要不要把操作区换行
     this.#actionsObserver ??= new ResizeObserver(() => {
       for (const parts of this.#regions.values()) {
+        // 只有卡片式的区有操作区
         if (parts.card)
           fitActions(this, parts.card)
       }
     })
     let observed = this.#observedActions.get(card)
+    // 这张卡片第一次盯：登记，并盯它的面板头
     if (observed === undefined) {
       observed = new Set()
       this.#observedActions.set(card, observed)
       this.#actionsObserver.observe(card.header)
     }
     const children = new Set(Array.from(card.actions.children))
+    // 操作区里已经不在的节点不再盯
     for (const node of observed) {
       if (!children.has(node)) {
         this.#actionsObserver.unobserve(node)
         observed.delete(node)
       }
     }
+    // 新出现的节点开始盯
     for (const node of children) {
       if (!observed.has(node)) {
         this.#actionsObserver.observe(node)
@@ -917,6 +1015,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     setAttributes(card.close, { 'aria-label': t.closePanel(title) })
     // 浮出时标题、帮助、收起、更多与关闭都在小窗的标题栏上；面板头只剩副标题与操作区，两样都没有就整条收起
     card.header.hidden = floating && !region.subtitle && card.actions.hidden
+    // 不浮出时帮助钮应放在面板头里（浮出时它被搬到小窗标题栏）
     if (!floating && card.help.parentElement !== card.header)
       card.header.insertBefore(card.help, card.minimize)
     const element = this.#regions.get(region.name)!.element
@@ -937,7 +1036,9 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     }, this.#translations())
   }
 
+  /** 执行「更多」菜单里选中的一项：被收进「更多」的命令、换位置、浮出 / 停靠、收起 / 展开、隐藏 */
   #runMenuAction(name: string, value: string): void {
+    // 菜单值带操作前缀的是被收进「更多」的命令：找到拥有它的命令条并激活
     if (value.startsWith(ACTION_PREFIX)) {
       const id = value.slice(ACTION_PREFIX.length)
       const actions = this.#regions.get(name)?.card?.actions
@@ -947,8 +1048,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     }
     const layout = this.resolvedLayout
     const dock = designerPanelDock(layout, name)
+    // move: 开头的是换位置：上移 / 下移在栏里按可见顺序换到邻居的前后，其余是换到别的停靠位
     if (value.startsWith('move:') && dock !== undefined) {
       const target = value.slice(5)
+      // 上移 / 下移：邻居取可见面板里的前一块或后一块，没有邻居就不动；落点按布局里的次序（含隐藏的）算
       if (target === 'up' || target === 'down') {
         const visible = this.#plan().docks[dock].map(region => region.name)
         const at = visible.indexOf(name)
@@ -959,11 +1062,13 @@ export class XhDesignerFrameElement extends XhReactiveElement {
         const index = rest.indexOf(neighbour) + (target === 'up' ? 0 : 1)
         this.movePanel(name, dock, index)
       }
+      // 换到别的停靠位（落在那一栏末尾）
       else if ((DESIGNER_LAYOUT_DOCKS as readonly string[]).includes(target)) {
         this.movePanel(name, target as DesignerLayoutDock)
       }
       return
     }
+    // 其余是单项操作：浮出、停靠、最小化 / 展开、隐藏
     if (value === 'float')
       this.floatPanel(name)
     else if (value === 'dock')
@@ -979,14 +1084,18 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const layout = this.resolvedLayout
     const hidden = new Set(layout.hidden)
     const entries: DesignerPanelEntry[] = []
+    // 逐个区挑出能在面板菜单里开关的
     for (const region of this.#regionList()) {
+      // 只列能停靠的面板与画布浮动件；不可关闭、或被宿主策略藏掉的不列
       if (!(isDesignerDockRegion(region) || region.position === 'overlay') || region.closable === false || this.layoutPolicy?.panels?.[region.name] === 'hidden')
         continue
       const dock = designerPanelDock(layout, region.name)
       const floating = Object.hasOwn(layout.floating, region.name)
       const abilities = designerPanelAbilities(region, this.layoutPolicy)
       let shown = !hidden.has(region.name)
+      // 停靠着（含窄屏）的面板：是否「显示」要看它所在的栏
       if (shown && dock !== undefined && (!floating || this.#narrow)) {
+        // 窄屏时左右栏看抽屉是否开在这一侧；其余看这一栏有没有在分隔条上收起
         if (this.#narrow && dock !== 'bottom')
           shown = this.#drawer === dock
         else
@@ -1018,13 +1127,16 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const dock = designerPanelDock(layout, name)
     const hidden = layout.hidden.includes(name)
     const floating = Object.hasOwn(layout.floating, name) && !this.#narrow
+    // 面板没被隐藏、停在栏里，而那一栏在分隔条上收起着：把那一栏展开就算显示出来，不改显隐
     if (!hidden && dock !== undefined && !floating && !this.#narrow && layout.collapsed.includes(dock)) {
       this.#expand(dock)
       return
     }
+    // 窄屏下左右栏的面板：开关所在一侧的抽屉；面板隐藏着就先显示出来
     if (this.#narrow && dock !== undefined && dock !== 'bottom') {
       const open = this.#drawer === dock && !hidden
       this.#drawer = open ? undefined : dock
+      // 隐藏着的面板：显示它
       if (hidden)
         this.setPanelVisible(name, true)
       else
@@ -1037,19 +1149,23 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 显示或隐藏一块面板。宿主锁定了它、或它不能隐藏时什么都不做。 */
   setPanelVisible(name: string, visible: boolean): void {
     const abilities = this.#abilities(name)
+    // 不能隐藏，或被宿主策略藏掉：不动
     if (!abilities?.closable || (this.layoutPolicy?.panels?.[name] === 'hidden'))
       return
     const label = this.#labelOf(name)
     this.#commit(withDesignerPanelVisible(this.resolvedLayout, name, visible), 'toggle')
+    // 隐藏时向读屏播报
     if (!visible)
       this.announce(this.#translations().announceHidden(label))
   }
 
   /** 把一块面板停到某一栏的第 index 位（按布局里那一栏的先后算，含隐藏的；缺省末尾），浮着的一并吸回。 */
   movePanel(name: string, dock: DesignerLayoutDock, index?: number): void {
+    // 不允许移动
     if (!this.#abilities(name)?.movable)
       return
     const next = withDesignerPanelMoved(this.resolvedLayout, name, dock, index)
+    // 布局真的变了才播报
     if (this.#commit(next, 'move')) {
       const position = this.#plan().docks[dock].findIndex(region => region.name === name) + 1
       this.announce(this.#translations().announceMoved(this.#labelOf(name), this.#dockLabel(dock), position))
@@ -1058,6 +1174,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 收成标题条或展开。 */
   setPanelMinimized(name: string, minimized: boolean): void {
+    // 不允许收成标题条
     if (!this.#abilities(name)?.minimizable)
       return
     if (this.#commit(withDesignerPanelMinimized(this.resolvedLayout, name, minimized), 'minimize')) {
@@ -1068,9 +1185,11 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 浮出成小窗；rect（相对外框左上角的像素）不给时按卡片此刻的大小放在画布中间。 */
   floatPanel(name: string, rect?: DesignerLayoutRect): void {
+    // 不允许浮出
     if (!this.#abilities(name)?.floatable)
       return
     const next = withDesignerPanelFloating(this.resolvedLayout, name, clampFloat(this, rect ?? defaultFloatRect(this, this.#regions.get(name)?.element, this.#parts?.body)))
+    // 布局真的变了才播报
     if (this.#commit(next, 'float'))
       this.announce(this.#translations().announceFloated(this.#labelOf(name)))
   }
@@ -1078,10 +1197,12 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 把浮出的小窗吸回原来的栏。 */
   dockPanel(name: string): void {
     const layout = this.resolvedLayout
+    // 面板没有浮出，或不允许浮出
     if (!Object.hasOwn(layout.floating, name) || !this.#abilities(name)?.floatable)
       return
     if (this.#commit(withDesignerPanelFloating(layout, name, undefined), 'dock')) {
       const dock = designerPanelDock(layout, name)
+      // 有停靠位才播报
       if (dock !== undefined)
         this.announce(this.#translations().announceDocked(this.#labelOf(name), this.#dockLabel(dock)))
     }
@@ -1094,20 +1215,26 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   revealPanel(name: string): boolean {
     const region = this.#regionOf(name)
     const layout = this.resolvedLayout
+    // 没登记、隐藏着或被宿主策略藏掉：亮不出来
     if (!region || layout.hidden.includes(name) || this.layoutPolicy?.panels?.[name] === 'hidden')
       return false
     const dock = designerPanelDock(layout, name)
+    // 没有停靠位（画布浮动件）：本来就亮着
     if (dock === undefined)
       return true
+    // 窄屏下左右栏的面板：打开它所在一侧的抽屉
     if (this.#narrow && dock !== 'bottom') {
+      // 抽屉没开在这一侧才去开
       if (this.#drawer !== dock) {
         this.#drawer = dock
         this.requestUpdate()
       }
     }
+    // 没浮出且所在栏在分隔条上收起着：展开那一栏
     else if (!Object.hasOwn(layout.floating, name) && layout.collapsed.includes(dock)) {
       this.#expand(dock)
     }
+    // 收成标题条的展开
     if (layout.minimized.includes(name))
       this.#commit(withDesignerPanelMinimized(this.resolvedLayout, name, false), 'minimize')
     return true
@@ -1115,16 +1242,19 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 有面板显示着就全部隐藏，否则放回全部隐藏前的那一组（刷新以后按缺省显示）；不动工具栏与状态栏。 */
   toggleAllPanels(): void {
+    // 布局锁定：不动
     if (this.layoutPolicy?.locked)
       return
     const layout = this.resolvedLayout
     const closable = this.panelEntries().filter(entry => !entry.locked).map(entry => entry.name)
     const anyShown = closable.some(name => !layout.hidden.includes(name))
+    // 有面板显示着：全部隐藏，并记下此前隐藏的集合，以便恢复
     if (anyShown) {
       this.#stash = layout.hidden
       this.#commit({ ...layout, hidden: [...new Set([...layout.hidden, ...closable])] }, 'toggle')
       return
     }
+    // 全都隐藏着：放回之前的集合（没记过就用缺省隐藏集）；被锁定的面板保持原状
     const back = this.#stash ?? this.#defaults().hidden
     this.#stash = undefined
     const locked = layout.hidden.filter(name => !closable.includes(name))
@@ -1133,6 +1263,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 各面板的显隐回到缺省；位置与大小不动。 */
   restorePanels(): void {
+    // 布局锁定：不动
     if (this.layoutPolicy?.locked)
       return
     const layout = this.resolvedLayout
@@ -1145,6 +1276,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 整份布局回到缺省（宿主的 defaultLayout 或内置缺省）：显隐、停靠、先后、大小、收起、浮出一起复原。 */
   resetLayout(): void {
+    // 布局锁定：不动
     if (this.layoutPolicy?.locked)
       return
     this.#stash = undefined
@@ -1156,18 +1288,22 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     announceToPage(message, { document: this.ownerDocument })
   }
 
+  /** 缺省布局：宿主的 defaultLayout 或内置缺省 */
   #defaults(): ResolvedDesignerLayout {
     return defaultDesignerLayout(this.#regionList(), this.defaultLayout, this.layoutPolicy)
   }
 
+  /** 面板的显示名：标题优先，其次标签，最后区名 */
   #labelOf(name: string): string {
     const region = this.#regionOf(name)
     return region?.title ?? region?.label ?? name
   }
 
+  /** 停靠位的名字（用于读屏播报）：底部固定，左右按书写方向换算 */
   #dockLabel(dock: DesignerLayoutDock): string {
     const t = this.#translations()
     const rtl = this.#direction() === 'rtl'
+    // 底部固定；左右看方向：start 在从左往右写时是左边，从右往左写时是右边
     if (dock === 'bottom')
       return t.dockBottom
     return (dock === 'start') !== rtl ? t.dockLeft : t.dockRight
@@ -1179,6 +1315,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
    */
   #commit(next: ResolvedDesignerLayout, reason: DesignerLayoutChangeReason, rebuild = false): boolean {
     const same = this.#state !== undefined && designerLayoutEquals(next, this.#state)
+    // 布局没变且不要求重建：什么都不做
     if (same && !rebuild)
       return false
     this.#state = next
@@ -1191,6 +1328,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 把还没派发的布局派发出去。 */
   #flush(reason: DesignerLayoutChangeReason): void {
     const state = this.#state
+    // 已经派发过这份布局：不重复派发
     if (state === undefined || designerLayoutEquals(state, this.#emitted))
       return
     this.#emitted = state
@@ -1202,6 +1340,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 关掉一块面板：窄屏时左右两栏的面板只是收起抽屉。 */
   #closePanel(name: string): void {
     const dock = designerPanelDock(this.resolvedLayout, name)
+    // 窄屏下左右栏的面板只是收起抽屉，不真的隐藏
     if (this.#narrow && dock !== undefined && dock !== 'bottom') {
       this.#drawer = undefined
       this.requestUpdate()
@@ -1236,10 +1375,12 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #restoreFocus(): void {
     const refocus = this.#refocus
     this.#refocus = undefined
+    // 没有等着还回焦点的分隔条
     if (refocus === undefined)
       return
     const splitter = this.#splitters.find(item => item.element.getAttribute('orientation') === refocus.orientation)?.element
     const trigger = splitter?.querySelector<HTMLElement>(`:scope > [data-xh-part="root"] > [data-xh-part="resize-trigger"][index="${refocus.index}"]`)
+    // 分隔条与触发器都找到了：等它渲染完再聚焦
     if (splitter && trigger)
       void splitter.updateComplete.then(() => trigger.focus())
   }
@@ -1257,6 +1398,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 收成标题条的面板占一栏的百分比：一张收起的卡片连同间距的像素高度按栏高折算；量不出来时为 0。 */
   #headerShare(stackHeight: number, count: number): number {
+    // 栈高或标题条高度量不出来：按 0 算
     if (stackHeight <= 0 || this.#foldedHeight <= 0)
       return 0
     return Math.min(this.#foldedHeight / stackHeight * 100, 100 / count)
@@ -1269,6 +1411,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const minimized = new Set(this.resolvedLayout.minimized)
     const folded = regions.filter(region => minimized.has(region.name) && region.title !== undefined)
     stack.toggleAttribute('data-folded', folded.length > 0 && folded.length === regions.length)
+    // 只有一块，或全都收成了标题条：直接放进去，不加分隔条
     if (regions.length < 2 || folded.length === regions.length) {
       stack.append(...nodes)
       return stack
@@ -1289,6 +1432,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     stack.append(this.#splitter('vertical', panels, regions.slice(0, -1).map(region => region.name), (next) => {
       const recorded: Record<string, number> = {}
       regions.forEach((region, index) => {
+        // 只记没收起的面板，换算成占剩余空间（扣掉标题条）的百分比
         if (!folded.includes(region) && room > 0)
           recorded[region.name] = next[index]! / room * 100
       })
@@ -1305,14 +1449,19 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #splitter(orientation: 'horizontal' | 'vertical', panels: readonly FramePanel[], triggers: readonly FrameSplitterTarget[], record: (sizes: readonly number[]) => void): HTMLElement {
     const splitter = createSplitter(this.ownerDocument, orientation, this.#direction(), panels)
     this.#splitters.push({ element: splitter, triggers })
+    // 在分隔条上双击或按 Enter：把建出来就收着的那一栏展开
     const expandBuiltCollapsed = (event: Event): void => {
+      // 键盘上只认 Enter；双击不限键
       if (event.type === 'keydown' && (event as KeyboardEvent).key !== 'Enter')
         return
       const trigger = (event.target as Element).closest('[data-xh-part="resize-trigger"]')
+      // 不是本分隔条自己的触发器：交给原处理者
       if (!trigger || trigger.closest('xh-splitter') !== splitter)
         return
       const index = Number(trigger.getAttribute('index'))
+      // 找两侧里「建出来就收着」、且布局里仍记着收起的那一栏
       const side = [panels[index], panels[index + 1]].find(panel => panel?.collapsed === true && this.resolvedLayout.collapsed.includes(panel.id as DesignerLayoutDock))
+      // 两侧都不是这种栏：交给分隔条自己处理
       if (side === undefined)
         return
       event.preventDefault()
@@ -1326,37 +1475,45 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     }, true)
     splitter.addEventListener('sizes-change-end', (event) => {
       event.stopPropagation()
+      // 只认本分隔条自己的事件
       if (event.target !== splitter)
         return
       this.#resizing = false
+      // 布局没锁定才派发
       if (!this.layoutPolicy?.locked)
         this.#flush('resize')
     })
     splitter.addEventListener('sizes-change', (event) => {
       event.stopPropagation()
+      // 只认本分隔条自己的事件
       if (event.target !== splitter)
         return
       record((event as CustomEvent<{ sizes: number[] }>).detail.sizes)
       // 指针拖动中的大小等松手再派发；方向键调的、在分隔条上收起或放回的当场派发
       const collapsed = this.#state !== undefined && this.#emitted !== undefined && this.#state.collapsed.join() !== this.#emitted.collapsed.join()
+      // 指针拖动中的大小等松手再派发；方向键调整、在分隔条上收起或放回的当场派发；布局锁定时都不派发
       if ((!this.#resizing || collapsed) && !this.layoutPolicy?.locked)
         this.#flush('resize')
     })
     return splitter
   }
 
+  /** 按计划重排整体结构：给各区标位置，铺顶部、菜单栏 / 状态栏，再铺画布与底栏，窄屏用抽屉装左右栏、宽屏用左中右三栏分隔条，最后同步浮出的小窗 */
   #build(parts: Parts, plan: Plan): void {
     this.#splitters = []
+    // 菜单栏、顶部工具栏、画布、状态栏各区标上所在位置
     for (const position of ['menubar', 'top', 'center', 'status'] as const) {
       for (const region of plan[position])
         this.#regions.get(region.name)!.element.setAttribute('data-position', position)
     }
+    // 三栏的各区标上所在的栏
     for (const dock of DESIGNER_LAYOUT_DOCKS) {
       for (const region of plan.docks[dock])
         this.#regions.get(region.name)!.element.setAttribute('data-position', dock)
     }
     parts.top.replaceChildren(...plan.top.map(region => this.#regions.get(region.name)!.element))
     parts.top.hidden = plan.top.length === 0
+    // 菜单栏与状态栏：显示的放进条带；不显示的仍留在文档里（隐藏），作者内容才能搬进段里判断有没有内容
     for (const position of ZONED_POSITIONS) {
       const strip = parts[position]
       strip.replaceChildren(...plan[position].map(region => this.#regions.get(region.name)!.element))
@@ -1375,6 +1532,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const height = this.#bodyHeight
     let main: HTMLElement = this.#stack(plan.center, 'center', height)
     const bottomRegions = plan.docks.bottom
+    // 有底栏：画布与底栏用上下分隔条隔开；底栏全收成标题条时高度钉死
     if (bottomRegions.length > 0) {
       const collapsed = this.resolvedLayout.collapsed.includes('bottom')
       const minimized = new Set(this.resolvedLayout.minimized)
@@ -1387,16 +1545,20 @@ export class XhDesignerFrameElement extends XhReactiveElement {
           ? { node: this.#stack(bottomRegions, 'bottom', height * bottom / 100), id: 'bottom', size: bottom, min: bottom, fixed: true }
           : { node: this.#stack(bottomRegions, 'bottom', height * bottom / 100), id: 'bottom', size: bottom, min: this.#minOf('bottom', bottomRegions), collapsible: true, collapsed },
       ], [{ column: 'bottom' }], (next) => {
+        // 底栏全收成标题条时大小是钉死的，不记录
         if (!folded)
           this.#record('bottom', next[1]!, bottom)
       })
     }
 
+    // 窄屏：中间一列占满整行，左右两栏收进抽屉
     if (this.#narrow) {
       // 窄屏：中间一列占满整行，左右两栏收进抽屉
       const drawers: HTMLElement[] = []
+      // 逐侧建抽屉
       for (const position of ['start', 'end'] as const) {
         const regions = plan.docks[position]
+        // 这一侧没有面板：清空抽屉内容
         if (regions.length === 0) {
           this.#drawers[position]?.body.replaceChildren()
           continue
@@ -1418,11 +1580,13 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const endCollapsed = this.resolvedLayout.collapsed.includes('end')
     const start = startRegions.length > 0 && !startCollapsed ? this.#sizeOf('start', startRegions, 100 - CENTER_MIN_SIZE - (endRegions.length > 0 && !endCollapsed ? this.#minOf('end', endRegions) : 0)) : 0
     const end = endRegions.length > 0 && !endCollapsed ? this.#sizeOf('end', endRegions, 100 - CENTER_MIN_SIZE - start) : 0
+    // 有左栏就放进行里，并给它一条分隔条触发器
     if (startRegions.length > 0) {
       row.push({ node: this.#stack(startRegions, 'start', height), id: 'start', size: start, min: this.#minOf('start', startRegions), collapsible: true, collapsed: startCollapsed })
       triggers.push({ column: 'start' })
     }
     row.push({ node: createAuthoredElement(this.ownerDocument, 'div', { 'data-scope': SCOPE, 'data-part': 'main' }, [main]), id: 'center', size: 100 - start - end, min: CENTER_MIN_SIZE })
+    // 有右栏就放进行里，并给它一条分隔条触发器
     if (endRegions.length > 0) {
       row.push({ node: this.#stack(endRegions, 'end', height), id: 'end', size: end, min: this.#minOf('end', endRegions), collapsible: true, collapsed: endCollapsed })
       triggers.push({ column: 'end' })
@@ -1430,6 +1594,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     parts.body.replaceChildren(row.length > 1
       ? this.#splitter('horizontal', row, triggers, (next) => {
           row.forEach((panel, index) => {
+            // 只记左右栏的大小，画布的不记
             if (panel.id === 'start' || panel.id === 'end')
               this.#record(panel.id, next[index]!, panel.size)
           })
@@ -1442,23 +1607,29 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #syncFloats(plan: Plan): void {
     const parts = this.#parts!
     const wanted = new Set(plan.floating.map(region => region.name))
+    // 小窗对应的面板不再浮出：撤掉
     for (const [name, float] of [...this.#floats]) {
+      // 这个面板已不在浮出名单里
       if (!wanted.has(name)) {
         float.element.remove()
         this.#floats.delete(name)
       }
     }
+    // 逐个浮出的面板：没有小窗就建，并把卡片搬进去
     for (const region of plan.floating) {
       let float = this.#floats.get(region.name)
+      // 还没有这块面板的小窗：建一个
       if (!float) {
         float = this.#createFloat(region.name)
         this.#floats.set(region.name, float)
       }
+      // 小窗还没挂上：挂到小窗层里
       if (float.element.parentElement !== parts.floats)
         parts.floats.append(float.element)
       const regionParts = this.#regions.get(region.name)!
       const element = regionParts.element
       element.setAttribute('data-position', 'float')
+      // 卡片还没在小窗里：搬进去
       if (element.parentElement !== float.body)
         float.body.append(element)
       // 帮助钮放进小窗的标题栏，排在停靠钮前面
@@ -1473,6 +1644,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const float = createFloatParts(this.ownerDocument, name)
     const { element } = float
     float.dock.addEventListener('click', () => this.dockPanel(name))
+    // 只认小窗自己的事件：拦住冒泡，别的小窗里的同名事件不处理
     const stop = (event: Event): boolean => {
       if (event.target !== element)
         return false
@@ -1480,41 +1652,50 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       return true
     }
     element.addEventListener('position-change', (event) => {
+      // 小窗被挪：换算成相对外框的坐标记进布局
       if (!stop(event))
         return
       const { position } = (event as CustomEvent<{ position: { x: number, y: number } }>).detail
       const box = this.getBoundingClientRect()
       const current = this.resolvedLayout.floating[name]
+      // 这块面板已经不在浮出布局里
       if (!current)
         return
       this.#moveFloat(name, { ...current, x: position.x - box.left, y: position.y - box.top })
     })
     element.addEventListener('dimensions-change', (event) => {
+      // 小窗被改尺：把新宽高记进布局
       if (!stop(event))
         return
       const { dimensions } = (event as CustomEvent<{ dimensions: { width: number, height: number } }>).detail
       const current = this.resolvedLayout.floating[name]
+      // 这块面板已经不在浮出布局里
       if (!current)
         return
       this.#moveFloat(name, { ...current, width: dimensions.width, height: dimensions.height })
     })
+    // 开始拖标题栏：显示停靠提示
     element.addEventListener('drag-start', (event) => {
       if (stop(event))
         this.#startFloatDrag(name, (event as CustomEvent<FloatDragPoint>).detail)
     })
     element.addEventListener('drag-end', (event) => {
+      // 松开标题栏：吸回停靠处或派发新位置
       if (stop(event))
         this.#endFloatDrag(name, (event as CustomEvent<FloatDragPoint & { canceled: boolean }>).detail)
     })
     element.addEventListener('window-state-change', (event) => {
+      // 小窗最小化 / 还原：同步到布局的收起状态
       if (!stop(event))
         return
       const { windowState } = (event as CustomEvent<{ windowState: string }>).detail
       this.#commit(withDesignerPanelMinimized(this.resolvedLayout, name, windowState === 'minimized'), 'minimize')
     })
     element.addEventListener('open-change', (event) => {
+      // 小窗被关掉：隐藏对应的面板
       if (!stop(event))
         return
+      // 只有收起（关闭）才算
       if (!(event as CustomEvent<{ open: boolean }>).detail.open)
         this.setPanelVisible(name, false)
     })
@@ -1526,13 +1707,16 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const clamped = clampFloat(this, rect)
     this.#state = withDesignerPanelFloating(this.resolvedLayout, name, clamped)
     this.#placeFloats()
+    // 清掉上一次还没到点的派发计时
     if (this.#floatTimer !== undefined)
       clearTimeout(this.#floatTimer)
     this.#floatTimer = undefined
+    // 正在拖标题栏：等松手再派发，不排计时
     if (this.#floatDrag?.name === name)
       return
     this.#floatTimer = setTimeout(() => {
       this.#floatTimer = undefined
+      // 布局没锁定才派发
       if (!this.layoutPolicy?.locked)
         this.#flush('float')
     }, FLOAT_SETTLE)
@@ -1542,6 +1726,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #startFloatDrag(name: string, point: FloatDragPoint): void {
     this.#floatDrag?.release()
     const rect = this.resolvedLayout.floating[name]
+    // 窄屏、没有浮出矩形、或不允许移动：没有停靠提示可显示，只占个位等松手
     if (this.#narrow || !rect || !this.#abilities(name)?.movable) {
       this.#floatDrag = { name, payload: undefined, release: () => {} }
       return
@@ -1559,18 +1744,21 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 松开小窗的标题栏：松在停靠处就吸回到那里，否则派发挪动；取消时只派发已经挪到的位置。 */
   #endFloatDrag(name: string, point: FloatDragPoint & { canceled: boolean }): void {
     const drag = this.#floatDrag
+    // 不是当前这一次的拖动
     if (drag?.name !== name)
       return
     this.#floatDrag = undefined
     drag.release()
     const drop = drag.payload && !point.canceled ? this.#showDrop({ x: point.clientX, y: point.clientY }, drag.payload, true) : undefined
     this.#dragLeave()
+    // 松在停靠处：吸回到那里
     if (drop?.kind === 'dock') {
       const next = withDesignerPanelMoved(this.resolvedLayout, name, drop.dock, drop.index)
       if (this.#commit(next, 'dock'))
         this.announce(this.#translations().announceDocked(this.#labelOf(name), this.#dockLabel(drop.dock)))
       return
     }
+    // 其余情况按小窗此刻的位置派发
     if (!this.layoutPolicy?.locked)
       this.#flush('float')
   }
@@ -1582,9 +1770,11 @@ export class XhDesignerFrameElement extends XhReactiveElement {
 
   /** 按住面板头开始拖：过了激活距离才算拖，松在停靠处换栏或调序，松在画布上浮出。 */
   #startPanelDrag(event: PointerEvent, name: string, card: HTMLElement, header: HTMLElement): void {
+    // 只认主键；窄屏、或从面板头里的控件上按下不拖
     if (event.button !== 0 || this.#narrow || fromControl(event.target, header))
       return
     const abilities = this.#abilities(name)
+    // 面板既不能移动也不能浮出，或已经浮出着（浮出的靠小窗标题栏拖）：不开始
     if (!abilities || !(abilities.movable || abilities.floatable) || Object.hasOwn(this.resolvedLayout.floating, name))
       return
     const box = card.getBoundingClientRect()
@@ -1598,11 +1788,14 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     })
   }
 
+  /** 是不是本外框自己的面板拖动 */
   #isOwnPanelDrag(payload: unknown): payload is PanelDragPayload {
     return typeof payload === 'object' && payload !== null && (payload as PanelDragPayload).kind === 'designer-panel' && (payload as PanelDragPayload).frame === this
   }
 
+  /** 拖动经过外框：只认自己的面板拖动，有可落的位置才接受 */
   #dragOver(point: { x: number, y: number }, payload: unknown): { accept: boolean } {
+    // 别的外框或别的东西的拖动：不接受
     if (!this.#isOwnPanelDrag(payload))
       return { accept: false }
     return { accept: this.#showDrop(point, payload, false) !== undefined }
@@ -1624,21 +1817,26 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     return this.#drop
   }
 
+  /** 放下：有落点就按落点浮出或换栏调序，最后清掉落点提示 */
   #dragDrop(_point: { x: number, y: number }, payload: unknown): void {
     const drop = this.#drop
     this.#dragLeave()
+    // 不是自己的拖动，或没有落点：不处理
     if (!this.#isOwnPanelDrag(payload) || drop === undefined)
       return
+    // 落在画布上：浮出；落在栏里：换栏或调序
     if (drop.kind === 'float')
       this.floatPanel(payload.id, drop.rect)
     else
       this.movePanel(payload.id, drop.dock, drop.index)
   }
 
+  /** 拖动离开或结束：清掉落点与提示线 */
   #dragLeave(): void {
     this.#drop = undefined
     this.toggleAttribute('data-panel-drag', false)
     const parts = this.#parts
+    // 骨架还在才有提示线
     if (parts)
       parts.dropLine.hidden = true
   }

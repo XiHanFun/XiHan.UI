@@ -30,6 +30,7 @@ const parts = timeFieldAnatomy.build()
 // 段集合只在事件处理器里查活 DOM：那一刻两个适配器看到的是同一份文档，顺序即文档序。
 const SEGMENT_QUERY: ItemQuery = { scope: timeFieldAnatomy.name, part: 'segment' }
 
+/** 把状态机投影成时间输入的 API 与各部件属性：派生值状态、可显示的段、能否清空与越界标记，并接上段间移动、加减、数字直输与清空。 */
 export function connectTimeField<T extends PropTypes>(
   service: Service<TimeFieldSchema>,
   normalize: NormalizeProps<T>,
@@ -116,7 +117,9 @@ export function connectTimeField<T extends PropTypes>(
     focusedSegment,
     getSegmentText: ({ segment }) => textOf(segment),
     setValue: next => send({ type: 'VALUE.SET', value: next }),
+    // 清空整个值；关了 clearable 时不生效
     clear: () => {
+      // 关了 clearable：clear() 不生效
       if (clearable)
         send({ type: 'VALUE.CLEAR' })
     },
@@ -139,6 +142,7 @@ export function connectTimeField<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
       // 段是 span 而非原生控件，<label for> 无处可写，点标题聚焦第一段只能在这里接管
       'onClick': (event: MouseEvent) => {
+        // 禁用时点标题不聚焦
         if (disabled)
           return
         focusFirstSegment(event.currentTarget as HTMLElement)
@@ -176,6 +180,7 @@ export function connectTimeField<T extends PropTypes>(
       'data-invalid': dataAttr(flagged),
     }),
 
+    // 单段的属性：身份、读屏数值范围与文字、禁用 / 只读 / 校验状态、Tab 锚点，以及焦点与键盘处理
     getSegmentProps: ({ segment }) => {
       // 这一段此刻参不参与显示；不参与的收起而不是卸载，granularity 改回去时要原地复现
       const active = segments.includes(segment)
@@ -207,13 +212,16 @@ export function connectTimeField<T extends PropTypes>(
         // 整组只占一个 Tab 位，段之间靠左右键走；禁用时连 -1 都不给，整份控件退出 Tab 序列
         'tabindex': disabled || !active ? undefined : (anchor === segment ? 0 : -1),
         'onFocus': () => send({ type: 'SEGMENT.FOCUS', segment }),
+        // 失焦：只在本段仍是焦点锚点时才清掉锚点
         'onBlur': () => {
           // 判据是本段当下正持有焦点锚点：段间移动时旧段的 blur 先于新段的 focus 派发，
           // 无条件清会把刚记下的锚点抹掉
           if (context.get('focusedSegment') === segment)
             send({ type: 'SEGMENT.BLUR' })
         },
+        // 段上的键盘：左右与 Home / End 换段，上下加减，退格 / Delete 清空本段，上下午段收 a / p，数字直输（填满自动跳下一段）
         'onKeyDown': (event: KeyboardEvent) => {
+          // 禁用，或带命令修饰键（如 Ctrl / Meta 组合）：不接这次按键
           if (disabled || hasCommandModifier(event))
             return
           const el = event.currentTarget as HTMLElement
@@ -237,7 +245,9 @@ export function connectTimeField<T extends PropTypes>(
             return
           }
 
+          // 退格 / Delete：清空本段，只读时不动
           if (key === 'Backspace' || key === 'Delete') {
+            // 只读时不动
             if (!editable)
               return
             event.preventDefault()
@@ -248,6 +258,7 @@ export function connectTimeField<T extends PropTypes>(
           if (segment === 'dayPeriod') {
             // 上下午段收 a/p 直接指定，与上下键的翻面并行
             const period = key === 'a' || key === 'A' ? 'am' : key === 'p' || key === 'P' ? 'pm' : null
+            // 不是 a / p，或当前不可编辑：不处理
             if (!period || !editable)
               return
             event.preventDefault()
@@ -255,7 +266,9 @@ export function connectTimeField<T extends PropTypes>(
             return
           }
 
+          // 数字键：写入本段，只读时不动
           if (key.length === 1 && key >= '0' && key <= '9') {
+            // 只读时不动
             if (!editable)
               return
             event.preventDefault()
@@ -285,6 +298,7 @@ export function connectTimeField<T extends PropTypes>(
         pressed: context.get('pressed'),
         press,
         label: translations.clearTrigger,
+        // 清空钮点击：清值并通知 onClear，再把焦点送回第一段
         onClear: (event: MouseEvent) => {
           send({ type: 'VALUE.CLEAR' })
           // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字

@@ -73,6 +73,7 @@ function panelStructure(node: TabsNodeMeta, slotted: StructureSlotted): TabsNode
  * 没有条目时什么都不铺：空的标签带会白占一个 Tab 位。
  */
 export function tabsStructure(model: Pick<TabsApi, 'collection'>, options: TabsStructureOptions = {}): TabsNode[] {
+  // 没有条目：不铺任何结构
   if (model.collection.length === 0)
     return []
   const slotted = options.slotted ?? NOTHING_SLOTTED

@@ -103,6 +103,7 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every(id => b.includes(id))
 }
 
+/** 名字或副文本包含搜索词（不分大小写） */
 function matches(node: DesignerOutlineNode, query: string): boolean {
   return node.label.toLocaleLowerCase().includes(query) || (node.description?.toLocaleLowerCase().includes(query) ?? false)
 }
@@ -110,18 +111,22 @@ function matches(node: DesignerOutlineNode, query: string): boolean {
 /** 按搜索词留下命中的节点（连同它的全部下级）与命中节点的上级。 */
 function filterNodes(nodes: readonly DesignerOutlineNode[], query: string): DesignerOutlineNode[] {
   const kept: DesignerOutlineNode[] = []
+  // 命中的节点连同全部下级保留；没命中的看下级，有命中的下级就保留它（带上级链）
   for (const node of nodes) {
+    // 自己命中：整棵子树保留
     if (matches(node, query)) {
       kept.push(node)
       continue
     }
     const children = filterNodes(node.children ?? [], query)
+    // 有下级命中：保留这个上级，只带命中的下级
     if (children.length > 0)
       kept.push({ ...node, children })
   }
   return kept
 }
 
+/** 转成树组件的数据：movable 为 false 的行不可拖 */
 function treeNodes(nodes: readonly DesignerOutlineNode[]): OutlineTreeNode[] {
   return nodes.map(node => ({
     value: node.id,
@@ -133,8 +138,10 @@ function treeNodes(nodes: readonly DesignerOutlineNode[]): OutlineTreeNode[] {
 }
 
 /** 全部分支的 id。 */
+// 递归收集所有分支（有下级的节点）的 id
 function branchIds(nodes: readonly DesignerOutlineNode[], out: string[] = []): string[] {
   for (const node of nodes) {
+    // 叶子不算分支
     if (node.children === undefined)
       continue
     out.push(node.id)
@@ -144,7 +151,9 @@ function branchIds(nodes: readonly DesignerOutlineNode[], out: string[] = []): s
 }
 
 /** 节点 id 到节点与它的上级链。 */
+// 建 id 到「节点与上级链」的索引
 function indexNodes(nodes: readonly DesignerOutlineNode[], parents: readonly string[] = [], out = new Map<string, { node: DesignerOutlineNode, parents: readonly string[] }>()): Map<string, { node: DesignerOutlineNode, parents: readonly string[] }> {
+  // 逐个节点登记；有下级的继续往里建
   for (const node of nodes) {
     out.set(node.id, { node, parents })
     if (node.children !== undefined)
@@ -210,6 +219,7 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     this.headless = false
   }
 
+  /** 刷新：标题与搜索框、索引；首次出现的分支按 expanded 决定是否收起；选中变化时展开被选中行的上级，并找出要滚入视野的行；按搜索词过滤；输入变了才整棵重画；同步树的选中、展开与可拖动；最后把新选上的行滚进视野 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const parts = this.#ensureParts()
@@ -222,6 +232,7 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     parts.searchInput.setAttribute('placeholder', t.search)
     const nodes = this.nodes ?? []
     this.#index = indexNodes(nodes)
+    // 只处理第一次出现的分支：声明 expanded 为 false 的这时收起，之后以用户的展开收起为准
     for (const [id, { node }] of this.#index) {
       if (node.children === undefined || this.#seen.has(id))
         continue
@@ -231,6 +242,7 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     }
     const selection = this.#selection()
     let reveal: string | undefined
+    // 选中变了：展开被选中行的所有上级，保证看得见
     if (changed.has('selection')) {
       for (const id of selection) {
         for (const parent of this.#index.get(id)?.parents ?? [])
@@ -246,20 +258,25 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     setText(parts.empty, query === '' ? t.empty : t.noMatches)
     parts.empty.hidden = shown.length > 0
     const inputs = [shown, this.readonly, t.remove]
+    // 过滤后的节点、只读状态或文案变了才整棵重画
     if (inputs.length !== this.#rendered.length || inputs.some((input, index) => input !== this.#rendered[index])) {
       this.#rendered = inputs
       this.#render(shown, t)
     }
     const tree = this.#tree
+    // 树还没建（没有节点）
     if (tree === undefined)
       return
     tree.selection = selection
     tree.expandedValue = query === '' ? branchIds(shown).filter(id => !this.#collapsed.has(id)) : branchIds(shown)
+    // 只有宿主给了 allowMove、非只读、且没在搜索时才能拖
     tree.nodeReorderable = this.allowMove !== undefined && this.readonly !== true && query === ''
+    // 外部换的选中：等渲染完把新选上的那一行滚进视野
     if (reveal !== undefined)
       void this.updateComplete.then(() => this.#row(reveal)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
   }
 
+  /** 取文案：元素自己给的压在全局配置之上 */
   #translations(): DesignerOutlineTranslations {
     return this.#config.translations<DesignerOutlineTranslations>(TAG, DEFAULT_TRANSLATIONS, this.translations)
   }
@@ -269,7 +286,9 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     return (this.selection ?? []).filter(id => this.#index.get(id)?.node.selectable !== false && this.#index.has(id))
   }
 
+  /** 建骨架（标题、搜索框、正文、空状态）并接好事件；还在自己的子树里就复用 */
   #ensureParts(): Parts {
+    // 骨架还在：复用
     if (this.#parts?.header.parentElement === this)
       return this.#parts
     const doc = this.ownerDocument
@@ -308,6 +327,7 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     const doc = this.ownerDocument
     const active = doc.activeElement
     const focused = active instanceof HTMLElement && this.#tree?.contains(active) ? active.closest('[role="treeitem"]')?.getAttribute('value') ?? undefined : undefined
+    // 没有节点：移除树，只留空状态
     if (nodes.length === 0) {
       this.#tree = undefined
       parts.body.replaceChildren()
@@ -332,11 +352,14 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     tree.addEventListener('keydown', this.#onKeyDown)
     this.#tree = tree
     parts.body.replaceChildren(tree)
+    // 焦点原本在树里：重画后还给同一 id 的行
     if (focused !== undefined)
       void this.updateComplete.then(() => this.#treeitem(focused)?.focus())
   }
 
+  /** 节点有图标才放图标 */
   #icon(node: DesignerOutlineNode): HTMLElement[] {
+    // 没有图标
     if (!node.icon)
       return []
     const doc = this.ownerDocument
@@ -352,6 +375,7 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
 
   /** 行尾的删除钮：只接指针，对读屏隐藏、不占 Tab 位，键盘与读屏用 Delete。 */
   #deleteTrigger(node: DesignerOutlineNode, t: DesignerOutlineTranslations): HTMLElement[] {
+    // 只读或节点不可删：不放删除钮
     if (this.readonly === true || node.deletable === false)
       return []
     const trigger = createAuthoredElement(this.ownerDocument, 'button', { 'type': 'button', 'data-part': 'delete-trigger', 'tabindex': -1, 'aria-hidden': 'true', 'aria-label': t.remove(node.label) })
@@ -367,6 +391,7 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
   /** 一行：没有下级的是 item，有下级的是 branch；行上带 data-id 供悬停认领。 */
   #node(node: DesignerOutlineNode, t: DesignerOutlineTranslations): HTMLElement {
     const doc = this.ownerDocument
+    // 没有下级的是 item，有下级的是 branch
     if (node.children === undefined) {
       return createAuthoredElement(doc, 'div', { 'data-xh-part': 'item', 'value': node.id, 'data-id': node.id }, [
         ...this.#icon(node),
@@ -389,16 +414,19 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     ])
   }
 
+  /** 找某个 id 对应的行 */
   #row(id: string): HTMLElement | null {
     return [...this.#tree?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? []].find(row => row.dataset.id === id) ?? null
   }
 
+  /** 找某个 id 对应的树项 */
   #treeitem(id: string): HTMLElement | null {
     return [...this.#tree?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? []].find(item => item.getAttribute('value') === id) ?? null
   }
 
   /** 标出这一行；与上次相同时不再派发。 */
   #highlight(id: string | null): void {
+    // 与上次相同：不重复派发
     if (id === this.#highlighted)
       return
     this.#highlighted = id
@@ -412,8 +440,11 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     const current = this.#selection()
     const added = value.filter(id => !current.includes(id))
     const group = added.length === 1 ? this.#index.get(added[0]!)?.node : undefined
+    // 点到的是只作分组、不可选的行：只切换展开收起，不改选中
     if (group?.selectable === false) {
+      // 分组有下级才有展开收起
       if (group.children !== undefined) {
+        // 已收起就展开，否则收起
         if (this.#collapsed.has(group.id))
           this.#collapsed.delete(group.id)
         else
@@ -423,16 +454,20 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
       return
     }
     const ids = value.filter(id => this.#index.has(id) && this.#index.get(id)!.node.selectable !== false)
+    // 换成的选中与现在相同：不派发
     if (sameIds(ids, current))
       return
     this.#requested = ids
     emitEvent(this, 'node-select', { ids })
   }
 
+  /** 树的展开变了：没在搜索时才同步各分支的收起记录（搜索时展开是被迫的，不记） */
   readonly #onExpandedChange = (event: Event): void => {
     event.stopPropagation()
     const open = new Set((event as CustomEvent<{ value: string[] }>).detail.value)
+    // 没在搜索时才记用户的展开收起
     if (this.#query.trim() === '' || !this.searchable) {
+      // 在展开的集合里的分支取消收起，其余记为收起
       for (const id of branchIds(this.nodes ?? [])) {
         if (open.has(id))
           this.#collapsed.delete(id)
@@ -443,12 +478,14 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     this.requestUpdate()
   }
 
+  /** 拖放完成：转成 node-move 向外派发 */
   readonly #onNodeMove = (event: Event): void => {
     event.stopPropagation()
     const { value, parent, index } = (event as CustomEvent<{ value: string, parent: string | null, index: number }>).detail
     emitEvent(this, 'node-move', { id: value, parent, index })
   }
 
+  /** 指针悬停：记下悬停的行并标出；没悬停在行上就标出焦点所在的行 */
   readonly #onPointerOver = (event: PointerEvent): void => {
     const row = (event.target as Element | null)?.closest<HTMLElement>(ROW_SELECTOR)
     this.#hovered = row?.dataset.id ?? null
@@ -465,6 +502,7 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     this.#highlight(this.#hovered ?? this.#focused)
   }
 
+  /** 焦点还在树里别处：不处理；离开了树就清掉焦点行，改标出悬停行 */
   readonly #onFocusOut = (event: FocusEvent): void => {
     if (this.#tree?.contains(event.relatedTarget as Node | null))
       return
@@ -472,14 +510,18 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     this.#highlight(this.#hovered)
   }
 
+  /** 按 Delete 或 Backspace（不带修饰键）删除：只读、焦点在输入框里时不处理；焦点行在选中里就删全部选中，否则只删焦点行；不可删的跳过 */
   readonly #onKeyDown = (event: KeyboardEvent): void => {
+    // 不是单按删除键，或只读：不处理
     if ((event.key !== 'Delete' && event.key !== 'Backspace') || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || this.readonly === true)
       return
     const id = (event.target as Element | null)?.closest('[role="treeitem"]')?.getAttribute('value')
+    // 没找到焦点行，或事件来自输入框一类：不处理
     if (id == null || (event.target as Element).closest('input, textarea, [contenteditable]'))
       return
     const selection = this.#selection()
     const ids = (selection.includes(id) ? selection : [id]).filter(item => this.#index.get(item)?.node.deletable !== false)
+    // 没有可删的行：不处理
     if (ids.length === 0)
       return
     event.preventDefault()

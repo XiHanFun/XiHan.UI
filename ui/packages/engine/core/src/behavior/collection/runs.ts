@@ -16,9 +16,11 @@ export function groupAdjacentRuns<T, K>(
   keyOf: (item: T) => K | null | undefined,
 ): Array<AdjacentRun<T>> {
   const runs: Array<AdjacentRun<T>> = []
+  // 逐个条目分段
   for (const item of items) {
     const key = keyOf(item)
     const last = runs.at(-1)
+    // 键非空且与上一段的键相同：并入上一段；否则自成新段
     if (last && key != null && Object.is(keyOf(last[0]), key))
       last.push(item)
     else

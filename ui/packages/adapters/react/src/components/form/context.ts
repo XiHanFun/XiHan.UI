@@ -10,8 +10,10 @@ const Ctx = createContext<FormContext | undefined>(undefined)
 
 export const FormProvider = Ctx
 
+/** 取表单上下文；在 XhFormRoot 之外使用直接报错。 */
 export function useFormContext(): FormContext {
   const ctx = useContext(Ctx)
+  // 不在 XhFormRoot 里
   if (!ctx)
     throw new Error('[xh] XhForm 的部件要放在 XhFormRoot 里')
   return ctx

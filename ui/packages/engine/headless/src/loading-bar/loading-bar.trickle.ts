@@ -25,6 +25,7 @@ export function isLoadingBarDeterminate(value: number | undefined): boolean {
 
 /** 把数值夹进 [0, 100]；非有限数按 0 处理。 */
 export function clampLoadingBarValue(value: number | undefined): number {
+  // 没给或不是有限数：按 0 处理
   if (value == null || !Number.isFinite(value))
     return 0
   return Math.min(Math.max(value, 0), LOADING_BAR_MAX)
@@ -32,6 +33,7 @@ export function clampLoadingBarValue(value: number | undefined): number {
 
 /** 起步值归一：夹进 [0, 爬升上限]，缺省或非有限数用默认值。 */
 export function resolveLoadingBarStartValue(startValue: number | undefined): number {
+  // 没给或不是有限数：用默认起步值
   if (startValue == null || !Number.isFinite(startValue))
     return LOADING_BAR_START_VALUE
   return Math.min(Math.max(startValue, 0), LOADING_BAR_CEILING)

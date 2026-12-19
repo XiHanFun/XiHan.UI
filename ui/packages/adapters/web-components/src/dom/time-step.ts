@@ -14,6 +14,7 @@ const UNITS = ['hour', 'minute', 'second'] as const
  * 写坏的 JSON、不是对象的写法等同于没写。每个单位的取值校验交给连接层的 resolveTimeStep。
  */
 export const TIME_STEP_CONVERTER = {
+  // 空串、坏 JSON、非对象一律当没写；只收 hour / minute / second 里取值是数字的键
   fromAttribute: (v: string | null): TimeStep | undefined => {
     if (v == null || v.trim() === '')
       return undefined
@@ -24,9 +25,11 @@ export const TIME_STEP_CONVERTER = {
     catch {
       return undefined
     }
+    // 不是对象（含数组、null）：当没写
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
       return undefined
     const out: TimeStep = {}
+    // 只取三个单位里取值是数字的
     for (const unit of UNITS) {
       const raw = (parsed as Record<string, unknown>)[unit]
       if (typeof raw === 'number')

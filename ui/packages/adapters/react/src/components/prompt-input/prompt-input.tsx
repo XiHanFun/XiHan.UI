@@ -49,6 +49,7 @@ export interface XhPromptInputRootProps extends RootElementProps {
   children?: SlotChildren<PromptInputRootSlotProps>
 }
 
+/** 提示输入的根：并入全局配置后建机器，把根节点登记为机器宿主，children 以函数形式拿到值与各命令。 */
 export function XhPromptInputRoot({
   value,
   defaultValue,
@@ -143,4 +144,5 @@ export function XhPromptInputSubmitTrigger({ children, ...rest }: XhPromptInputS
   )
 }
 
+/** 空函数：给带 value 的受控输入补一个必须有的 onChange 出口，不做任何事。 */
 function noop(): void {}

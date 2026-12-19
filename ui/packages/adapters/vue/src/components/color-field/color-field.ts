@@ -64,6 +64,7 @@ export const XhColorFieldRoot = defineComponent({
     default?: (props: ColorFieldRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // setup：把 value-change 与 update:value 并成一个 onValueChange，再接上 clear 事件，建机器并向后代提供上下文，返回渲染根容器的函数
   setup(props, { slots, emit }) {
     const notify: ColorFieldProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -94,6 +95,7 @@ export const XhColorFieldRoot = defineComponent({
 
 export const XhColorFieldLabel = defineComponent({
   name: 'XhColorFieldLabel',
+  // 标题：渲出时向根登记，输入的 aria-labelledby 才会指过来
   setup(_, { slots }) {
     const ctx = useColorFieldContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -105,6 +107,7 @@ export const XhColorFieldLabel = defineComponent({
 
 export const XhColorFieldControl = defineComponent({
   name: 'XhColorFieldControl',
+  // 视觉盒：色块、输入框与清空钮的外框
   setup(_, { slots }) {
     const ctx = useColorFieldContext()
     // 视觉盒：色块、输入框与清空按钮都放进来，皮肤把描边、底色、聚焦环画在它身上
@@ -115,6 +118,7 @@ export const XhColorFieldControl = defineComponent({
 /** 当前颜色的色块：色块面家族绘制棋盘格与描边，颜色由连接层写入私有槽。 */
 export const XhColorFieldSwatch = defineComponent({
   name: 'XhColorFieldSwatch',
+  // 色块：颜色由 connect 写入
   setup() {
     const ctx = useColorFieldContext()
     return () => h('span', ctx.api.value.getSwatchProps())
@@ -123,6 +127,7 @@ export const XhColorFieldSwatch = defineComponent({
 
 export const XhColorFieldInput = defineComponent({
   name: 'XhColorFieldInput',
+  // 输入框：并入字段的说明、校验与标签接线，再接 connect 的属性
   setup() {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -138,6 +143,7 @@ export const XhColorFieldInput = defineComponent({
 
 export const XhColorFieldClearTrigger = defineComponent({
   name: 'XhColorFieldClearTrigger',
+  // 清空按钮
   setup(_, { slots }) {
     const ctx = useColorFieldContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -146,6 +152,7 @@ export const XhColorFieldClearTrigger = defineComponent({
 
 export const XhColorFieldHiddenInput = defineComponent({
   name: 'XhColorFieldHiddenInput',
+  // 提交用的隐藏输入：随表单提交当前颜色串
   setup() {
     const ctx = useColorFieldContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

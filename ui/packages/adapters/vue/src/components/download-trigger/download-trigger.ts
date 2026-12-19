@@ -49,6 +49,7 @@ export const XhDownloadTrigger = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: DownloadTriggerSlotProps) => VNode[]
   }>,
+  // 禁用态跟随外层 fieldset；建机器后渲染原生按钮，状态与 download 经默认插槽交出
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const ctx = useDownloadTrigger(withXhConfig('download-trigger', props) as DownloadTriggerProps, {

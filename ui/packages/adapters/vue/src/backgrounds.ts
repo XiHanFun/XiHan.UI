@@ -74,8 +74,10 @@ export function useBackground(options: UseBackgroundOptions): UseBackgroundRetur
   // 不挡住的话每渲染一帧就销毁重建一次，画面永远停在创建时那份参数上
   let attached: HTMLElement | null = null
 
+  // 元素交给渲染器时调用：元素变了才销毁旧画面、建新画面
   function attach(element: Element | null): void {
     const el = element instanceof HTMLElement ? element : null
+    // 同一个元素又交进来：保持现有画面，不销毁重建
     if (el === attached)
       return
     attached = el
@@ -83,12 +85,14 @@ export function useBackground(options: UseBackgroundOptions): UseBackgroundRetur
     surface.value = el === null ? null : createBackgroundSurface(el, options)
   }
 
+  // 主动销毁画面并清掉元素记录；之后再交入元素会重新建立
   function destroy(): void {
     attached = null
     surface.value?.destroy()
     surface.value = null
   }
 
+  // 在作用域内：作用域销毁时自动销毁画面；在 setup 之外调用则要自行调用 destroy
   if (getCurrentScope())
     onScopeDispose(destroy)
 
@@ -125,6 +129,7 @@ export const XhBackground = defineComponent({
     /** 渲染为哪个标签。 */
     as: { type: String, default: 'div' },
   },
+  // setup：建画面接口，渲染函数每次运行先把 props 推到画面，再渲染带 ref 的宿主元素；接口经 expose 暴露
   setup(props, { slots, expose }) {
     const api = useBackground({
       effect: props.effect,
@@ -148,16 +153,20 @@ export const XhBackground = defineComponent({
      */
     function sync(): void {
       const surface = api.surface.value
+      // 画面还没建（元素没挂上或已销毁）：先不推
       if (surface === null)
         return
+      // effect 变了才切换
       if (props.effect !== appliedEffect) {
         surface.setEffect(props.effect)
         appliedEffect = props.effect
       }
+      // 给了 quality 且与上次不同才更新
       if (props.quality !== undefined && props.quality !== appliedQuality) {
         surface.setQuality(props.quality)
         appliedQuality = props.quality
       }
+      // params 每次都推：就地改动参数对象也要收到
       if (props.params !== undefined)
         surface.setParams(props.params)
       if (props.cloud && props.cloud !== appliedCloud) {
@@ -165,6 +174,7 @@ export const XhBackground = defineComponent({
         surface.setCloud(props.cloud, { duration: appliedCloud === null ? 0 : props.morphDuration })
         appliedCloud = props.cloud
       }
+      // autoplay 切换：开则播放，关则暂停
       if (props.autoplay !== appliedAutoplay) {
         if (props.autoplay)
           surface.play()
@@ -179,6 +189,7 @@ export const XhBackground = defineComponent({
       const previous = api.surface.value
       api.attach(element instanceof HTMLElement ? element : null)
       const current = api.surface.value
+      // 画面没换（同一元素重复交入）或元素已移除：不重置记账
       if (current === previous || current === null)
         return
       appliedEffect = props.effect
@@ -209,7 +220,9 @@ export type XhBackgroundProps = PropsOf<typeof XhBackground>
 
 export type BackgroundDirectiveValue = BackgroundEffect | string | UseBackgroundOptions
 
+/** 把指令值归一为选项：字符串当效果名，选项对象原样用，其余当作效果对象 */
 function toOptions(value: BackgroundDirectiveValue): UseBackgroundOptions {
+  // 字符串：当作效果名
   if (typeof value === 'string')
     return { effect: value }
   return 'effect' in value ? value : { effect: value }
@@ -228,22 +241,28 @@ const mounted = new WeakMap<HTMLElement, { surface: BackgroundSurface, effect: B
  * ```
  */
 export const vBackground: Directive<HTMLElement, BackgroundDirectiveValue> = {
+  // 元素挂上：建画面并记下当前 effect
   mounted(el, binding) {
     const options = toOptions(binding.value)
     mounted.set(el, { surface: createBackgroundSurface(el, options), effect: options.effect })
   },
+  // 更新：只把 effect 与 params 的变化推到画面
   updated(el, binding) {
     const entry = mounted.get(el)
+    // 没有登记记录：忽略
     if (entry === undefined)
       return
     const options = toOptions(binding.value)
+    // effect 换了才切换
     if (options.effect !== entry.effect) {
       entry.surface.setEffect(options.effect)
       entry.effect = options.effect
     }
+    // params 每次更新都推
     if (options.params !== undefined)
       entry.surface.setParams(options.params)
   },
+  // 元素卸载：销毁画面并删记录
   unmounted(el) {
     mounted.get(el)?.surface.destroy()
     mounted.delete(el)

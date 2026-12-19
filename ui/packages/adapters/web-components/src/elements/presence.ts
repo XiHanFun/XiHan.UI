@@ -56,8 +56,10 @@ export class XhPresenceElement extends XhElement {
   /** 退场已播完、还没派发 exit-complete：等这一轮把内容撤下之后再发。 */
   private exitPending = false
 
+  /** 把 connect 的属性写到根部件，用退场闸门定可见性与内容挂载，退场结束后发 exit-complete。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写 root 部件：无处可写
     if (!root)
       return
 
@@ -70,8 +72,10 @@ export class XhPresenceElement extends XhElement {
     } satisfies PresenceProps), wcNormalize)
 
     this.initialPresent ??= api.present
+    // 在场状态与首次不同：之后不再按首帧直接呈现
     if (api.present !== this.initialPresent)
       this.moved = true
+    // 在场过一次：lazyMount 不再拦内容
     if (api.present)
       this.mountedOnce = true
 
@@ -96,6 +100,7 @@ export class XhPresenceElement extends XhElement {
     // 播完之后、这一轮之前又回到在场：内容一直没撤下，这次退场不算完成
     if (this.exitPending) {
       this.exitPending = false
+      // 此刻仍是不可见才算这次退场真的完成，发 exit-complete
       if (!visible)
         emitEvent(this, 'exit-complete')
     }

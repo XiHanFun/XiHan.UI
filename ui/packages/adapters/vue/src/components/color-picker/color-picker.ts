@@ -104,6 +104,7 @@ export const XhColorPickerRoot = defineComponent({
     default?: (props: ColorPickerRootSlotProps) => VNode[]
     label?: () => VNode[]
   }>,
+  // 先把机器回调转成 emit，建好取色器并下发上下文；渲染时有默认插槽就交给作者铺，没有则铺标准结构
   setup(props, { slots, emit }) {
     const notifyValue: ColorPickerProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -155,6 +156,7 @@ export const XhColorPickerRoot = defineComponent({
 
 export const XhColorPickerLabel = defineComponent({
   name: 'XhColorPickerLabel',
+  // 标题：渲出来才登记，可聚焦部件的 aria-labelledby 才会指向它
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -165,6 +167,7 @@ export const XhColorPickerLabel = defineComponent({
 
 export const XhColorPickerControl = defineComponent({
   name: 'XhColorPickerControl',
+  // 盒：描边、底色与聚焦环所在的容器
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     // 描边、底色与聚焦环所在的那一层，触发按钮与尾部动作钮在里面并排
@@ -174,6 +177,7 @@ export const XhColorPickerControl = defineComponent({
 
 export const XhColorPickerTrigger = defineComponent({
   name: 'XhColorPickerTrigger',
+  // 触发钮：同时是浮层的定位锚点
   setup(_, { slots }) {
     // 放进字段时字段的说明与错误文案接到触发钮上；按钮不收 aria-required / aria-readonly，只取描述链，
     // aria-invalid 由组件自己按字段状态投影
@@ -191,6 +195,7 @@ export const XhColorPickerTrigger = defineComponent({
 
 export const XhColorPickerClearTrigger = defineComponent({
   name: 'XhColorPickerClearTrigger',
+  // 清空钮：触发钮的兄弟节点
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     // 触发钮的兄弟节点：单选有值时才显示，按下清回未选
@@ -200,6 +205,7 @@ export const XhColorPickerClearTrigger = defineComponent({
 
 export const XhColorPickerValueText = defineComponent({
   name: 'XhColorPickerValueText',
+  // 当前值文字：有插槽用插槽，否则显示工作色
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     // 有插槽用插槽，否则显示工作色的值串；单选未选时是占位提示
@@ -213,6 +219,7 @@ export const XhColorPickerValueText = defineComponent({
 
 export const XhColorPickerSwatch = defineComponent({
   name: 'XhColorPickerSwatch',
+  // 触发钮里的当前色块，只投影当前颜色
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     return () => h('span', ctx.api.value.getSwatchProps(), slots.default?.())
@@ -227,6 +234,7 @@ export const XhColorPickerPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 定位层：搬到 portal 落点，并配上面板的自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useColorPickerContext()
     // 面板的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner；条子走浮层 4px 档
@@ -243,6 +251,7 @@ export const XhColorPickerPositioner = defineComponent({
 
 export const XhColorPickerContent = defineComponent({
   name: 'XhColorPickerContent',
+  // 浮层内容：节点常驻，收起跟着退场闸门走，里面的面板挂不挂由 headless 判定
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     return () => h('div', {
@@ -259,6 +268,7 @@ export const XhColorPickerContent = defineComponent({
 
 export const XhColorPickerSaturationArea = defineComponent({
   name: 'XhColorPickerSaturationArea',
+  // 取色区：节点交给机器
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     // 区域节点交给机器，矩形在指针事件里现量
@@ -271,6 +281,7 @@ export const XhColorPickerSaturationArea = defineComponent({
 
 export const XhColorPickerAreaThumb = defineComponent({
   name: 'XhColorPickerAreaThumb',
+  // 取色区的拇指：节点交给机器，展开时焦点落在它上面
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     // 拇指节点交给机器：展开时焦点落在它上面
@@ -288,6 +299,7 @@ export const XhColorPickerAreaThumb = defineComponent({
  */
 export const XhColorPickerHueSlider = defineComponent({
   name: 'XhColorPickerHueSlider',
+  // 色相滑块的挂载点：下发滑块上下文，没写插槽就铺最简结构
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     provideColorSlider(ctx.hueSlider)
@@ -298,6 +310,7 @@ export const XhColorPickerHueSlider = defineComponent({
 /** 透明度滑块的挂载点，同上；alpha 关闭时整条禁用。 */
 export const XhColorPickerAlphaSlider = defineComponent({
   name: 'XhColorPickerAlphaSlider',
+  // 透明度滑块的挂载点：下发滑块上下文，没写插槽就铺最简结构
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     provideColorSlider(ctx.alphaSlider)
@@ -316,6 +329,7 @@ export const XhColorPickerChannelInput = defineComponent({
     /** 该输入框编辑的通道：hex 是整串，r/g/b 是分量，a 是透明度百分数；默认或无法识别时按 hex 处理。 */
     channel: { type: String as PropType<ColorPickerInputChannel> },
   },
+  // 数值输入框：按 channel 属性编辑 hex / 分量 / 透明度
   setup(props) {
     const ctx = useColorPickerContext()
     const channel = computed(() => colorPickerToInputChannel(props.channel))
@@ -326,6 +340,7 @@ export const XhColorPickerChannelInput = defineComponent({
 
 export const XhColorPickerEyeDropperTrigger = defineComponent({
   name: 'XhColorPickerEyeDropperTrigger',
+  // 屏幕取色按钮：属性与点击都由 connect 给
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     return () => h('button', ctx.api.value.getEyeDropperTriggerProps(), slots.default?.())
@@ -339,6 +354,7 @@ export const XhColorPickerEyeDropperTrigger = defineComponent({
  */
 export const XhColorPickerSwatchPicker = defineComponent({
   name: 'XhColorPickerSwatchPicker',
+  // 预设色板的挂载点：下发色板上下文，没写插槽就按 swatches 铺格子
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     provideColorSwatchPicker(ctx.swatchPicker)
@@ -356,6 +372,7 @@ export const XhColorPickerSwatchPicker = defineComponent({
  */
 export const XhColorPickerRecentSwatchPicker = defineComponent({
   name: 'XhColorPickerRecentSwatchPicker',
+  // 最近使用色的挂载点：下发色板上下文，没写插槽就按最近使用色铺格子
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     provideColorSwatchPicker(ctx.recentSwatchPicker)
@@ -370,6 +387,7 @@ export const XhColorPickerRecentSwatchPicker = defineComponent({
 /** 标签文字所在的块（tag 的 label）。 */
 export const XhColorPickerTagLabel = defineComponent({
   name: 'XhColorPickerTagLabel',
+  // 标签文字块
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     return () => h('span', ctx.api.value.getTagLabelProps(), slots.default?.())
@@ -378,14 +396,17 @@ export const XhColorPickerTagLabel = defineComponent({
 
 /** 标签内容：只有文字时替它包一层 label；作者自己写了节点则原样放行。库自身填入的文字（+N）恒包 label。 */
 function tagChildren(content: VNode[] | string | undefined): VNode[] | string | undefined {
+  // 传进来的是纯字符串（如库自己填的 +N）：包一层 label
   if (typeof content === 'string')
     return [h(XhColorPickerTagLabel, null, () => content)]
+  // 作者只写了文字则替它包一层 label，写了节点就原样放行
   return slotIsPlainText(content) ? [h(XhColorPickerTagLabel, null, () => content)] : content
 }
 
 /** 标签中的删除按钮：即所在标签那份 tag 的 close-trigger，可及名使用 translations.deleteItem；点按摘掉所在标签的颜色，焦点不动。 */
 export const XhColorPickerItemDeleteTrigger = defineComponent({
   name: 'XhColorPickerItemDeleteTrigger',
+  // 标签里的删除钮：身份取所在标签的值
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     const tag = useColorPickerTagContext()
@@ -400,6 +421,7 @@ export const XhColorPickerTag = defineComponent({
     /** 它代表哪个选中颜色。 */
     value: { type: String, required: true },
   },
+  // 标签：下发所代表的颜色，只有文字时包一层 label
   setup(props, { slots }) {
     const ctx = useColorPickerContext()
     provideColorPickerTag({ value: () => props.value })
@@ -410,6 +432,7 @@ export const XhColorPickerTag = defineComponent({
 /** 折叠的标签合成的一个标签：有插槽时使用插槽，否则显示 +N。没有折叠的标签时连接层写 hidden。 */
 export const XhColorPickerOverflowTag = defineComponent({
   name: 'XhColorPickerOverflowTag',
+  // 折叠标签：有插槽用插槽，否则显示 +N
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     return () => h(
@@ -426,6 +449,7 @@ export const XhColorPickerOverflowTag = defineComponent({
  */
 export const XhColorPickerTagList = defineComponent({
   name: 'XhColorPickerTagList',
+  // 标签行：没写插槽就按 tags 铺出带删除钮的标签与 +N
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     return () => h('span', ctx.api.value.getTagListProps(), slots.default
@@ -443,6 +467,7 @@ export const XhColorPickerTagList = defineComponent({
 /** 「添加」：多选时把工作色收进值，浮层不收；单选时连接层给 hidden。文字由作者写。 */
 export const XhColorPickerConfirmTrigger = defineComponent({
   name: 'XhColorPickerConfirmTrigger',
+  // 「添加」按钮：多选时把工作色收进选中值
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
     return () => h('button', ctx.api.value.getConfirmTriggerProps(), slots.default?.())
@@ -451,6 +476,7 @@ export const XhColorPickerConfirmTrigger = defineComponent({
 
 export const XhColorPickerHiddenInput = defineComponent({
   name: 'XhColorPickerHiddenInput',
+  // 表单影子输入
   setup() {
     const ctx = useColorPickerContext()
     // 多选时一个选中值一份同名输入，表单按原生多值收；单选仍是一份
@@ -493,8 +519,10 @@ const COLOR_PICKER_PARTS = {
 /** 色板的每一格自己铺表单影子、色块与选中标记，铺结构时去掉这几格。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.map((node): StructureChild => {
+    // 不是带部件名的结构节点，或没有子节点：原样保留
     if (!('part' in node) || !node.children)
       return node
+    // 色板的每一格自己铺表单影子、色块与选中标记：这一格的子节点清空
     if (node.component === 'color-swatch-picker' && node.part === 'item')
       return { ...node, children: [] }
     return { ...node, children: withoutSelfAssembled(node.children) }

@@ -15,8 +15,10 @@ export function useOptionalFieldContext(): FieldContext | undefined {
   return useContext(Ctx)
 }
 
+/** 取字段上下文；不在 XhFieldRoot 里就抛错。 */
 export function useFieldContext(): FieldContext {
   const ctx = useContext(Ctx)
+  // 部件放在字段根之外
   if (!ctx)
     throw new Error('[xh] XhField 的部件要放在 XhFieldRoot 里')
   return ctx

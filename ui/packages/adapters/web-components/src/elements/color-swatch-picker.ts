@@ -105,6 +105,7 @@ export class XhColorSwatchPickerElement extends XhElement {
 
   private readonly ctrl = new MachineController<ColorSwatchPickerSchema>(this, colorSwatchPickerMachine, () => this.machineProps())
 
+  /** 解析禁用、只读、校验、必填的最终状态。 */
   private controlState(): ResolvedFormControlState {
     return this.resolveControlState({
       disabled: this.disabled,
@@ -114,6 +115,7 @@ export class XhColorSwatchPickerElement extends XhElement {
     })
   }
 
+  /** 把元素上的 property 与表单状态收成机器的 props。 */
   private machineProps(): Partial<ColorSwatchPickerSchema['props']> {
     const control = this.controlState()
     return {
@@ -158,6 +160,7 @@ export class XhColorSwatchPickerElement extends XhElement {
 
   /** 从外部写入选中值；null 即清空。状态机尚未建立时为空操作。 */
   setValue(next: string | null): void {
+    // 状态机还没建立：不处理
     if (this.ctrl.service)
       connectColorSwatchPicker(this.ctrl.service, wcNormalize).setValue(next)
   }
@@ -169,6 +172,7 @@ export class XhColorSwatchPickerElement extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 没有焦点格：无需上报
     if (focusedValue == null)
       return
     // data-value 只写在 item 上：只有持有焦点的那个格子离场才上报
@@ -176,6 +180,7 @@ export class XhColorSwatchPickerElement extends XhElement {
       send({ type: 'GROUP.BLUR' })
   }
 
+  /** 读一个格子部件上的 value、label 与禁用声明，收成 connect 要的格子描述。 */
   private itemProps(el: HTMLElement): ColorSwatchPickerItemProps {
     const value = el.getAttribute('value') ?? ''
     // 名字只认作者写的 label 属性：aria-label 是 connect 每帧写回的，回读不得
@@ -193,20 +198,25 @@ export class XhColorSwatchPickerElement extends XhElement {
     Object.assign(input.style, style as Record<string, string> | undefined)
   }
 
+  /** 把 connect 算出的属性打到 root、标题、各格及格内的影子输入、色块与选中标记上。 */
   protected wire(): void {
     const api = connectColorSwatchPicker(this.ctrl.service, wcNormalize)
 
     this.put('root', api.getRootProps())
     this.put('label', api.getLabelProps())
 
+    // 每一格：身份取自己的 value 属性
     for (const el of this.getParts('item')) {
       const item = this.itemProps(el)
       this.spreader.spread(el, api.getItemProps(item))
       this.declaredDisabled.commit(el)
+      // 格内的表单影子
       for (const input of this.partsIn(el, 'hidden-input'))
         this.spreadHiddenInput(input as HTMLInputElement, api.getHiddenInputProps(item))
+      // 格内的色块面
       for (const swatch of this.partsIn(el, 'swatch'))
         this.spreader.spread(swatch, api.getSwatchProps(item))
+      // 格内的选中标记
       for (const indicator of this.partsIn(el, 'indicator'))
         this.spreader.spread(indicator, api.getIndicatorProps(item))
     }

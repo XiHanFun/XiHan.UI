@@ -18,6 +18,7 @@ const parts = sliderAnatomy.build()
 // 拇指集合只在事件那一刻查活 DOM，不缓存节点数组，顺序即文档序。
 const THUMB_QUERY: ItemQuery = { scope: sliderAnatomy.name, part: 'thumb' }
 
+/** 连接滑块机器与 DOM：按当前状态算出各部件的属性、事件处理与对外 api。 */
 export function connectSlider<T extends PropTypes>(
   service: Service<SliderSchema>,
   normalize: NormalizeProps<T>,
@@ -214,6 +215,7 @@ export function connectSlider<T extends PropTypes>(
         'data-dragging': dataAttr(dragging && (dragMode === 'range' || thumb.index === activeIndex)),
         'style': axisStyle(displayPercent(thumb.percent, inverted)),
         'onFocus': () => send({ type: 'THUMB.FOCUS', index: thumb.index }),
+        // 键盘：方向键与翻页键逐步推动，Home / End 推到端点
         'onKeyDown': (event: KeyboardEvent) => {
           // 推不动时不吞键，带修饰键的组合一律放行
           if (!editable || hasCommandModifier(event))
@@ -231,6 +233,7 @@ export function connectSlider<T extends PropTypes>(
             End: () => send({ type: 'THUMB.TO_MAX', index: thumb.index }),
           }
           const handler = run[event.key]
+          // 不是认识的键：放行
           if (!handler)
             return
           // 认下的键都得拦住，否则方向键滚页面、Home/End 跳到文档两端

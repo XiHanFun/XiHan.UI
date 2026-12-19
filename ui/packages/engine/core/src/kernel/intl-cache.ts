@@ -23,10 +23,13 @@ function keyOf(locales: Locales, options: object | undefined): string {
   return JSON.stringify([locales ?? null, entries])
 }
 
+/** 查表命中就复用，没有就创建并存入；表满了先淘汰最早放进去的一项。 */
 function remember<F>(table: Map<string, F>, key: string, make: () => F): F {
   let hit = table.get(key)
+  // 还没缓存：创建
   if (hit === undefined) {
     hit = make()
+    // 缓存已满：淘汰最早放入的一项
     if (table.size >= LIMIT)
       table.delete(table.keys().next().value!)
     table.set(key, hit)

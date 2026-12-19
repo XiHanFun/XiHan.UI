@@ -21,7 +21,9 @@ export const SPINNER_DEFAULT_LABEL = SPINNER_EN_US.label
  * 认了它活区就成了没有名字的空壳，等于绕过"必须有可及名字"这条。
  */
 function resolveLabel(props: SpinnerProps): string {
+  // 依次看 label 与 translations.label
   for (const text of [props.label, props.translations?.label]) {
+    // 有非空白文字的第一个即用
     if (text != null && text.trim() !== '')
       return text
   }

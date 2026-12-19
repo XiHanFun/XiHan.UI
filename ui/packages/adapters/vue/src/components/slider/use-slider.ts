@@ -26,6 +26,7 @@ export interface SliderContext {
   trackRef: Ref<HTMLElement | null>
 }
 
+/** 建立滑块机器：登记 label 数量，接上轨道节点的 getter，返回响应式的连接层 api。 */
 export function useSlider(
   props: SliderSchema['props'],
   onValueChange?: SliderSchema['props']['onValueChange'],

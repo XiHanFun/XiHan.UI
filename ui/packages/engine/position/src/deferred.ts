@@ -19,14 +19,17 @@ let loading: Promise<PositionEnginePort> | null = null
 
 /** 加载引擎本体，可以重复调用；失败不缓存，下一次 attach 重新取。 */
 export function loadPositionEngine(): Promise<PositionEnginePort> {
+  // 引擎已经加载好：直接用
   if (engine)
     return Promise.resolve(engine)
+  // 第一次加载：动态 import 引擎本体，所有调用共用同一个加载中的 Promise
   loading ??= import('./engine').then(
     (module) => {
       engine = module.createPositionEngine()
       return engine
     },
     (error: unknown) => {
+      // 加载失败：清掉缓存，下一次 attach 重新取，再把错误交给调用方
       loading = null
       throw error
     },
@@ -44,12 +47,15 @@ function prefetch(): void {
  * 真打开时多半已经到了。服务端建（没有 document）不登记。
  */
 export function createDeferredPositionEngine(): PositionEnginePort {
+  // 浏览器里且引擎还没加载：登记「第一次交互时后台预取」，真打开时多半已经到了
   if (typeof document !== 'undefined' && !engine) {
     onFirstInteraction(document, prefetch)
     prefetchOverlayKit(document)
   }
   return {
+    // 挂上定位：引擎与浮层按需块都就绪就同步挂，否则先异步加载，期间返回的停止函数可以取消
     attach(anchor: Anchor, floating: HTMLElement, options: PositionOptions, onResult: (r: PositionResult) => void) {
+      // 都已就绪：与直接用引擎本体一样同步挂
       if (engine && overlayKit())
         return engine.attach(anchor, floating, options, onResult)
       let stop: (() => void) | undefined
@@ -57,6 +63,7 @@ export function createDeferredPositionEngine(): PositionEnginePort {
       let cancelled = false
       loadPositionEngine().then(
         (ready) => {
+          // 等待加载期间已被取消：不再挂
           if (cancelled)
             return
           waitingKit = whenOverlayKit(() => {
@@ -67,13 +74,16 @@ export function createDeferredPositionEngine(): PositionEnginePort {
           })
         },
         (error: unknown) => {
+          // 加载失败时已被取消：没人关心这个错误
           if (cancelled)
             return
+          // 错误抛到微任务里，让它被全局错误处理看到，而不是被 Promise 链吞掉
           queueMicrotask(() => {
             throw error
           })
         },
       )
+      // 停止函数：标记取消、撤掉还在等待的挂载、停掉已挂上的引擎
       return () => {
         cancelled = true
         waitingKit?.()

@@ -24,6 +24,7 @@ function optionKeys(control: Extract<PropertyControl, { kind: 'select' }>, value
 export function selectEditor(initial: FieldContext): FieldInstance {
   const control = controlOf<'select'>(initial)
   const appearance = control.appearance ?? 'auto'
+  // 切换按钮组：描述指定 toggle，或 auto 且单选、选项数不超过 toggleLimit
   if (appearance === 'toggle' || (appearance === 'auto' && !control.multiple && initial.toggleLimit > 0 && control.options.length <= initial.toggleLimit))
     return toggleEditor(initial)
   const doc = initial.ownerDocument
@@ -32,6 +33,7 @@ export function selectEditor(initial: FieldContext): FieldInstance {
     createAuthoredElement(doc, 'span', { 'data-xh-part': 'value-text' }),
     createAuthoredElement(doc, 'span', { 'data-xh-part': 'indicator' }),
   ])]
+  // 必填的没有清除钮
   if (!initial.descriptor.required)
     box.push(createAuthoredElement(doc, 'button', { 'data-xh-part': 'clear-trigger', 'type': 'button' }))
   const texts = options.map(() => createAuthoredElement(doc, 'span', { 'data-xh-part': 'item-text' }))
@@ -54,16 +56,19 @@ export function selectEditor(initial: FieldContext): FieldInstance {
     context.setValue(control.multiple ? (values.length === 0 ? undefined : values) : values[0])
     context.commit()
   })
+  // 每轮刷新：选项文字与选中的下标
   const update = (next: FieldContext): void => {
     context = next
     options.forEach((option, index) => {
       const text = next.optionLabel(option)
+      // 文字不同才写
       if (texts[index]!.textContent !== text)
         texts[index]!.textContent = text
     })
     placeholder(field, next, undefined)
     const keys = next.mixed ? [] : optionKeys(control, next.value)
     const current = Array.isArray(field.value) ? field.value as string[] : []
+    // 选中的下标与控件里的不同才写
     if (current.length !== keys.length || current.some((key, index) => key !== keys[index]))
       field.value = keys
   }
@@ -71,6 +76,7 @@ export function selectEditor(initial: FieldContext): FieldInstance {
   return { element: field, update }
 }
 
+/** 切换按钮组形式的选择：一个选项一颗钮，单选或多选；控件的值是选项下标串。 */
 function toggleEditor(initial: FieldContext): FieldInstance {
   const doc = initial.ownerDocument
   const control = controlOf<'select'>(initial)
@@ -92,14 +98,17 @@ function toggleEditor(initial: FieldContext): FieldInstance {
     context.setValue(multiple ? (values.length === 0 ? undefined : values) : values[0])
     context.commit()
   })
+  // 每轮刷新：选项文字与选中的下标
   const update = (next: FieldContext): void => {
     context = next
     options.forEach((option, index) => {
       const text = next.optionLabel(option)
+      // 文字不同才写
       if (items[index]!.textContent !== text)
         items[index]!.textContent = text
     })
     const target = shown(next.mixed ? [] : optionKeys(control, next.value))
+    // 选中的下标与控件里的不同才写
     if (JSON.stringify(field.value ?? []) !== JSON.stringify(target))
       field.value = target
   }

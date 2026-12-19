@@ -63,12 +63,15 @@ export interface LoadingBarService {
   dispose: () => void
 }
 
+/** 创建命令式加载条服务：宿主树挂在独立的 React 根上，start / finish / error 等命令经控制器驱动进度。 */
 export function createLoadingBarService(options: LoadingBarServiceOptions = {}): LoadingBarService {
+  // 服务只能在客户端建；服务端渲染阶段直接报错
   if (typeof document === 'undefined')
     throw new Error('[xh] createLoadingBarService 需要 document；SSR 里请等到客户端再创建')
 
   const { target, config, tone = 'brand', errorTone = 'danger', translations, ...barProps } = options
   const holder = target ?? document.createElement('div')
+  // 没指定 target：自建容器挂到公共 Portal 根下
   if (!target)
     ensurePortalRoot(document).append(holder)
 
@@ -77,6 +80,7 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
   // 宿主树在组件树之外，核心状态变化通过端口推给它重渲。
   let version = 0
   const subs = new Set<() => void>()
+  // 状态变化：版本号加一并通知宿主重渲
   const notify = (): void => {
     version += 1
     for (const fn of subs) fn()
@@ -87,6 +91,7 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
   }
   const controller = createLoadingBarServiceController({ tone, errorTone, onStateChange: notify })
 
+  // 宿主组件：订阅版本号重渲，用控制器当前的状态驱动加载条机器
   function Host(): ReactNode {
     useSyncExternalStore(subscribe, () => version, () => version)
     const state = controller.state
@@ -113,6 +118,7 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
 
   const root: Root | null = mountServiceHost(holder, <Host />, 'loading-bar')
   const mounted = root != null
+  // 宿主没挂起来：控制器惰化，之后的命令不再生效
   if (!mounted)
     controller.dispose()
   const stopConfig = configSource.subscribe(notify)
@@ -124,10 +130,12 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
     finishAll: controller.finishAll,
     set: controller.set,
     setConfig: next => configSource.set(next),
+    // 销毁：停掉控制器与配置订阅，卸载根
     dispose: () => {
       controller.dispose()
       stopConfig()
       root?.unmount()
+      // 自建的容器才由本服务摘除；外部传入的 target 归调用方
       if (!target)
         holder.remove()
     },

@@ -21,6 +21,7 @@ export interface ServiceConfigSource {
   read: () => XhConfig | undefined
 }
 
+/** 服务用的配置源：可以是值、ref 或取值函数；宿主 setup 里提供给子树，set 换源后依赖它的渲染随之更新。 */
 export function createServiceConfig(initial?: MaybeRefOrGetter<XhConfig>): ServiceConfigSource {
   // 源本身可能就是个 ref，直接放进 shallowRef 会被解包成只读，故套一层盒子
   const box = shallowRef<{ src: MaybeRefOrGetter<XhConfig> | undefined }>({ src: initial })

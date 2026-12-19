@@ -17,6 +17,7 @@ import { colorFieldAnatomy } from './color-field.anatomy'
 
 const parts = colorFieldAnatomy.build()
 
+/** 颜色字段的 connect：算出值、草稿、校验与禁用等派生状态，再产出各部件的属性与事件。 */
 export function connectColorField<T extends PropTypes>(
   service: Service<ColorFieldSchema>,
   normalize: NormalizeProps<T>,
@@ -150,10 +151,12 @@ export function connectColorField<T extends PropTypes>(
       },
       // 失焦即收下：留在框里的半截字要么成为值，要么标成无效
       'onBlur': () => send({ type: 'INPUT.COMMIT' }),
+      // 键盘：Enter 收下草稿，Escape 先撤草稿、没有草稿再清空
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的按键属于输入法候选框，组件一律不接
         if (isComposingEvent(event))
           return
+        // 带 Ctrl / Cmd 的组合键（复制粘贴全选等）：交给浏览器
         if (hasCommandModifier(event))
           return
         if (event.key === 'Enter') {
@@ -175,6 +178,7 @@ export function connectColorField<T extends PropTypes>(
           send({ type: 'INPUT.CANCEL' })
           return
         }
+        // 清不了：不吞键，Escape 留给外层
         if (!canClear)
           return
         event.preventDefault()
@@ -192,6 +196,7 @@ export function connectColorField<T extends PropTypes>(
         pressed: context.get('pressed'),
         press,
         label: label.clearTrigger,
+        // 点清空钮：清空，单独通知宿主，再把焦点送回输入框
         onClear: () => {
           send({ type: 'VALUE.CLEAR' })
           // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字

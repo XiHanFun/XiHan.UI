@@ -18,11 +18,14 @@ import { useToggleGroup } from './use-toggle-group'
 
 type ToggleGroupProps = ToggleGroupSchema['props']
 
+/** 把 children 摊平成一维数组，Fragment 里的子节点提到外层，才数得清条目。 */
 function flattenChildren(children: readonly VNode[]): VNode[] {
   const result: VNode[] = []
   for (const child of children) {
+    // 注释与纯文本节点不是条目也不占位：丢掉
     if (child.type === Comment || child.type === Text)
       continue
+    // Fragment 本身没有内容：展开它的子节点
     if (child.type === Fragment && Array.isArray(child.children)) {
       result.push(...flattenChildren(child.children.filter(value => typeof value === 'object') as VNode[]))
       continue
@@ -72,6 +75,7 @@ const XhToggleGroupRootImpl = defineComponent({
     /** 每个条目的内容；不写时用数据里的 label。 */
     item?: (node: ToggleGroupNodeMeta<unknown>) => VNode[]
   }>,
+  // 先把值的变化同时通知给事件与 v-model，再建机器并下发上下文；没写默认插槽时按 collection 铺标准结构，最后按 split 插分隔线
   setup(props, { slots, emit }) {
     const notify: ToggleGroupProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -132,22 +136,27 @@ export const XhToggleGroupItem = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 条目：用原生 button；value 换了而本条正持有焦点，就让机器改认新值，卸载时若持有焦点则上报整组失焦
   setup(props, { slots }) {
     const ctx = useToggleGroupContext()
     // 本条目持有焦点时，value 变更重报焦点条目，卸载时上报整组失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const { service } = ctx
+      // 机器还没起或已停：无从上报
       if (service.getStatus() !== 'Started')
         return
+      // 本条目正持有焦点：让机器改认新值作焦点锚点
       if (itemEl.value && service.scope.getActiveElement() === itemEl.value)
         // 机器只认键
         service.send({ type: 'ITEM.FOCUS', value: valueKeyOf(service.scope, next) })
     })
     onBeforeUnmount(() => {
       const { service } = ctx
+      // 机器已停：不上报
       if (service.getStatus() !== 'Started')
         return
       // 按「本节点当下正持有焦点」判定，不按 value 比对
@@ -171,6 +180,7 @@ function renderChildren(children: readonly VNode[], props: {
 }): VNode[] {
   const result: VNode[] = []
   let itemCount = 0
+  // 按条目计数：第二个起的条目前面补一条分隔线（split 打开时）
   for (const child of flattenChildren(children)) {
     if (child.type === XhToggleGroupItem) {
       if (props.split && itemCount > 0) {
@@ -192,6 +202,7 @@ function renderChildren(children: readonly VNode[], props: {
 /** 表单出口：整组只有一份，提供 name 后才参与提交。 */
 export const XhToggleGroupHiddenInput = defineComponent({
   name: 'XhToggleGroupHiddenInput',
+  // 影子输入：提交整组当前选中值
   setup() {
     const ctx = useToggleGroupContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())
@@ -211,6 +222,7 @@ const TOGGLE_GROUP_PARTS = {
 function renderDefaultStructure(api: ToggleGroupApi<PropTypes, unknown>, itemSlot?: (node: ToggleGroupNodeMeta<unknown>) => VNode[]): VNode[] {
   const nodes = toggleGroupStructure(api, { slotted: name => name === 'item' && itemSlot != null })
   return renderStructure(nodes, TOGGLE_GROUP_PARTS, (node) => {
+    // 只有 item 部件带插槽内容：item 插槽的结果，没给就用数据里的 label
     if (node.slot?.name !== 'item')
       return undefined
     const meta = node.data as ToggleGroupNodeMeta<unknown>

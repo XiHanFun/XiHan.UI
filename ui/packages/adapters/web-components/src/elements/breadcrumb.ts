@@ -77,6 +77,7 @@ export class XhBreadcrumbElement extends XhElement {
 
   private readonly ctrl = new MachineController<BreadcrumbSchema>(this, breadcrumbMachine, () => this.machineProps())
 
+  /** 把元素上的属性收成机器的 props，机器每次同步时读取。 */
   private machineProps(): Partial<BreadcrumbSchema['props']> {
     return {
       collection: this.collection,
@@ -88,6 +89,7 @@ export class XhBreadcrumbElement extends XhElement {
     }
   }
 
+  /** 把 connect 的属性写到各部件：单例部件直接登记，多实例部件逐个打。 */
   protected wire(): void {
     const api = connectBreadcrumb(this.ctrl.service, wcNormalize)
 
@@ -99,7 +101,9 @@ export class XhBreadcrumbElement extends XhElement {
     // 作者逐层写全了路径：按 max-items 算出被折叠的那一段，把这几层收起；展开后区间为 null，全部放出
     const range = api.collapsedRange(this.getParts('item').length)
     let index = 0
+    // 逐个层级项打属性，落在折叠区间里的写 hidden 收起
     for (const el of this.getParts('item')) {
+      // 下标落在被折叠区间 [start, end) 内就收起
       const collapsed = range != null && index >= range.start && index < range.end
       this.spreader.spread(el, { ...api.getItemProps(), hidden: collapsed || undefined })
       index += 1
@@ -110,15 +114,19 @@ export class XhBreadcrumbElement extends XhElement {
       this.spreader.spread(el, attrs)
     })
 
+    // 链接里的图标位逐个打
     for (const el of this.getParts('link-icon'))
       this.spreader.spread(el, api.getLinkIconProps())
 
+    // 分隔符逐个打
     for (const el of this.getParts('separator'))
       this.spreader.spread(el, api.getSeparatorProps())
 
+    // 折叠位逐个打
     for (const el of this.getParts('ellipsis'))
       this.spreader.spread(el, api.getEllipsisProps())
 
+    // 折叠位里的触发器逐个打
     for (const el of this.getParts('ellipsis-trigger'))
       this.spreader.spread(el, api.getEllipsisTriggerProps())
   }

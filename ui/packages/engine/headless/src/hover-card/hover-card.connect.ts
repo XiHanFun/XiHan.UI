@@ -13,6 +13,7 @@ import { HOVER_CARD_DEFAULT_PLACEMENT } from './hover-card.machine'
 
 const parts = hoverCardAnatomy.build()
 
+/** 把机器状态翻译成各部件的属性与事件：指针进出、聚焦与 Escape 都只发事件给机器，开合与延时由机器决定。 */
 export function connectHoverCard<T extends PropTypes>(
   service: Service<HoverCardSchema>,
   normalize: NormalizeProps<T>,
@@ -44,11 +45,13 @@ export function connectHoverCard<T extends PropTypes>(
     send({ type: 'BLUR' })
   }
 
+  // Escape 请求收起卡片
   const onEscapeKey = (event: KeyboardEvent): void => {
     if (event.key === 'Escape')
       send({ type: 'ESCAPE' })
   }
 
+  // 只在状态真要变时才发事件：想开而已开着、想关而已关着都忽略
   const setOpen = (next: boolean): void => {
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })

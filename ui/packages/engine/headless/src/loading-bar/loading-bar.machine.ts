@@ -50,6 +50,7 @@ function waitForPartTransition(
   let stop: (() => void) | undefined
   let disposed = false
   flush(() => {
+    // 已卸载：不再等待过渡
     if (disposed)
       return
     stop = waitForTransition(scope.getById(scope.partId('loading-bar', part)), property, done)
@@ -95,6 +96,7 @@ export const loadingBarMachine = createMachine({
         'LOADING.START': { target: 'loading' },
       },
     },
+    // 走着：进入时把值拉到起步值并挂爬升计时器；到点爬一格、参数改了就重挂；结束则冲向满格
     loading: {
       entry: ['primeValue'],
       effects: ['trackTrickle'],
@@ -138,23 +140,30 @@ export const loadingBarMachine = createMachine({
        * 上一轮冲到过 100 的值会被拉回起步值。
        */
       primeValue: ({ context, prop }) => {
+        // 调用方给了确定进度：进度由外部管，不自动抬到起步值
         if (isLoadingBarDeterminate(prop('value')))
           return
         const current = clampLoadingBarValue(context.get('value'))
         const alive = current > 0 && current < LOADING_BAR_MAX ? current : 0
         context.set('value', Math.max(alive, resolveLoadingBarStartValue(prop('startValue'))))
       },
+      // 爬升一格；确定进度时不动
       advanceValue: ({ context, prop }) => {
+        // 确定进度由外部给：不自动爬
         if (isLoadingBarDeterminate(prop('value')))
           return
         context.set('value', nextLoadingBarValue(context.get('value')))
       },
+      // 冲向满格；确定进度时不动
       completeValue: ({ context, prop }) => {
+        // 确定进度由外部给：不自动冲满
         if (isLoadingBarDeterminate(prop('value')))
           return
         context.set('value', LOADING_BAR_MAX)
       },
+      // 淡出走完后归零；确定进度时不动
       resetValue: ({ context, prop }) => {
+        // 确定进度由外部给：不归零
         if (isLoadingBarDeterminate(prop('value')))
           return
         context.set('value', 0)
@@ -166,11 +175,14 @@ export const loadingBarMachine = createMachine({
        * 确定进度、trickle 关掉、节拍 <=0 三种情况不起计时器。
        */
       trackTrickle: ({ prop, send }) => {
+        // 不起爬升计时器的三种情形：确定进度、trickle 关闭、节拍非正
         if (isLoadingBarDeterminate(prop('value')))
           return undefined
+        // trickle 关闭
         if (!(prop('trickle') ?? true))
           return undefined
         const speed = resolveLoadingBarTrickleSpeed(prop('trickleSpeed'))
+        // 节拍非正
         if (speed <= 0)
           return undefined
         return setTimeoutEffect(() => send({ type: 'after.trickleSpeed' }), speed)

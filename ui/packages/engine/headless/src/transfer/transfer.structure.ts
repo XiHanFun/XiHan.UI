@@ -53,6 +53,7 @@ function itemStructure(item: TransferItem): TransferNode {
     { key: 'checkbox', tag: 'span', part: 'item-checkbox' },
     { key: 'text', tag: 'span', part: 'item-text', text: item.label },
   ]
+  // 写了副文本才多铺一行
   if (item.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: item.description })
   return { key: `item:${item.value}`, tag: 'div', part: 'item', attrs: { value: item.value }, children }
@@ -72,6 +73,7 @@ function panelStructure(model: TransferStructureModel, side: TransferSide): Tran
       { key: 'select-all', tag: 'button', part: 'select-all-trigger', text: t.selectAll },
     ],
   }]
+  // 开了搜索才铺搜索框
   if (model.searchable)
     children.push({ key: 'search', tag: 'input', part: 'search' })
   children.push(
@@ -92,6 +94,7 @@ export function transferStructure(model: TransferStructureModel): TransferNode[]
     panelStructure(model, 'source'),
     { key: 'to-target-trigger', tag: 'button', part: 'to-target-trigger' },
   ]
+  // 单向时不铺「移回源侧」按钮
   if (!model.oneWay)
     nodes.push({ key: 'to-source-trigger', tag: 'button', part: 'to-source-trigger' })
   nodes.push(panelStructure(model, 'target'))

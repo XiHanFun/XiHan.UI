@@ -23,6 +23,7 @@ const parts = questionFlowAnatomy.build()
 // 选项集合只在事件处理器里查活 DOM，顺序即文档序
 const ITEM_QUERY = questionFlowItemQuery
 
+/** 把答题流程的状态与机器事件投影成各部件的属性与交互。 */
 export function connectQuestionFlow<T extends PropTypes>(
   service: Service<QuestionFlowSchema>,
   normalize: NormalizeProps<T>,
@@ -60,10 +61,13 @@ export function connectQuestionFlow<T extends PropTypes>(
 
   // 题目自带的说明优先；缺席时多选的数量要求代填（至少 1 项、没有上限时不必说）
   const rangeText = translations.selectionRange
+  // 取一道题要显示的说明文字，没有则为空串（部件随之收起）
   const descriptionOf = (id: string): string => {
     const question = questionOf(id)
+    // 作者写了说明就用作者的
     if (question?.description)
       return question.description
+    // 单选没有数量要求可说
     if (typeOf(id) === 'single')
       return ''
     const { min, max } = selectionLimitsOf(id)
@@ -76,10 +80,13 @@ export function connectQuestionFlow<T extends PropTypes>(
     return typeOf(questionId) === 'multiple' && max !== undefined && answersOf(questionId).length >= max
   }
 
+  // 选项是否不可选：交卷后、数据或属性声明禁用、多选选满后的未选项
   const optionDisabled = (item: QuestionFlowItemProps): boolean => {
+    // 交卷后全部选项禁用
     if (submitted)
       return true
     const declared = item.disabled ?? questionOf(item.questionId)?.options.find(o => o.value === item.value)?.disabled
+    // 属性优先于数据里声明的 disabled
     if (declared === true)
       return true
     return atMax(item.questionId) && !isOptionSelected(item.questionId, item.value)
@@ -97,6 +104,7 @@ export function connectQuestionFlow<T extends PropTypes>(
 
   /** 能往下走时按继续/发送两条路分派；走不动就什么都不做。 */
   const advance = (): void => {
+    // 没答够、走不动：什么都不做
     if (!canAdvance)
       return
     send(isLast ? { type: 'SUBMIT' } : { type: 'NEXT' })
@@ -209,12 +217,14 @@ export function connectQuestionFlow<T extends PropTypes>(
         'data-at-max': dataAttr(atMax(item.id)),
         // 键盘全在组上收口：选项只管声明自己，一次冒泡一个处理器
         'onKeyDown': (event: KeyboardEvent) => {
+          // 已交卷或不是当前题：选项组不响应键盘
           if (submitted || !isCurrent(item.id))
             return
           // 组合期间的按键属于候选词框，一律不接
           if (isComposingEvent(event))
             return
           const container = event.currentTarget as HTMLElement
+          // Enter 前进（末题则发送）
           if (event.key === 'Enter') {
             event.preventDefault()
             // 按住不放会连发 keydown，一次按压只前进一次；键照样吞掉，只是不重复执行
@@ -247,6 +257,7 @@ export function connectQuestionFlow<T extends PropTypes>(
           const options = queryItems(container, ITEM_QUERY)
           const target = navigateItems(options, from ?? anchorOf(item.id) ?? null, intent, { loop })
           const next = itemValue(target)
+          // 走到头没有可落脚的选项
           if (next == null)
             return
           focusItem(target)
@@ -289,11 +300,13 @@ export function connectQuestionFlow<T extends PropTypes>(
         'tabindex': active && anchorOf(item.questionId) === item.value ? 0 : -1,
         // Space 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
         ...pressing,
+        // 按键交给按压通道，给 Space 点亮按压面
         'onKeyDown': (event: KeyboardEvent) => {
           // role=radio / checkbox 只有 Space 是激活键：Enter 归选项组的前进，不进按压面；切换本身仍在组上收口
           if (event.key !== 'Enter')
             pressing.onKeyDown(event)
         },
+        // 点选项切换选中；禁用、非当前题、交卷后都不响应
         'onClick': () => {
           if (!disabled && active && !submitted)
             send({ type: 'OPTION.TOGGLE', questionId: item.questionId, value: item.value })
@@ -342,6 +355,7 @@ export function connectQuestionFlow<T extends PropTypes>(
       'onInput': (event: Event) => {
         send({ type: 'NOTE.SET', questionId: item.id, value: (event.target as HTMLInputElement).value })
       },
+      // 备注输入格里 Enter 前进到下一题（末题则发送）
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的 Enter 是在确认候选词，不前进也不 preventDefault
         if (isComposingEvent(event))
@@ -349,6 +363,7 @@ export function connectQuestionFlow<T extends PropTypes>(
         if (event.key !== 'Enter')
           return
         event.preventDefault()
+        // 按住连发只前进一次
         if (event.repeat)
           return
         advance()

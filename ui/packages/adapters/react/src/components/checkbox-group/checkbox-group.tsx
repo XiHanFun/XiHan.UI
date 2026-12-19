@@ -68,6 +68,7 @@ export interface XhCheckboxGroupRootProps<V = string> extends Omit<ComponentProp
   children?: SlotChildren<CheckboxGroupRootSlotProps<V>>
 }
 
+/** 复选组根：先建机器并并入表单字段的状态，再渲出容器；写了 children 由作者摆放条目，没写就按标准结构铺开。 */
 export function XhCheckboxGroupRoot<V = string>({
   ariaLabel,
   collection,
@@ -92,6 +93,7 @@ export function XhCheckboxGroupRoot<V = string>({
   children,
   ...rest
 }: XhCheckboxGroupRootProps<V>): ReactNode {
+  // 表单字段带来的禁用、只读、必填等并进 props，再建机器与 connect
   const ctx = useCheckboxGroup(useFormControlProps({
     ariaLabel,
     collection,
@@ -118,7 +120,9 @@ export function XhCheckboxGroupRoot<V = string>({
   const fieldWiring = useFieldGroupWiring()
   const fieldLabel = useFieldLabelWiring()
   // 标题文字不论手写选项还是数据驱动都由根铺出：手写选项时不必再写 label 部件
+  // 写了 children 时标题由根单独铺在前面；没写时标题已在默认结构里
   const title = label != null ? <XhCheckboxGroupLabel>{label}</XhCheckboxGroupLabel> : null
+  // 写了 children：交给作者摆放，插槽参数带出选中值与操作方法；没写：铺标准结构
   const body = children != null
     ? renderSlot(children, {
         value: api.value,
@@ -151,6 +155,7 @@ export function XhCheckboxGroupRoot<V = string>({
 XhCheckboxGroupRoot.xhEvents = ['value-change'] as const
 
 export interface XhCheckboxGroupLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 组标题：渲出时向根登记，根才会把 aria-labelledby 指过来。 */
 export function XhCheckboxGroupLabel({ children, ...rest }: XhCheckboxGroupLabelProps): ReactNode {
   const ctx = useCheckboxGroupContext()
   // 渲出来了才登记：根的 aria-labelledby 只在这个节点真在场时才指过来
@@ -192,6 +197,7 @@ export function XhCheckboxGroupIndicator({ children, ...rest }: XhCheckboxGroupI
 }
 
 export interface XhCheckboxGroupItemTextProps extends ComponentPropsWithRef<'span'> {}
+/** 条目文案。 */
 export function XhCheckboxGroupItemText({ children, ...rest }: XhCheckboxGroupItemTextProps): ReactNode {
   const ctx = useCheckboxGroupContext()
   const item = useCheckboxGroupItemContext()
@@ -213,6 +219,7 @@ export function XhCheckboxGroupSelectAllTrigger({ children, ...rest }: XhCheckbo
   return <div {...mergeReactProps(ctx.api.getSelectAllTriggerProps(), rest)}>{children}</div>
 }
 
+/** 空函数：给影子输入的 onChange 占位，选中态由机器持有。 */
 function noop(): void {}
 
 /** 标准结构里各部件对应的组件；条目里的表单影子由 XhCheckboxGroupItem 自行装配，铺结构时去掉这一格。 */
@@ -224,10 +231,13 @@ const CHECKBOX_GROUP_PARTS = {
   'item-description': XhCheckboxGroupItemDescription,
 }
 
+/** 去掉结构里由条目自行装配的节点（表单影子），连同它的后代一起检查。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 纯文本或插槽节点没有 part：原样保留
     if (!('part' in node))
       return [node]
+    // 表单影子由 XhCheckboxGroupItem 自己渲，铺结构时丢掉这一格
     if (node.part === 'hidden-input')
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]
@@ -239,6 +249,7 @@ function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[
  * 与 Web Components 不写部件时元素生成的节点出自同一份。文字以外的标题内容交给 label 部件，条目文字交给 renderItem；
  * 全选控件要用时写 children。
  */
+// 标题与条目文字：作者传了非字符串的标题、或给了 renderItem 时，对应节点留成插槽，由下面的回调填内容
 function renderDefaultStructure<V>(api: CheckboxGroupApi<PropTypes, unknown>, label: ReactNode, renderItem?: (node: CheckboxGroupNodeMeta<V>) => ReactNode): ReactNode[] {
   const slotted: Readonly<Record<string, boolean>> = {
     label: label != null && typeof label !== 'string',
@@ -246,6 +257,7 @@ function renderDefaultStructure<V>(api: CheckboxGroupApi<PropTypes, unknown>, la
   }
   const nodes = checkboxGroupStructure(api, { label: typeof label === 'string' ? label : undefined, slotted: name => slotted[name] === true })
   return renderStructure(withoutSelfAssembled(nodes), CHECKBOX_GROUP_PARTS, (node) => {
+    // 插槽节点按名字填内容：标题用传入的 label，条目用 renderItem 或条目自带的文字，其余不填
     switch (node.slot?.name) {
       case 'label':
         return label

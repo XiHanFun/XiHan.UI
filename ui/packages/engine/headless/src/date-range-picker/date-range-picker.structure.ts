@@ -102,12 +102,15 @@ export function dateRangePickerStructure(model: DateRangePickerStructureModel, o
   // 关掉 clearable 就不铺清空钮
   const clearTrigger: DateRangePickerNode[] = model.clearable ? [{ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' }] : []
   const nodes: DateRangePickerNode[] = []
+  // 作者写了 label 插槽就铺插槽；没有插槽才看有没有 label 文字
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
+    // 没有插槽但给了 label 文字：铺带这段文字的标题
     nodes.push({ key: 'label', tag: 'span', part: 'label', text: options.label })
 
   const content: DateRangePickerNode[] = []
+  // 有快捷选项才铺选项列，排在日历之前
   if (model.presets.length > 0) {
     content.push({
       key: 'preset-group',
@@ -116,6 +119,7 @@ export function dateRangePickerStructure(model: DateRangePickerStructureModel, o
       children: model.presets.map((preset): DateRangePickerNode => ({ key: `preset:${preset.value}`, tag: 'div', part: 'preset', attrs: { value: preset.value }, text: preset.label })),
     })
   }
+  // 每个并排的面板各铺一份日历
   for (const panel of model.calendar.panels) {
     content.push({
       key: `calendar:${panel.index}`,
@@ -125,6 +129,7 @@ export function dateRangePickerStructure(model: DateRangePickerStructureModel, o
       children: calendarPanelStructure(model.calendar, panel, 'calendar-range-picker'),
     })
   }
+  // showTime：铺起止两组时间列与底栏的确认钮
   if (model.showTime) {
     content.push(
       ...model.timeColumnGroups.map(group => columnGroupNode(model, group)),

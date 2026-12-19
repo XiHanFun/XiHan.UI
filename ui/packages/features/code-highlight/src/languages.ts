@@ -22,6 +22,7 @@ export interface LangSpec {
   readonly escape: boolean
 }
 
+/** 把空格分隔的词表转成集合。 */
 function words(list: string): ReadonlySet<string> {
   return new Set(list.split(' '))
 }

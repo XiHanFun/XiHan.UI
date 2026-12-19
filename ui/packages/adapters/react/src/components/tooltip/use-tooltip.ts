@@ -16,6 +16,7 @@ import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
 import { TooltipGroupContext } from './context'
 
+/** 建提示的机器与上下文：登记层与定位引擎，起机器，再连出 api。 */
 export function useTooltip(props: TooltipSchema['props']): TooltipContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -44,6 +45,7 @@ export function useTooltip(props: TooltipSchema['props']): TooltipContext {
     isOpen: () => serviceRef.current?.state.matches('visible') ?? false,
     layer,
     node: () => contentRef.current,
+    // 建机器时注入：定位引擎、取锚点与浮层节点的函数、所属提示组
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

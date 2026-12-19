@@ -21,6 +21,7 @@ export interface VirtualizerContext {
   contentRef: RefObject<HTMLElement | null>
 }
 
+/** 建虚拟化机器，并在机器启动前把视口与内容层的取节点入口交出去；返回 api、服务与两个节点 ref。 */
 export function useVirtualizer(props: VirtualizerSchema['props']): VirtualizerContext {
   const scope = useReactScope()
   const viewportRef = useRef<HTMLElement | null>(null)

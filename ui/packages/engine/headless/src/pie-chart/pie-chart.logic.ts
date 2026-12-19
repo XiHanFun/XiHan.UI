@@ -32,9 +32,11 @@ const translationsCache = new WeakMap<object, PieChartTranslations>()
 
 /** 合并作者给的文案；同一个覆盖对象只合并一次，管线的无障碍段才不会因为文案对象每次新建而重算。 */
 export function pieTranslations(overrides: Partial<PieChartTranslations> | undefined): PieChartTranslations {
+  // 作者没给文案覆盖：直接用缺省文案
   if (!overrides)
     return PIE_TRANSLATIONS
   let hit = translationsCache.get(overrides)
+  // 这份覆盖对象还没合并过：合并后缓存
   if (!hit) {
     hit = resolveChartTranslations(PIE_TRANSLATIONS, overrides)
     translationsCache.set(overrides, hit)
@@ -87,6 +89,7 @@ export function pieKeyOf(slice: PieSliceSpec): ChartKey {
 
 /** 引用在角度次序里的位置；隐藏或值为 0 的扇区返回 −1。 */
 export function pieSliceIndex(model: PieModel, ref: ChartDatumRef | null | undefined): number {
+  // 没有引用：没有位置
   if (!ref)
     return -1
   return model.derived.visible.findIndex(s => s.id === ref.seriesId)
@@ -106,6 +109,7 @@ export function pieFirstRef(model: PieModel): ChartDatumRef | null {
 /** 悬停、聚焦或点击到某个扇区时报告的内容。 */
 export function pieDetails(model: PieModel, ref: ChartDatumRef, translations: PieChartTranslations): ChartDatumDetails | null {
   const at = pieSliceIndex(model, ref)
+  // 引用的扇区不在可见集合里（隐藏或值为 0）
   if (at < 0)
     return null
   const slice = model.derived.visible[at]!
@@ -135,12 +139,16 @@ export interface PieActive {
 /** 激活的扇区：指针优先，其次键盘，都没有时看受控的 activeKey（另一张图联动过来的键）。 */
 export function pieActive(model: PieModel, context: Pick<ChartBaseContext, 'hover' | 'focused' | 'focusWithin' | 'dismissed' | 'activeKey'>): PieActive | null {
   const source = chartActiveSource(context)
+  // 指针来源：悬停的扇区仍在可见集合里才算
   if (source === 'pointer' && context.hover && pieSliceIndex(model, context.hover.ref) >= 0)
     return { ref: context.hover.ref, source }
+  // 键盘来源：聚焦的扇区仍在可见集合里才算
   if (source === 'keyboard' && context.focused && pieSliceIndex(model, context.focused) >= 0)
     return { ref: context.focused, source }
+  // 没有指针与键盘来源，也没被收起提示：看受控的 activeKey，按名字找对应扇区
   if (source == null && !context.dismissed && context.activeKey != null) {
     const slice = model.derived.visible.find(s => !s.other && s.name === String(context.activeKey))
+    // 找到了才联动，「其他」不参与
     if (slice)
       return { ref: pieRefOf(slice), source: 'linked' }
   }
@@ -151,6 +159,7 @@ export function pieActive(model: PieModel, context: Pick<ChartBaseContext, 'hove
 export function pieNavTarget(model: PieModel, from: ChartDatumRef, intent: ChartNavIntent): ChartDatumRef | null {
   const visible = model.derived.visible
   const at = pieSliceIndex(model, from)
+  // 起点不在可见扇区里：没处可去
   if (at < 0)
     return null
   const page = chartPageSize(visible.length)
@@ -167,6 +176,7 @@ export function pieNavTarget(model: PieModel, from: ChartDatumRef, intent: Chart
             : intent === 'page-prev'
               ? Math.max(0, at - page)
               : at
+  // 没动（已到头，或首尾已经是目标）或越界：不动
   if (target === at || target < 0 || target >= visible.length)
     return null
   return pieRefOf(visible[target]!)
@@ -175,6 +185,7 @@ export function pieNavTarget(model: PieModel, from: ChartDatumRef, intent: Chart
 /** 指针命中：换成相对圆心的角度与半径，落在哪个扇区的角度范围与环厚里；环的内外缘按命中尺寸（粗指针取粗指针那一档）放宽。 */
 export function pieHitTest(model: PieModel, x: number, y: number, pointerType?: string): ChartDatumRef | null {
   const scene = model.scene
+  // 还没布局，无从命中
   if (!scene)
     return null
   const { cx, cy, metrics } = scene.layout
@@ -184,12 +195,15 @@ export function pieHitTest(model: PieModel, x: number, y: number, pointerType?: 
   // 角度 0 在 12 点、顺时针为正，与扇区同一套
   const angle = Math.atan2(dx, -dy)
   const tolerance = chartHitSize(metrics, pointerType) / 4
+  // 找出角度范围与环厚都罩得住这个点的扇区
   for (const g of scene.layout.slices) {
     let a = angle
+    // 把命中角度挪到该扇区起始角往后的一圈里，两个 while 处理跨过 0 点的情况
     while (a < g.startAngle)
       a += 2 * Math.PI
     while (a >= g.startAngle + 2 * Math.PI)
       a -= 2 * Math.PI
+    // 角度落在扇区之内，且半径在内外缘（各放宽容差）之间：命中
     if (a <= g.endAngle && r >= Math.max(0, g.innerRadius - tolerance) && r <= g.outerRadius + tolerance)
       return pieRefOf(g.slice)
   }
@@ -201,9 +215,11 @@ const EMPTY_OVERLAY: PieOverlay = Object.freeze({ over: [] })
 /** 前景层：键盘聚焦时在扇区外画一圈焦点环，隔一道表面间隙；形状随扇区。 */
 export function pieOverlay(model: PieModel, focused: { ref: ChartDatumRef, ring: boolean } | null): PieOverlay {
   const scene = model.scene
+  // 没有场景，或不是键盘焦点出的环：不画焦点环
   if (!scene || !focused?.ring)
     return EMPTY_OVERLAY
   const g = scene.geometry.get(focused.ref.seriesId)
+  // 找不到这个扇区的几何
   if (!g)
     return EMPTY_OVERLAY
   const inset = scene.layout.metrics.gap + 1
@@ -228,9 +244,11 @@ export function pieOverlay(model: PieModel, focused: { ref: ChartDatumRef, ring:
 
 /** 提示框的内容：头部是扇区名，一行数值与占比；「其他」另列出被合并的各项。 */
 export function pieTooltip(model: PieModel, active: PieActive | null, translations: PieChartTranslations): PieTooltipModel | null {
+  // 没有激活的扇区：没有提示框
   if (!active)
     return null
   const at = pieSliceIndex(model, active.ref)
+  // 激活的扇区已被隐藏：没有提示框
   if (at < 0)
     return null
   const slice = model.derived.visible[at]!
@@ -244,6 +262,7 @@ export function pieTooltip(model: PieModel, active: PieActive | null, translatio
   }]
   // 「其他」另列出被合并的各项：只列名字与数值，色标同「其他」
   if (slice.other) {
+    // 只有「其他」才逐项列出被合并的各项
     for (const i of slice.rows)
       rows.push({ key: `${slice.id}:${i}`, name: model.spec.names[i] ?? '', value: model.formats.value(model.spec.values[i] ?? 0), slot: null, other: true })
   }

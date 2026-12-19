@@ -61,8 +61,10 @@ function renderDefs(api: CartesianChartApi): VNode {
 /** 一个场景标记画成 SVG 元素；分组递归画子标记，文字标记带文字。 */
 function renderMark(api: CartesianChartApi, mark: ChartMark): VNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 分组标记：递归画出子标记
   if (mark.kind === 'group')
     return h('g', props, mark.children.map(child => renderMark(api, child)))
+  // 文字标记写出文字；其余几何标记（线、面、矩形、符号）统一画成 path
   if (mark.kind === 'text')
     return h('text', props, mark.text)
   return h('path', props)
@@ -71,6 +73,7 @@ function renderMark(api: CartesianChartApi, mark: ChartMark): VNode {
 /** 缺省的提示框内容：头部是自变量，每个系列一行（色标、数值、系列名）。 */
 function renderTooltipContent(api: CartesianChartApi): VNode[] {
   const tooltip = api.tooltip
+  // 还没有激活的数据：不显示提示内容
   if (!tooltip)
     return []
   return [
@@ -86,6 +89,7 @@ function renderTooltipContent(api: CartesianChartApi): VNode[] {
 /** 标题：图表的可及名来源。 */
 export const XhCartesianChartCaption = defineComponent({
   name: 'XhCartesianChartCaption',
+  // 取图表上下文，渲染标题 figcaption
   setup(_, { slots }) {
     const ctx = useCartesianChartContext()
     return () => h('figcaption', ctx.api.value.getCaptionProps(), slots.default?.())
@@ -108,6 +112,7 @@ function renderLegendScale(api: CartesianChartApi): VNode {
 /** 图例：项由组件按系列生成；只有一个系列时整条收起。 */
 export const XhCartesianChartLegend = defineComponent({
   name: 'XhCartesianChartLegend',
+  // 取图表上下文；每次渲染按当前系列生成图例项，末尾附色阶
   setup() {
     const ctx = useCartesianChartContext()
     return () => {
@@ -127,6 +132,7 @@ export const XhCartesianChartLegend = defineComponent({
 /** 视口：尺寸观测的宿主，块尺寸由组件槽决定、含坐标轴带。 */
 export const XhCartesianChartViewport = defineComponent({
   name: 'XhCartesianChartViewport',
+  // 取图表上下文；视口节点登记进上下文，供机器观测尺寸
   setup(_, { slots }) {
     const ctx = useCartesianChartContext()
     return () => h('div', {
@@ -143,6 +149,7 @@ export const XhCartesianChartViewport = defineComponent({
  */
 export const XhCartesianChartPlot = defineComponent({
   name: 'XhCartesianChartPlot',
+  // 绘图区按渲染器分两种：svg 只有一层绘图区，画布模式前面再垫上垫层 svg 与画布
   setup() {
     const ctx = useCartesianChartContext()
     const bindCanvas = (el: unknown): void => {
@@ -151,6 +158,7 @@ export const XhCartesianChartPlot = defineComponent({
     return () => {
       const api = ctx.api.value
       const plot = h('svg', { ...api.getPlotProps(), key: 'plot' }, [renderDefs(api), ...api.layers.plot.map(mark => renderMark(api, mark))])
+      // 数据层画在 svg 上：只渲染绘图区
       if (api.renderer !== 'canvas')
         return [plot]
       return [
@@ -165,6 +173,7 @@ export const XhCartesianChartPlot = defineComponent({
 /** 缩放条：一条轨道上的窗口与两端的手柄；自变量方向不能缩放时收起。 */
 export const XhCartesianChartZoomSlider = defineComponent({
   name: 'XhCartesianChartZoomSlider',
+  // 取图表上下文；每次渲染生成轨道、窗口、两端手柄与缩略线
   setup() {
     const ctx = useCartesianChartContext()
     return () => {
@@ -190,6 +199,7 @@ export const XhCartesianChartTooltip = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: CartesianChartTooltipSlotProps) => VNode[]
   }>,
+  // 取图表上下文；有作用域插槽时交给插槽，否则画缺省的提示内容
   setup(_, { slots }) {
     const ctx = useCartesianChartContext()
     return () => {
@@ -204,6 +214,7 @@ export const XhCartesianChartTooltip = defineComponent({
 /** 空态：没有可画的数据时显示，缺省文字取文案。 */
 export const XhCartesianChartEmpty = defineComponent({
   name: 'XhCartesianChartEmpty',
+  // 取图表上下文；插槽没写内容时显示文案里的缺省空态文字
   setup(_, { slots }) {
     const ctx = useCartesianChartContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.() ?? ctx.api.value.emptyText)
@@ -267,6 +278,7 @@ export const XhCartesianChartRoot = defineComponent({
     /** 缺省结构里的空态内容。 */
     empty?: () => VNode[]
   }>,
+  // 按顺序：建机器并把变化事件同时发成带详情的事件与 v-model 用的裸值事件；注入上下文；渲染根 figure
   setup(props, { slots, emit }) {
     const ctx = useCartesianChart(withXhConfig('cartesian-chart', props) as CartesianChartProps, {
       onHiddenSeriesChange: (details) => {

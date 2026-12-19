@@ -16,8 +16,10 @@ export const TIME_FIELD_GRANULARITY: TimeGranularity = 'minute'
 
 /** 解析 ISO 时间串；解析不了返回 null，不抛。 */
 export function parseTimeValue(value: string | null | undefined): PlainTime | null {
+  // 空值：没有时间可解析
   if (!value)
     return null
+  // 写坏的串：解析抛错，按 null
   try {
     return PlainTime.from(value)
   }

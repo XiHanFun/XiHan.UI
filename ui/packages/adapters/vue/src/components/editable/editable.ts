@@ -60,6 +60,7 @@ export const XhEditableRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: EditableRootSlotProps) => VNode[]
   }>,
+  // 把值与编辑状态的变化转成事件，建好后注入上下文，经默认插槽交出当前状态与操作
   setup(props, { slots, emit }) {
     const ctx = useEditable(useFormControlProps(props) as EditableProps, {
       onValueChange: (details) => {
@@ -89,6 +90,7 @@ export const XhEditableRoot = defineComponent({
 
 export const XhEditableLabel = defineComponent({
   name: 'XhEditableLabel',
+  // 渲染标签节点
   setup(_, { slots }) {
     const ctx = useEditableContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -99,6 +101,7 @@ export const XhEditableLabel = defineComponent({
 
 export const XhEditablePreview = defineComponent({
   name: 'XhEditablePreview',
+  // 渲染预览区并接 ref，供机器退出编辑态时把焦点还回来
   setup(_, { slots }) {
     const ctx = useEditableContext()
     // 有插槽用插槽，否则显示当前值，值为空时显示 placeholder
@@ -112,6 +115,7 @@ export const XhEditablePreview = defineComponent({
 
 export const XhEditableInput = defineComponent({
   name: 'XhEditableInput',
+  // 渲染输入框并接 ref，供机器进入编辑态时聚焦
   setup() {
     const ctx = useEditableContext()
     return () => h('input', { ...ctx.api.value.getInputProps(), ref: ctx.inputRef })
@@ -120,6 +124,7 @@ export const XhEditableInput = defineComponent({
 
 export const XhEditableEditTrigger = defineComponent({
   name: 'XhEditableEditTrigger',
+  // 渲染编辑钮
   setup(_, { slots }) {
     const ctx = useEditableContext()
     return () => h('button', ctx.api.value.getEditTriggerProps(), slots.default?.())
@@ -128,6 +133,7 @@ export const XhEditableEditTrigger = defineComponent({
 
 export const XhEditableSubmitTrigger = defineComponent({
   name: 'XhEditableSubmitTrigger',
+  // 渲染提交钮
   setup(_, { slots }) {
     const ctx = useEditableContext()
     return () => h('button', ctx.api.value.getSubmitTriggerProps(), slots.default?.())
@@ -136,6 +142,7 @@ export const XhEditableSubmitTrigger = defineComponent({
 
 export const XhEditableCancelTrigger = defineComponent({
   name: 'XhEditableCancelTrigger',
+  // 渲染撤销钮
   setup(_, { slots }) {
     const ctx = useEditableContext()
     return () => h('button', ctx.api.value.getCancelTriggerProps(), slots.default?.())
@@ -144,6 +151,7 @@ export const XhEditableCancelTrigger = defineComponent({
 
 export const XhEditableControl = defineComponent({
   name: 'XhEditableControl',
+  // 渲染视觉盒：描边、底色与聚焦换色由它承担
   setup(_, { slots }) {
     const ctx = useEditableContext()
     return () => h('div', ctx.api.value.getControlProps(), slots.default?.())

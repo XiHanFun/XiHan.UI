@@ -23,14 +23,17 @@ export function isAudioSupported(): boolean {
 function createImpulse(ctx: AudioContext): AudioBuffer {
   const length = Math.floor(ctx.sampleRate * 0.9)
   const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
+  // 左右声道各填一遍
   for (let channel = 0; channel < 2; channel++) {
     const data = buffer.getChannelData(channel)
+    // 白噪声按立方级数随时间衰减，听起来像房间的余响
     for (let i = 0; i < length; i++)
       data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3.5
   }
   return buffer
 }
 
+/** 建音频上下文与输出链：主增益 → 压限器 → 输出；混响卷积器接回主增益。 */
 export function createSoundContext(volume: number): SoundContext {
   const ctx = new AudioContext({ latencyHint: 'interactive' })
   const master = ctx.createGain()

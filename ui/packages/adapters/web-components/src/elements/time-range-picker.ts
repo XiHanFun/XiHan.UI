@@ -261,6 +261,7 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
     { scope: this.pickerScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性与回调折成机器的 props；禁用、只读、校验与必填取 resolveControlState 的结果。 */
   private machineProps(): Partial<TimeRangePickerSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -308,6 +309,7 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
     }
   }
 
+  /** 浮层被搬到 Portal 落点后脱离了宿主子树，这里把它的根交给基类，部件发现才能继续找到 positioner 里的节点。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -381,6 +383,7 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
       : [{ index: 0, columns: [] as TimePickerColumn[] }, { index: 1, columns: [] as TimePickerColumn[] }]
   }
 
+  /** 把 connect 产出的属性与事件逐个打到作者写的部件节点上，每次状态变化都重跑一遍。 */
   protected wire(): void {
     const api = connectTimeRangePicker(this.ctrl.service, wcNormalize)
 
@@ -409,6 +412,7 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
       const index = declaredEnd(groupEl, groupPosition)
       this.spreader.spread(groupEl, api.getSegmentGroupProps({ index }))
       let position = 0
+      // 段的身份取作者声明的 segment，没写就按组内次序数；不在 granularity 里的段随后收起
       for (const segmentEl of this.partsIn(groupEl, 'segment')) {
         const segment = declaredSegment(segmentEl, position++)
         this.spreader.spread(segmentEl, api.getSegmentProps({ index, segment }))
@@ -422,14 +426,17 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
     this.getParts('column-group').forEach((groupEl, groupPosition) => {
       const index = declaredEnd(groupEl, groupPosition)
       this.spreader.spread(groupEl, api.getColumnGroupProps({ index }))
+      // 组顶上的小标题
       for (const labelEl of this.partsIn(groupEl, 'column-group-label'))
         this.spreader.spread(labelEl, api.getColumnGroupLabelProps({ index }))
       const columns = api.columnGroups[index].columns
       let position = 0
+      // 列的身份取作者声明的 unit，没写就按组内次序数；granularity 关掉的列收起
       for (const columnEl of this.partsIn(groupEl, 'column')) {
         const unit = declaredUnit(columnEl, position++)
         this.spreader.spread(columnEl, api.getColumnProps({ index, unit }))
         this.setPartHidden(columnEl, !columns.some(column => column.unit === unit))
+        // 格子自报 value，文字由元素接管
         for (const itemEl of this.partsIn(columnEl, 'item')) {
           const value = itemEl.getAttribute('value') ?? ''
           this.spreader.spread(itemEl, api.getItemProps({ index, unit, value }))
@@ -452,11 +459,13 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 元素离开文档：先撤 Portal 与基类的接线，再结清退场动画。 */
   override disconnectedCallback(): void {
     this.portal.dispose()
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 离开时已不是展开态（可能正停在退场动画里）：把 content 补收起来
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层随机器停机一并撤掉，此处不再管

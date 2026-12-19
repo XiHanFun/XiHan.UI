@@ -38,6 +38,7 @@ function itemElements(refs: RefsFacade<SortableSchema>): HTMLElement[] {
   return (source ? source() : queryItems(refs.get('getRootEl')(), ITEM_QUERY)).filter(el => !el.hasAttribute(GHOST_ATTR))
 }
 
+/** 取元素在视口里的矩形。 */
 export function toDndRect(el: HTMLElement): DndRect {
   const r = el.getBoundingClientRect()
   return { x: r.x, y: r.y, width: r.width, height: r.height }
@@ -48,6 +49,7 @@ export function toDndRect(el: HTMLElement): DndRect {
  * 项的矩形是视口坐标，落点线是容器的绝对定位子节点，两者差的就是这个原点。
  */
 function rootOriginOf(root: HTMLElement | null): { x: number, y: number } | null {
+  // 容器还没挂上：没有原点
   if (!root)
     return null
   const rect = root.getBoundingClientRect()
@@ -89,6 +91,7 @@ interface SessionParams {
 /** 让此刻悬着的那个别的列表撤掉让位；没有时什么都不做。 */
 function leaveTarget(refs: RefsFacade<SortableSchema>): void {
   const session = refs.get('group')
+  // 没有悬着的别的列表：无需撤
   if (!session?.target)
     return
   session.target.send({ type: 'GROUP.LEAVE' })
@@ -102,17 +105,21 @@ function leaveTarget(refs: RefsFacade<SortableSchema>): void {
 function moveTo(params: SessionParams, target: SortableGroupPeer | null, index: number): void {
   const { context, prop, refs } = params
   const session = refs.get('group')
+  // 没有入组会话：不处理
   if (!session)
     return
   const previous = session.target
   const switched = previous !== target
+  // 换了列表：先让上一个列表撤掉让位
   if (previous && switched)
     previous.send({ type: 'GROUP.LEAVE' })
   refs.set('group', { ...session, target })
 
   const rects = context.get('rects')
+  // 落回自己这个列表
   if (!target) {
     const to = Math.min(Math.max(index, 0), rects.length - 1)
+    // 位次与列表都没变：不重复播报
     if (!switched && to === context.get('to'))
       return
     context.set('to', to)
@@ -123,6 +130,7 @@ function moveTo(params: SessionParams, target: SortableGroupPeer | null, index: 
   }
 
   const to = Math.min(Math.max(index, 0), target.rects.length)
+  // 落在别的列表且位次没变：不重复
   if (!switched && to === context.get('to'))
     return
   const own = rects[context.get('from')]
@@ -212,6 +220,7 @@ export const sortableMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // 空闲：按下进入 pending，键盘拾起直接进入 dragging，也接收别的列表送来的落点
     idle: {
       on: {
         // 按下先进 pending：还没走够激活距离，这一下可能只是点击
@@ -227,6 +236,7 @@ export const sortableMachine = createMachine({
         'GROUP.DROP': { actions: ['captureLayout', 'clearIncoming', 'receiveDrop', 'settleDrop', 'glideLayout'] },
       },
     },
+    // 等待：按下后还没走够激活距离，走够就升级成拖动，抬手或被取消就回空闲
     pending: {
       // pending 也要跟指针：走够距离才升级成拖动，抬手就散
       effects: ['trackPointer'],
@@ -238,6 +248,7 @@ export const sortableMachine = createMachine({
         'POINTER.CANCEL': { target: 'idle', actions: ['clearSession'] },
       },
     },
+    // 拖动中：跟随指针或键盘移动落点，放下或取消回到空闲
     dragging: {
       // 拖动一开始就撤下按压面：拖动中的回执是 data-dragging，不叠着 data-pressed 一路拖到底
       entry: ['releasePress'],
@@ -264,6 +275,7 @@ export const sortableMachine = createMachine({
         const e = event.current()
         return e.type === 'PRESS.START' && !e.disabled && !prop('disabled')
       },
+      // 指针位移走够激活距离才算拖动，否则当作点击
       passedActivation: ({ prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'POINTER.MOVE')
@@ -272,6 +284,7 @@ export const sortableMachine = createMachine({
       },
     },
     actions: {
+      // 记下正按住的是哪个把手所属的项
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -287,10 +300,12 @@ export const sortableMachine = createMachine({
       // 转入禁用一律松开；按住的把手所属项不在 ids 里了也松开
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressedId')
+        // 按住的项被禁用或已不在 ids：松开按压面
         if (pressed != null && (prop('disabled') || !(prop('ids') ?? []).includes(pressed)))
           context.set('pressedId', null)
       },
 
+      // 按下：记下起点与被按的那一项，几何等真开拖再量
       setPending: ({ context, event, refs }) => {
         stopSettle(refs, context)
         const e = event.current()
@@ -303,6 +318,7 @@ export const sortableMachine = createMachine({
         context.set('delta', ZERO)
       },
 
+      // 走够距离升级为拖动：量齐各项矩形，记下容器原点，进入指针模式并通报开始
       startPointerDrag: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'POINTER.MOVE')
@@ -317,6 +333,7 @@ export const sortableMachine = createMachine({
         prop('onDragStart')?.({ id: context.get('activeId') ?? '', from: context.get('from'), mode: 'pointer' })
       },
 
+      // 键盘拾起：直接进入拖动，量各项矩形并通报开始
       startKeyboardDrag: ({ context, prop, refs, event }) => {
         stopSettle(refs, context)
         const e = event.current()
@@ -335,6 +352,7 @@ export const sortableMachine = createMachine({
         prop('onDragStart')?.({ id: e.id, from: index, mode: 'keyboard' })
       },
 
+      // 指针移动：更新位移并重算落点；入组时按被拖项的中心判断落在哪个列表，换列表走 moveTo，否则只在本列表换位次
       trackDelta: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'POINTER.MOVE')
@@ -356,21 +374,25 @@ export const sortableMachine = createMachine({
           const hit = peerAt(session.peers, point)
           // 中心不在任何列表上方时落点留在上一个列表里，与单列表拖出容器仍按两端算同一个道理
           const target = hit ? (hit.self ? null : hit) : session.target
+          // 中心落在别的列表上方：落点送到那个列表去
           if (target) {
             moveTo(params, target, projectInsertion({ rects: target.rects, point, axis: target.axis, direction: target.direction }))
             return
           }
+          // 中心离开了所有列表，但之前悬在别的列表上：落点回到自己这个列表
           if (session.target) {
             moveTo(params, null, to)
             return
           }
         }
+        // 本列表里落点位次变了：更新并播报
         if (to !== context.get('to')) {
           context.set('to', to)
           say(params, 'moved')
         }
       },
 
+      // 键盘挪一格：入组且悬在别的列表上方时在那个列表里挪，否则在本列表里挪，到头不回绕
       stepTo: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'KEY.MOVE')
@@ -379,6 +401,7 @@ export const sortableMachine = createMachine({
         const target = refs.get('group')?.target
         // 在别的列表上方时在那个列表里挪：可以排到它的末项之后
         if (target) {
+          // 目标列表里允许排到末项之后
           if (next >= 0 && next <= target.rects.length)
             moveTo({ context, prop, refs }, target, next)
           return
@@ -397,10 +420,12 @@ export const sortableMachine = createMachine({
       stepList: ({ context, prop, refs, event }) => {
         const e = event.current()
         const session = refs.get('group')
+        // 没有入组会话：不处理
         if (e.type !== 'KEY.MOVE_LIST' || !session)
           return
         const current = session.target ?? session.peers.find(peer => peer.self)
         const next = current ? session.peers[session.peers.indexOf(current) + e.step] : undefined
+        // 已在组的头或尾：不动，也不回绕
         if (!next)
           return
         moveTo({ context, prop, refs }, next.self ? null : next, context.get('to'))
@@ -414,6 +439,7 @@ export const sortableMachine = createMachine({
         refs.set('group', peers.some(peer => !peer.self) ? { peers, target: null } : null)
       },
 
+      // 别的列表把一项拖到了这里：记下它送来的落点与几何
       setIncoming: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'GROUP.OVER')
@@ -428,12 +454,14 @@ export const sortableMachine = createMachine({
         refs.set('drop', e.type === 'GROUP.DROP' ? e.drop : null)
       },
 
+      // 放下：落在别的列表就发 transfer，同列表位次变了才发 sort；没动不发
       commit: ({ context, prop, refs }) => {
         const from = context.get('from')
         const to = context.get('to')
         const id = context.get('activeId')
         const session = refs.get('group')
         const target = session?.target
+        // 没有被拖项或落点无效：不处理
         if (id == null || from < 0 || to < 0)
           return
         if (session && target) {
@@ -455,12 +483,14 @@ export const sortableMachine = createMachine({
           })
           return
         }
+        // 位次没变：不发排序
         if (from === to)
           return
         prop('onSort')?.({ from, to, id, ids: moveItem(prop('ids') ?? [], from, to) })
         say({ context, prop, refs }, 'dropped')
       },
 
+      // 取消：落点退回起点，并让悬着的别的列表撤掉让位
       cancel: ({ context, prop, refs }) => {
         // 落点退回起点：收尾回调与播报都按「没动过」来说；悬着的别的列表撤掉让位
         leaveTarget(refs)
@@ -470,8 +500,10 @@ export const sortableMachine = createMachine({
         say({ context, prop, refs }, 'canceled')
       },
 
+      // 一场拖动收尾：通报被拖项、起止位次、拖动方式与是否被取消；入组时带上来源与去向列表
       invokeDragEnd: ({ context, prop, event }) => {
         const id = context.get('activeId')
+        // 没有被拖项：不通报
         if (id == null)
           return
         const type = event.current().type
@@ -487,9 +519,11 @@ export const sortableMachine = createMachine({
         })
       },
 
+      // 放下前记下被拖项此刻在屏幕上的位置与松手速度，供放下归位的弹簧使用
       captureDrop: ({ context, refs, event }) => {
         const id = context.get('activeId')
         const el = id == null ? undefined : itemEl(refs, id)
+        // 找不到被拖项的节点：不做归位
         if (id == null || !el) {
           refs.set('drop', null)
           return
@@ -511,21 +545,26 @@ export const sortableMachine = createMachine({
       settleDrop: ({ context, refs, flush }) => {
         const drop = refs.get('drop')
         refs.set('drop', null)
+        // 没有记下松手位置：不用归位
         if (!drop)
           return
         flush(() => {
           const el = itemEl(refs, drop.id)
+          // 宿主重排后找不到这一项了：不归位
           if (!el)
             return
           const rect = el.getBoundingClientRect()
           const dx = drop.left - rect.left
           const dy = drop.top - rect.top
+          // 偏差很小且松手速度也小（如键盘放下本就在槽位上）：不起弹簧
           if (Math.hypot(dx, dy) < 0.5 && Math.hypot(drop.velocity.x, drop.velocity.y) < 5)
             return
           stopSettle(refs, context)
           const current = { id: drop.id, x: dx, y: dy }
+          // 把弹簧当前值写进 settle，驱动逐帧位移
           const write = (): void => {
             const springs = refs.get('settle')
+            // 弹簧已被收掉就不写
             if (springs)
               context.set('settle', { id: drop.id, x: springs.x.value, y: springs.y.value })
           }
@@ -539,6 +578,7 @@ export const sortableMachine = createMachine({
             springs.x.to(0, { velocity: drop.velocity.x }),
             springs.y.to(0, { velocity: drop.velocity.y }),
           ]).then(() => {
+            // 仍是这一对弹簧才收尾：期间若又起了新的归位，则交给它
             if (refs.get('settle') === springs)
               stopSettle(refs, context)
           })
@@ -551,8 +591,10 @@ export const sortableMachine = createMachine({
        */
       captureLayout: ({ context, refs, event }) => {
         const rects = new Map<string, { left: number, top: number }>()
+        // 逐项量下此刻的屏幕位置
         for (const el of itemElements(refs)) {
           const id = itemValue(el)
+          // 没有项标识的节点：跳过
           if (id == null)
             continue
           const rect = el.getBoundingClientRect()
@@ -571,18 +613,22 @@ export const sortableMachine = createMachine({
       glideLayout: ({ refs, flush }) => {
         const layout = refs.get('layout')
         refs.set('layout', null)
+        // 没有量过布局：不用滑动
         if (!layout)
           return
         flush(() => {
+          // 其余各项从量下的位置滑回此刻的排布位
           for (const el of itemElements(refs)) {
             const id = itemValue(el)
             const from = id == null ? undefined : layout.rects.get(id)
+            // 有量过位置且不是被弹簧收的那一项才滑
             if (from && id !== layout.skip)
               glideFrom(el, from)
           }
         })
       },
 
+      // 一场拖动结束：清掉被拖项、位次、位移、几何与入组会话
       clearSession: ({ context, refs }) => {
         refs.set('origin', null)
         context.set('activeId', null)
@@ -632,9 +678,11 @@ export const sortableMachine = createMachine({
        * 只在指针模式下跑：键盘拖动一步一格，由适配器把目标项滚进视野即可，不需要连续滚。
        */
       trackAutoScroll: ({ context, prop, refs, scope }) => {
+        // 关掉自动滚动，或不是指针拖动：不跑
         if (prop('autoScroll') === false || context.get('mode') !== 'pointer')
           return undefined
         const win = scope.getWin()
+        // 没有 requestAnimationFrame（无头环境）：不跑
         if (typeof win.requestAnimationFrame !== 'function')
           return undefined
 
@@ -648,6 +696,7 @@ export const sortableMachine = createMachine({
               bounds: toDndRect(root),
               point: { x: origin.clientX + delta.x, y: origin.clientY + delta.y },
             })
+            // 指针靠近容器边缘才滚
             if (step.x !== 0 || step.y !== 0)
               root.scrollBy(step.x, step.y)
           }
@@ -657,7 +706,9 @@ export const sortableMachine = createMachine({
   },
 })
 
+/** 指针当前位置相对起点的位移；没有起点时为零位移。 */
 function deltaFrom(origin: { clientX: number, clientY: number } | null, point: { clientX: number, clientY: number }): { x: number, y: number } {
+  // 没有记下起点（没有按下过）：位移为零
   if (!origin)
     return ZERO
   return { x: point.clientX - origin.clientX, y: point.clientY - origin.clientY }

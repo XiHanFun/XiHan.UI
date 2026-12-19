@@ -17,10 +17,12 @@ export const DATA_STREAM_DONE = '[DONE]'
 
 const DATA_PREFIX = 'data-'
 
+/** 取字符串字段，不是字符串就返回 undefined。 */
 function readString(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined
 }
 
+/** 帧解析不了时的错误事件：不可重试。 */
 function parseFailure(receivedTime: number): NormalizedEvent {
   return { kind: 'error', errorText: 'AI 流数据帧无法解析', retryable: false, receivedTime }
 }
@@ -34,6 +36,7 @@ export function normalizeDataStreamV1(frame: RawFrame): NormalizedEvent | null {
     return { kind: 'finish', receivedTime }
 
   let raw: unknown
+  // 先按 JSON 解析，失败按解析错误处理
   try {
     raw = JSON.parse(frame.data)
   }
@@ -41,13 +44,18 @@ export function normalizeDataStreamV1(frame: RawFrame): NormalizedEvent | null {
     return parseFailure(receivedTime)
   }
 
+  // 解析出来不是对象：同样算解析错误
   if (!isDict(raw))
     return parseFailure(receivedTime)
 
   const type = readString(raw.type)
+  // 没有 type 字段：不知道是什么帧，算解析错误
   if (type === undefined)
     return parseFailure(receivedTime)
 
+  // 按帧类型映射成内部事件，缺失字段填空串或缺省值：
+  // text / reasoning 的 start、delta、end 对应块的开、追加、收尾；tool-* 对应工具调用从入参流式、入参齐备到出结果或出错；
+  // source / file / start-step / message-metadata / error / abort / finish 各对应一个事件；finish-step 认得但不产生事件
   switch (type) {
     case 'start':
       return { kind: 'message-start', messageId: readString(raw.messageId) ?? '', role: 'assistant', receivedTime }
@@ -169,6 +177,7 @@ export function normalizeDataStreamV1(frame: RawFrame): NormalizedEvent | null {
       return null
 
     default: {
+      // data-<名字> 形式的自定义数据帧：transient 表示瞬态数据，不进消息
       if (type.startsWith(DATA_PREFIX)) {
         return {
           kind: 'data',

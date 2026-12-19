@@ -15,6 +15,7 @@ export interface CheckboxContext {
   api: ComputedRef<CheckboxApi>
 }
 
+/** 起复选框的机器并投影出 api；认原生 fieldset 的禁用。 */
 export function useCheckbox(
   props: CheckboxSchema['props'],
   onCheckedChange?: CheckboxSchema['props']['onCheckedChange'],

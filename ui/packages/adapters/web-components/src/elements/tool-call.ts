@@ -55,6 +55,7 @@ export class XhToolCallElement extends XhElement {
 
   // 退场闸门要一份运行期配置来问减弱动效偏好；本组件不入层栈，所以只建这一样
   private ensureConfig(): void {
+    // 已建过就复用，只建一次
     if (this.config)
       return
     this.config = createRuntimeConfig({ scope: this.toolCallScope, idGenerator: this.idGen })
@@ -118,6 +119,7 @@ export class XhToolCallElement extends XhElement {
     }
   }
 
+  /** 接线：把 connect 产出的各部件属性写到作者节点上，并让退场闸门决定详情区何时真正隐藏。 */
   protected wire(): void {
     const api = connectToolCall(this.ctrl.service, this.configured('tool-call', this.viewProps()), wcNormalize)
 

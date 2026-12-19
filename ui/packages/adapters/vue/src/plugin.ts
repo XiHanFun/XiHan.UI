@@ -21,6 +21,7 @@ declare module 'vue' {
 
 /** 把主入口全部 Xh 前缀的组件按导出名注册为全局组件。 */
 export const XiHanUI: Plugin = {
+  // 全局注册：遍历主入口的导出，只注册 Xh 开头的组件
   install(app) {
     for (const [name, component] of Object.entries(entry)) {
       if (/^Xh[A-Z]/.test(name))

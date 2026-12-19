@@ -19,11 +19,13 @@ export class FeedbackNodes {
    * 嵌套分支里，子分支的反馈不算作父分支的。
    */
   ensure(parent: HTMLElement | null, name: string, tag = 'div', owner?: string): HTMLElement | null {
+    // 没有父节点：无处可放
     if (!parent)
       return null
     const candidates = [...parent.querySelectorAll<HTMLElement>(`[${PART_ATTR}="${name}"]`)]
       .filter(el => owner == null || el.closest(owner) === parent)
     const authored = candidates.find(el => !this.generated.has(el))
+    // 作者自己写了这个部件：用作者的，并清掉库之前补的
     if (authored) {
       for (const generated of candidates) {
         if (this.generated.has(generated))
@@ -31,6 +33,7 @@ export class FeedbackNodes {
       }
       return authored
     }
+    // 只剩库补过的：沿用
     if (candidates[0])
       return candidates[0]
     const el = parent.ownerDocument.createElement(tag)

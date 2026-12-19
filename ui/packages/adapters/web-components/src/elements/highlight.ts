@@ -49,8 +49,10 @@ export class XhHighlightElement extends XhElement {
   /** 上一次往哪个 root 铺过哪一串片段。 */
   #painted?: { host: Element, key: string }
 
+  /** 读响应式属性算出切段，写好 root 的属性，再铺片段。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // root 部件作者没写：没有地方铺
     if (!root)
       return
 
@@ -73,6 +75,7 @@ export class XhHighlightElement extends XhElement {
    */
   #paint(root: HTMLElement, api: HighlightApi): void {
     const key = JSON.stringify(api.segments)
+    // 同一个 root 且片段没变：不重铺，保住用户正在拖动的选区
     if (this.#painted?.host === root && this.#painted.key === key)
       return
     this.#painted = { host: root, key }
@@ -80,6 +83,7 @@ export class XhHighlightElement extends XhElement {
     const doc = root.ownerDocument
     const frame = doc.createDocumentFragment()
     const markProps = api.getMarkProps()
+    // 未命中的片段是文本节点，命中的建 mark
     for (const segment of api.segments) {
       if (!segment.matched) {
         frame.appendChild(doc.createTextNode(segment.text))

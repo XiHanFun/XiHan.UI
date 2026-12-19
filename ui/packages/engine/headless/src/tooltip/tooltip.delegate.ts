@@ -29,12 +29,14 @@ export function readTooltipAnchor(
 ): TooltipAnchor | null {
   const node = target as Element | null
   const el = node && typeof node.closest === 'function' ? node.closest<HTMLElement>(selector) : null
+  // 落点不在容器里的锚点上（或就是容器自己）：没有锚点
   if (!el || el === container || !container.contains(el))
     return null
   const name = overflowItemLabel(el)
   const own = tidy(el.getAttribute('data-xh-tooltip'))
   const text = own || name
   const keys = parseAriaKeyshortcuts(el.getAttribute('aria-keyshortcuts'))[0] ?? null
+  // 文字与快捷键都没有：不值得提示
   if (!text && !keys)
     return null
   return {
@@ -49,6 +51,7 @@ export function readTooltipAnchor(
 /** 锚点的 aria-describedby 里加上 id，原有的引用保留在前面。 */
 export function linkDescription(el: Element, id: string): void {
   const ids = tidy(el.getAttribute('aria-describedby')).split(' ').filter(Boolean)
+  // 已引用就不重复加
   if (!ids.includes(id))
     el.setAttribute('aria-describedby', [...ids, id].join(' '))
 }
@@ -56,6 +59,7 @@ export function linkDescription(el: Element, id: string): void {
 /** 从锚点的 aria-describedby 里摘掉 id；摘完为空时整个属性撤掉。 */
 export function unlinkDescription(el: Element, id: string): void {
   const ids = tidy(el.getAttribute('aria-describedby')).split(' ').filter(token => token !== '' && token !== id)
+  // 还剩别的引用就保留；没有了就把整个属性撤掉
   if (ids.length > 0)
     el.setAttribute('aria-describedby', ids.join(' '))
   else

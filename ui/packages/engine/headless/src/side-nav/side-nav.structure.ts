@@ -53,6 +53,7 @@ function rowContent(node: SideNavNode, text: 'link-text' | 'branch-text'): Struc
  * 折叠为图标栏后顶层分支的子层是弹出面板，外面套一层定位层，由元素或组件搬到浮层落点。
  */
 function nodeStructure(model: Pick<SideNavApi, 'isPopoutPanel'>, node: SideNavNode): SideNavStructureNode {
+  // 没有 children 数组：是叶子，一个 li 里放一条链接
   if (!Array.isArray(node.children)) {
     return {
       key: `item:${node.value}`,
@@ -91,6 +92,7 @@ function nodeStructure(model: Pick<SideNavApi, 'isPopoutPanel'>, node: SideNavNo
  * 收起的子层与搜索没命中的行由连接层写 hidden。没有入口时什么都不铺。
  */
 export function sideNavStructure(model: Pick<SideNavApi, 'collection' | 'isPopoutPanel'>): SideNavStructureNode[] {
+  // 没有任何入口：什么都不铺
   if (model.collection.length === 0)
     return []
   return [{ key: 'list', tag: 'ul', part: 'list', children: model.collection.map(node => nodeStructure(model, node)) }]

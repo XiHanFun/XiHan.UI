@@ -10,6 +10,7 @@ import { chainCancelable, isEventHandlerKey, mergeProps, stripScopeClass } from 
 /** React 19 的 ref 是普通 prop，同名合并时两边都要收到节点。 */
 type AnyRef = Ref<unknown> | undefined
 
+/** 合成两个 ref：只有一个就直接用它；两个都有时同一个节点同时交给两边，清理时一起收。 */
 function composeRefs(a: AnyRef, b: AnyRef): AnyRef {
   if (!a)
     return b
@@ -25,8 +26,10 @@ function composeRefs(a: AnyRef, b: AnyRef): AnyRef {
 
 /** 回调式 ref 的返回值在 React 19 中是清理函数，要原样带回。 */
 function assign(ref: AnyRef, node: unknown): (() => void) | undefined {
+  // 回调式 ref：调用它，并把返回的清理函数带回
   if (typeof ref === 'function')
     return ref(node) as (() => void) | undefined
+  // 对象式 ref：直接写 current
   if (ref && typeof ref === 'object')
     (ref as { current: unknown }).current = node
   return undefined
@@ -41,6 +44,7 @@ function assign(ref: AnyRef, node: unknown): (() => void) | undefined {
 export function mergeReactProps<T extends Dict>(...sources: (Partial<T> | undefined)[]): T {
   const merged = mergeProps<T>(...sources) as Dict
   const refs = sources.map(s => (s as Dict | undefined)?.ref as AnyRef).filter(Boolean)
+  // 带 ref 的来源不止一个才需要合成；只有一个时 mergeProps 的结果已经带上它
   if (refs.length > 1)
     merged.ref = refs.reduce((a, b) => composeRefs(a, b))
   return merged as T
@@ -55,10 +59,12 @@ export function mergeReactProps<T extends Dict>(...sources: (Partial<T> | undefi
 export function mergePartProps<T extends Dict>(part: Partial<T>, author: Partial<T>): T {
   const merged = mergeReactProps<T>(part, author) as Dict
   for (const key of Object.keys(merged)) {
+    // 只处理事件处理器，其余键沿用合并结果
     if (!isEventHandlerKey(key))
       continue
     const theirs = (author as Dict | undefined)?.[key]
     const ours = (part as Dict | undefined)?.[key]
+    // 作者与部件都写了同名处理器：串成一条链，作者的先跑、部件的后跑
     if (typeof theirs === 'function' && typeof ours === 'function') {
       merged[key] = chainCancelable(theirs as (...args: unknown[]) => void, ours as (...args: unknown[]) => void)
     }
@@ -71,6 +77,7 @@ export function mergePartProps<T extends Dict>(part: Partial<T>, author: Partial
  * 两层的产出合到同一个节点上、节点只认外层那一个 scope 时用（如子菜单入口：data-scope 取父层）。
  */
 export function withoutScopeClass<T extends Dict>(props: T): T {
+  // 没有 className：无需去挂载类，原样返回
   if (typeof props.className !== 'string')
     return props
   const { className, ...others } = props

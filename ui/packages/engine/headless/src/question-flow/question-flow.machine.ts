@@ -22,6 +22,7 @@ const { createMachine } = setup<QuestionFlowSchema>()
 /** 单选选中后等多久自动走下一题。 */
 const AUTO_ADVANCE_DELAY = 480
 
+/** 题目表缺省按空表。 */
 function questionsOf(questions: readonly QuestionFlowQuestion[] | undefined): readonly QuestionFlowQuestion[] {
   return questions ?? []
 }
@@ -39,9 +40,11 @@ function questionsKeyOf(questions: readonly QuestionFlowQuestion[] | undefined):
 
 /** 两份答案表是否一样。不给的话受控父组件写回一份等价对象就会多派一次回调。 */
 function sameAnswers(a: QuestionFlowAnswers, b: QuestionFlowAnswers | undefined): boolean {
+  // 一边没给：视为不同
   if (b === undefined)
     return false
   const keys = Object.keys(a)
+  // 题数不同一定不同
   if (keys.length !== Object.keys(b).length)
     return false
   return keys.every((key) => {
@@ -53,6 +56,7 @@ function sameAnswers(a: QuestionFlowAnswers, b: QuestionFlowAnswers | undefined)
 
 /** 两份自由文本表是否一样。 */
 function sameNotes(a: QuestionFlowNotes, b: QuestionFlowNotes | undefined): boolean {
+  // 一边没给：视为不同
   if (b === undefined)
     return false
   const keys = Object.keys(a)
@@ -61,6 +65,7 @@ function sameNotes(a: QuestionFlowNotes, b: QuestionFlowNotes | undefined): bool
 
 /** 两次量测是否一样。不给的话每次量测都是新对象，版本号会一直空转自增。 */
 function sameViewport(a: QuestionFlowViewport | null, b: QuestionFlowViewport | null | undefined): boolean {
+  // 有一边没量过：两边都没量过才算一样
   if (a == null || b == null)
     return a === b
   return a.blockSize === b.blockSize && a.offset === b.offset
@@ -69,10 +74,12 @@ function sameViewport(a: QuestionFlowViewport | null, b: QuestionFlowViewport | 
 /** 复制一份答案表，去掉与调用方共享的引用。 */
 function cloneAnswers(source: QuestionFlowAnswers | undefined): QuestionFlowAnswers {
   const out: Record<string, readonly string[]> = {}
+  // 逐题复制选项数组，新表与来源不共享引用
   for (const [key, list] of Object.entries(source ?? {})) out[key] = [...list]
   return out
 }
 
+/** 复制一份自由文本表。 */
 function cloneNotes(source: QuestionFlowNotes | undefined): QuestionFlowNotes {
   return { ...source }
 }
@@ -123,6 +130,7 @@ export const questionFlowMachine = createMachine({
   // 挂载即量一次当前题
   entry: ['measureViewport'],
   effects: ['trackViewportSize'],
+  // 盯着外部输入的变化：受控状态、换题、题目改写、跳过开关，各自触发对应动作
   watch: ({ track, prop, context, action }) => {
     track([() => prop('status')], () => action(['syncStatus']))
     // 换题就把轨道挪过去、把视口高度换成新那一题的；被按住的选项随旧题转 inert、翻页钮可能到边界转禁用，一并松开
@@ -140,6 +148,7 @@ export const questionFlowMachine = createMachine({
     'CONTROLLED.SUBMITTED': { target: 'submitted' },
   },
   states: {
+    // 答题中：可以选项、写备注、翻页、跳过、提交；提交后进入 submitted，只剩受控回写能把它拉回
     answering: {
       effects: ['trackAutoAdvance'],
       on: {
@@ -152,11 +161,13 @@ export const questionFlowMachine = createMachine({
           { guard: 'isLastQuestion', actions: ['disarmAdvance'] },
           { target: 'answering', reenter: true, actions: ['disarmAdvance', 'goNext'] },
         ],
+        // 首题上没有上一题：只把待办清掉；否则退一题并重入以重置计时
         'PREV': [
           { guard: 'isFirstQuestion', actions: ['disarmAdvance'] },
           { target: 'answering', reenter: true, actions: ['disarmAdvance', 'goPrev'] },
         ],
         'SKIP': [{ guard: 'canSkip', actions: ['invokeSkip', 'advanceAfterSkip'] }],
+        // 受控（status 有值）时只通知外部，等外部写回 status 再转状态；非受控自己转入已提交
         'SUBMIT': [
           { guard: 'isStatusControlled', actions: ['disarmAdvance', 'invokeSubmit'] },
           { target: 'submitted', actions: ['disarmAdvance', 'invokeSubmit'] },
@@ -189,10 +200,12 @@ export const questionFlowMachine = createMachine({
         if (e.type !== 'OPTION.TOGGLE')
           return false
         const question = questionsOf(prop('questions')).find(q => q.id === e.questionId)
+        // 题目已不在场（被改写掉）：不能切换
         if (!question)
           return false
         const { max } = questionSelectionLimits(question)
         const picked = context.get('answers')[e.questionId] ?? []
+        // 单选恒可切；多选没有上限、取消已选项、或还没选满，才可切
         return (question.selectMode ?? 'single') === 'single' || max === undefined || picked.includes(e.value) || picked.length < max
       },
       // 部件自身的禁用（边界题翻页钮、答不完整的提交钮、禁用选项）只有 connect 知道，随 PRESS.START 带进来
@@ -202,11 +215,13 @@ export const questionFlowMachine = createMachine({
       },
     },
     actions: {
+      // 切换选项：单选换成这一项，多选按有无增删；单选落定后排自动前进
       toggleOption: ({ prop, context, event }) => {
         const e = event.current()
         if (e.type !== 'OPTION.TOGGLE')
           return
         const question = questionsOf(prop('questions')).find(q => q.id === e.questionId)
+        // 题目已不在场：不处理
         if (!question)
           return
         const single = (question.selectMode ?? 'single') === 'single'
@@ -218,11 +233,13 @@ export const questionFlowMachine = createMachine({
         const armed = single && prop('autoAdvance') !== false
         context.set('pendingAdvance', armed ? e.questionId : null)
       },
+      // 写入这一题的自由文本
       setNote: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'NOTE.SET')
           context.set('notes', { ...context.get('notes'), [e.questionId]: e.value })
       },
+      // 跳到指定题，夹进合法范围
       gotoIndex: ({ prop, context, event }) => {
         const e = event.current()
         if (e.type === 'GOTO')
@@ -237,6 +254,7 @@ export const questionFlowMachine = createMachine({
         context.set('index', clampQuestionIndex(clampQuestionIndex(context.get('index'), count) - 1, count))
       },
       disarmAdvance: ({ context }) => context.set('pendingAdvance', null),
+      // 记下正按住的部件键
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -249,10 +267,12 @@ export const questionFlowMachine = createMachine({
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 跳过钮整颗收起后不会再来 keyup：正按着它的话替它松开
       releaseSkipWhenHidden: ({ context, prop }) => {
         if (prop('allowSkip') === false && context.get('pressed') === 'skip')
           context.set('pressed', null)
       },
+      // 通知外部"跳过了哪一题"
       invokeSkip: ({ prop, context }) => {
         const list = questionsOf(prop('questions'))
         const index = clampQuestionIndex(context.get('index'), list.length)
@@ -277,14 +297,17 @@ export const questionFlowMachine = createMachine({
        * cell 带 isEqual，量到同一结果不会多推更新。
        */
       measureViewport: ({ refs, prop, context, flush }) => {
+        // 量一次：取当前题在轨道里的高度与位移
         const run = (): void => {
           const track = refs.get('getTrackEl')()
+          // 轨道还没挂上：清空量测，等下一轮再量
           if (!track) {
             context.set('viewport', null)
             return
           }
           const items = queryItems(track, questionFlowQuestionQuery)
           const el = items[clampQuestionIndex(context.get('index'), questionsOf(prop('questions')).length)]
+          // 当前题的节点还不在轨道里：同样清空
           if (!el) {
             context.set('viewport', null)
             return
@@ -300,6 +323,7 @@ export const questionFlowMachine = createMachine({
       // 只在受控（status 有值）时回写
       syncStatus: ({ prop, send }) => {
         const status = prop('status')
+        // 非受控：没有可回写的
         if (status === undefined)
           return
         send(status === 'submitted' ? { type: 'CONTROLLED.SUBMITTED' } : { type: 'CONTROLLED.ANSWERING' })
@@ -322,9 +346,11 @@ export const questionFlowMachine = createMachine({
 
         // 推迟一拍再挂，等轨道就位
         flush(() => {
+          // 副作用已拆除，迟到的回调不再挂观察器
           if (disposed)
             return
           const track = refs.get('getTrackEl')()
+          // 轨道还没挂上：不观察
           if (!track)
             return
           // 无布局环境没有 ResizeObserver：不再跟随尺寸变化，换题与显式 measure() 仍会重量

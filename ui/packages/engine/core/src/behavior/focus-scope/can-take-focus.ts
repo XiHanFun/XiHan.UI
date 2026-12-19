@@ -14,11 +14,15 @@ import type { Scope } from '../../kernel'
  * 写到作者节点上比机器挂载晚一个微任务，这一条正是用来等它的。
  */
 export function canTakeFocus(el: HTMLElement | null, scope: Scope): boolean {
+  // 没有节点，或还没写上 tabindex（适配器接线未完成）：接不住
   if (!el || !el.hasAttribute('tabindex'))
     return false
+  // 沿祖先链检查，任何一层藏着都接不住
   for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+    // 带 hidden 属性
     if (node.hidden)
       return false
+    // display 为 none
     if (scope.getComputedStyle(node).display === 'none')
       return false
   }

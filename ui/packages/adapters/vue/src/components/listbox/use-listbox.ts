@@ -25,6 +25,7 @@ export interface ListboxContext {
   service: Service<ListboxSchema>
 }
 
+/** 建列表框状态机并连接：标题部件的数量决定可聚焦部件的 aria-labelledby，值变化回调并进 props。 */
 export function useListbox(
   props: ListboxSchema['props'],
   onValueChange?: ListboxSchema['props']['onValueChange'],

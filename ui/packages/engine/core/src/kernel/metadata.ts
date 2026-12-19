@@ -27,6 +27,7 @@ export interface VersionInfo {
 /** 把 '1.0.0-alpha.2' 拆成数字与预发布标识;拆不动时退成 0.0.0。 */
 function parseVersion(raw: string): VersionInfo {
   const m = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/.exec(raw)
+  // 不是 x.y.z[-预发布] 的写法：退成 0.0.0
   if (!m)
     return { version: raw, major: 0, minor: 0, patch: 0, prerelease: null }
   return {
@@ -157,6 +158,7 @@ export function registerRuntimeHost(name: string, version: string): void {
  * 类型对不上甚至运行时挂掉。适配器 dev 启动时拿自身版本与 core 比对,不一致经
  * 诊断通道发一条 warn。
  */
+// 版本一致就不用提示
 export function checkLockstepVersion(name: string, version: string, coreVersion: string): void {
   if (version === coreVersion)
     return
@@ -174,18 +176,22 @@ const startedHosts = new Set<string>()
  * 适配器第一次建机器（或注册第一个元素）时调一次：登记运行时宿主（不分 dev / prod，元数据要能报出运行在哪个
  * 适配器上），dev 下再与 core 核对锁步版本，banner 为真时顺带打印启动横幅。同一适配器重复调用是空操作。
  */
+// 同一个适配器只登记一次
 export function startRuntimeHost(name: string, hostVersion: string, options: { banner?: boolean } = {}): void {
   if (startedHosts.has(name))
     return
   startedHosts.add(name)
   registerRuntimeHost(name, hostVersion)
+  // 只有开发模式才核对版本与打印横幅
   if (isDev()) {
     checkLockstepVersion(name, hostVersion, version)
+    // 调用方要求打印才打印
     if (options.banner)
       printMetadataBannerOnce()
   }
 }
 
+/** 读已登记的运行时宿主；还没有适配器登记时为 null。 */
 export function getRuntimeHost(): Readonly<RuntimeHostInfo> | null {
   return runtimeHost
 }
@@ -208,7 +214,9 @@ export function getRuntimeInfo(): RuntimeInfo {
   }
 }
 
+/** 宿主那一行文字。 */
 function hostLine(): string {
+  // 还没有适配器登记
   if (runtimeHost === null)
     return '宿主:未登记(适配器尚未启动)'
   return `宿主:${runtimeHost.name} v${runtimeHost.version}`
@@ -254,6 +262,7 @@ export function setMetadataAutoPrint(on: boolean): void {
   autoPrint = on
 }
 
+/** 是否自动打印横幅。 */
 export function isMetadataAutoPrint(): boolean {
   return autoPrint
 }
@@ -263,9 +272,11 @@ export function isMetadataAutoPrint(): boolean {
  * 默认不打(见 setMetadataAutoPrint);打也只打摘要,标志与寄语归终端那一份。
  */
 export function printMetadataBannerOnce(): void {
+  // 关着自动打印，或已经打印过
   if (!autoPrint || bannerPrinted)
     return
   bannerPrinted = true
+  // 生产环境静默
   if (!isDev())
     return
   // 这是启动摘要,不是内部调试日志;info 语义就是给它用的
@@ -275,6 +286,7 @@ export function printMetadataBannerOnce(): void {
 
 /** dev 里把摘要打到控制台,生产静默。 */
 export function printMetadataSummary(): void {
+  // 只在开发模式打印
   if (isDev())
     // 这是用户主动调用的信息横幅，不是内部调试日志；info 语义就是给它用的
     // eslint-disable-next-line no-console
@@ -283,6 +295,7 @@ export function printMetadataSummary(): void {
 
 /** dev 里把详细信息打到控制台,生产静默。 */
 export function printMetadataDetails(): void {
+  // 只在开发模式打印
   if (isDev())
     // 同上：显式调用的信息输出
     // eslint-disable-next-line no-console

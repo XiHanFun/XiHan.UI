@@ -93,7 +93,9 @@ export class XhLogElement extends XhElement {
     { scope: this.logScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 运行时配置只建一次；已有就沿用。 */
   private ensureConfig(): void {
+    // 已经建过：沿用
     if (this.config)
       return
     this.config = createRuntimeConfig({ scope: this.logScope, idGenerator: this.idGen })
@@ -107,6 +109,7 @@ export class XhLogElement extends XhElement {
     svc.refs.set('getContentEl', () => this.getPart('content'))
   }
 
+  /** 把元素上的 property 整理成连接层的视图属性。 */
   private viewProps(): LogProps {
     return {
       rows: this.rows,
@@ -120,6 +123,7 @@ export class XhLogElement extends XhElement {
   /** 带 ansi 属性的行：原文换了就按 SGR 重拆成 segment 节点，没换只重铺属性。 */
   #paintAnsi(line: HTMLElement, api: LogApi): void {
     const current = line.textContent ?? ''
+    // 原文变了（作者改了行内容）才重新拆段；没变就保持现有的 span
     if (this.#ansiText.get(line) !== current) {
       const segments = parseAnsi(current)
       const doc = line.ownerDocument
@@ -142,6 +146,7 @@ export class XhLogElement extends XhElement {
     service?.send({ type: 'SCROLL_TO_BOTTOM' })
   }
 
+  /** 每次刷新：连接 api，让粘底句柄按当前节点重绑，把各部件属性写到作者节点上。 */
   protected wire(): void {
     const api = connectLog(this.ctrl.service, this.configured('log', this.viewProps()), wcNormalize)
 
@@ -158,6 +163,7 @@ export class XhLogElement extends XhElement {
     // 多实例 part 逐个打，行有几条打几条；级别取作者写在节点上的 level
     for (const el of this.getParts('line')) {
       this.spreader.spread(el, api.getLineProps({ level: lineLevel(el) }))
+      // 带 ansi 属性的行按 SGR 拆成着色的段
       if (el.hasAttribute('ansi'))
         this.#paintAnsi(el, api)
     }

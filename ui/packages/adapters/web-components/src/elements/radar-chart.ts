@@ -141,6 +141,7 @@ export class XhRadarChartElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 汇总元素上的各项属性与回调，交给机器作为 props */
   private machineProps(): Partial<RadarChartSchema['props']> {
     return {
       data: this.data,
@@ -229,6 +230,7 @@ export class XhRadarChartElement extends XhElement {
   #tooltipKey = ''
   readonly #a11y = new ChartA11yPainter()
 
+  /** 把机器状态接到作者的节点上：根、标题、视口，再画图例、绘图区、提示框与空态，最后铺摘要与数据表。 */
   protected wire(): void {
     const api = connectRadarChart(this.ctrl.service, wcNormalize)
     const root = this.put('root', api.getRootProps())
@@ -236,25 +238,31 @@ export class XhRadarChartElement extends XhElement {
     this.put('viewport', api.getViewportProps())
 
     const legend = this.put('legend', api.getLegendProps())
+    // 有图例节点才画
     if (legend)
       this.#paintLegend(legend, api)
 
     const plot = this.put('plot', api.getPlotProps())
+    // 有绘图区节点才画：背景层、准线、数据层、焦点环按这个次序叠放
     if (plot)
       this.#paintPlot(plot, [...api.scene.layers.back, ...api.overlay.under, ...api.scene.layers.data, ...api.overlay.over], api)
 
     const tooltip = this.put('tooltip', api.getTooltipProps())
+    // 有提示框节点才画缺省内容
     if (tooltip)
       this.#paintTooltip(tooltip, api)
 
     const empty = this.put('empty', api.getEmptyProps())
+    // 作者没往空态里写内容：由元素写上文案
     if (empty && !hasAuthorContent(empty)) {
       const [own] = generatedChildren(empty)
       const span = own ?? empty.appendChild(createGeneratedElement(empty.ownerDocument, 'span'))
+      // 文案没变就不写，免得无谓触发更新
       if (span.textContent !== api.emptyText)
         span.textContent = api.emptyText
     }
 
+    // 有根节点才铺无障碍的摘要与数据表
     if (root)
       this.#a11y.paint(root, api, this.spreader)
   }
@@ -270,11 +278,13 @@ export class XhRadarChartElement extends XhElement {
     reconcile(parent, marks, this.#keys, mark => mark.key, (mark, reuse) => this.#paintMark(parent.ownerDocument, mark, reuse, api))
   }
 
+  /** 把一个场景标记画成 SVG 节点：同标签的旧节点复用，否则新建。 */
   #paintMark(doc: Document, mark: ChartMark, reuse: Element | undefined, api: RadarChartApi): Element {
     const tag = api.markTag(mark)
     const node = reuse?.localName === tag ? reuse : doc.createElementNS(SVG_NS, tag)
     node.setAttribute(GEN_ATTR, '')
     this.spreader.spread(node as HTMLElement, api.getMarkProps(mark))
+    // 分组递归画子标记，文字标记写文字，其余图形只靠属性里的路径
     if (mark.kind === 'group')
       this.#paintMarks(node, mark.children, api)
     else if (mark.kind === 'text' && node.textContent !== mark.text)
@@ -292,6 +302,7 @@ export class XhRadarChartElement extends XhElement {
       node.setAttribute(GEN_ATTR, '')
       this.spreader.spread(node as HTMLElement, api.getPatternProps(pattern))
       let line = generatedChildren(node)[0]
+      // 这个纹理还没有那条线：补一条
       if (!line) {
         line = doc.createElementNS(SVG_NS, 'path')
         line.setAttribute(GEN_ATTR, '')
@@ -308,12 +319,14 @@ export class XhRadarChartElement extends XhElement {
     const doc = legend.ownerDocument
     reconcile(legend, api.legendItems, this.#keys, item => item.id, (item, reuse) => {
       const button = reuse instanceof HTMLButtonElement ? reuse : createGeneratedElement(doc, 'button')
+      // 新建的按钮补上色标与名字两个 span
       if (!reuse)
         button.append(doc.createElement('span'), doc.createElement('span'))
       const [swatch, label] = Array.from(button.children) as HTMLElement[]
       this.spreader.spread(button, api.getLegendItemProps(item))
       this.spreader.spread(swatch!, api.getLegendSwatchProps(item))
       this.spreader.spread(label!, api.getLegendLabelProps(item))
+      // 名字没变就不写
       if (label!.textContent !== item.name)
         label!.textContent = item.name
       return button
@@ -322,14 +335,18 @@ export class XhRadarChartElement extends XhElement {
 
   /** 提示框留空时写缺省内容：头部是指标名，每个可见实体一行；激活的实体换了也要重写，那一行带着 data-current。 */
   #paintTooltip(tooltip: HTMLElement, api: RadarChartApi): void {
+    // 作者自己往提示框里写了内容：不覆盖
     if (hasAuthorContent(tooltip))
       return
     const model = api.tooltip
     const key = model ? JSON.stringify([model.header, api.active?.seriesId ?? null, model.rows.map(row => [row.seriesId, row.value, row.name, row.slot])]) : ''
+    // 内容与上次一致，且生成节点的有无也对得上：不重写
     if (key === this.#tooltipKey && (generatedChildren(tooltip).length > 0) === (model != null))
       return
     this.#tooltipKey = key
+    // 先清掉上次生成的节点
     for (const node of generatedChildren(tooltip)) node.remove()
+    // 没有激活的顶点：提示框留空
     if (!model)
       return
     const doc = tooltip.ownerDocument

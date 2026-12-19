@@ -33,13 +33,16 @@ export interface XlsxHeaderLayout {
   readonly breadth: number
 }
 
+/** 取节点纵向占几层，默认 1；不是正整数抛 invalid-header。 */
 function spanOf(node: XlsxHeaderNode, path: readonly number[]): number {
   const span = node.span ?? 1
+  // span 不是正整数
   if (!Number.isInteger(span) || span < 1)
     throw new XlsxError('invalid-header', { path, span })
   return span
 }
 
+/** 整棵树纵向一共几层：每个节点自己的层数加上它最深的下级。 */
 function depthOf(nodes: readonly XlsxHeaderNode[], path: readonly number[]): number {
   let depth = 0
   nodes.forEach((node, index) => {
@@ -58,8 +61,10 @@ export function headerRows(tree: readonly XlsxHeaderNode[], options: XlsxHeaderO
   const depth = depthOf(tree, [])
   const placed: { level: number, offset: number, levels: number, width: number, cell: XlsxCell | null }[] = []
 
+  // 深度优先放置节点，返回这一组节点横向占的列数（叶子各占一列）
   function walk(nodes: readonly XlsxHeaderNode[], level: number, offset: number): number {
     let width = 0
+    // 先递归下级得到自己的宽度，再登记自己
     for (const node of nodes) {
       const children = node.children ?? []
       const span = node.span ?? 1
@@ -74,12 +79,15 @@ export function headerRows(tree: readonly XlsxHeaderNode[], options: XlsxHeaderO
   const byRow = options.axis !== 'row'
   const rows: (XlsxCell | null)[][] = Array.from({ length: byRow ? depth : breadth }, () => Array.from<XlsxCell | null>({ length: byRow ? breadth : depth }).fill(null))
   const merges: XlsxMerge[] = []
+  // 把放好的节点落到二维格里
   for (const entry of placed) {
+    // 没有单元格内容的节点只占位，不落格
     if (entry.cell === null)
       continue
     const row = byRow ? entry.level : entry.offset
     const column = byRow ? entry.offset : entry.level
     rows[row]![column] = entry.cell
+    // 横跨或纵占超过一格才产出合并区
     if (entry.levels > 1 || entry.width > 1) {
       merges.push(byRow
         ? { row, column, rowSpan: entry.levels, columnSpan: entry.width }

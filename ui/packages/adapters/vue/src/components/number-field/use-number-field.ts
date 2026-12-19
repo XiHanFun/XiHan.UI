@@ -20,6 +20,7 @@ export interface NumberFieldContext {
   api: ComputedRef<NumberFieldApi>
 }
 
+/** 建数字输入框的机器：标题部件在场数记在 labelCount 里并同步给机器，返回响应式的 connect api。 */
 export function useNumberField(
   props: NumberFieldSchema['props'],
   onValueChange?: NumberFieldSchema['props']['onValueChange'],

@@ -20,11 +20,15 @@ type ColumnsByBreakpoint = Exclude<MasonryColumns, number>
  * 缺失的档会静默退回默认列数，而作者无法察觉是哪里写错了。
  */
 const COLUMNS_CONVERTER = {
+  // 列数属性：整数是各档同一个列数，JSON 对象是逐档列数，其余写法视为没写
   fromAttribute: (v: string | null) => {
+    // 属性缺席：交给默认列数
     if (v === null)
       return undefined
+    // 不是对象写法：按整数列数解析
     if (!v.trimStart().startsWith('{'))
       return Number(v)
+    // 对象写法：JSON 解析，解析失败或不是普通对象就当没写
     try {
       const parsed: unknown = JSON.parse(v)
       return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -80,6 +84,7 @@ export class XhMasonryElement extends XhElement {
   /** 当前挂着尺寸观察器的节点，与新一轮比对后才决定要不要重挂。 */
   private observed: readonly HTMLElement[] = []
 
+  /** 连接进文档时建尺寸观察器，尺寸变了就请求重新接线。 */
   override connectedCallback(): void {
     super.connectedCallback()
     const win = this.ownerDocument.defaultView
@@ -88,6 +93,7 @@ export class XhMasonryElement extends XhElement {
       this.observer = new win.ResizeObserver(() => this.requestUpdate())
   }
 
+  /** 离开文档时停掉尺寸观察器并清空观察名单。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.observer?.disconnect()
@@ -98,7 +104,9 @@ export class XhMasonryElement extends XhElement {
   /** 按首次见到的先后排好当前在场的项。 */
   private orderedItems(): HTMLElement[] {
     const items = this.getParts('item')
+    // 第一次见到的项记下先后序号，之后顺序以它为准
     for (const el of items) {
+      // 新出现的项：分配序号
       if (!this.seen.has(el))
         this.seen.set(el, this.nextSeq++)
     }
@@ -110,12 +118,15 @@ export class XhMasonryElement extends XhElement {
     const cursors = columns.map(() => 0)
     items.forEach((el, index) => {
       const which = assign[index]
+      // 没有落格结果：不搬
       if (which == null)
         return
       const column = columns[which]
+      // 对应的列不存在：不搬
       if (!column)
         return
       const at = cursors[which]!
+      // 位置不对才搬，对得上就原地不动
       if (column.children[at] !== el)
         column.insertBefore(el, column.children[at] ?? null)
       cursors[which] = at + 1
@@ -124,18 +135,23 @@ export class XhMasonryElement extends XhElement {
 
   /** 把尺寸观察器挂到这一批节点上。节点没变就不重挂：重挂会白白多跑一轮回调。 */
   private observeSizes(nodes: readonly HTMLElement[]): void {
+    // 没有观察器（无布局环境）：不观察
     if (!this.observer)
       return
     const changed = nodes.length !== this.observed.length || nodes.some((el, i) => el !== this.observed[i])
+    // 节点没变：不重挂
     if (!changed)
       return
     this.observer.disconnect()
+    // 容器与每一项都要观察，项高变化才会触发重排
     for (const el of nodes) this.observer.observe(el)
     this.observed = [...nodes]
   }
 
+  /** 每次刷新：按档位算列数、量高度、给各项分配列，把属性写到作者节点上并搬进各列。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写根部件：无事可做
     if (!root)
       return
 
@@ -147,6 +163,7 @@ export class XhMasonryElement extends XhElement {
       sequential: this.sequential,
     } satisfies MasonryProps, wcNormalize)
     this.spreader.spread(root, api.getRootProps())
+    // 作者没写列节点：无处可放，只写根属性
     if (!columnEls.length)
       return
 

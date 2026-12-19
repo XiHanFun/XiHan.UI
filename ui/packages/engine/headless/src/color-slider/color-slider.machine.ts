@@ -47,6 +47,7 @@ function currentHsva(params: MachineParams): ColorHsva {
 function applyHsva(params: MachineParams, next: ColorHsva): void {
   const { context, prop } = params
   const format = colorResolveFormat(prop('format') as string | undefined)
+  // 格式写错不落值
   if (!format)
     return
   const alpha = colorSliderAlpha({ alpha: prop('alpha'), channel: prop('channel') })
@@ -72,6 +73,7 @@ export function colorSliderTrackGradient(hsva: ColorHsva, channel: ColorChannel,
 
 /** 渐变的色标：色相走满七段等分角度，其余通道两端各一色。 */
 export function colorSliderTrackStops(hsva: ColorHsva, channel: ColorChannel): string[] {
+  // 色相走满一圈，取七个色标
   if (channel === 'hue')
     return [0, 60, 120, 180, 240, 300, 360].map(colorHueCss)
   const range = colorChannelRange(channel)
@@ -104,8 +106,10 @@ export function colorSliderSliderProps(service: Service<ColorSliderSchema>): Sli
     readOnly: !!prop('readOnly'),
     invalid: !!prop('invalid'),
     size: prop('size'),
+    // 滑杆推来新值：是有限数字才转成通道设值
     onValueChange: ({ value }) => {
       const next = value[0]
+      // 不是有限数字：忽略
       if (Number.isFinite(next))
         send({ type: 'CHANNEL.SET', value: next! })
     },
@@ -145,7 +149,9 @@ export const colorSliderMachine = createMachine({
       canInteract: ({ prop }) => !prop('disabled') && !prop('readOnly'),
     },
     actions: {
+      /** 表单重置：值回到默认，非受控时锚一并重置。 */
       resetToDefault: (params) => {
+        // 非受控才重置锚；受控时锚由外部给的值反解
         if (params.prop('value') === undefined)
           params.context.reset('anchor')
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
@@ -157,11 +163,13 @@ export const colorSliderMachine = createMachine({
         if (e.type !== 'VALUE.SET')
           return
         const rgba = colorParse(e.value)
+        // 解析不出：原地不动
         if (!rgba)
           return
         applyHsva(params, colorRgbaToHsva(rgba, currentHsva(params).h))
       },
 
+      /** 按通道设值：把工作色的本通道改成目标数值。 */
       setChannel: (params) => {
         const e = params.event.current()
         if (e.type !== 'CHANNEL.SET')

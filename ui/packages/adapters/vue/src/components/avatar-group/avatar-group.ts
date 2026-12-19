@@ -20,6 +20,7 @@ export const XhAvatarGroupRoot = defineComponent({
     maxVisible: { type: Number },
     size: { type: String as PropType<Size> },
   },
+  // 没有状态机：合并全局缺省后由 connect 算出根属性，并提供给溢出项
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('avatar-group', props)
@@ -31,6 +32,7 @@ export const XhAvatarGroupRoot = defineComponent({
 
 export const XhAvatarGroupOverflowItem = defineComponent({
   name: 'XhAvatarGroupOverflowItem',
+  // 溢出项：展示被折叠起来的数量
   setup(_, { slots }) {
     const ctx = useAvatarGroupContext()
     // 「+N」的文本由作者写进插槽

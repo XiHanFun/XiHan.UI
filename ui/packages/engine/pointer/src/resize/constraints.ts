@@ -35,6 +35,7 @@ export function clampSize(size: Size, c?: ResizeConstraints): Size {
  * 比例不是正数就原样返回——0 与负数算出来的另一轴没有意义。
  */
 export function applyAspectRatio(size: Size, ratio: number | undefined, axis: 'width' | 'height'): Size {
+  // 没给比例，或比例不是正数：不处理
   if (ratio == null || !Number.isFinite(ratio) || ratio <= 0)
     return size
   return axis === 'width'
@@ -44,6 +45,7 @@ export function applyAspectRatio(size: Size, ratio: number | undefined, axis: 'w
 
 /** 宽高各自吸附到 step 的整数倍。step 不是正数就原样返回。 */
 export function snapSize(size: Size, step: number | undefined): Size {
+  // 没给步长，或步长不是正数：不吸附
   if (step == null || !Number.isFinite(step) || step <= 0)
     return size
   return {
@@ -52,10 +54,12 @@ export function snapSize(size: Size, step: number | undefined): Size {
   }
 }
 
+/** 上限缺省视为无穷大，非有限值同样不设限。 */
 function upper(value: number | undefined): number {
   return value != null && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY
 }
 
+/** 非有限数按 0。 */
 export function finite(value: number): number {
   return Number.isFinite(value) ? value : 0
 }

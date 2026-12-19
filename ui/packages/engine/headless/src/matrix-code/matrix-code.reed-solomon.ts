@@ -38,29 +38,36 @@ export function createReedSolomon(primitive: number, firstRoot: number, bits = 8
   const exp = new Uint16Array(order * 2)
   const log = new Uint16Array(size)
   let x = 1
+  // 指数表与对数表：从 1 起每次乘 α（左移一位），超出域大小就异或本原多项式折回域内
   for (let i = 0; i < order; i++) {
     exp[i] = x
     log[x] = i
     x <<= 1
+    // 溢出域的位宽：异或本原多项式折回
     if (x & size)
       x ^= primitive
   }
+  // 后半段复制前半段：乘法取指数时下标相加不用再取模
   for (let i = order; i < order * 2; i++) exp[i] = exp[i - order]!
 
   const multiply = (a: number, b: number): number => (a === 0 || b === 0 ? 0 : exp[log[a]! + log[b]!]!)
 
   /** 生成多项式的系数，首项常数 1 不入表；长度 = degree。 */
   const divisors = new Map<number, number[]>()
+  // 取 degree 次生成多项式的系数，同一次数只算一次、结果缓存
   function divisor(degree: number): number[] {
     const cached = divisors.get(degree)
+    // 命中缓存
     if (cached)
       return cached
     const result = Array.from<number>({ length: degree }).fill(0)
     result[degree - 1] = 1
     let root = exp[firstRoot]!
+    // 依次乘上因子 (x − α^(firstRoot + i))，系数就地更新
     for (let i = 0; i < degree; i++) {
       for (let j = 0; j < degree; j++) {
         result[j] = multiply(result[j]!, root)
+        // 相邻两项的异或相当于乘 x 再相加
         if (j + 1 < degree)
           result[j] = result[j]! ^ result[j + 1]!
       }
@@ -70,9 +77,11 @@ export function createReedSolomon(primitive: number, firstRoot: number, bits = 8
     return result
   }
 
+  // 用数据多项式除以生成多项式，余式就是 degree 个纠错码字
   function remainder(data: readonly number[], degree: number): number[] {
     const gen = divisor(degree)
     const result = Array.from<number>({ length: degree }).fill(0)
+    // 长除：每个数据字与余式最高位异或得到因子，余式前移一位，再按因子累减生成式
     for (const word of data) {
       const factor = word ^ result.shift()!
       result.push(0)

@@ -53,6 +53,7 @@ function endLabel(index: TimeRangePickerEndIndex, translations: Pick<typeof TIME
   return index === 0 ? translations.startTime : translations.endTime
 }
 
+/** 把时间范围选择器的机器状态翻成 api：两端的值、段位与时列的读数，各部件的属性与事件处理，以及快捷选项和键盘导航。 */
 export function connectTimeRangePicker<T extends PropTypes>(
   service: Service<TimeRangePickerSchema>,
   normalize: NormalizeProps<T>,
@@ -78,9 +79,11 @@ export function connectTimeRangePicker<T extends PropTypes>(
   // 后者依赖运行环境的默认 locale 与 ICU 数据完整度，同一份代码会产出不同 DOM。
   const translations = resolveTranslations(TIME_RANGE_PICKER_EN_US, prop('translations'))
 
+  // 原始值可能带空位（只填了终点时是 ['', 终点]）；对外的 value 裁掉尾部空位，两端各自按下标取
   const rawValue = context.get('value')
   const value = trimTimeRangeHoles(rawValue)
   const ends: readonly [string, string] = [timeRangePickerEndAt(rawValue, 0), timeRangePickerEndAt(rawValue, 1)]
+  // 两端各自的段缓冲：值凑不成完整时间时，已填的几段留在这里
   const storedDrafts = context.get('drafts')
   const drafts: readonly [TimeDraft, TimeDraft] = [
     resolveTimeDraft(ends[0], storedDrafts[0]),
@@ -169,8 +172,10 @@ export function connectTimeRangePicker<T extends PropTypes>(
 
   const presetAnchor = frame.presetAnchorOf(presets)
 
+  // 点快捷选项：把两端整份写进去，来源标记为 preset，机器据此写完收起浮层
   const pickPreset = (next: string): void => {
     const preset = presets.find(p => p.value === next)
+    // 不可编辑、选项不存在、被禁用，或时刻不成立：按下不写值
     if (!editable || !preset || preset.disabled || preset.times == null)
       return
     send({ type: 'VALUE.SET', value: [...preset.times], src: 'preset' })
@@ -195,6 +200,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
   /** 列内移动，走到尽头回绕；界外格自报 aria-disabled，导航自动跳过。 */
   const moveInColumn = (content: HTMLElement, intent: NavIntent): void => {
     const column = focusedColumn ?? (columnGroups[0].columns[0] ? { index: 0 as const, unit: columnGroups[0].columns[0].unit } : null)
+    // 一列都没有可落（起点那组没有列）：不动
     if (column == null)
       return
     const list = itemsIn(findTimeRangePickerColumn(content, column.index, column.unit))
@@ -212,6 +218,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
         ? live[live.length - 1]
         : live[from + (intent === 'next' ? 1 : -1)]
     const unit = itemValue(target ?? null) as TimePickerColumnUnit | null
+    // 已在两头、再往外没有列可去，或目标列没带单位声明：不动
     if (!target || unit == null)
       return
     const index = indexOfColumn(target)
@@ -222,10 +229,12 @@ export function connectTimeRangePicker<T extends PropTypes>(
 
   /** 确认键：认焦点当下所在的那一格，自报禁用的不认。 */
   const commitFocused = (content: HTMLElement): void => {
+    // 焦点不在任何一格上：没有可确认的
     if (focusedColumn == null || focusedItem == null)
       return
     const el = itemsIn(findTimeRangePickerColumn(content, focusedColumn.index, focusedColumn.unit))
       .find(option => itemValue(option) === focusedItem)
+    // 那一格已不在 DOM 里，或自报禁用：不提交
     if (!el || isItemDisabled(el))
       return
     send({ type: 'ITEM.SELECT', index: focusedColumn.index, unit: focusedColumn.unit, value: focusedItem })
@@ -339,6 +348,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       })
     },
 
+    // 一个时间段：spinbutton 语义，读数来自所在端的段缓冲；焦点锚点与 Tab 位按组内 roving 给
     getSegmentProps: ({ index, segment }) => {
       // 这一段此刻参不参与显示；不参与的收起而不是卸载，granularity 改回去时要原地复现
       const active = segments.includes(segment)
@@ -371,6 +381,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
         // 每组只占一个 Tab 位，段之间靠左右键走；禁用时连 -1 都不给，整份控件退出 Tab 序列
         'tabindex': disabled || !active ? undefined : (segmentAnchorAt(index) === segment ? 0 : -1),
         'onFocus': () => send({ type: 'SEGMENT.FOCUS', index, segment }),
+        // 本段失焦：只有它仍是焦点锚点时才通知机器清掉锚点
         'onBlur': () => {
           // 判据是本段当下正持有焦点锚点：段间移动时旧段的 blur 先于新段的 focus 派发，
           // 无条件清会把刚记下的锚点抹掉
@@ -452,6 +463,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
           pressed: pressed === 'clear',
           press: clearPress,
           label: translations.clearTrigger,
+          // 点清空钮：先清值，再单独通知 onClear，最后把焦点送回输入行
           onClear: (event: MouseEvent) => {
             send({ type: 'VALUE.CLEAR' })
             // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -506,6 +518,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       'aria-hidden': !open || undefined,
       // 收起时留在 DOM 只隐藏，不卸载作者节点
       'hidden': !open || undefined,
+      // 键盘全在 content 上收口：焦点在快捷选项列里时那一列自己处理，其余交给时列的方向键与确认键
       'onKeyDown': (event: KeyboardEvent) => {
         // Tab 不在这里收口：焦点按 Tab 序列在两组列与快捷选项列之间走，
         // 走出浮层时由消解层的焦点外移判定收起，且不抢回焦点
@@ -533,6 +546,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       'onKeyDown': (event: KeyboardEvent) => frame.presetGroupKeyDown(event, { onPick: pickPreset }),
     }),
 
+    // 快捷选项：选中看当前两端是否正好等于这条的时刻；禁用来自整体禁用或这条自己不成立
     getPresetProps: ({ value: option }) => {
       const preset = presets.find(p => p.value === option)
       const presetDisabled = disabled || !!preset?.disabled
@@ -601,6 +615,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       })
     },
 
+    // 一格时间选项：选中看这一端这一段的值，禁用由可选集合与作者钩子判定，高亮看焦点锚点
     getItemProps: ({ index, unit, value: option }) => {
       const selected = itemSelected({ index, unit, value: option })
       const optionDisabled = itemDisabled({ index, unit, value: option })
@@ -626,6 +641,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
         'tabindex': anchorOf(index, unit) === option ? 0 : -1,
         // 按住的回执与选中同一道门：只读、越界与作者钩子判不可选的都不进
         ...press(`item:${index}:${unit}:${option}`, optionDisabled || readOnly),
+        // 点击：禁用的格不写值
         'onClick': () => {
           if (!optionDisabled)
             send({ type: 'ITEM.SELECT', index, unit, value: option })

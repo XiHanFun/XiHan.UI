@@ -73,14 +73,17 @@ export function withSeverity<C extends string>(
   overrides?: Readonly<Partial<Record<C, IssueSeverity | 'off'>>>,
 ): SchemaIssue<C>[] {
   const result: SchemaIssue<C>[] = []
+  // 严重程度的优先级：调用方 overrides、问题自带、默认表、最后是 error
   for (const issue of issues) {
     const severity = (overrides && own(overrides, issue.code)) ?? issue.severity ?? own(table, issue.code) ?? 'error'
+    // 定为 off 的问题直接丢弃
     if (severity !== 'off')
       result.push({ ...issue, severity })
   }
   return result
 }
 
+/** 只取对象自己的属性，避免读到原型链上的键。 */
 function own<V>(record: Readonly<Partial<Record<string, V>>>, key: string): V | undefined {
   return Object.hasOwn(record, key) ? record[key] : undefined
 }
@@ -103,6 +106,7 @@ export function createIssueSink<C extends string = string>(defaults: { readonly 
   const issues: SchemaIssue<C>[] = []
   return {
     issues,
+    // 记一条问题：path 拷贝一份；target 取问题自带的，没有就用收集器缺省的；severity 与 params 有值才写
     report(code, path, details = {}) {
       const target = details.target ?? defaults.target
       issues.push({
@@ -134,18 +138,22 @@ export interface ObjectRule {
  * 返回对象本身（不拷贝）。以下各 read 函数都把 undefined 视为缺省，返回 undefined 且不报问题，必填由这里的 required 管。
  */
 export function readObject(sink: IssueReporter, value: unknown, path: JsonPath, rule: ObjectRule = {}): Readonly<Record<string, unknown>> | undefined {
+  // 没给值：视为缺省，不报问题
   if (value === undefined)
     return undefined
+  // 不是普通对象
   if (!isPlainObject(value)) {
     sink.report('invalid-type', path, { params: { expected: 'object' } })
     return undefined
   }
+  // 给了 allowed 就把没登记的键都报出来
   if (rule.allowed) {
     for (const key of Object.keys(value)) {
       if (!rule.allowed.includes(key))
         sink.report('unknown-key', [...path, key])
     }
   }
+  // 必填键缺失（键不存在，或值是 undefined）
   for (const key of rule.required ?? []) {
     if (!Object.hasOwn(value, key) || value[key] === undefined)
       sink.report('required', [...path, key])
@@ -155,8 +163,10 @@ export function readObject(sink: IssueReporter, value: unknown, path: JsonPath, 
 
 /** 读取数组：不是数组报 invalid-type。 */
 export function readArray(sink: IssueReporter, value: unknown, path: JsonPath): readonly unknown[] | undefined {
+  // 没给值：视为缺省，不报问题
   if (value === undefined)
     return undefined
+  // 不是数组
   if (!Array.isArray(value)) {
     sink.report('invalid-type', path, { params: { expected: 'array' } })
     return undefined
@@ -166,12 +176,15 @@ export function readArray(sink: IssueReporter, value: unknown, path: JsonPath): 
 
 /** 读取字符串：不是字符串报 invalid-type；nonEmpty 时空串报 empty 并返回 undefined。 */
 export function readString(sink: IssueReporter, value: unknown, path: JsonPath, rule: { readonly nonEmpty?: boolean } = {}): string | undefined {
+  // 没给值：视为缺省，不报问题
   if (value === undefined)
     return undefined
+  // 不是字符串
   if (typeof value !== 'string') {
     sink.report('invalid-type', path, { params: { expected: 'string' } })
     return undefined
   }
+  // 要求非空：空串报 empty
   if (rule.nonEmpty && value === '') {
     sink.report('empty', path)
     return undefined
@@ -189,20 +202,25 @@ export interface NumberRule {
 
 /** 读取有限数字：不是有限数字报 invalid-type，不是整数报 not-integer，越界报 out-of-range（参数带上界限）。 */
 export function readNumber(sink: IssueReporter, value: unknown, path: JsonPath, rule: NumberRule = {}): number | undefined {
+  // 没给值：视为缺省，不报问题
   if (value === undefined)
     return undefined
+  // 不是有限数字（NaN、Infinity 也不行）
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     sink.report('invalid-type', path, { params: { expected: 'number' } })
     return undefined
   }
+  // 要求整数
   if (rule.integer && !Number.isInteger(value)) {
     sink.report('not-integer', path)
     return undefined
   }
+  // 越界：min、max 含边界，exclusiveMin 不含
   if ((rule.min !== undefined && value < rule.min)
     || (rule.max !== undefined && value > rule.max)
     || (rule.exclusiveMin !== undefined && value <= rule.exclusiveMin)) {
     const params: Record<string, number> = {}
+    // 报出越界时，参数只带实际设了的界限
     for (const key of ['min', 'max', 'exclusiveMin'] as const) {
       if (rule[key] !== undefined)
         params[key] = rule[key]
@@ -215,8 +233,10 @@ export function readNumber(sink: IssueReporter, value: unknown, path: JsonPath, 
 
 /** 读取布尔：不是布尔报 invalid-type。 */
 export function readBoolean(sink: IssueReporter, value: unknown, path: JsonPath): boolean | undefined {
+  // 没给值：视为缺省，不报问题
   if (value === undefined)
     return undefined
+  // 不是布尔
   if (typeof value !== 'boolean') {
     sink.report('invalid-type', path, { params: { expected: 'boolean' } })
     return undefined
@@ -226,8 +246,10 @@ export function readBoolean(sink: IssueReporter, value: unknown, path: JsonPath)
 
 /** 读取限定取值：不在 choices 里报 invalid-option（参数带上 choices）。 */
 export function readOneOf<T extends JsonPrimitive>(sink: IssueReporter, value: unknown, path: JsonPath, choices: readonly T[]): T | undefined {
+  // 没给值：视为缺省，不报问题
   if (value === undefined)
     return undefined
+  // 不在可选值里
   if (!choices.includes(value as T)) {
     sink.report('invalid-option', path, { params: { choices } })
     return undefined
@@ -237,9 +259,11 @@ export function readOneOf<T extends JsonPrimitive>(sink: IssueReporter, value: u
 
 /** 读取任意 JSON 值：不是 JSON 报 invalid-value（参数 pointer 指出第一处非 JSON 的位置，相对这个值）。 */
 export function readJson(sink: IssueReporter, value: unknown, path: JsonPath): JsonValue | undefined {
+  // 没给值：视为缺省，不报问题
   if (value === undefined)
     return undefined
   const violation = findJsonViolation(value)
+  // 不是合法 JSON
   if (violation !== undefined) {
     sink.report('invalid-value', path, { params: { pointer: violation } })
     return undefined
@@ -262,8 +286,10 @@ export function checkUniqueKeys<T>(
   let unique = true
   items.forEach((item, index) => {
     const key = keyOf(item, index)
+    // keyOf 给出 undefined 的项不参与查重
     if (key === undefined)
       return
+    // 这个键已经出现过：这一项算重复，问题落在这一项的下标上
     if (seen.has(key)) {
       sink.report(code, [...path, index], { params: { key } })
       unique = false

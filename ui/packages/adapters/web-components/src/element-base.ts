@@ -39,6 +39,7 @@ export interface ElementStructure<H> extends StructureSpec {
  * 宿主重新接线、写属性、该节点改子节点、再次命中观察器会形成环。
  */
 function touchesParts(record: MutationRecord): boolean {
+  // 只看进出的节点自身或其子树里有没有角色节点
   for (const list of [record.addedNodes, record.removedNodes]) {
     for (const node of Array.from(list)) {
       if (node.nodeType === 1 && containsPart(node as Element))
@@ -54,6 +55,7 @@ function touchesParts(record: MutationRecord): boolean {
  */
 const AUTHORED_ATTRS = ['value', 'name', 'data-path', 'disabled', 'aria-disabled', 'data-icon-only'] as const
 
+/** 这条变动是否改写了作者在角色节点上写的身份声明（value、name、disabled 等）。 */
 function rewritesDeclaration(record: MutationRecord): boolean {
   if (record.type !== 'attributes' || !record.attributeName)
     return false
@@ -63,6 +65,7 @@ function rewritesDeclaration(record: MutationRecord): boolean {
 
 /** 两份字段接线是否相同：字段每帧都下发，相同时不再排更新。 */
 function sameWiring(a: FieldControlWiring | undefined, b: FieldControlWiring | undefined): boolean {
+  // 有一边为空：两边都空才算相同
   if (!a || !b)
     return a === b
   return a.labelId === b.labelId && a.describedBy === b.describedBy && a.invalid === b.invalid
@@ -97,6 +100,7 @@ export abstract class XhElement extends XhReactiveElement {
 
   /** `<xh-field>` 发现作用域内的库内控件后调用，undefined 收回；不是公开的业务写值入口。 */
   setFieldWiring(wiring: FieldControlWiring | undefined): void {
+    // 字段接线没变：不排更新
     if (sameWiring(this.fieldWiring, wiring))
       return
     this.fieldWiring = wiring
@@ -137,8 +141,10 @@ export abstract class XhElement extends XhReactiveElement {
     const wiring = this.fieldWiring
     const ctor = this.constructor as typeof XhElement
     const target = ctor.fieldTarget
+    // 没有接线目标、本元素不接受字段接线，或这份属性不属于本元素自己的部件：原样返回
     if (!wiring || !target || !this.acceptsFieldWiring() || props['data-scope'] !== ctor.partContract?.anatomy.name)
       return props
+    // 不是接线目标部件：原样返回
     if (!target.parts.includes(props['data-part'] as string))
       return props
     const attrs = target.kind === 'state' ? fieldStateAttrs(wiring) : fieldGroupAttrs(wiring)
@@ -159,6 +165,7 @@ export abstract class XhElement extends XhReactiveElement {
    */
   protected withAuthoredName(el: HTMLElement, props: Record<string, unknown>): Record<string, unknown> {
     let authored = this.authoredNames.get(el)
+    // 头一回见到这个部件：记下作者是否已写名字
     if (authored === undefined) {
       authored = el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')
       this.authoredNames.set(el, authored)
@@ -172,15 +179,19 @@ export abstract class XhElement extends XhReactiveElement {
    * 这份接线转交给那台组件，由它与自己的根属性合并后一次铺上——两台 spreader 不同时写一个节点。
    */
   protected readonly spreader: Spreader = {
+    // 铺属性：先并入字段接线；后面按节点是否被嵌套组件接管决定由谁来铺
     spread: (node, own) => {
       const props = this.withFieldWiring(own)
       const host = this.asChildHosts.get(node)
+      // 节点是嵌套组件当的部件：把接线转交给那台组件，由它合并后一次铺上；否则自己铺
       if (host)
         host.acceptAsChild(this, props)
       else
         this.ownSpreader.spread(node, props)
     },
+    // 释放一个节点：转交给嵌套组件的先撤回转交，否则释放自己铺过的
     release: (node) => {
+      // 节点本身是另一台库内元素：撤掉指向它的转交记录，并让它放掉本元素的接线
       if (node instanceof XhElement && node !== this) {
         for (const [target, host] of this.asChildHosts) {
           if (host === node)
@@ -190,6 +201,7 @@ export abstract class XhElement extends XhReactiveElement {
         return
       }
       const host = this.asChildHosts.get(node)
+      // 这个节点之前转交过：撤回转交
       if (host) {
         this.asChildHosts.delete(node)
         host.acceptAsChild(this, null)
@@ -203,6 +215,7 @@ export abstract class XhElement extends XhReactiveElement {
   private partObserver: MutationObserver | undefined
   private readonly instanceId = `${++instanceSeq}`
 
+  /** Light DOM：不建 shadowRoot，渲染根就是元素本身。 */
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     return this // Light DOM，不建 shadowRoot
   }
@@ -216,6 +229,7 @@ export abstract class XhElement extends XhReactiveElement {
   /** 把一份 connect 产出铺到这个名字的第一个角色节点上；节点不在就什么都不做。返回那个节点。 */
   protected put(name: string, props: Record<string, unknown>): HTMLElement | null {
     const el = this.getPart(name)
+    // 有这个部件才铺
     if (el)
       this.spreader.spread(el, props)
     return el
@@ -226,8 +240,10 @@ export abstract class XhElement extends XhReactiveElement {
     return owner ? this.getParts(name).filter(el => owner.contains(el)) : []
   }
 
+  /** 取这个名字的全部部件节点：嵌套组件当的部件换成它的根节点，还没就绪的先不算。 */
   protected getParts(name: string): HTMLElement[] {
     const out: HTMLElement[] = []
+    // 逐个解析为真正要接线的节点
     for (const el of this.partMap.get(name) ?? []) {
       const resolved = this.resolvePart(el)
       if (resolved)
@@ -255,13 +271,16 @@ export abstract class XhElement extends XhReactiveElement {
    * 定位锚点、焦点归还、点外部判定都落在真正可交互的节点上。还没升级或还没就绪时先当它不在，就绪后重新接线。
    */
   private resolvePart(el: HTMLElement): HTMLElement | null {
+    // 普通节点或本元素自己：直接用
     if (!el.localName.startsWith('xh-') || el === this)
       return el
+    // 嵌套元素还没升级：等它定义好再重新接线，先当它不在
     if (!(el instanceof XhElement)) {
       void customElements.whenDefined(el.localName).then(() => this.requestUpdate())
       return null
     }
     const target = el.asChildTarget()
+    // 嵌套组件的根节点还没就绪：登记等待，就绪后它会叫本元素重新接线
     if (!target) {
       el.asChildWaiting.add(this)
       return null
@@ -272,6 +291,7 @@ export abstract class XhElement extends XhReactiveElement {
 
   /** 外层交来（或撤回）一份部件接线，重新铺一轮把它合进去。 */
   private acceptAsChild(owner: XhElement, props: Record<string, unknown> | null): void {
+    // 交来接线就记下，撤回时没记过就什么也不做；有变化才重铺
     if (props)
       this.asChildOwners.set(owner, props)
     else if (!this.asChildOwners.delete(owner))
@@ -282,6 +302,7 @@ export abstract class XhElement extends XhReactiveElement {
   /** 子类铺 asChildTarget 时用它包一层：外层交来的接线按 asChild 规则合进自己的那份。 */
   protected withAsChild(own: Record<string, unknown>): Record<string, unknown> {
     let merged = own
+    // 外层交来的接线逐份合进自己的
     for (const props of this.asChildOwners.values())
       merged = mergeAsChildProps(props, merged)
     return merged
@@ -304,8 +325,10 @@ export abstract class XhElement extends XhReactiveElement {
    * `style="display:grid"` 一并清除，且无法恢复。
    */
   protected setPartHidden(el: HTMLElement | null, hidden: boolean, options?: { attribute?: boolean }): void {
+    // 没有节点：不处理
     if (!el)
       return
+    // 第一次见这个节点：先记下作者原本写的内联 display，展开时恢复它
     if (!this.authorDisplay.has(el))
       this.authorDisplay.set(el, el.style.display)
     el.style.display = hidden ? 'none' : (this.authorDisplay.get(el) ?? '')
@@ -314,9 +337,11 @@ export abstract class XhElement extends XhReactiveElement {
       el.hidden = hidden
   }
 
+  /** 重新发现角色节点：对账新旧部件表，离开本宿主的交还，再换上新表。 */
   protected refreshParts(): void {
     const externalRoots = this.externalPartRoots()
     const ownerDocument = this.ownerDocument
+    // 外部根必须与宿主同属一份文档
     for (const root of externalRoots) {
       if (root.ownerDocument !== ownerDocument)
         throw new Error('[xh] Web Component 的 Portal 角色根必须与宿主属于同一 Document')
@@ -324,6 +349,7 @@ export abstract class XhElement extends XhReactiveElement {
     const next = discoverParts(this as unknown as HTMLElement, externalRoots)
     const live = new Set<HTMLElement>()
     const unwired: HTMLElement[] = []
+    // 逐个收集仍在场的部件；还没接线且不是嵌套组件的另记下来
     for (const els of next.values()) {
       for (const el of els) {
         live.add(el)
@@ -334,6 +360,7 @@ export abstract class XhElement extends XhReactiveElement {
     }
     settleTransitionsAfterWiring(unwired)
     const gone: HTMLElement[] = []
+    // 找出旧表里这一轮不在了的部件
     for (const els of this.partMap.values()) {
       for (const el of els) {
         if (!live.has(el))
@@ -348,6 +375,7 @@ export abstract class XhElement extends XhReactiveElement {
     // 随标准结构摘出文档的生成节点排到微任务里交还：列表动效在摘下那一刻入队的观察器回调先克隆它当离场替身，
     // 替身身上还带着部件属性，皮肤按它们播退场；这些节点已从结构里拿掉，不会再被复用
     for (const el of gone) {
+      // 随结构摘出文档的生成节点延到微任务里交还，其余当场交还
       if (!el.isConnected && el.hasAttribute(GEN_ATTR))
         queueMicrotask(() => this.spreader.release(el))
       else
@@ -365,6 +393,7 @@ export abstract class XhElement extends XhReactiveElement {
    */
   protected onPartsReleased(_nodes: readonly HTMLElement[]): void {}
 
+  /** 连接到文档：建渲染根、订阅配置变化、监听角色节点增删，并排一轮更新。 */
   override connectedCallback(): void {
     super.connectedCallback()
     this.observeParts()
@@ -384,6 +413,7 @@ export abstract class XhElement extends XhReactiveElement {
    * 宿主不是读屏念的那个节点：子类把它转给承担名字的部件。
    */
   protected readHostNaming(attr: 'aria-label' | 'aria-labelledby'): string | undefined {
+    // 第一次读才开始盯宿主上的这两条属性，改了就排更新
     if (!this.hostNamingWatch && typeof MutationObserver !== 'undefined') {
       this.hostNamingWatch = new MutationObserver(() => this.requestUpdate())
       this.hostNamingWatch.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] })
@@ -407,6 +437,7 @@ export abstract class XhElement extends XhReactiveElement {
   /** 已排了断开后的交还，还没跑到。 */
   private releaseScheduled = false
 
+  /** 断开文档：停掉各路观察，延到微任务里再判断是移动还是真离场。 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.stopConfigWatch?.()
@@ -423,11 +454,13 @@ export abstract class XhElement extends XhReactiveElement {
    * 元素被移动（remove 后同步 append 到别处）走的也是 disconnect，延到微任务才分得清移动与真离场。
    */
   private scheduleRelease(): void {
+    // 已排上：不重复排
     if (this.releaseScheduled)
       return
     this.releaseScheduled = true
     queueMicrotask(() => {
       this.releaseScheduled = false
+      // 到微任务里仍不在文档里才算真离场；被移动的又接回去了就不处理
       if (!this.isConnected)
         this.releaseAllParts()
     })
@@ -439,10 +472,13 @@ export abstract class XhElement extends XhReactiveElement {
    */
   private releaseAllParts(): void {
     const gone: HTMLElement[] = []
+    // 收集全部部件节点
     for (const els of this.partMap.values()) gone.push(...els)
+    // 没有部件：不用交还
     if (!gone.length)
       return
     this.onPartsReleased(gone)
+    // 先知会子类，再逐个交还
     for (const el of gone) this.spreader.release(el)
     this.partMap = new Map()
   }
@@ -455,9 +491,11 @@ export abstract class XhElement extends XhReactiveElement {
    * 每个实例只查一次，重定位与后续展开不再重复。
    */
   private checkStackingTrap(scope: string | undefined): void {
+    // 这个实例已查过：不重复
     if (this.stackingChecked)
       return
     const positioner = this.getParts('positioner').find(el => el.dataset.state === 'open')
+    // 浮层还没展开：这次不查
     if (!positioner)
       return
     this.stackingChecked = true
@@ -473,11 +511,14 @@ export abstract class XhElement extends XhReactiveElement {
    * 漏掉会留着上一轮写的 aria-selected="true"，而它自称的 value 已经变了，读屏念出的选中项就不是真的选中项）。
    */
   private observeParts(): void {
+    // 已经在观察：不重复建
     if (this.partObserver)
       return
     this.partObserver = new MutationObserver((records) => {
+      // 本元素正在接线（自己写节点引起的变动）：忽略，免得自己触发自己
       if (this.wiring)
         return
+      // 变动涉及本宿主的角色节点、被认领的节点，或新收到写了 slot 的子节点：排一轮更新
       const hit = records.some(r => ((touchesParts(r) || rewritesDeclaration(r)) && (this.ownsSubtree(r.target) || this.claimsMoved(r))) || this.addsSlotContent(r))
       if (hit)
         this.requestUpdate()
@@ -485,8 +526,10 @@ export abstract class XhElement extends XhReactiveElement {
     this.syncPartObservers()
   }
 
+  /** 重新挂上部件观察：先撤掉旧的，再盯宿主自身与搬出宿主的浮层根。 */
   private syncPartObservers(): void {
     const observer = this.partObserver
+    // 还没建观察器：不处理
     if (!observer)
       return
     observer.disconnect()
@@ -497,6 +540,7 @@ export abstract class XhElement extends XhReactiveElement {
       attributeFilter: [...AUTHORED_ATTRS],
     })
     observe(this)
+    // 浮层根在宿主外时也要盯
     for (const root of this.externalPartRoots())
       observe(root)
   }
@@ -509,12 +553,16 @@ export abstract class XhElement extends XhReactiveElement {
     const owner = this.localName.replace(/^xh-/, '')
     const selector = `[${PART_OWNER_ATTR}="${owner}"]`
     const claimed = (el: Element): boolean => el.parentElement?.closest(this.localName) === this
+    // 逐个进出的节点：看它们是不是显式声明归本宿主的角色子树
     for (const node of [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)]) {
+      // 不是元素节点：跳过
       if (node.nodeType !== 1)
         continue
       const el = node as Element
+      // 节点本身归本宿主，或已离开文档：算命中
       if (el.matches(selector) && (claimed(el) || !el.isConnected))
         return true
+      // 子树里有归本宿主的角色节点：算命中
       if (Array.from(el.querySelectorAll(selector)).some(inner => claimed(inner) || !inner.isConnected))
         return true
     }
@@ -523,6 +571,7 @@ export abstract class XhElement extends XhReactiveElement {
 
   /** 有标准结构的宿主新收到写了 slot 的直接子节点：要搬进结构里对应的部件。 */
   private addsSlotContent(record: MutationRecord): boolean {
+    // 没有标准结构，或变动目标不是宿主本身：不算
     if (record.target !== this || !(this.constructor as typeof XhElement).structure)
       return false
     return Array.from(record.addedNodes).some(node => node.nodeType === 1 && (node as Element).hasAttribute('slot'))
@@ -530,9 +579,12 @@ export abstract class XhElement extends XhReactiveElement {
 
   /** 目标是否归本宿主管：嵌套 xh-* 子树归内层元素自己管，外层不替它重跑 wire（discoverParts 本来也跳过它们）。 */
   private ownsSubtree(target: Node): boolean {
+    // 先看浮层根：目标落在某个根里，且中间没有隔着嵌套 xh-* 元素就算归本宿主
     for (const root of this.externalPartRoots()) {
+      // 目标不在这个根里：看下一个
       if (target !== root && !root.contains(target))
         continue
+      // 从目标往上走：碰到根就归本宿主；碰到嵌套的 xh-* 元素就停
       for (let node: Node | null = target; node; node = node.parentNode) {
         if (node === root)
           return true
@@ -542,6 +594,7 @@ export abstract class XhElement extends XhReactiveElement {
       }
     }
     const owner = this.localName.replace(/^xh-/, '')
+    // 再从目标往上走：碰到宿主本身归本宿主；碰到嵌套的 xh-* 元素就不归
     for (let node: Node | null = target; node; node = node.parentNode) {
       if (node === this)
         return true
@@ -556,6 +609,7 @@ export abstract class XhElement extends XhReactiveElement {
     return false
   }
 
+  /** 每轮更新：同步标准结构，重新发现部件，校验契约，再接线（wire）。 */
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed)
     // 断开的宿主机器已停机，再接线只会把指向死机器的监听器挂回去、覆盖已接管这些节点的存活宿主；
@@ -566,12 +620,15 @@ export abstract class XhElement extends XhReactiveElement {
     const contract = ctor.partContract
     // 观察器与生成结构、wire() 写的是同一批节点，不圈出本区间会自己触发自己；观察器回调是微任务，故圈到微任务排空为止。
     this.wiring = true
+    // 圈住本区间：期间自己写节点引起的观察器回调一律忽略
     try {
       // 排在部件发现之前：生成的节点这一轮就能被发现、接线，必备部件的校验也认得出它们
       const structure = ctor.structure
+      // 有标准结构：先同步结构，再发现部件
       if (structure)
         syncStructure(this as unknown as HTMLElement, structure, taken => structure.build(this as never, taken), this.structureState, this.externalPartRoots())
       this.refreshParts()
+      // 有契约才校验
       if (contract)
         validatePartContract(contract, this.partMap, this as unknown as HTMLElement, this.instanceId, isStructureGenerated(this as unknown as HTMLElement))
       this.wire()
@@ -587,6 +644,7 @@ export abstract class XhElement extends XhReactiveElement {
     if (this.asChildWaiting.size && this.asChildTarget()) {
       const owners = [...this.asChildWaiting]
       this.asChildWaiting.clear()
+      // 之前有外层来取过根节点而没取到：现在就绪了，叫它们重新接线
       for (const owner of owners) owner.requestUpdate()
     }
   }

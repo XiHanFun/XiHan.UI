@@ -40,9 +40,11 @@ export interface HeatmapWeekDayMeta {
 
 /** ISO 串 → UTC 时间戳；写法不对或日期不存在（2 月 31 日）一律给 null。 */
 export function parseHeatmapDate(iso: string | null | undefined): number | null {
+  // 没写日期
   if (!iso)
     return null
   const matched = ISO_DATE.exec(iso)
+  // 写法不是 YYYY-MM-DD
   if (!matched)
     return null
   const year = Number(matched[1])
@@ -73,6 +75,7 @@ export function addHeatmapDays(iso: string, days: number): string | null {
 
 /** 周首日归一到 0-6，非数字退回缺省。 */
 export function normalizeFirstDay(input: number | undefined): number {
+  // 不是有限数就退回缺省周首日；其余取整并折回 0-6（负数也折回）
   if (input == null || !Number.isFinite(input))
     return HEATMAP_FIRST_DAY_OF_WEEK
   return ((Math.floor(input) % HEATMAP_WEEK_LENGTH) + HEATMAP_WEEK_LENGTH) % HEATMAP_WEEK_LENGTH
@@ -89,6 +92,7 @@ export function weekDayOf(time: number, firstDayOfWeek: number): number {
  * 宿主没有 Intl 或参数不合法时给 null，调用方自行退回数字。
  */
 export function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat | null {
+  // 宿主没有 Intl 或参数不合法：造不出格式化器，交给调用方退回数字
   try {
     return cachedDateTimeFormat(locale, { ...options, timeZone: 'UTC' })
   }
@@ -103,6 +107,7 @@ export function buildHeatmapWeekDays(firstDayOfWeek?: number, locale: string = H
   const narrow = dateFormatter(locale, { weekday: 'narrow' })
   const long = dateFormatter(locale, { weekday: 'long' })
   const out: HeatmapWeekDayMeta[] = []
+  // weekDay 是相对周首日的行序，换算成真实的星期几（0 为周日）再取名字
   for (let weekDay = 0; weekDay < HEATMAP_WEEK_LENGTH; weekDay++) {
     const js = (first + weekDay) % HEATMAP_WEEK_LENGTH
     const date = new Date(WEEK_EPOCH_SUNDAY + js * DAY_MS)

@@ -68,11 +68,13 @@ export const resizableMachine = createMachine({
     'DIMENSIONS.SET': { actions: ['setDimensions'] },
   },
   states: {
+    // 空闲：等把手按下；禁用时按下无效，否则进入调整
     idle: {
       on: {
         'RESIZE.START': { guard: 'canResize', target: 'resizing', actions: ['startResize'] },
       },
     },
+    // 调整中：挂指针会话与取消键监听，移动时更新尺寸，松手收尾，被打断则退回按下前
     resizing: {
       effects: ['trackPointer', 'trackCancelKey'],
       on: {
@@ -89,6 +91,7 @@ export const resizableMachine = createMachine({
       canResize: ({ prop }) => !prop('disabled'),
     },
     actions: {
+      // 开始一次调整：量根节点真实矩形，记下按下点、边与当时的位移，作为本次会话的基准
       startResize: ({ context, refs, event }) => {
         const e = event.current()
         if (e.type !== 'RESIZE.START')
@@ -107,6 +110,7 @@ export const resizableMachine = createMachine({
         context.set('activeEdge', e.edge)
       },
 
+      // 指针移动：用相对按下点的位移重算尺寸与位移
       trackResize: ({ context, prop, refs, event }) => {
         const e = event.current()
         const session = refs.get('session')
@@ -118,6 +122,7 @@ export const resizableMachine = createMachine({
         }, prop('dir') === 'rtl')
       },
 
+      // 键盘微调：没有拖动会话时造一份以当前尺寸为基准的临时会话，再走与拖动同一条路
       nudge: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'RESIZE.NUDGE')
@@ -134,6 +139,7 @@ export const resizableMachine = createMachine({
         applyRect(context, prop, { ...session, edge: e.edge }, { x: e.dx, y: e.dy }, prop('dir') === 'rtl')
       },
 
+      // 跳到最小或最大：水平边改宽、垂直边改高，另一维不动，结果仍受约束夹取
       toBound: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'RESIZE.TO_BOUND')
@@ -148,6 +154,7 @@ export const resizableMachine = createMachine({
         context.set('dimensions', clampSize(target, c))
       },
 
+      // 命令式设尺寸：夹到约束范围内再写入
       setDimensions: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'DIMENSIONS.SET')
@@ -155,12 +162,14 @@ export const resizableMachine = createMachine({
         context.set('dimensions', clampSize(e.dimensions, resizableConstraints(prop)))
       },
 
+      // 调整收尾通知：带最终尺寸与所推的那条边
       invokeChangeEnd: ({ context, prop, event }) => {
         const e = event.current()
         // 拖动收尾时边还在 activeEdge 上（endResize 排在本动作之后）；
         // 键盘那两条没有拖动态，边由事件自己带
         const edge = context.get('activeEdge')
           ?? ((e.type === 'RESIZE.NUDGE' || e.type === 'RESIZE.TO_BOUND') ? e.edge : null)
+        // 既没有拖动中的边、也不是键盘事件带的边：无从通知
         if (!edge)
           return
         prop('onDimensionsChangeEnd')?.({ dimensions: { ...context.get('dimensions') }, edge })
@@ -171,8 +180,10 @@ export const resizableMachine = createMachine({
         context.set('activeEdge', null)
       },
 
+      // 取消：尺寸和位移退回按下那一刻，清掉会话
       cancelResize: ({ context, prop, refs }) => {
         const session = refs.get('session')
+        // 会话还在（拖动被打断）才有基准可退
         if (session) {
           context.set('dimensions', clampSize({ width: session.rect.width, height: session.rect.height }, resizableConstraints(prop)))
           context.set('offset', session.offset)
@@ -195,9 +206,12 @@ export const resizableMachine = createMachine({
       /** 调整期间按 Escape 放弃这一次。监听挂在文档上：指针拖出把手时焦点未必还在把手上。 */
       trackCancelKey: ({ refs, send }) => {
         const doc = resolveSessionDoc(refs.get('getRootEl')())
+        // 找不到文档（元素未挂上）：不挂监听
         if (!doc)
           return undefined
+        // Escape 放弃本次调整
         const onKeyDown = (event: KeyboardEvent): void => {
+          // 只认 Escape
           if (event.key !== 'Escape')
             return
           event.preventDefault()
@@ -218,6 +232,7 @@ export const resizableMachine = createMachine({
  * 宽度算对了，动的却是另一头。竖直那两条不随文字方向换向，原样透过去。
  */
 function physicalEdge(edge: ResizeEdge, rtl: boolean): ResizeEdge {
+  // 从左往右排版：逻辑边就是物理边
   if (!rtl)
     return edge
   const flipped: Partial<Record<ResizeEdge, ResizeEdge>> = { e: 'w', w: 'e', ne: 'nw', nw: 'ne', se: 'sw', sw: 'se' }

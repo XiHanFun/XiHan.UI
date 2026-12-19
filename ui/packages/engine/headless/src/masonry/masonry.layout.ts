@@ -37,13 +37,17 @@ function heightAt(heights: readonly number[], index: number): number {
  * 窄栏里的瀑布流不会因为窗口宽就分成三列。
  */
 export function resolveMasonryColumns(columns: MasonryColumns | undefined, width: number): number {
+  // 没写列数：用默认列数
   if (columns == null)
     return DEFAULT_COLUMNS
+  // 整数：各档同一个列数
   if (typeof columns === 'number')
     return clampColumns(columns)
   let picked = columns.base ?? DEFAULT_COLUMNS
+  // 断点对象：自窄到宽，宽度够到的最宽一档生效
   for (const tier of BREAKPOINT_TIERS) {
     const value = columns[tier]
+    // 宽度已达这一档且写了列数：取这一档
     if (value != null && width >= BREAKPOINTS[tier])
       picked = value
   }
@@ -60,11 +64,14 @@ function fillShortest(heights: readonly number[], count: number, columns: number
   const totals = Array.from<number>({ length: columns }).fill(0)
   const counts = Array.from<number>({ length: columns }).fill(0)
   const out: number[] = []
+  // 对每一项：选当前最矮的那一列
   for (let i = 0; i < count; i++) {
     let pick = 0
+    // 从第二列起比较，更矮或同高但装得更少的取代当前选择
     for (let c = 1; c < columns; c++) {
       const shorter = totals[c]! < totals[pick]!
       const asShortButEmptier = totals[c] === totals[pick] && counts[c]! < counts[pick]!
+      // 比当前更矮，或同高而项更少：改选这一列
       if (shorter || asShortButEmptier)
         pick = c
     }
@@ -83,6 +90,7 @@ function fillShortest(heights: readonly number[], count: number, columns: number
  */
 function fillSequential(heights: readonly number[], count: number, columns: number): number[] {
   let total = 0
+  // 先算总高，用来定段的分界线
   for (let i = 0; i < count; i++) total += heightAt(heights, i)
 
   // 总高为 0（高度还没量到）时没有高度可比，段的分界线只能按项数画
@@ -92,12 +100,14 @@ function fillSequential(heights: readonly number[], count: number, columns: numb
   const out: number[] = []
   let column = 0
   let filled = 0
+  // 对每一项：放进当前列，累计高度，必要时换到下一列
   for (let i = 0; i < count; i++) {
     out.push(column)
     filled += heightAt(heights, i)
     const rest = count - i - 1
     const columnsLeft = columns - column - 1
     const crossed = filled >= (total * (column + 1)) / columns
+    // 不是最后一列且后面还有项：累计高度越过本列分界，或剩余项数刚好够填满剩下的空列，就换列
     if (column < columns - 1 && rest > 0 && (crossed || rest === columnsLeft))
       column += 1
   }

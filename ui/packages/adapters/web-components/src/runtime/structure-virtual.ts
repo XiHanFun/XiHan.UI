@@ -69,6 +69,7 @@ export class StructureVirtualBinding {
     })
   }
 
+  /** 取虚拟化的连接层 api；机器还没建时返回 null。 */
   private api(): ReturnType<typeof connectVirtualizer> | null {
     const service = this.ctrl.service as Service<VirtualizerSchema> | undefined
     return service ? connectVirtualizer(service, wcNormalize) : null
@@ -90,6 +91,7 @@ export class StructureVirtualBinding {
     return api ? virtualItemInWindow(api, el) : false
   }
 
+  /** 接线：机器已建才把虚拟化属性铺到视口、内容与条目上。 */
   wire(): void {
     const api = this.api()
     if (api)

@@ -32,22 +32,27 @@ export const EMPTY_SELECTION: SelectionState = { selected: [], anchor: null }
 export function applySelection(input: SelectionInput): SelectionState {
   const { state, mode, value, extend, additive, items, isDisabled } = input
 
+  // 不做选择（none），或这一项禁用：原样返回
   if (mode === 'none' || isDisabled?.(value))
     return state
 
+  // 单选：恒换成这一项
   if (mode === 'single')
     return { selected: [value], anchor: value }
 
   const anchor = state.anchor
+  // 带 Shift 且已有锚点：取锚点到这一项那一段，锚点不动
   if (extend && anchor != null) {
     const range = rangeBetween(anchor, value, { items, isDisabled })
     // 锚点留在原处：这一段的起点还是它
     return { selected: additive ? union(state.selected, range) : range, anchor }
   }
 
+  // Ctrl 点击：切换这一项，锚点挪过来
   if (additive)
     return { selected: toggle(state.selected, value), anchor: value }
 
+  // 裸点击：整份换成这一项
   return { selected: [value], anchor: value }
 }
 
@@ -62,6 +67,7 @@ export function applySelection(input: SelectionInput): SelectionState {
  */
 export function toggleSelectAll(state: SelectionState, order: SelectionOrder): SelectionState {
   const selectable = order.items.filter(value => !order.isDisabled?.(value))
+  // 没有可选项：原样返回
   if (selectable.length === 0)
     return state
 
@@ -87,6 +93,7 @@ export function clearSelection(): SelectionState {
 export function rangeBetween(from: string, to: string, order: SelectionOrder): string[] {
   const start = order.items.indexOf(from)
   const end = order.items.indexOf(to)
+  // 起点或终点不在全序里：没有这一段
   if (start < 0 || end < 0)
     return []
   const [lo, hi] = start <= end ? [start, end] : [end, start]
@@ -101,6 +108,7 @@ function toggle(selected: readonly string[], value: string): string[] {
 /** 并集，保留先后并去重。 */
 function union(a: readonly string[], b: readonly string[]): string[] {
   const out = [...a]
+  // 保持先后顺序，已有的不重复加
   for (const value of b) {
     if (!out.includes(value))
       out.push(value)

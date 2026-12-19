@@ -21,6 +21,7 @@ export interface QuestionFlowContext {
   trackRef: RefObject<HTMLElement | null>
 }
 
+/** 建立答题机器，并把轨道节点的取值口交给机器去量测题高；返回 service、api 与轨道 ref。 */
 export function useQuestionFlow(props: Props): QuestionFlowContext {
   const scope = useReactScope()
   const trackRef = useRef<HTMLElement | null>(null)

@@ -48,6 +48,7 @@ const DEFAULT_COLORS: readonly [string, string, string] = ['#ff4d6d', '#ff9f45',
 function mix3(colors: readonly [[number, number, number], [number, number, number], [number, number, number]], v: number): [number, number, number] {
   const x = Math.min(1, Math.max(0, v))
   const [a, b, c] = colors
+  // 三色渐变：前半段在第一色与第二色之间，后半段在第二色与第三色之间
   if (x < 0.5) {
     const t = x * 2
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
@@ -64,6 +65,7 @@ export function heartAt(t: number): [number, number] {
   return [x, y]
 }
 
+/** 按形状名生成点云：每种形状有自己的采样公式；tone（0~1）决定沿三色渐变取哪种颜色，depth 缩放 z 方向的厚度。 */
 export function shapeCloud(name: ShapeName, options: ShapeOptions = {}): PointCloud {
   const count = Math.max(0, Math.floor(options.count ?? 9000))
   const rng = createRng(options.seed ?? 20260804)
@@ -78,12 +80,14 @@ export function shapeCloud(name: ShapeName, options: ShapeOptions = {}): PointCl
   const colors = new Float32Array(count * 3)
   const sizes = new Float32Array(count)
 
+  // 每个点：先按形状算出 xyz 与色调 tone，再据此取色并随机一个大小
   for (let i = 0; i < count; i++) {
     let x = 0
     let y = 0
     let z = 0
     let tone = 0
 
+    // 各形状分别采样；grid 按序号排成网格，其余随机取点
     switch (name) {
       case 'heart': {
         const t = rng() * Math.PI * 2

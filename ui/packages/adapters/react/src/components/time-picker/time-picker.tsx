@@ -36,6 +36,7 @@ import { useTimePicker } from './use-time-picker'
 
 type TimePickerProps = TimePickerSchema['props']
 
+/** 空函数：给隐藏输入的 onChange 占个出口。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：浮层开合与当前值、值状态标志、当前的段与列，以及开合、写值、清空的动作。 */
@@ -121,6 +122,7 @@ export interface XhTimePickerRootProps extends Omit<ComponentPropsWithRef<'div'>
   children?: SlotChildren<TimePickerRootSlotProps>
 }
 
+/** 时间选择器根：把表单控件属性并入全局配置后建出机器，经上下文下发给各部件；写了 children 交给作者铺，否则按标准结构铺默认内容。 */
 export function XhTimePickerRoot({
   ariaLabel,
   label,
@@ -241,6 +243,7 @@ export function XhTimePickerLabel({ children, ...rest }: XhTimePickerLabelProps)
 }
 
 export interface XhTimePickerControlProps extends ComponentPropsWithRef<'div'> {}
+/** 输入行部件：登记 controlRef，浮层以它为定位锚点，点它的非标签区域展开或收起。 */
 export function XhTimePickerControl({ children, ...rest }: XhTimePickerControlProps): ReactNode {
   const ctx = useTimePickerContext()
   return (
@@ -326,6 +329,7 @@ export function XhTimePickerTagList({ children, ...rest }: XhTimePickerTagListPr
 }
 
 export interface XhTimePickerSegmentGroupProps extends ComponentPropsWithRef<'div'> {}
+/** 段组部件：单选时放时、分、秒等段与分隔符，多选时由 connect 收起。 */
 export function XhTimePickerSegmentGroup({ children, ...rest }: XhTimePickerSegmentGroupProps): ReactNode {
   const ctx = useTimePickerContext()
   return <div {...mergeReactProps(ctx.api.getSegmentGroupProps(), rest)}>{children}</div>
@@ -349,6 +353,7 @@ export function XhTimePickerSegment({ segment, children, ...rest }: XhTimePicker
 }
 
 export interface XhTimePickerTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 触发钮：叠上字段的描述链与标签链，并登记 triggerRef 作为浮层收起后归还焦点的落点。 */
 export function XhTimePickerTrigger({ children, ...rest }: XhTimePickerTriggerProps): ReactNode {
   const ctx = useTimePickerContext()
   // 放进字段时字段的说明与错误文案接到触发钮上；按钮不收 aria-required / aria-readonly，只取描述链，
@@ -371,6 +376,7 @@ export function XhTimePickerTrigger({ children, ...rest }: XhTimePickerTriggerPr
 }
 
 export interface XhTimePickerClearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 清空按钮部件：点击清空选中值并通知 onClear。 */
 export function XhTimePickerClearTrigger({ children, ...rest }: XhTimePickerClearTriggerProps): ReactNode {
   const ctx = useTimePickerContext()
   return <button {...mergeReactProps(ctx.api.getClearTriggerProps(), rest)}>{children}</button>
@@ -399,6 +405,7 @@ export function XhTimePickerPositioner({ children, container, ...rest }: XhTimeP
 }
 
 export interface XhTimePickerContentProps extends ComponentPropsWithRef<'div'> {}
+/** 浮层内容：节点常驻，收起跟着退场闸门走；里面的面板按 lazyMount / unmountOnExit 决定挂不挂。 */
 export function XhTimePickerContent({ children, ...rest }: XhTimePickerContentProps): ReactNode {
   const ctx = useTimePickerContext()
   return (
@@ -425,6 +432,7 @@ export interface XhTimePickerPresetGroupProps extends Omit<ComponentPropsWithRef
   /** 自行铺设条目；未写时按 presets 数据自动铺设，两者产出的 DOM 一致。 */
   children?: SlotChildren<TimePickerPresetsSlotProps>
 }
+/** 快捷选项列：手写 children 时交给作者，否则按 presets 数据铺条目；定高竖滚，条子贴在列上。 */
 export function XhTimePickerPresetGroup({ children, ...rest }: XhTimePickerPresetGroupProps): ReactNode {
   const ctx = useTimePickerContext()
   const api = ctx.api
@@ -473,6 +481,7 @@ export interface XhTimePickerColumnProps extends Omit<ComponentPropsWithRef<'div
   unit: TimePickerColumnUnit
   children?: SlotChildren<TimePickerColumnSlotProps>
 }
+/** 时间列：按 unit 取这一列的选项，向下传 unit 给列内的格；定高竖滚，条子贴在列上。 */
 export function XhTimePickerColumn({ unit, children, ...rest }: XhTimePickerColumnProps): ReactNode {
   const ctx = useTimePickerContext()
   const api = ctx.api
@@ -534,9 +543,11 @@ export function XhTimePickerFooter({ children, ...rest }: XhTimePickerFooterProp
 }
 
 export interface XhTimePickerHiddenInputProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue' | 'type'> {}
+/** 表单影子输入：多选时一个选中值一份同名输入，单选一份；值只在机器里，输入只为原生表单提交服务。 */
 export function XhTimePickerHiddenInput({ ...rest }: XhTimePickerHiddenInputProps): ReactNode {
   const ctx = useTimePickerContext()
   // 多选时一个选中值一份同名输入，表单按原生多值收；单选仍是一份
+  // 多选：每个选中值各出一份同名输入，表单按原生多值收
   if (ctx.api.multiple) {
     return ctx.api.value.map(value => (
       <input

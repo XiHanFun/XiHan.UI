@@ -41,15 +41,19 @@ export interface HoverIntentOptions {
  */
 export function trackHoverIntent(options: HoverIntentOptions): () => void {
   const trigger = options.trigger
+  // 触发器必须是原生元素
   if (!isHTMLElement(trigger))
     throw new Error('[xh] trackHoverIntent 的 trigger 必须是原生 HTMLElement')
   const doc = trigger.ownerDocument
   const win = doc.defaultView
+  // 触发器所属文档必须有活动的 Window
   if (!isWindow(win) || win.document !== doc)
     throw new Error('[xh] trackHoverIntent 的 trigger 所属 Document 没有活动 Window')
 
+  // 校验延时与缓冲选项：没给就用缺省值，必须是非负有限数
   const numberOption = (name: 'openDelay' | 'closeDelay' | 'buffer', value: number | undefined, fallback: number): number => {
     const resolved = value ?? fallback
+    // 不是非负有限数：报错
     if (!Number.isFinite(resolved) || resolved < 0)
       throw new Error(`[xh] trackHoverIntent 的 ${name} 必须是非负有限数`)
     return resolved
@@ -67,6 +71,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
   let regionCleanups = new Map<HTMLElement, () => void>()
   let disposed = false
 
+  // 摘掉所有悬停区域上的监听（后挂的先摘）
   const releaseRegions = (): void => {
     const cleanups = [...regionCleanups.values()].reverse()
     regionCleanups = new Map()
@@ -74,30 +79,39 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
       cleanup()
   }
 
+  // 触发器被搬到另一个文档：已挂的监听失效，报错，要先 dispose 再重建
   const assertTriggerDocument = (): void => {
     if (trigger.ownerDocument !== doc)
       throw new Error('[xh] trackHoverIntent 的 trigger 已更换所属 Document，请先 dispose 后重建')
   }
 
+  // 现取浮层内容元素：已释放或还没有返回 null，不是同文档的原生元素则报错
   const readContent = (): HTMLElement | null => {
     const next = options.getContentEl()
+    // 已释放
     if (disposed)
       return null
+    // 浮层还没有
     if (next === null)
       return null
+    // 不是同一文档的原生元素：报错
     if (!isHTMLElement(next) || next.ownerDocument !== doc)
       throw new Error('[xh] trackHoverIntent 的 content 必须是同一 Document 中的原生 HTMLElement')
     return next
   }
 
+  // 取消还没触发的打开计时
   const clearOpenTimer = (): void => {
+    // 没有计时
     if (openTimer === null)
       return
     win.clearTimeout(openTimer)
     openTimer = null
   }
 
+  // 取消还没触发的关闭计时
   const clearCloseTimer = (): void => {
+    // 没有计时
     if (closeTimer === null)
       return
     win.clearTimeout(closeTimer)
@@ -109,6 +123,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     travelCleanup = null
   }
 
+  // 取消一次「离开后的关闭」：清掉计时、安全三角，并停止追踪指针
   const cancelCloseSession = (): void => {
     clearCloseTimer()
     polygons = []
@@ -117,8 +132,10 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     stopTravel()
   }
 
+  // 重新开始关闭计时：closeDelay 到了仍没被取消就通知关闭意图
   const scheduleClose = (): void => {
     clearCloseTimer()
+    // 设置计时失败：清理现场再抛
     try {
       closeTimer = win.setTimeout(() => {
         closeTimer = null
@@ -126,6 +143,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
         travelOrigin = null
         travelSource = null
         stopTravel()
+        // 计时到了：已释放就不通知
         if (disposed)
           return
         assertTriggerDocument()
@@ -138,24 +156,32 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     }
   }
 
+  // 立即报关：清掉关闭会话，直接通知关闭意图
   const emitClose = (): void => {
     cancelCloseSession()
+    // 已释放不通知
     if (!disposed)
       options.onCloseIntent()
   }
 
+  // 读 Portal 分支（浮层之外也算悬停区域的元素）：去重，并排除触发器与内容自己；必须是同一文档的原生元素
   const readBranches = (nextContent: HTMLElement | null): readonly HTMLElement[] => {
     const read = options.getHoverBranches
     const raw = read === undefined ? [] : read()
+    // 读取期间已释放
     if (disposed)
       return Object.freeze([])
+    // 必须返回数组
     if (!Array.isArray(raw))
       throw new TypeError('[xh] trackHoverIntent 的 getHoverBranches 必须返回只读数组')
     const unique: HTMLElement[] = []
     const seen = new Set<HTMLElement>()
+    // 逐个校验并去重
     for (const branch of raw) {
+      // 不是同一文档的原生元素：报错
       if (!isHTMLElement(branch) || branch.ownerDocument !== doc)
         throw new Error('[xh] trackHoverIntent 的 hover branch 必须是同一 Document 中的原生 HTMLElement')
+      // 就是触发器、内容本身或重复的：跳过
       if (branch === trigger || branch === nextContent || seen.has(branch))
         continue
       seen.add(branch)
@@ -164,21 +190,26 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     return Object.freeze(unique)
   }
 
+  // 给一个悬停区域挂进入、离开监听，返回摘监听的函数
   const bindRegion = (region: HTMLElement): (() => void) => {
     let active = true
+    // 摘监听，只摘一次
     const cleanup = (): void => {
+      // 已摘过
       if (!active)
         return
       active = false
       region.removeEventListener('pointerleave', onRegionLeave)
       region.removeEventListener('pointerenter', onRegionEnter)
     }
+    // 挂监听中途出错：回滚已挂上的再抛
     try {
       region.addEventListener('pointerenter', onRegionEnter)
       region.addEventListener('pointerleave', onRegionLeave)
       return cleanup
     }
     catch (error) {
+      // 回滚本身也出错：两个错误一起抛
       try {
         cleanup()
       }
@@ -189,7 +220,9 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     }
   }
 
+  // 按最近一次离开的位置，为触发器和各区域（除出发的那个）重算安全三角
   const recomputePolygons = (): void => {
+    // 还没离开过任何区域：没有安全三角
     if (!travelOrigin) {
       polygons = []
       return
@@ -208,11 +241,14 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
   /** 主内容与 Portal 分支每次现取；新增监听全部成功后才替换旧快照。 */
   const syncRegions = (): void => {
     const nextContent = readContent()
+    // 读取期间已释放：结束
     if (disposed)
       return
     const nextBranches = readBranches(nextContent)
+    // 读取期间已释放：结束
     if (disposed)
       return
+    // 期望的区域 = 浮层内容 + 各分支
     const desired = new Set<HTMLElement>()
     if (nextContent)
       desired.add(nextContent)
@@ -220,14 +256,17 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
       desired.add(branch)
 
     const pending = new Map<HTMLElement, () => void>()
+    // 新增的区域先全部挂好监听；中途失败就把本次已挂的回滚
     try {
       for (const region of desired) {
+        // 已经有监听的区域不重复挂
         if (!regionCleanups.has(region))
           pending.set(region, bindRegion(region))
       }
     }
     catch (error) {
       const cleanupErrors: unknown[] = []
+      // 回滚本次已挂的监听
       for (const cleanup of [...pending.values()].reverse()) {
         try {
           cleanup()
@@ -236,10 +275,12 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
           cleanupErrors.push(cleanupError)
         }
       }
+      // 回滚也出错：合并抛出
       if (cleanupErrors.length)
         throw new AggregateError([error, ...cleanupErrors], '[xh] trackHoverIntent 区域换代与回滚同时失败', { cause: error })
       throw error
     }
+    // 挂好之后发现已释放：撤掉刚挂的，不替换快照
     if (disposed) {
       for (const cleanup of [...pending.values()].reverse())
         cleanup()
@@ -247,8 +288,10 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     }
 
     const nextCleanups = new Map<HTMLElement, () => void>()
+    // 新快照 = 期望的区域，已有的沿用原来的清理函数
     for (const region of desired)
       nextCleanups.set(region, regionCleanups.get(region) ?? pending.get(region)!)
+    // 不再期望的旧区域摘掉监听
     for (const [region, cleanup] of [...regionCleanups].reverse()) {
       if (!desired.has(region))
         cleanup()
@@ -257,11 +300,15 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     recomputePolygons()
   }
 
+  // 目标是否落在触发器或任一悬停区域里
   const containsRegion = (target: EventTarget | null): boolean => {
+    // 不是元素
     if (!isElement(target))
       return false
+    // 在触发器里
     if (trigger.contains(target))
       return true
+    // 再看各个悬停区域
     for (const region of regionCleanups.keys()) {
       if (region.contains(target))
         return true
@@ -269,20 +316,25 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     return false
   }
 
+  // 指针进入某个悬停区域：取消关闭与打开计时，意图明确是停留
   function onRegionEnter(event: PointerEvent): void {
     assertTriggerDocument()
     syncRegions()
+    // 已释放，或事件来自已不在登记里的区域：忽略
     if (disposed || !isHTMLElement(event.currentTarget) || !regionCleanups.has(event.currentTarget))
       return
     cancelCloseSession()
     clearOpenTimer()
   }
 
+  // 指针离开某个区域：直接进了别的区域就取消关闭；否则以离开点为起点盯住指针走向，在安全三角里续命，出三角就关闭
   function onRegionLeave(event: PointerEvent): void {
     assertTriggerDocument()
     syncRegions()
+    // 已释放，或事件来自已不在登记里的区域：忽略
     if (disposed || !isHTMLElement(event.currentTarget) || !regionCleanups.has(event.currentTarget))
       return
+    // 直接进了另一个悬停区域：不用关
     if (containsRegion(event.relatedTarget)) {
       cancelCloseSession()
       return
@@ -297,9 +349,11 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
   /** 离开后盯全文档的指针：在三角里就续命，出了三角立即报关。 */
   function watchTravel(): void {
     stopTravel()
+    // 指针每动一次：已到某个区域就取消关闭；还在安全三角里就重新计时；否则立即关闭
     const onMove = (event: PointerEvent): void => {
       assertTriggerDocument()
       syncRegions()
+      // 已释放或没有出发点：忽略
       if (disposed || !travelOrigin)
         return
       // 目标正处于换代空窗时保留既有停滞计时；下一次移动会现读重新出现的区域。
@@ -322,15 +376,18 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     travelCleanup = () => doc.removeEventListener('pointermove', onMove)
   }
 
+  // 指针进入触发器：取消关闭，开始打开计时，openDelay 后通知打开意图
   const onTriggerEnter = (): void => {
     assertTriggerDocument()
     syncRegions()
+    // 已释放
     if (disposed)
       return
     cancelCloseSession()
     clearOpenTimer()
     openTimer = win.setTimeout(() => {
       openTimer = null
+      // 计时到了：已释放就不通知
       if (disposed)
         return
       assertTriggerDocument()
@@ -338,9 +395,11 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     }, openDelay)
   }
 
+  // 指针离开触发器：取消打开计时；直接进了浮层不用处理；没有浮层可去就按关闭延时关；有就以离开点为起点盯住走向
   const onTriggerLeave = (event: PointerEvent): void => {
     assertTriggerDocument()
     syncRegions()
+    // 已释放
     if (disposed)
       return
     clearOpenTimer()
@@ -350,6 +409,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
       return
     }
     if (regionCleanups.size === 0) {
+      // 没有浮层区域可去：不用安全三角，直接按关闭延时关闭
       travelOrigin = null
       travelSource = null
       polygons = []
@@ -369,6 +429,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     syncRegions()
   }
   catch (error) {
+    // 初始化出错：回滚已挂的区域监听再抛
     try {
       releaseRegions()
     }
@@ -389,6 +450,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
   }
 
   return () => {
+    // 拆除：已释放不重复；摘监听、清计时、结束关闭会话
     if (disposed)
       return
     disposed = true

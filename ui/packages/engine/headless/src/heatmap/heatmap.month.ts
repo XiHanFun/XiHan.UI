@@ -114,6 +114,7 @@ export function buildHeatmapMonthGrid(options: HeatmapGridOptions = {}): Heatmap
     weekDays,
   }
 
+  // 区间不成立（起止不合法或终点早于起点）：给空网格
   if (startTime == null || endTime == null || endTime < startTime) {
     return {
       ...base,
@@ -139,6 +140,7 @@ export function buildHeatmapMonthGrid(options: HeatmapGridOptions = {}): Heatmap
   let emptyCount = 0
 
   let cursor = startTime
+  // 每轮铺一个自然月块：首块从起点起，末块到终点止，铺完跳到下个月 1 号
   while (cursor <= endTime) {
     const value = monthValueOf(cursor)
     const blockEnd = Math.min(nextMonthStart(cursor) - DAY_MS, endTime)
@@ -150,10 +152,12 @@ export function buildHeatmapMonthGrid(options: HeatmapGridOptions = {}): Heatmap
       long: longMonth ? longMonth.format(new Date(cursor)) : value,
       weeks: [],
     }
+    // 块内逐日铺：按所在的周归到周行
     for (let time = cursor; time <= blockEnd; time += DAY_MS) {
       const week = Math.floor(Math.round((time - blockGridStart) / DAY_MS) / HEATMAP_WEEK_LENGTH)
       const weekDay = weekDayOf(time, firstDayOfWeek)
       let row = block.weeks[block.weeks.length - 1]
+      // 换了新的一周：另起一行，offset 记这一周第一格落在星期几
       if (!row || row.week !== week) {
         row = { month: value, week, rowIndex: weeks.length, offset: weekDay, cells: [] }
         block.weeks.push(row)
@@ -168,6 +172,7 @@ export function buildHeatmapMonthGrid(options: HeatmapGridOptions = {}): Heatmap
         weekIndex: week,
         weekDay,
       }
+      // 计数为 0 的算空格
       if (count === 0)
         emptyCount += 1
       row.cells.push(meta)

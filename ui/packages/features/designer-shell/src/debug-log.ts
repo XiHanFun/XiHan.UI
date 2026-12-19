@@ -46,25 +46,30 @@ export interface DesignerDebugLogger {
   readonly start: (channel: DesignerDebugChannel, title: string) => (details?: () => unknown) => void
 }
 
+/** 通道关闭时 start 返回的空结束函数 */
 function IDLE(): void {}
 
 /** 建一台设计器的调试日志。 */
 export function createDesignerDebugLogger(options: DesignerDebugLoggerOptions): DesignerDebugLogger {
   const now = options.now ?? (() => performance.now())
   const enabled = (channel: DesignerDebugChannel): boolean => debugLogOf(options.settings(), channel)
+  // 输出一组折叠的控制台日志：标题带通道、名称和耗时；details 只在真正输出时才求值
   const write = (channel: DesignerDebugChannel, title: string, duration: number | undefined, details: (() => unknown) | undefined): void => {
     const out = options.console ?? globalThis.console
     out.groupCollapsed(`[${options.name}] ${channel} · ${title}${duration === undefined ? '' : ` ${duration.toFixed(1)} ms`}`)
+    // 给了明细就一并打印
     if (details)
       out.log(details())
     out.groupEnd()
   }
   return {
     enabled,
+    // 记一条日志：通道开着才输出
     log(channel, title, details) {
       if (enabled(channel))
         write(channel, title, undefined, details)
     },
+    // 执行 run 并计时：通道开着时输出耗时，关着就只执行，不计时
     measure(channel, title, run, details) {
       if (!enabled(channel))
         return run()
@@ -73,6 +78,7 @@ export function createDesignerDebugLogger(options: DesignerDebugLoggerOptions): 
       write(channel, title, now() - begin, details)
       return result
     },
+    // 手动计时：通道开着返回一个结束函数，调用时按开始以来的耗时输出；关着返回空函数
     start(channel, title) {
       if (!enabled(channel))
         return IDLE

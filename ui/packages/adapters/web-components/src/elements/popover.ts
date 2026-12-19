@@ -162,6 +162,7 @@ export class XhPopoverElement extends XhPortalHostElement {
     props: () => ({ size: 'sm' }),
   })
 
+  /** 把元素属性整理成 popover 机器的属性。 */
   private machineProps(): Partial<PopoverSchema['props']> {
     return {
       open: this.open,
@@ -190,6 +191,7 @@ export class XhPopoverElement extends XhPortalHostElement {
     }
   }
 
+  /** 搬到别处（portal 落点）的部件根节点，按角色查找部件时要把它们也算进来。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -217,6 +219,7 @@ export class XhPopoverElement extends XhPortalHostElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进 content 的描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 把连接层的属性写到各部件，再按退场闸门定 content 可见性、按挂载策略铺内容、同步滚动条与 portal。 */
   protected wire(): void {
     this.descriptionWatch.watch(this.getPart('description'))
     const api = connectPopover(this.ctrl.service, wcNormalize)
@@ -241,6 +244,7 @@ export class XhPopoverElement extends XhPortalHostElement {
     // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const content = this.getPart('content')
     const visible = this.overlay.sync(api.open, content)
+    // 作者写了 content 部件才处理它的可见性
     if (content)
       this.setPartHidden(content, !visible, { attribute: true })
     // 写在 content 里 <template> 中的内容按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性
@@ -250,6 +254,7 @@ export class XhPopoverElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 元素断开：撤掉监听与 portal，收束退场闸门。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     this.portal.dispose()
@@ -257,6 +262,7 @@ export class XhPopoverElement extends XhPortalHostElement {
     // 层由展开态的效应自己入栈出栈，断开时机器停机会一并撤掉，这里无需再管
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上；配置在重连时重建
     this.overlay.dispose()
+    // 机器不在展开态：直接把 content 隐藏，不等退场
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
   }

@@ -99,11 +99,13 @@ export const sparklineMachine = createMachine({
   },
   implementations: {
     actions: {
+      // 记下根量出来的尺寸
       setSize: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'RESIZE')
           context.set('size', e.size)
       },
+      // 记下根量出来的度量（线宽、点径等）
       setMetrics: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'METRICS')
@@ -111,16 +113,20 @@ export const sparklineMachine = createMachine({
       },
       syncTransition: params => syncChartTransition(transitionState(params), TRANSITION),
       advanceTransition: params => advanceChartTransition(transitionState(params)),
+      // 报告规格问题与被忽略的写法：不合法的规格逐条以错误报出，盈亏形态下无效的 band / markers 以警告报出
       reportIssues: (params) => {
         for (const issue of sparklineModelOf(params).issues)
           reportDiagnostic({ code: issue.code, level: 'error', scope: 'sparkline', message: issue.message, detail: issue.detail })
         // 盈亏形态只看正负：参考带与标记点在这里没有意义，写了就说一声，不静默吞掉
         const { prop } = params
+        // 只有盈亏形态才有被忽略的写法
         if (prop('variant') !== 'win-loss')
           return
+        // 盈亏形态只看正负，写了参考带也不画
         if (prop('band') != null)
           reportDiagnostic({ code: DIAGNOSTIC_CODES.warn, level: 'warn', scope: 'sparkline', message: '盈亏形态不画参考带，band 被忽略' })
         const markers = prop('markers')
+        // 写了标记点也不画
         if (markers != null && markers !== 'none')
           reportDiagnostic({ code: DIAGNOSTIC_CODES.warn, level: 'warn', scope: 'sparkline', message: '盈亏形态不画标记点，markers 被忽略', detail: { markers } })
       },

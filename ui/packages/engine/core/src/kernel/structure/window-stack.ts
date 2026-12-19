@@ -20,16 +20,20 @@ export interface WindowStack {
   subscribe: (fn: () => void) => Cleanup
 }
 
+/** 创建某个 Document 的窗口栈：记录窗口的前后次序（越靠后越在上），次序变化时通知订阅者。 */
 function createWindowStack(doc: Document): WindowStack {
   // 由下往上
   let keys: readonly object[] = []
   const subs = new Set<() => void>()
 
+  // 通知订阅者：一个抛错不影响其他的，全部通知完再把异常汇总抛出
   const notify = (): void => {
     const errors: unknown[] = []
     // 固定这一轮的订阅者名单：回调里退订或新订阅不影响这一轮
     const participants = [...subs]
+    // 逐个通知
     for (const fn of participants) {
+      // 单个订阅者抛错只记下来
       try {
         fn()
       }
@@ -37,30 +41,38 @@ function createWindowStack(doc: Document): WindowStack {
         errors.push(error)
       }
     }
+    // 恰好一个异常：原样抛出
     if (errors.length === 1)
       throw errors[0]
+    // 多个异常：合并抛出
     if (errors.length > 1)
       throw new AggregateError(errors, 'window stack subscribers failed', { cause: errors[0] })
   }
 
   const stack: WindowStack = {
     ownerDocument: doc,
+    // 把窗口提到最上面
     raise(key) {
+      // 已经在最上面：没有变化，不通知
       if (keys.at(-1) === key)
         return
       keys = [...keys.filter(k => k !== key), key]
       notify()
     },
+    // 把窗口移出栈
     remove(key) {
+      // 本来就不在栈里：忽略
       if (!keys.includes(key))
         return
       keys = keys.filter(k => k !== key)
       notify()
     },
+    // 窗口离最上面有几层：0 是最上面，不在栈里是 -1
     depthOf(key) {
       const index = keys.indexOf(key)
       return index < 0 ? -1 : keys.length - 1 - index
     },
+    // 订阅栈的变化，返回取消订阅函数
     subscribe(fn) {
       subs.add(fn)
       return () => {

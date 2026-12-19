@@ -23,11 +23,14 @@ function count(value: number | string | undefined): number | undefined {
 
 /** 列数：整数与字符串按单个数处理；断点对象逐档转数字，未写的档不带入。 */
 function columnsOf(value: number | string | ColumnsByBreakpoint | undefined): MasonryColumns | undefined {
+  // 没写，或是整数 / 字符串：按单个列数处理
   if (value == null || typeof value !== 'object')
     return count(value)
   const out: ColumnsByBreakpoint = {}
+  // 断点对象：逐档转成数字，没写的档不带入
   for (const tier of COLUMN_TIERS) {
     const raw = value[tier]
+    // 这一档没写：不带入
     if (raw != null)
       out[tier] = Number(raw)
   }
@@ -42,14 +45,19 @@ function columnsOf(value: number | string | ColumnsByBreakpoint | undefined): Ma
  */
 function masonryItems(nodes: readonly VNode[]): VNode[] {
   const items: VNode[] = []
+  // 把默认插槽摊平成项：丢掉注释与纯空白文本，片段展开成它的子项，其余原样保留
   for (const node of nodes) {
+    // v-if 为假留下的注释节点：不占格位
     if (node.type === Comment)
       continue
+    // 文本节点
     if (node.type === Text) {
+      // 纯空白不渲染任何像素，不占格位
       if (String(node.children ?? '').trim() !== '')
         items.push(node)
       continue
     }
+    // v-for 等产生的片段：递归摊平它的子项
     if (node.type === Fragment && Array.isArray(node.children)) {
       items.push(...masonryItems(node.children as VNode[]))
       continue
@@ -70,6 +78,7 @@ export const XhMasonry = defineComponent({
     gap: { type: String as PropType<MasonryProps['gap']> },
     sequential: { type: Boolean, default: undefined },
   },
+  // 依次：登记尺寸观察、量宽度与每项高度；渲染时把项分配到各列，每项包一层稳定的盒子
   setup(props, { slots }) {
     const rootEl = ref<HTMLElement | null>(null)
     /** 容器自身的宽度，换档依据它。 */
@@ -83,8 +92,10 @@ export const XhMasonry = defineComponent({
 
     /** Headless 只产出测量快照；是否写入 Vue ref 仍由适配器决定。 */
     const publishMeasurement = (measurement: MasonryMeasurement): void => {
+      // 宽度变了才写入，避免无谓重排
       if (measurement.width !== width.value)
         width.value = measurement.width
+      // 高度没变就不写入，避免测一次排一次
       if (!sameMasonryHeights(measurement.heights, heights.value))
         heights.value = [...measurement.heights]
     }
@@ -92,6 +103,7 @@ export const XhMasonry = defineComponent({
     /** 测量一遍容器宽度与每一项的高度。测得的与上一遍一样则不写入，否则每测一次重排一次无法终止。 */
     const measure = (): void => {
       const el = rootEl.value
+      // 容器还没挂上：无从量起
       if (!el)
         return
       publishMeasurement(measureMasonry(el))
@@ -100,13 +112,16 @@ export const XhMasonry = defineComponent({
     /** 项增删后把观察器挂载到新的一批节点上，再测量一遍。节点未变则不重新挂载：重新挂载会多运行一轮回调。 */
     const sync = (): void => {
       const el = rootEl.value
+      // 容器还没挂上：无从量起
       if (!el)
         return
       const measurement = measureMasonry(el)
       const next = [el, ...measurement.items]
       const changed = next.length !== observed.length || next.some((node, index) => node !== observed[index])
+      // 在场的节点变了：重新挂观察器
       if (observer && changed) {
         observer.disconnect()
+        // 容器与每一项都要观察，项高变化才会触发重排
         for (const node of next) observer.observe(node)
         observed = next
       }
@@ -145,9 +160,11 @@ export const XhMasonry = defineComponent({
       }, vueNormalize)
 
       const columns: VNode[] = []
+      // 按列数逐列生成列容器，每列放分到它的项
       for (let column = 0; column < columnCount; column++) {
         const kids: VNode[] = []
         children.forEach((child, index) => {
+          // 不属于当前这一列：跳过
           if (assign[index] !== column)
             return
           // 项各包一层：量高度要有个稳定的盒子，作者写什么内容都不影响

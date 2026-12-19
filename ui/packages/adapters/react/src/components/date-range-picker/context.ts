@@ -34,10 +34,12 @@ export const useDateRangePickerContext = ctx.use
 
 export const useDateRangePickerCellContext = cellCtx.use
 
+/** 取所在分段容器声明的组号；没有分段容器时落到起点组。 */
 export function useDateRangePickerSegmentGroupContext(): DateRangePickerGroupIndex {
   return useContext(SegmentGroupCtx)
 }
 
+/** 取所在日历声明的面板号；没有声明时落到第 0 张面板。 */
 export function useDateRangePickerPanelContext(): number {
   return useContext(PanelCtx)
 }

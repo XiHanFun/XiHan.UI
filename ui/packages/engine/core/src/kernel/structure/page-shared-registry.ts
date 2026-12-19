@@ -36,8 +36,10 @@ export function createPageSharedSlot<T>(key: string): PageSharedSlot<T> {
 export function createPageSharedRegistry<T>(key: string, factory: (doc: Document) => T): PerDocumentRegistry<T> {
   const slot = createPageSharedSlot<T>(key)
   return {
+    /** 取这个 Document 的实例：先查页面共享槽，没有才用 factory 创建并存回去。 */
     get(doc: Document): T {
       let inst = slot.peek(doc)
+      // 这个文档还没有实例
       if (inst === undefined) {
         inst = factory(doc)
         slot.set(doc, inst)

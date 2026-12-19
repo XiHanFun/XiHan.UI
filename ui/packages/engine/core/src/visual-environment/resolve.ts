@@ -51,6 +51,7 @@ export function resolveTheme(
   return pickThemeState(resolved)
 }
 
+/** 从八轴状态里取出旧的五轴子集（模式、品牌、密度、方向、对比度）。 */
 export function pickThemeState(state: VisualEnvironmentState): ThemeState {
   return {
     mode: state.mode,

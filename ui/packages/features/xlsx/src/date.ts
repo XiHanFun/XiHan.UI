@@ -20,6 +20,7 @@ export interface XlsxDateTime {
 
 const DAY_MS = 86_400_000
 
+/** 没给（undefined）视为合法；给了必须是范围内的整数。 */
 function inRange(value: number | undefined, min: number, max: number): boolean {
   return value === undefined || (Number.isInteger(value) && value >= min && value <= max)
 }
@@ -35,12 +36,15 @@ export function hasTime(value: XlsxDateTime): boolean {
  */
 export function excelSerial(value: XlsxDateTime): number | null {
   const { year, month, day } = value
+  // 年月日越界
   if (!inRange(year, 1900, 9999) || !inRange(month, 1, 12) || !inRange(day, 1, 31))
     return null
+  // 时分秒毫秒越界
   if (!inRange(value.hour, 0, 23) || !inRange(value.minute, 0, 59) || !inRange(value.second, 0, 59) || !inRange(value.millisecond, 0, 999))
     return null
   const date = new Date(Date.UTC(2000, 0, 1))
   date.setUTCFullYear(year, month - 1, day)
+  // 日期不存在（如 2 月 30 日）：Date 会滚到下个月，月份对不上就拒绝
   if (date.getUTCMonth() !== month - 1)
     return null
   const time = ((value.hour ?? 0) * 3600 + (value.minute ?? 0) * 60 + (value.second ?? 0)) * 1000 + (value.millisecond ?? 0)

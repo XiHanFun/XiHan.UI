@@ -133,9 +133,11 @@ export function createDrawerParts(doc: Document, placement: 'left' | 'right', on
   ]) as XhDrawerElement
   // 只认抽屉自己的开合；区里的提示、下拉等冒泡上来的 open-change 照常往外传
   element.addEventListener('open-change', (event) => {
+    // 只认抽屉自己的开合：别处冒上来的 open-change 照常往外传
     if (event.target !== element)
       return
     event.stopPropagation()
+    // 抽屉收起了：通知外框同步状态
     if (!(event as CustomEvent<{ open: boolean }>).detail.open)
       onClose()
   })
@@ -158,14 +160,18 @@ export function createRegionParts(doc: Document, region: DesignerFrameRegion, ne
   const element = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'region', 'data-region': region.name })
   const zoneNames = ZONES[region.position] ?? []
   const zones: Record<string, HTMLElement> = {}
+  // 按位置给这个区建各个段
   for (const zone of zoneNames)
     zones[zone] = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'zone', 'data-zone': zone })
+  // 画布区：再为各个角上的浮动件建落点
   if (center) {
     for (const overlay of OVERLAYS)
       zones[overlay] = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'overlay', 'data-overlay': overlay })
   }
+  // 不是卡片的区：段直接放进区容器
   if (!card) {
     element.append(...Object.values(zones))
+    // 只有菜单栏带关闭钮，其余区到此为止
     if (region.position !== 'menubar')
       return { element, content: element, zones, signature }
     // 菜单栏最右端的关闭钮，排在行尾一段后面

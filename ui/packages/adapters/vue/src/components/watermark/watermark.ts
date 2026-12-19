@@ -32,6 +32,7 @@ export const XhWatermarkRoot = defineComponent({
     /** 全屏档：印子固定铺满整个视口。 */
     fullscreen: { type: Boolean, default: undefined },
   },
+  // 依次做：建机器并把根节点取值口交给它（取回图片与防篡改要用）、提供给子部件、渲染根容器
   setup(props, { slots }) {
     const rootRef = ref<HTMLElement | null>(null)
     const service = useMachine(watermarkMachine, () => ({ ...props }) as WatermarkProps)
@@ -48,6 +49,7 @@ export const XhWatermarkRoot = defineComponent({
 /** 被覆盖的内容。 */
 export const XhWatermarkContent = defineComponent({
   name: 'XhWatermarkContent',
+  // 取水印上下文，渲染被覆盖的内容
   setup(_, { slots }) {
     const ctx = useWatermarkContext()
     return () => h('div', ctx.api.value.getContentProps(), slots.default?.())

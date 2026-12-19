@@ -83,7 +83,9 @@ export function designerMenubarLayout(commands: DesignerCommandTable<never>): Re
   ]))
 }
 
+/** 排列里引用了没登记的命令就报错，不静默丢掉 */
 function checkLayout(placement: string, groups: readonly (readonly string[])[], commands: DesignerCommandTable<never>): void {
+  // 逐个核对排列里的命令 id
   for (const id of groups.flat()) {
     if (!commands.has(id))
       throw new TypeError(`[xh] 命令排列 ${placement} 里的 ${id} 不是登记过的命令`)
@@ -105,10 +107,12 @@ export function arrangeMenubar<Ctx>(
 ): ArrangedMenubarMenu<Ctx>[] {
   const sorted = menus.map((menu, index) => ({ menu, index })).sort((a, b) => (a.menu.order ?? 50) - (b.menu.order ?? 50) || a.index - b.index)
   const arranged: ArrangedMenubarMenu<Ctx>[] = []
+  // 菜单已按 order 排好：逐张排出它的分组
   for (const { menu } of sorted) {
     const placement = `menubar:${menu.id}` as const
     const custom = layout?.[placement]
     let groups: string[][]
+    // 宿主写了这张菜单的排列就只用宿主的；否则取缺省排列，再把 placement 声明了这张菜单的新命令成组插进去
     if (custom !== undefined) {
       checkLayout(placement, custom, commands as DesignerCommandTable<never>)
       groups = custom.map(group => [...group])
@@ -121,6 +125,7 @@ export function arrangeMenubar<Ctx>(
       groups = base.length >= 2 ? [...base.slice(0, -1), extra, base.at(-1)!] : [...base, extra]
     }
     groups = groups.filter(group => group.length > 0)
+    // 排完没有命令的菜单不出现在菜单栏里
     if (groups.length > 0)
       arranged.push({ menu, groups })
   }
@@ -140,6 +145,7 @@ export interface DesignerMenubarMenuSource<Ctx = unknown> {
 export function collectMenubarMenus<Ctx>(builtins: readonly DesignerMenubarMenu<Ctx>[], sources: readonly DesignerMenubarMenuSource<Ctx>[]): DesignerMenubarMenu<Ctx>[] {
   const owners = new Map<string, string>(builtins.map(menu => [menu.id, '@xihan-ui/designer-shell']))
   const menus = [...builtins]
+  // 各来源登记的菜单：id 不能与内置的或别的来源的重名
   for (const source of sources) {
     for (const menu of source.menubarMenus ?? []) {
       const owner = owners.get(menu.id)
@@ -208,6 +214,7 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
   const bar = createAuthoredElement(doc, 'div', { 'data-scope': 'designer-menubar', 'data-part': 'bar' }, [menubar])
   const triggerLabel = createAuthoredElement(doc, 'span', { 'data-scope': 'designer-menubar', 'data-part': 'menu-label' })
   const triggerChildren: HTMLElement[] = []
+  // 给了图标才在窄屏触发钮里放图标
   if (options.menuIcon) {
     const glyph = createAuthoredElement(doc, 'xh-icon', { 'data-scope': 'designer-menubar', 'data-part': 'menu-icon' }) as HTMLElement & { icon?: IconRecord }
     glyph.icon = options.menuIcon
@@ -228,6 +235,7 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
 
   /** 一条命令铺成的条目；弹层命令不铺。 */
   const itemOf = (command: DesignerCommand<Ctx>, value: string, context: Ctx, commands: DesignerCommandTable<Ctx>, actions: Map<string, MenubarAction>): MenubarNode | undefined => {
+    // 弹层命令放不进菜单（菜单条目当不了弹层的锚点）：不铺，开发期只报一次告警
     if (command.panel !== undefined) {
       if (isDev() && !warned.has(command.id)) {
         warned.add(command.id)
@@ -242,10 +250,13 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
       return undefined
     }
     const node: MenubarNode = { value, label: commandLabel(command, context) }
+    // 有图标就带上
     if (command.icon)
       node.icon = command.icon
+    // 有子菜单的命令：展开成子层，并记下子层每个条目的动作
     if (command.menu) {
       const sub = commandMenuData(command.menu(context), commands, context, `${value}/`)
+      // 子层条目：带命令前缀的是菜单里嵌的命令，否则是这条命令自己的条目，交回它的 select
       for (const child of sub.collection) {
         const raw = child.value.slice(value.length + 1)
         actions.set(child.value, raw.startsWith(MENU_COMMAND_PREFIX)
@@ -259,23 +270,29 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
     }
     else {
       actions.set(value, { kind: 'command', id: command.id })
+      // 没有子菜单的命令是叶子：点它就执行；开关式命令做成勾选条目，选中即收起
       if (command.checked) {
         node.kind = 'checkbox'
         node.closeOnSelect = true
       }
+      // 有快捷键就在行尾显示提示
       if (command.shortcut)
         node.shortcut = formatShortcut(command.shortcut, platform)
       const keyshortcuts = commandKeyshortcuts(command, platform)
+      // 有可读的快捷键就写进 aria-keyshortcuts
       if (keyshortcuts !== undefined)
         node.keyshortcuts = keyshortcuts
     }
+    // 此刻不可用的命令仍显示，但灰掉
     if (!commandEnabled(command, context))
       node.disabled = true
+    // 命令带语气（如危险）就带上
     if (command.tone)
       node.tone = command.tone
     return node
   }
 
+  // 把排好的菜单铺成菜单栏数据：每张菜单一个顶层项，里面是各组命令；同时收集勾选值与「条目值 → 动作」对照表，没有可见条目的菜单丢掉
   const build = (menus: readonly ArrangedMenubarMenu<Ctx>[], commands: DesignerCommandTable<Ctx>, context: Ctx): MenubarData => {
     const actions = new Map<string, MenubarAction>()
     const checkboxValue: string[] = []
@@ -283,18 +300,23 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
       const items: MenubarNode[] = []
       groups.forEach((group) => {
         let first = true
+        // 遍历一组里的命令：未登记的报错，不可见的与弹层命令跳过
         for (const id of group) {
           const command = commands.get(id)
           if (!command)
             throw new TypeError(`[xh] 菜单栏里的 ${id} 不是登记过的命令`)
+          // 此刻不可见的命令不进菜单
           if (!commandVisible(command, context))
             continue
           const node = itemOf(command, `${entry.id}/${id}`, context, commands, actions)
+          // 弹层命令铺不出条目：跳过
           if (!node)
             continue
+          // 每组的第一条（前面已有条目时）前画分隔线，组与组之间由此隔开
           if (first && items.length > 0)
             node.separatorBefore = true
           first = false
+          // 开关式命令此刻是勾选状态，就记进勾选值
           if (node.kind === 'checkbox' && command.checked?.(context))
             checkboxValue.push(node.value)
           items.push(node)
@@ -315,6 +337,7 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
       checkboxValue: (node.items ?? []).filter(item => checked.has(item.value)).map(item => item.value),
     }))
     const key = JSON.stringify(nodes)
+    // 数据没变就不重设，免得打断开着的窄屏菜单
     if (key === compactKey)
       return
     compactKey = key
@@ -323,32 +346,40 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
 
   /** 按此刻的数据铺菜单栏与窄屏菜单：数据没变时不重设，开着的菜单不受打扰。 */
   const paint = (): void => {
+    // 还没收到过 update：没有数据可铺
     if (!current)
       return
     data = build(current.menus, current.commands, current.context)
     const key = JSON.stringify(data.collection)
+    // 菜单数据变了才写给菜单栏
     if (key !== collectionKey) {
       collectionKey = key
       menubar.collection = data.collection
     }
     const checked = JSON.stringify(data.checkboxValue)
+    // 勾选值变了才写给菜单栏
     if (checked !== checkedKey) {
       checkedKey = checked
       menubar.checkboxValue = data.checkboxValue
     }
+    // 窄屏菜单开着时同步刷新它的内容
     if (menu?.open)
       paintCompact(menu)
   }
 
+  // 菜单里选中了某个条目：按对照表找到动作，命令项执行命令，条目项交给所属命令的 select（命令仍可用才交），最后按新状态重铺
   const choose = (value: string): void => {
     const action = data.actions.get(value)
+    // 对照表里没有这个值，或还没收到过 update：忽略
     if (!action || !current)
       return
+    // 两种动作：执行一条命令，或把条目值交给某条命令的 select
     if (action.kind === 'command') {
       runCommand(current.commands, action.id, current.context)
     }
     else {
       const command = current.commands.get(action.command)
+      // 命令已不在或此刻不可用：不交给它
       if (command && commandEnabled(command, current.context))
         command.select?.(action.value, current.context)
     }
@@ -358,10 +389,12 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
   menubar.addEventListener('item-select', event => choose((event as CustomEvent<{ value: string }>).detail.value))
   // 打开或换一张菜单时按此刻的状态重铺：状态变了设计器不一定刷新菜单栏（如外框变窄收起面板）
   menubar.addEventListener('value-change', (event) => {
+    // 菜单打开或换到另一张时才重铺；收起（值为空）不管
     if ((event as CustomEvent<{ value: string | null }>).detail.value != null)
       paint()
   })
 
+  // 窄屏汇总菜单的宿主：第一次点触发钮时才建，锚在触发钮上
   const ensureMenu = (): MenuHost => {
     if (menu)
       return menu
@@ -379,6 +412,7 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
   }
   trigger.addEventListener('click', () => {
     const host = ensureMenu()
+    // 点触发钮：菜单开着就收起；否则先按最新状态重铺并强制刷新窄屏数据，再打开
     if (host.open) {
       host.open = false
       return
@@ -392,8 +426,10 @@ export function createCommandMenubar<Ctx>(doc: Document, options: CommandMenubar
   return {
     element,
     menubar,
+    // 每次设计器状态变化时调用：记下最新菜单、命令表、上下文与文案，更新无障碍名字与窄屏触发钮文字，再重铺
     update(menus, commands, context, labels) {
       current = { menus, commands, context, labels }
+      // 菜单栏的无障碍名字变了才写
       if (!menubar.translations || menubar.translations.root !== labels.menubar)
         menubar.translations = { root: labels.menubar }
       setText(triggerLabel, labels.menu)

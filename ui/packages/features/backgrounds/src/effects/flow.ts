@@ -76,6 +76,7 @@ void particle(int id, out vec2 pos, out float size, out vec4 color) {
 }
 `
 
+/** 流动类效果的每帧 uniform：四个渐变色、速度、强度、不透明度、指针增益、颗粒与随机种子。 */
 function flowUniforms(ctx: EffectContext): UniformMap {
   const p = ctx.params
   return {

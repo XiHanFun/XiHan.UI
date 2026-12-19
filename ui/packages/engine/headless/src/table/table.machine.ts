@@ -43,15 +43,15 @@ export const TABLE_COLUMN_MIN_WIDTH = 48
 
 const { createMachine } = setup<TableSchema>()
 
-/**
- * 生效的选择模式，缺省 none：不声明就没有选择这回事。
- * 缺省 multiple 会让普通数据表都报出 aria-multiselectable=true 而实际一行也选不动。
- */
 /** 级联勾选只在复选的树形表里成立：平表没有父子，单选没有「整枝」可言。 */
 export function tableCascades(cascade: boolean | undefined, mode: TableSelectionMode, rows: readonly { parentId?: string }[]): boolean {
   return !!cascade && mode === 'multiple' && rows.some(row => row.parentId != null)
 }
 
+/**
+ * 生效的选择模式，缺省 none：不声明就没有选择这回事。
+ * 缺省 multiple 会让普通数据表都报出 aria-multiselectable=true 而实际一行也选不动。
+ */
 export function tableSelectionMode(mode: TableSelectionMode | undefined): TableSelectionMode {
   return mode ?? 'none'
 }
@@ -61,6 +61,7 @@ export function tableSelectionMode(mode: TableSelectionMode | undefined): TableS
  * 单选下的裸 'all' 自相矛盾（一次只中一行），落成空集合。
  */
 function normalizeSelection(next: TableSelection, mode: TableSelectionMode): TableSelection {
+  // 裸 'all'：单选下自相矛盾，落成空集合；复选保持 'all'
   if (next === 'all')
     return mode === 'single' ? [] : 'all'
   const uniq = unique(next)
@@ -69,8 +70,10 @@ function normalizeSelection(next: TableSelection, mode: TableSelectionMode): Tab
 
 /** 选中集合多一个裸 'all' 形态：它与「恰好列全了同一批 id」不是一回事，不能互判相等。 */
 function sameSelection(a: TableSelection, b: TableSelection | undefined): boolean {
+  // 没有可比的另一份：当作不同
   if (b === undefined)
     return false
+  // 任一边是裸 'all'：必须两边都是才相等
   if (a === 'all' || b === 'all')
     return a === b
   return sameValues(a, b)
@@ -84,6 +87,7 @@ function sameSort(a: TableSortDescriptor[], b: TableSortDescriptor[] | undefined
 
 /** 筛选值按列比，每列的勾选按先后比；勾选为空的列与没有这一列同义。 */
 function sameFilterValue(a: TableFilterValue, b: TableFilterValue | undefined): boolean {
+  // 没有可比的另一份：当作不同
   if (!b)
     return false
   const keys = (value: TableFilterValue): string[] => Object.keys(value).filter(key => value[key]!.length > 0).sort()
@@ -200,6 +204,7 @@ export const tableMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // idle：空闲态。排序、筛选、分页、选中、展开、焦点与列偏好都在这里处理（只改 context、不换状态）；改宽、拖列、拖行的按下事件从这里转入对应的拖动态
     idle: {
       // 省略 target：只跑 actions，不换状态
       on: {
@@ -244,6 +249,7 @@ export const tableMachine = createMachine({
         'ROW_DRAG.CANCEL': { target: 'idle', actions: ['cancelRowDrag'] },
       },
     },
+    // columnDragging：正在拖列。拖动期间挂指针会话；MOVE 更新落点，END 提交列序改写，CANCEL 放弃，都回到 idle
     columnDragging: {
       effects: ['trackColumnDragPointer'],
       on: {
@@ -253,6 +259,7 @@ export const tableMachine = createMachine({
         'COLUMN_DRAG.CANCEL': { target: 'idle', actions: ['cancelColumnDrag'] },
       },
     },
+    // resizing：正在拖动改宽。MOVE 跟手改宽，END 结束，CANCEL 把宽度退回按下那一刻，都回到 idle
     resizing: {
       effects: ['trackResizePointer'],
       on: {
@@ -278,6 +285,7 @@ export const tableMachine = createMachine({
        * 排序、换页、刷新换来的整批行直接呈现。虚拟滚动的行由虚拟化逐帧定位、会被回收复用，不接
        */
       trackRowMotion: ({ refs, prop, scope, send, flush }) => {
+        // 接了虚拟化：行由它逐帧定位、会被回收复用，不接补间
         if (prop('virtualizer'))
           return
         const win = scope.getWin()
@@ -299,6 +307,7 @@ export const tableMachine = createMachine({
         flush(() => {
           win.queueMicrotask(() => {
             const body = refs.get('getRootEl')()?.querySelector<HTMLElement>(TABLE_BODY_SELECTOR) ?? null
+            // 已卸载，或表体不在：不接
             if (disposed || !body)
               return
             stop = trackListMotion(body, { item: TABLE_MOTION_ROW_SELECTOR, enabled: () => armed })
@@ -314,6 +323,7 @@ export const tableMachine = createMachine({
       },
       /** 详情行的展开与收起按实测高度补间，下面的行随之挪过去。虚拟滚动的行会被回收复用，不补 */
       trackDetailDisclosure: ({ refs, prop, scope, flush }) => {
+        // 接了虚拟化：不补详情行的展开补间
         if (prop('virtualizer'))
           return
         let disposed = false
@@ -321,6 +331,7 @@ export const tableMachine = createMachine({
         flush(() => {
           scope.getWin().queueMicrotask(() => {
             const body = refs.get('getRootEl')()?.querySelector<HTMLElement>(TABLE_BODY_SELECTOR) ?? null
+            // 已卸载，或表体不在：不接
             if (disposed || !body)
               return
             // 详情行随它的数据行一起来去（收起父行）时，交给行的进退场
@@ -343,23 +354,29 @@ export const tableMachine = createMachine({
         let frame = 0
         let stop: (() => void) | null = null
         const needs = (): TableLayoutNeeds => tableLayoutNeeds(prop('columns') ?? [], context.get('columnPreference'), !!prop('cellSpan') || !!prop('footerCellSpan'))
+        // 量一次版面写进 context
         const measure = (): void => {
           frame = 0
           const root = refs.get('getRootEl')()
+          // 已卸载，或根节点不在：不量
           if (disposed || !root)
             return
           context.set('layout', measureTableLayout(root, needs()))
         }
+        // 排到下一帧量，一帧内多次触发只量一回
         const schedule = (): void => {
+          // 已卸载，或这一帧已排过：不重复排
           if (disposed || frame)
             return
           const win = scope.getWin()
+          // 环境里有 requestAnimationFrame 就排到下一帧，否则当场量
           if (typeof win.requestAnimationFrame === 'function')
             frame = win.requestAnimationFrame(measure)
           else measure()
         }
         flush(() => {
           const root = refs.get('getRootEl')()
+          // 已卸载，或根节点不在：不挂观察
           if (disposed || !root)
             return
           const win = scope.getWin()
@@ -368,12 +385,14 @@ export const tableMachine = createMachine({
           // 行与列头是一批批进出的：只盯需要的那一类，新来的补上观察
           const observeParts = (): void => {
             const need = needs()
+            // 没有 ResizeObserver，或既不需要列宽也不需要行位：不观察
             if (!resize || (!need.columns && !need.rows))
               return
             const selector = [
               need.rows ? '[data-scope="table"][data-part="row"]' : '',
               need.columns ? '[data-scope="table"][data-part="column-header"]' : '',
             ].filter(Boolean).join(',')
+            // 只给还没观察的行与列头补上观察
             for (const el of root.querySelectorAll(selector)) {
               if (!observed.has(el)) {
                 resize.observe(el)
@@ -399,6 +418,7 @@ export const tableMachine = createMachine({
         })
         return () => {
           disposed = true
+          // 卸载时还有排好的一帧：取消
           if (frame)
             scope.getWin().cancelAnimationFrame?.(frame)
           stop?.()
@@ -414,6 +434,7 @@ export const tableMachine = createMachine({
         let disposed = false
         flush(() => {
           const root = refs.get('getRootEl')()
+          // 已卸载，或根节点不在：不建锁
           if (disposed || !root)
             return
           refs.set('cellWidgets', createCellWidgetLock(root, () => prop('navigation') === 'cell'))
@@ -437,10 +458,13 @@ export const tableMachine = createMachine({
         }
         flush(() => {
           const root = refs.get('getRootEl')()
+          // 已卸载，或根节点不在：不挂监听
           if (disposed || !root)
             return
           const win = scope.getWin()
+          // 读横向滚动离两端的位置写进 context；没有冻结列时不读
           const read = (): void => {
+            // 没有冻结列：不需要边界提示
             if (!frozen())
               return
             context.set('scrollEdges', inlineScrollEdges(root, readDirection(root) === 'rtl'))
@@ -449,6 +473,7 @@ export const tableMachine = createMachine({
           // 两端的位置还随内容宽度变：区段容器按最宽的一行撑开，盯住它们的尺寸
           const resize = createResizeObserver(win, read)
           resize?.observe(root)
+          // 区段容器（表头、表体、表尾）的宽度变化也会改变两端位置，一并盯住
           for (const section of root.children)
             resize?.observe(section)
           read()
@@ -496,6 +521,7 @@ export const tableMachine = createMachine({
       },
     },
     actions: {
+      // 记下正被按住的部件键
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -507,7 +533,9 @@ export const tableMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressed') === e.key)
           context.set('pressed', null)
       },
+      // 正按着的部件在转入加载时松开（见 watch 里对 loading 的跟踪）
       releaseWhenInert: ({ context, prop }) => {
+        // 取数转入加载时仍有部件被按着：松开按压面（之后不会再来 keyup）
         if (context.get('pressed') != null && prop('loading'))
           context.set('pressed', null)
       },
@@ -515,6 +543,7 @@ export const tableMachine = createMachine({
         refs.get('cellWidgets')?.sync()
       },
 
+      // 开始改宽：记下被拖的列与起点，并把全部列此刻的宽度钉成基线
       startColumnResize: ({ context, refs, event }) => {
         const e = event.current()
         if (e.type !== 'COLUMN_RESIZE.START')
@@ -526,6 +555,7 @@ export const tableMachine = createMachine({
         const current = context.get('columnPreference')
         const widths = { ...current.widths }
         let added = false
+        // 把快照里还没有覆盖的列的宽度记进偏好；已有覆盖的不动
         for (const [id, width] of Object.entries(e.snapshot)) {
           if (widths[id] == null && Number.isFinite(width)) {
             widths[id] = width
@@ -537,6 +567,7 @@ export const tableMachine = createMachine({
         context.set('resizingColumn', e.columnId)
       },
 
+      // 按指针位移改宽（rtl 下方向相反）；没有进行中的改宽会话时不处理
       trackColumnResize: ({ context, prop, refs, event }) => {
         const e = event.current()
         const session = refs.get('resize')
@@ -547,11 +578,13 @@ export const tableMachine = createMachine({
         writeColumnWidth(context, prop, session.columnId, session.startWidth + towards)
       },
 
+      // 键盘改宽：在当前宽度上加一步
       stepColumnWidth: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'COLUMN_RESIZE.STEP')
           return
         const current = currentColumnWidth(context, prop, e.columnId)
+        // 算不出当前宽度：不动
         if (current == null)
           return
         writeColumnWidth(context, prop, e.columnId, current + e.delta)
@@ -562,6 +595,7 @@ export const tableMachine = createMachine({
         context.set('resizingColumn', null)
       },
 
+      // 开始拖列：记下被拖的列与列位置快照，落点先空着
       startColumnDrag: ({ context, refs, event }) => {
         const e = event.current()
         if (e.type !== 'COLUMN_DRAG.START')
@@ -573,6 +607,7 @@ export const tableMachine = createMachine({
         context.set('announcement', '')
       },
 
+      // 按指针位置算落点列与前后侧
       trackColumnDrag: ({ context, prop, refs, event }) => {
         const e = event.current()
         const session = refs.get('columnDrag')
@@ -586,10 +621,12 @@ export const tableMachine = createMachine({
         context.set('dropTarget', hit && hit.targetValue !== session.columnId ? hit : null)
       },
 
+      // 松手：有落点就提交列序改写，没有就播报「拒绝」
       endColumnDrag: ({ context, prop, refs, send }) => {
         const session = refs.get('columnDrag')
         const target = context.get('dropTarget')
         clearColumnDrag(context, refs)
+        // 没有进行中的拖动：不处理
         if (!session)
           return
         if (!target) {
@@ -600,13 +637,16 @@ export const tableMachine = createMachine({
         commitColumnMove(context, prop, send, session.columnId, target, 'dropped')
       },
 
+      // 取消拖列：清掉拖动状态并播报「取消」
       cancelColumnDrag: ({ context, prop, refs }) => {
         const session = refs.get('columnDrag')
         clearColumnDrag(context, refs)
+        // 有进行中的拖动才播报
         if (session)
           announceColumnDrag(context, prop, 'canceled', session.columnId)
       },
 
+      // 开始行拖：记下被拖的行与行位快照；从把手起手立即算拖动，整行起手要等走够激活距离
       startRowDrag: ({ context, refs, event }) => {
         const e = event.current()
         if (e.type !== 'ROW_DRAG.START')
@@ -625,6 +665,7 @@ export const tableMachine = createMachine({
         context.set('announcement', '')
       },
 
+      // 按指针位置算落点：整行起手先判是否走够激活距离，激活后才出落点；不允许的落点置空
       trackRowDrag: ({ context, prop, refs, event }) => {
         const e = event.current()
         const session = refs.get('rowDrag')
@@ -634,6 +675,7 @@ export const tableMachine = createMachine({
         // 激活看的是「手指动没动」，用原始视口坐标——内容滚过去了但手没动，不算拖了一段；
         // 命中看的是「指针此刻指着哪一项」，要减掉版面漂移换算回快照那一刻的坐标
         if (!session.activated) {
+          // 还没走够激活距离：不算拖动
           if (!shouldActivate({ x: 0, y: e.clientY - session.originY }))
             return
           refs.set('rowDrag', { ...session, activated: true })
@@ -654,6 +696,7 @@ export const tableMachine = createMachine({
         context.set('dropTarget', hit && rowDropAllowed(context, prop, session.rowId, hit) ? hit : null)
       },
 
+      // 松手：没激活过就只是点了一下；有落点就提交搬家，没有就播报「拒绝」，并吞掉随后那次点击
       endRowDrag: ({ context, prop, refs, send }) => {
         const session = refs.get('rowDrag')
         const target = context.get('dropTarget')
@@ -662,6 +705,7 @@ export const tableMachine = createMachine({
         if (!session?.activated)
           return
         refs.set('swallowClick', true)
+        // 没有合法落点：播报「拒绝」
         if (!target) {
           announceRowMove(context, prop, 'rejected', session.rowId)
           return
@@ -669,21 +713,25 @@ export const tableMachine = createMachine({
         commitRowMove(context, prop, send, session.rowId, target, 'dropped', () => armRowReorder(refs))
       },
 
+      // 取消行拖：清掉拖动状态；激活过的才播报并吞掉随后那次点击
       cancelRowDrag: ({ context, prop, refs }) => {
         const session = refs.get('rowDrag')
         clearRowDrag(context, refs)
+        // 激活过：播报「取消」并吞掉随后的点击
         if (session?.activated) {
           refs.set('swallowClick', true)
           announceRowMove(context, prop, 'canceled', session.rowId)
         }
       },
 
+      // 记下（或清除）行拖不动的原因，比如虚拟化
       blockRowReorder: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ROW.REORDER_BLOCKED')
           context.set('rowReorderBlocked', e.reason)
       },
 
+      // 键盘换行位：提交搬家，再把焦点交回搬走的那一行
       moveRowBy: ({ context, prop, event, send, refs }) => {
         const e = event.current()
         if (e.type !== 'ROW.MOVE_BY')
@@ -694,6 +742,7 @@ export const tableMachine = createMachine({
         refocusMovedRow(refs, e.rowId, column)
       },
 
+      // 键盘换列位：提交列序改写并播报
       moveColumnBy: ({ context, prop, event, send }) => {
         const e = event.current()
         if (e.type !== 'COLUMN.MOVE_BY')
@@ -701,14 +750,17 @@ export const tableMachine = createMachine({
         commitColumnMove(context, prop, send, e.columnId, e.target, 'moved')
       },
 
+      // 取消改宽：宽度退回按下那一刻，结束改宽
       cancelColumnResize: ({ context, prop, refs }) => {
         const session = refs.get('resize')
+        // 有进行中的改宽才还原
         if (session)
           writeColumnWidth(context, prop, session.columnId, session.startWidth)
         refs.set('resize', null)
         context.set('resizingColumn', null)
       },
 
+      // 整份替换列偏好
       setColumnPreference: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'COLUMN_PREF.SET')
@@ -728,8 +780,10 @@ export const tableMachine = createMachine({
         const current = context.get('columnPreference')
         const next: TableColumnPreference = { ...current }
 
+        // 显隐：加入或移出隐藏集合
         if (e.hidden !== undefined) {
           const hidden = new Set(current.hidden ?? [])
+          // 要隐藏就加入隐藏集合，否则移出
           if (e.hidden)
             hidden.add(e.columnId)
           else
@@ -737,17 +791,21 @@ export const tableMachine = createMachine({
           next.hidden = [...hidden]
         }
 
+        // 宽度：写入这一列的宽度覆盖
         if (e.width !== undefined)
           next.widths = { ...current.widths, [e.columnId]: e.width }
 
+        // 冻结：写入这一列的冻结侧
         if (e.sticky !== undefined)
           next.sticky = { ...current.sticky, [e.columnId]: e.sticky }
 
+        // 列序：把这一列挪到第 toIndex 位，写成完整列序
         if (e.toIndex !== undefined) {
           // 基线取「当下的列序」：没有偏好时就是作者给的原顺序
           const ids = tableLeafColumns(prop('columns') ?? []).map(column => column.id)
           const ordered = orderColumnIds(ids, current.order)
           const from = ordered.indexOf(e.columnId)
+          // 这一列已不存在：不动
           if (from >= 0) {
             ordered.splice(from, 1)
             ordered.splice(Math.max(0, Math.min(e.toIndex, ordered.length)), 0, e.columnId)
@@ -757,6 +815,7 @@ export const tableMachine = createMachine({
 
         context.set('columnPreference', next)
       },
+      // 整条排序链替换；先开启行位补间，让行滑到新位置
       setSort: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'SORT.SET')
@@ -764,12 +823,14 @@ export const tableMachine = createMachine({
         armSortReorder(refs, prop)
         context.set('sort', tableNormalizeSort(e.value))
       },
+      // 切换一列的排序（升序 → 降序 → 不排序）；append 为真时追加到排序链
       toggleSort: ({ context, prop, refs, event }) => {
         const e = event.current()
         if (e.type !== 'SORT.TOGGLE')
           return
         // 没声明 sortable 的列不进排序链，否则那一列的表头不报 aria-sort
         const column = tableLeafColumns(prop('columns') ?? []).find(item => item.id === e.value)
+        // 没声明 sortable 的列：不进排序链
         if (!column?.sortable)
           return
         armSortReorder(refs, prop)
@@ -783,6 +844,7 @@ export const tableMachine = createMachine({
         armSortReorder(refs, prop)
         const next: TableFilterValue = { ...context.get('filterValue') }
         const values = unique(e.value)
+        // 勾选为空的列不留条目
         if (values.length > 0)
           next[e.column] = values
         else
@@ -790,6 +852,7 @@ export const tableMachine = createMachine({
         context.set('filterValue', next)
         context.set('page', 1)
       },
+      // 写页码：非数字不处理，向下取整并至少为 1
       setPage: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PAGE.SET' || !Number.isFinite(e.value))
@@ -802,31 +865,37 @@ export const tableMachine = createMachine({
         if (e.type !== 'PAGE_SIZE.SET' || !Number.isFinite(e.value))
           return
         const next = Math.max(1, Math.trunc(e.value))
+        // 档位没变：不写，页码也不动
         if (next === context.get('pageSize'))
           return
         context.set('page', Math.max(1, Math.trunc(e.page) || 1))
         context.set('pageSize', next)
       },
+      // 记下指针停着的那一格的提示全文，或清空
       setCellHint: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'CELL.HINT')
           context.set('cellHint', e.value)
       },
       clearCellHint: ({ context }) => context.set('cellHint', null),
+      // 外部整体写入选中集合：不可选时忽略，写入前按单选 / 复选归一
       setSelection: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'SELECTION.SET')
           return
         const mode = tableSelectionMode(prop('selectionMode'))
+        // 选择关停：忽略
         if (mode === 'none')
           return
         context.set('selection', normalizeSelection(e.value, mode))
       },
+      // 点选一行：Shift 连选并进当前选中；级联时整枝传导；其余按单选 / 复选切换，并更新锚点
       selectRow: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ROW.SELECT')
           return
         const mode = tableSelectionMode(prop('selectionMode'))
+        // 选择关停：忽略
         if (mode === 'none')
           return
         const rows = tableRowDefs({ prop, context })
@@ -872,12 +941,14 @@ export const tableMachine = createMachine({
         // 非 Shift 的这一下作废基线：下一段 Shift 从这里重新拍
         context.set('selectionBaseline', null)
       },
+      // 全选 / 全不选：可选行已全选就摘掉，否则并入；级联时逐棵根整枝传导
       toggleSelectAll: ({ context, prop }) => {
         // 全选只在复选下成立
         if (tableSelectionMode(prop('selectionMode')) !== 'multiple')
           return
         const rows = tableRowDefs({ prop, context })
         const ids = tableSelectableRowIds(rows)
+        // 非级联：整段并入或摘掉
         if (!tableCascades(prop('cascade'), 'multiple', rows)) {
           context.set('selection', tableToggleSelectAll(context.get('selection'), ids))
           return
@@ -887,6 +958,7 @@ export const tableMachine = createMachine({
         const roots = tableCascadeRoots(rows)
         let checked = cascadeState(roots, tableSelectionIds(context.get('selection'), ids)).checked
         const target = !tableCascadeSelectableLeaves(rows).every(id => checked.has(id))
+        // 逐棵根整枝设成同一个目标值
         for (const root of roots)
           checked = cascadeToggle(roots, checked, root.value, target).checked
         context.set('selection', collapseChecked(roots, checked, prop('checkedStrategy') ?? 'child'))
@@ -895,15 +967,19 @@ export const tableMachine = createMachine({
       // 默认全部展开而数据晚到：挂载时 rows 还是空的，第一份非空的到了才展开，只此一次。
       // 等的这段时间里展开集合已被写过或转成了受控，就不再替作者决定
       seedExpandAll: ({ context, prop, refs }) => {
+        // 没有在等第一份数据：不处理
         if (!refs.get('expandAllPending'))
           return
         const rows = prop('rows') ?? []
+        // 数据还没到：继续等
         if (rows.length === 0)
           return
         refs.set('expandAllPending', false)
+        // 等的期间展开集合已被写过或转成受控：不再替作者决定
         if (prop('expandedValue') === undefined && context.get('expandedValue').length === 0)
           context.set('expandedValue', expandableTableRows(rows))
       },
+      // 整体写入展开集合
       setExpanded: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'EXPANDED.SET')
@@ -911,18 +987,22 @@ export const tableMachine = createMachine({
         // 只去重不筛可不可展开：数据晚到时先记下意愿，摊平那一步会拦住不可展开的行
         context.set('expandedValue', unique(e.value))
       },
+      // 展开一行：只对可展开、还没展开的行生效，并开启行进场补间的窗口
       expandRow: ({ context, prop, event, refs }) => {
         const e = event.current()
         if (e.type !== 'ROW.EXPAND')
           return
+        // 不可展开（没有子行 / 详情、已禁用，或不在 rows 里）：不处理
         if (!tableRowCanExpand(tableRowDefs({ prop, context }), e.value))
           return
         const current = context.get('expandedValue')
+        // 已展开：不重复
         if (current.includes(e.value))
           return
         refs.get('armRowMotion')?.()
         context.set('expandedValue', [...current, e.value])
       },
+      // 收起一行，并开启行退场补间的窗口
       collapseRow: ({ context, event, refs }) => {
         const e = event.current()
         if (e.type !== 'ROW.COLLAPSE')
@@ -931,28 +1011,34 @@ export const tableMachine = createMachine({
         // 收起不查 rows，能摘就摘干净
         context.set('expandedValue', context.get('expandedValue').filter(v => v !== e.value))
       },
+      // 切换一行的展开态：已展开就收起；未展开且可展开才展开
       toggleExpandRow: ({ context, prop, event, refs }) => {
         const e = event.current()
         if (e.type !== 'ROW.EXPAND_TOGGLE')
           return
         refs.get('armRowMotion')?.()
         const current = context.get('expandedValue')
+        // 已展开：收起
         if (current.includes(e.value)) {
           context.set('expandedValue', current.filter(v => v !== e.value))
           return
         }
+        // 未展开且不可展开：不处理
         if (!tableRowCanExpand(tableRowDefs({ prop, context }), e.value))
           return
         context.set('expandedValue', [...current, e.value])
       },
+      // 记焦点锚点行；默认同时清掉锚点列，键盘换位后要求保留
       setFocusedRow: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ROW.FOCUS')
           return
         context.set('focusedRow', e.value)
+        // 没要求保留列：清掉锚点列
         if (!e.keepColumn)
           context.set('focusedColumn', null)
       },
+      // 单元格级导航：记焦点锚点的行与列
       setFocusedCell: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'CELL.FOCUS')
@@ -1075,6 +1161,7 @@ function commitColumnMove(
     columnId,
     target,
   )
+  // 折算不出落点：播报「拒绝」，不改列序
   if (within == null || toIndex == null) {
     announceColumnDrag(context, prop, 'rejected', columnId)
     return
@@ -1117,6 +1204,7 @@ function announceRowMove(
 ): void {
   const rows = tableRowDefs({ prop, context })
   const translations = prop('translations')
+  // 平表：说的是可见数据行里的第几行
   if (!prop('tree') && !rows.some(row => row.parentId != null)) {
     const ids = visibleRowIds(context, prop)
     context.set('announcement', dragAnnouncement(kind, {
@@ -1145,15 +1233,9 @@ function announceRowMove(
 }
 
 /**
- * 把落点折算成一次行序改写，报给宿主并播报改完之后的位置。
- *
- * 行序不进机器：rows 是 prop，库没有一份自己的行序可写。这里只发意图，
- * 写回归宿主——它本来就是那份数组的主人。
- */
-/**
  * 落点折算成一次搬家，报给宿主并播报。
  *
- * 平表与树形表走同一条： 算出「搬到哪个父下面的第几位」，
+ * 平表与树形表走同一条路：算出「搬到哪个父下面的第几位」，
  * 平表下 parent 恒为 null、index 就是可见序里的第几位。
  *
  * 行序不进机器：rows 是 prop，库没有一份自己的行序可写。这里只发意图，
@@ -1170,12 +1252,14 @@ function commitRowMove(
 ): void {
   const rows = tableRowDefs({ prop, context })
   const move = tableRowMoveOf(flattenTableRows(rows, context.get('expandedValue')), rowId, target)
+  // 搬家无效（落在自己身上、后代里或原位）：播报「拒绝」
   if (!move) {
     announceRowMove(context, prop, 'rejected', rowId)
     return
   }
   const details = { id: rowId, parent: move.parent, index: move.index, ids: reorderTableRows(rows, move) }
   const allow = prop('allowRowDrop')
+  // 作者的 allowRowDrop 不允许：播报「拒绝」
   if (allow && !allow(details)) {
     announceRowMove(context, prop, 'rejected', rowId)
     return
@@ -1205,6 +1289,7 @@ function armRowReorder(refs: RefsFacade<TableSchema>): void {
  * 虚拟滚动的行由虚拟化逐帧定位，补偿会与它打架，不接
  */
 function armSortReorder(refs: RefsFacade<TableSchema>, prop: (key: 'virtualizer') => unknown): void {
+  // 接了虚拟化：不接补偿
   if (prop('virtualizer'))
     return
   armRowReorder(refs)
@@ -1219,16 +1304,20 @@ function armSortReorder(refs: RefsFacade<TableSchema>, prop: (key: 'virtualizer'
  */
 function refocusMovedRow(refs: RefsFacade<TableSchema>, rowId: string, column: string | null): void {
   const root = refs.get('getRootEl')()
+  // 根节点不在：无处找回焦点
   if (!root)
     return
   const doc = root.ownerDocument
+  // 焦点掉回 body 才去找回；已落在别处的不抢
   const restore = (): void => {
     const active = doc.activeElement
+    // 焦点已在别处：不抢
     if (active && active !== doc.body)
       return
     const body = root.querySelector<HTMLElement>(TABLE_BODY_SELECTOR)
     const rowEl = [...(body?.querySelectorAll<HTMLElement>(TABLE_ROW_SELECTOR) ?? [])]
       .find(el => el.getAttribute(ITEM_VALUE_ATTR) === rowId)
+    // 搬走的行不在 DOM 里：不处理
     if (!rowEl)
       return
     const cell = column == null
@@ -1265,9 +1354,11 @@ function rowDropAllowed(
 ): boolean {
   const rows = tableRowDefs({ prop, context })
   const move = tableRowMoveOf(flattenTableRows(rows, context.get('expandedValue')), rowId, target)
+  // 落点不是有效搬家：不允许
   if (!move)
     return false
   const allow = prop('allowRowDrop')
+  // 作者没提供 allowRowDrop：允许
   if (!allow)
     return true
   return allow({ id: rowId, parent: move.parent, index: move.index, ids: reorderTableRows(rows, move) })

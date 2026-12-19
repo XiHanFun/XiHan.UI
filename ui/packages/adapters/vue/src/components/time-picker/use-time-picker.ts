@@ -31,6 +31,7 @@ export interface TimePickerContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 建出时间选择器的机器与 connect：登记输入行、触发钮、定位层与内容节点，接上浮层与退场闸门，返回给各部件共用的上下文。 */
 export function useTimePicker(
   props: TimePickerSchema['props'],
   handlers: Pick<TimePickerSchema['props'], 'onValueChange' | 'onOpenChange'> = {},
@@ -59,6 +60,7 @@ export function useTimePicker(
       branches: () => [controlRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 机器经这些取值函数拿节点与定位引擎：锚点是整个输入行，归还焦点的落点是触发钮
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取整个输入行
       service.refs.set('position', createDeferredPositionEngine())

@@ -15,6 +15,7 @@ import { useOverlay } from '../../runtime/use-overlay'
 import { createVueIdGenerator } from '../../runtime/vue-id'
 import { useTooltipGroup } from './context'
 
+/** 建提示的机器与上下文：起机器，挂锚点与浮层节点的引用和所属提示组，再接退场闸门与层登记。 */
 export function useTooltip(
   props: TooltipSchema['props'],
   onOpenChange?: TooltipSchema['props']['onOpenChange'],

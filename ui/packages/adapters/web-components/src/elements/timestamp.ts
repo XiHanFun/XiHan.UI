@@ -79,8 +79,10 @@ export class XhTimestampElement extends XhElement {
     translations: this.translations,
   }))
 
+  /** 把 connect 产出的属性打到 root 上，文本由元素写进去。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写 root 节点：无处可打
     if (!root)
       return
 
@@ -95,9 +97,11 @@ export class XhTimestampElement extends XhElement {
    */
   #paintText(root: HTMLElement, text: string): void {
     const current = root.textContent ?? ''
+    // 里面是作者自己写的文案（不是上次本元素铺的）：不覆盖
     if (current.trim() !== '' && current !== this.#painted)
       return
     this.#painted = text
+    // 文本没变就不写，免得白白触发一次变更
     if (current !== text)
       root.textContent = text
   }

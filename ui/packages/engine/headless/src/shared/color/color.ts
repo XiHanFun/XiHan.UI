@@ -14,6 +14,7 @@ const COLOR_FORMATS: readonly ColorFormat[] = ['hex', 'rgba', 'hsla', 'oklch']
 
 /** 未指定格式时取 hex；运行期写入未知格式时返回 null，不静默伪装成 hex。 */
 export function colorResolveFormat(format: string | undefined): ColorFormat | null {
+  // 没指定格式：缺省 hex
   if (format === undefined)
     return 'hex'
   return COLOR_FORMATS.find(candidate => candidate === format) ?? null
@@ -56,6 +57,7 @@ export const COLOR_FALLBACK = '#000000'
 
 /** 角度归一到 [0, 360)。负角与超过一圈的角都收得回来。 */
 function toDegree(n: number): number {
+  // 不是有限数：当 0
   if (!Number.isFinite(n))
     return 0
   const wrapped = n % 360
@@ -73,6 +75,7 @@ export function colorHueCss(hue: number): string {
  * 必须逐字比而非比颜色，hsla 往返有舍入误差，按颜色比会在拖动途中随机失配。
  */
 export function colorResolveHsva(value: string, anchor: ColorAnchor | null): ColorHsva {
+  // 与锚记的串逐字相同：沿用锚里的 HSVA，免得往返舍入
   if (anchor && anchor.value === value)
     return anchor.hsva
   return colorRgbaToHsva(colorToRgba(value), anchor?.hsva.h ?? 0)
@@ -88,6 +91,7 @@ export function colorToRgba(value: string): ColorRgba {
 
 /** 每条通道的区间。透明度对外按 0-100 走，不是内部那个 0-1 的小数；红绿蓝按 0-255。 */
 export function colorChannelRange(channel: ColorChannel): ColorChannelRange {
+  // 色相 0～360，红绿蓝 0～255，其余（饱和度、明度、透明度）0～100
   if (channel === 'hue')
     return { min: 0, max: 360, step: 1, largeStep: 10 }
   if (channel === 'red' || channel === 'green' || channel === 'blue')
@@ -97,6 +101,7 @@ export function colorChannelRange(channel: ColorChannel): ColorChannelRange {
 
 /** 取某条通道当前的对外数值（色相是角度，饱和度 / 明度 / 透明度是百分数，红绿蓝是 0-255）。 */
 export function colorChannelValue(hsva: ColorHsva, channel: ColorChannel): number {
+  // 色相、饱和度、明度直接取；透明度换成百分数；红绿蓝由 RGBA 换算
   switch (channel) {
     case 'hue': return hsva.h
     case 'saturation': return hsva.s
@@ -112,6 +117,7 @@ export function colorChannelValue(hsva: ColorHsva, channel: ColorChannel): numbe
 export function colorWithChannel(hsva: ColorHsva, channel: ColorChannel, next: number): ColorHsva {
   const range = colorChannelRange(channel)
   const safe = Number.isFinite(next) ? clamp(next, range.min, range.max) : colorChannelValue(hsva, channel)
+  // 色相、饱和度、明度、透明度直接改 HSVA；红绿蓝换到 RGB 空间里改一路
   switch (channel) {
     case 'hue': return { ...hsva, h: safe }
     case 'saturation': return { ...hsva, s: safe }

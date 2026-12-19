@@ -34,6 +34,7 @@ export class XhInputGroupElement extends XhElement {
   declare variant?: ControlVariant
   declare size?: Size
 
+  /** 接线：给根与每一段前后缀铺属性。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectInputGroup(this.configured('input-group', {
@@ -42,6 +43,7 @@ export class XhInputGroupElement extends XhElement {
     } satisfies InputGroupProps), wcNormalize)
 
     const root = this.getPart('root')
+    // 作者没写根节点：跳过
     if (root)
       this.spreader.spread(root, api.getRootProps())
 

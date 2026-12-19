@@ -94,6 +94,7 @@ export interface XhTagsInputRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<TagsInputRootSlotProps>
 }
 
+/** 标签输入框根部件：合并全局配置与表单控件属性后建机器，经上下文分发；写了 children 就交给作者（带上状态），否则铺标准结构。 */
 export function XhTagsInputRoot({
   ariaLabel,
   label,
@@ -226,6 +227,7 @@ export function XhTagsInputControl({ children, ...rest }: XhTagsInputControlProp
 }
 
 export interface XhTagsInputInputProps extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue' | 'type'> {}
+/** 真正的输入框：把字段的说明、校验与标签并进名字链。 */
 export function XhTagsInputInput({ ...rest }: XhTagsInputInputProps): ReactNode {
   // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
   const fieldWiring = useFieldStateWiring()
@@ -255,7 +257,9 @@ export function XhTagsInputItem({ value, children, ...rest }: XhTagsInputItemPro
   // 本标签持有焦点时，value 变更或节点离场都上报焦点离场以终止就地编辑会话。
   // 用 layout effect：节点从文档里摘掉之前它的清理就跑完了，此刻焦点还在里面
   const service = ctx.service
+  // 本标签内部此刻是否持有焦点
   const holdsFocus = (): boolean => {
+    // 机器还没启动或已停机：当作没有焦点
     if (service.getStatus() !== 'Started')
       return false
     const active = service.scope.getActiveElement()
@@ -263,13 +267,16 @@ export function XhTagsInputItem({ value, children, ...rest }: XhTagsInputItemPro
   }
   const seen = useRef(value)
   useIsomorphicLayoutEffect(() => {
+    // value 没变：不用上报
     if (seen.current === value)
       return
     seen.current = value
+    // 标签的 value 变了且焦点还在里面：上报焦点离场，终止就地编辑会话
     if (holdsFocus())
       service.send({ type: 'ITEM.FOCUS_LOST' })
   })
   useIsomorphicLayoutEffect(() => () => {
+    // 节点卸载时焦点还在里面：上报焦点离场，终止就地编辑会话
     if (holdsFocus())
       service.send({ type: 'ITEM.FOCUS_LOST' })
   }, [service])
@@ -336,6 +343,7 @@ export function XhTagsInputItemInput({ ...rest }: XhTagsInputItemInputProps): Re
 }
 
 export interface XhTagsInputClearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 清空钮：接上清空属性，点按由 connect 处理。 */
 export function XhTagsInputClearTrigger({ children, ...rest }: XhTagsInputClearTriggerProps): ReactNode {
   const ctx = useTagsInputContext()
   return (
@@ -412,6 +420,7 @@ function renderDefaultStructure(api: TagsInputApi, content: { label?: ReactNode,
     slotted: name => slotted[name] === true,
   })
   return renderStructure(nodes, TAGS_INPUT_PARTS, (node) => {
+    // 按槽位名取作者提供的内容：标题取 label，标签取 renderItem（没给就用标签本身的文字），其余不接管
     if (node.slot?.name === 'label')
       return label
     if (node.slot?.name === 'item')

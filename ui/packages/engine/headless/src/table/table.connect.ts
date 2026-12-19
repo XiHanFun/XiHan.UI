@@ -63,6 +63,7 @@ const TABLE_INDEX_COLUMN_BASIS = '4rem'
 /** 表体用自滚视口的提醒只发一次。 */
 let viewportScrollWarned = false
 
+/** 把机器状态推导成表格的 api：先从 props 与 context 算出列、表头层、行序、选择、冻结、合并、拖动等派生事实，再交给各部件组生成属性。 */
 export function connectTable<T extends PropTypes>(
   service: Service<TableSchema>,
   normalize: NormalizeProps<T>,
@@ -88,8 +89,10 @@ export function connectTable<T extends PropTypes>(
   const headerRowCount = headerRows.length
   const headerCells = new Map<string, TableHeaderCell>()
   const headerCellFirst = new Map<string, TableHeaderCell>()
+  // 把表头格按（列 id、层号）建索引，列头据此查自己所在层的那一格
   for (const cell of headerRows.flat()) {
     const key = `${cell.id}\u0000${cell.level}`
+    // 同一列同一层只认先出现的
     if (!headerCells.has(key))
       headerCells.set(key, cell)
     // 省略 level 时：叶子列取它起始的那一格，分组取它出现的第一处
@@ -140,10 +143,13 @@ export function connectTable<T extends PropTypes>(
   /** 有子行的行：展开的是子行，不产出详情行。父行不存在的子行按根行处理，不算。 */
   const parentRows = new Set(rows.flatMap(row => row.parentId != null && rowDefById.has(row.parentId) ? [row.parentId] : []))
   const dataRowOrder = new Map(dataRows.map((row, index) => [row.id, index]))
+  // 行表头：列的 rowHeader 是函数时按行问
   const isRowHeader = (def: TableColumnBase | undefined, rowId: string | undefined, footer: boolean): boolean => {
     const flag = def?.rowHeader
+    // 不是函数：直接按布尔声明
     if (typeof flag !== 'function')
       return !!flag
+    // 表尾格子没有数据行可问：按「表尾」处理
     if (rowId == null)
       return footer
     const row = rowDefById.get(rowId)
@@ -154,8 +160,10 @@ export function connectTable<T extends PropTypes>(
   // 行号：表头占了第 1 行，可见序往后顺推。数据行与它的详情行共用 id，分开两张表存
   const dataRowIndex = new Map<string, number>()
   const detailRowIndex = new Map<string, number>()
+  // 行号 = 表头行数 + 可见序 + 1；数据行与详情行分开记，它们共用一个 id
   for (const row of visibleRows) {
     const index = headerRowCount + row.index + 1
+    // 数据行同时记元信息，详情行只记行号
     if (row.kind === 'data') {
       metaIndex.set(row.id, row)
       dataRowIndex.set(row.id, index)
@@ -174,6 +182,7 @@ export function connectTable<T extends PropTypes>(
   // 树形的大纲编号（1 / 1.1 / 1.2）。平表不填，序号走分页全局序号那一支——
   // 平表的「第几条」应当跨页连续，而大纲编号是页内的层级位置，两者不是一回事
   const rowOutline = new Map<string, string>()
+  // 树形表：序号走大纲编号（1 / 1.1 / 1.2）
   if (nested) {
     for (const row of dataRows)
       rowOutline.set(row.id, row.outline)
@@ -230,11 +239,14 @@ export function connectTable<T extends PropTypes>(
   const perPage = paginated ? dataView.pageSize : Math.max(0, Math.trunc(prop('pageSize') ?? 0))
   const pageSizeOptions = paginated ? (prop('pageSizeOptions') ?? null) : null
   const cellHint = context.get('cellHint')
+  // 行序号：树形取大纲编号，平表取跨页连续的全局序号，不在可见数据行里时为空串
   const rowNumber = (rowId: string): string => {
     const outline = rowOutline.get(rowId)
+    // 树形：用大纲编号
     if (outline)
       return outline
     const seq = rowPosition.get(rowId)
+    // 不在可见数据行里：没有序号
     if (seq == null)
       return ''
     return String((pageNo - 1) * perPage + seq)
@@ -272,15 +284,19 @@ export function connectTable<T extends PropTypes>(
   let frozenEnd: number | null = 0
   {
     let acc: number | null = 0
+    // 行首侧冻结列：从左往右累加宽度作为吸附偏移，遇到宽度未知的列，后面的偏移留空
     for (const def of columns) {
+      // 不是行首侧冻结的列：跳过
       if (stickySideOf(def) !== 'start')
         continue
+      // 前面的列宽都已知才记偏移
       if (acc != null)
         stickyInset.set(def.id, acc)
       acc = acc != null && insetWidth(def) != null ? acc + insetWidth(def)! : null
     }
     frozenStart = acc
     acc = 0
+    // 行尾侧冻结列：从右往左累加
     for (let i = columns.length - 1; i >= 0; i--) {
       const def = columns[i]!
       if (stickySideOf(def) !== 'end')
@@ -300,14 +316,17 @@ export function connectTable<T extends PropTypes>(
   {
     const startEdge = columns.filter(def => stickySideOf(def) === 'start').at(-1)
     const endEdge = columns.find(def => stickySideOf(def) === 'end')
+    // 行首侧最后一列与行尾侧第一列是紧挨滚动区的边界列
     if (startEdge)
       frozenEdges.add(startEdge.id)
     if (endEdge)
       frozenEdges.add(endEdge.id)
   }
   const scrollEdges = context.get('scrollEdges')
+  // 冻结列的属性：没冻结只清掉标记；冻结的写侧别、是否边界列与吸附偏移
   const stickyAttrs = (def: TableColumnBase | undefined): Record<string, unknown> => {
     const side = stickySideOf(def)
+    // 没冻结：不写偏移
     if (!side)
       return { 'data-frozen': undefined }
     const inset = def ? stickyInset.get(def.id) : undefined
@@ -331,7 +350,9 @@ export function connectTable<T extends PropTypes>(
     // 数据行在可见序列里的位置；中间夹了详情行的两行不算相邻
     const runs: TableVisibleRow[][] = []
     let run: TableVisibleRow[] = []
+    // 把可见数据行切成连续的段：夹着详情行的两行不算相邻
     for (const row of visibleRows) {
+      // 数据行并入当前段，遇到详情行就结束当前段
       if (row.kind === 'data') {
         run.push(row)
       }
@@ -340,23 +361,28 @@ export function connectTable<T extends PropTypes>(
         run = []
       }
     }
+    // 收尾最后一段
     if (run.length)
       runs.push(run)
     let dataIndex = 0
+    // 逐段逐格询问 cellSpan：起点记跨度，被盖住的格子记占位
     for (const segment of runs) {
       segment.forEach((row, r) => {
         const rowDef = rowDefById.get(row.id)
         const index = dataIndex + r
         columns.forEach((column, c) => {
           const key = spanKey(row.id, column.id)
+          // 这一格已被前面的合并区盖住，或行定义找不到：不再询问
           if (spanCovers.has(key) || !rowDef)
             return
           const span = cellSpan({ row: rowDef, rowIndex: index, column, columnIndex: c })
           const rowSpan = Math.max(1, Math.min(Math.trunc(span?.rowSpan ?? 1) || 1, segment.length - r))
           const colSpan = Math.max(1, Math.min(Math.trunc(span?.colSpan ?? 1) || 1, columns.length - c))
+          // 没有合并：不记
           if (rowSpan === 1 && colSpan === 1)
             return
           spanOrigins.set(key, { rowSpan, colSpan, rowIndex: dataRowIndex.get(row.id) ?? 0, columnId: column.id })
+          // 标记合并区里除起点外的每一格；合并区最左一列的下面各行留占位保住宽度
           for (let dr = 0; dr < rowSpan; dr++) {
             for (let dc = 0; dc < colSpan; dc++) {
               if (dr === 0 && dc === 0)
@@ -377,15 +403,18 @@ export function connectTable<T extends PropTypes>(
    */
   const footerSpanRow = (level: number): string => `\u0001footer:${level}`
   const footerCellSpan = prop('footerCellSpan')
+  // 表尾合并：逐层逐格询问 footerCellSpan，记法同表体（纵向只在表尾行之间）
   if (footerCellSpan) {
     for (let level = 1; level <= footerRowCount; level++) {
       columns.forEach((column, c) => {
         const key = spanKey(footerSpanRow(level), column.id)
+        // 这一格已被盖住：不再询问
         if (spanCovers.has(key))
           return
         const span = footerCellSpan({ level, column, columnIndex: c })
         const rowSpan = Math.max(1, Math.min(Math.trunc(span?.rowSpan ?? 1) || 1, footerRowCount - level + 1))
         const colSpan = Math.max(1, Math.min(Math.trunc(span?.colSpan ?? 1) || 1, columns.length - c))
+        // 没有合并：不记
         if (rowSpan === 1 && colSpan === 1)
           return
         spanOrigins.set(key, { rowSpan, colSpan, rowIndex: headerRowCount + visibleRows.length + level, columnId: column.id })
@@ -405,14 +434,19 @@ export function connectTable<T extends PropTypes>(
    */
   const renderedRows = layout.rowBoxes
   const spanRelays = new Map<string, SpanOrigin>()
+  // 量过行位才可能有接替：合并区起点行不在 DOM 里（只渲了一段）时，由区里第一条在场的行接替起点
   if (Object.keys(renderedRows).length > 0) {
     const rowIdAt = new Map<number, string>()
+    // 数据行号 → 行 id
     for (const [id, index] of dataRowIndex) rowIdAt.set(index, id)
     for (const origin of spanOrigins.values()) {
+      // 合并区只有一行，或起点行仍在场：不用接替
       if (origin.rowSpan < 2 || renderedRows[origin.rowIndex])
         continue
+      // 从起点往下找第一条在场的行
       for (let index = origin.rowIndex + 1; index < origin.rowIndex + origin.rowSpan; index++) {
         const rowId = rowIdAt.get(index)
+        // 这一行没渲出来：继续往下找
         if (!renderedRows[index] || rowId == null)
           continue
         spanRelays.set(spanKey(rowId, origin.columnId), {
@@ -424,6 +458,7 @@ export function connectTable<T extends PropTypes>(
       }
     }
   }
+  // 某一格的合并信息：起点（含接替起点）给跨度，被盖住的标 covered，其余是 1×1
   const cellSpanOf = (rowId: string, columnId: string): { rowSpan: number, colSpan: number, covered: boolean } => {
     const key = spanKey(rowId, columnId)
     const origin = spanRelays.get(key) ?? spanOrigins.get(key)
@@ -439,9 +474,11 @@ export function connectTable<T extends PropTypes>(
   const rowSpanStyle = (startRowIndex: number, rowSpan: number): Record<string, string> => {
     const first = layout.rowBoxes[startRowIndex]
     let end = startRowIndex + rowSpan - 1
+    // 往上收缩到最后一条已量到的行
     while (end > startRowIndex && !layout.rowBoxes[end])
       end--
     const last = layout.rowBoxes[end]
+    // 起点行或终点行还没量到：先按普通格子排
     if (!first || !last)
       return {}
     return {
@@ -456,6 +493,7 @@ export function connectTable<T extends PropTypes>(
    * 选择列与展开列每一行装的都是同一颗把手，按内容定基准也对得齐；手写结构照旧按内容定基准。
    */
   const basisWidth = (def: TableColumnBase | undefined): string | number | undefined => {
+    // 作者写了宽度，或不是数据驱动模式：照作者的；否则给数据驱动的统一基准
     if (def?.width != null || !dataView)
       return def?.width
     const kind = (def as TableColumn | undefined)?.kind
@@ -480,6 +518,7 @@ export function connectTable<T extends PropTypes>(
   // 列设置区那一份：只收作者定义的列（前缀列是结构性的，不归用户调），按偏好排过序，
   // 藏起来的也在其中——生效列把它们滤掉了，而设置区正是把它们放回来的地方
   const settingDefs = new Map<string, TableColumnBase>()
+  // 列设置区的列定义：列 id 重复时取先出现的
   for (const column of authorColumns) {
     // 列 id 重复时以先出现的为准，与列号索引同一口径
     if (!settingDefs.has(column.id))
@@ -523,8 +562,10 @@ export function connectTable<T extends PropTypes>(
   /** 把手长在单元格里，拿不到行元素，只能就地往上找最近的那个。 */
   const rowElOf = (el: HTMLElement): HTMLElement | null => el.closest<HTMLElement>(parts.row.selector)
 
+  // 把焦点交给某个行元素并上报焦点锚点；拿不到行 id 就不动
   const focusValue = (el: HTMLElement | null): void => {
     const next = itemValue(el)
+    // 不是带行 id 的元素：不动
     if (next == null)
       return
     focusItem(el)
@@ -678,6 +719,7 @@ export function connectTable<T extends PropTypes>(
     records: dataView?.records ?? [],
     recordCount: dataView?.count ?? dataRows.length,
     recordOf: rowId => dataView?.byId.get(rowId),
+    // 某一格的显示文字：只有数据驱动模式下才有记录，找不到列或记录时为空串
     cellText: (rowId, columnId) => {
       const record = dataView?.byId.get(rowId)
       const def = authorColumns.find(column => column.id === columnId)

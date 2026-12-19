@@ -18,6 +18,7 @@ const parts = tabsAnatomy.build()
 // 集合容器是 list 不是 root：trigger 直属 list，按归属过滤才切得干净（嵌套 Tabs 互不吞并）
 const ITEM_QUERY: ItemQuery = { scope: tabsAnatomy.name, part: 'trigger' }
 
+/** 把标签页的机器状态投影成三端共用的 connect 接口：各部件属性、事件处理与派生量。 */
 export function connectTabs<T extends PropTypes>(
   service: Service<TabsSchema>,
   normalize: NormalizeProps<T>,
@@ -102,8 +103,10 @@ export function connectTabs<T extends PropTypes>(
    */
   function measureTabs(list: HTMLElement): DragRect[] {
     const out: DragRect[] = []
+    // 逐个取标签量出沿主轴的起点与长度，供拖动换位算落点
     for (const el of queryItems(list, ITEM_QUERY)) {
       const value = itemValue(el)
+      // 没带 value 的节点不是标签：跳过
       if (!value)
         continue
       const rect = el.getBoundingClientRect()
@@ -128,6 +131,7 @@ export function connectTabs<T extends PropTypes>(
     const el = event.currentTarget as HTMLElement | null
     const list = el?.closest<HTMLElement>(parts.list.selector)
     const session = service.refs.get('gesture')
+    // 找不到标签带或指针会话，或会话里已有别的指针（别的手势占着）：不起手
     if (!list || !session || session.points().length > 0)
       return
     session.add({ pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY })
@@ -147,12 +151,15 @@ export function connectTabs<T extends PropTypes>(
   function onPanStart(event: PointerEvent): void {
     // 上一场平移留下的 click 余波到这里为止：新按下就是新意图
     service.refs.set('panJustEnded', false)
+    // 放得下无需平移、不是主指针、或是鼠标：不起平移
     if (overflow == null || !event.isPrimary || (event.pointerType !== 'touch' && event.pointerType !== 'pen'))
       return
     const target = event.target as HTMLElement | null
+    // 从翻页钮、拖拽把手、关闭钮上按下的：它们各有手势，不从这里起手
     if (target?.closest(`${parts['prev-trigger'].selector}, ${parts['next-trigger'].selector}, ${parts['tab-drag-trigger'].selector}, ${parts['close-trigger'].selector}`))
       return
     const session = service.refs.get('gesture')
+    // 没有指针会话，或会话里已有别的指针：不起手
     if (!session || session.points().length > 0)
       return
     session.add({ pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY })
@@ -178,9 +185,12 @@ export function connectTabs<T extends PropTypes>(
   const lazyMount = !!prop('lazyMount')
   const unmountOnExit = !!prop('unmountOnExit')
   const visited = context.get('visited')
+  // 面板内容此刻渲不渲染：选中的总渲染，其余按 lazyMount / unmountOnExit 定
   const isContentMounted = (target: string): boolean => {
+    // 选中的面板总是渲染
     if (target === value)
       return true
+    // 来过又被选走的看 unmountOnExit，从没选过的看 lazyMount
     return visited.includes(target) ? !unmountOnExit : !lazyMount
   }
 
@@ -188,6 +198,7 @@ export function connectTabs<T extends PropTypes>(
   const navigate = (list: HTMLElement, intent: NavIntent): void => {
     const target = navigateItems(queryItems(list, ITEM_QUERY), anchor, intent, { loop })
     const next = itemValue(target)
+    // 目标条目没有 value（比如列表里没有可去的标签）：不移动
     if (next == null)
       return
     focusItem(target)
@@ -198,6 +209,7 @@ export function connectTabs<T extends PropTypes>(
   const activate = (event: KeyboardEvent): void => {
     const trigger = (event.target as HTMLElement).closest<HTMLElement>(parts.trigger.selector)
     const next = itemValue(trigger)
+    // 焦点不在标签上、标签没有 value，或条目自己标了禁用：确认键不认
     if (!trigger || next == null || isItemDisabled(trigger))
       return
     event.preventDefault()
@@ -248,12 +260,15 @@ export function connectTabs<T extends PropTypes>(
         'data-dragging': dataAttr(draggingTab === item.value),
         // 手势从按下那一刻就归拖动。整块起手在触屏上做不到这件事
         'style': { touchAction: draggable ? 'none' : undefined },
+        // 把手按下：可拖时起一场换位拖动
         'onPointerDown': (event: PointerEvent) => {
+          // 不可拖（没开 reorderable 或标签禁用）或不是主键：忽略
           if (!draggable || event.button !== 0)
             return
           const el = event.currentTarget as HTMLElement | null
           const list = el?.closest<HTMLElement>(parts.list.selector)
           const session = service.refs.get('gesture')
+          // 找不到标签带或指针会话，或会话里已有别的指针：不起手
           if (!list || !session || session.points().length > 0)
             return
           session.add({ pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY })
@@ -299,14 +314,17 @@ export function connectTabs<T extends PropTypes>(
       // 标签带不是滚动容器（放不下时靠位移露出，皮肤只裁主轴），滚轮在这里接成位移：
       // 横排只认横向滚轮（触控板两指横划、Shift + 滚轮），竖滚轮留给页面；挪到头就把事件放行
       'onWheel': (event: WheelEvent) => {
+        // 放得下时不接管滚轮，交给页面
         if (overflow == null)
           return
         const pixels = wheelPixels(event)
         const raw = horizontal ? (pixels.x || (event.shiftKey ? pixels.y : 0)) : pixels.y
+        // 这次滚动不在主轴上：留给页面
         if (raw === 0)
           return
         // 横排 RTL 下往左滚是朝结束端，逻辑方向翻过来
         const delta = raw * (horizontal && rtl ? -1 : 1)
+        // 已经挪到头还往那个方向滚：放行给页面，不拦截
         if ((delta > 0 && !overflow.end) || (delta < 0 && !overflow.start))
           return
         event.preventDefault()
@@ -316,6 +334,7 @@ export function connectTabs<T extends PropTypes>(
       // 判据用 focusedValue 而非 anchor：anchor 可能指向已不存在的值，那时无人认领 tabindex=0。
       // 焦点已在组内时容器让位（-1），Tab 才能正常离开本组。
       'tabindex': focusedValue == null ? 0 : -1,
+      // 键盘在标签带上收口：Alt + 方向键换位，方向键移动焦点，Delete / Backspace 关闭，Enter / Space 确认选中
       'onKeydown': (event: KeyboardEvent) => {
         // Alt + 主轴方向键换位。一按就是一次完整提交，不进拖动态——
         // 裸方向键是导航、Enter/Space 是确认，模态拾起在这条标签带上无处落脚
@@ -326,6 +345,7 @@ export function connectTabs<T extends PropTypes>(
             // Alt + 方向键在部分浏览器是前进后退，认了就得挡住
             event.preventDefault()
             const target = flatMoveCommand(collection.map(node => node.value), focusedValue, moveIntent)
+            // 没有可挪的目标（标签不足两个、已在两端等）：不发换位
             if (target)
               send({ type: 'TAB.MOVE_BY', value: focusedValue, target })
             return
@@ -334,6 +354,7 @@ export function connectTabs<T extends PropTypes>(
 
         // 轴跟随 orientation；不归导航管的键绝不 preventDefault。dir 只作用于水平轴
         const intent = navIntentFromKey(event, { axis: orientation, dir })
+        // 是导航键：移动焦点并拦下默认行为
         if (intent) {
           event.preventDefault()
           navigate(event.currentTarget as HTMLElement, intent)
@@ -350,6 +371,7 @@ export function connectTabs<T extends PropTypes>(
         if (event.key === 'Enter' || event.key === ' ')
           activate(event)
       },
+      // 焦点从组外落到标签带容器上：转投给锚点标签
       'onFocus': (event: FocusEvent) => {
         const list = event.currentTarget as HTMLElement
         const related = event.relatedTarget as Node | null
@@ -361,9 +383,11 @@ export function connectTabs<T extends PropTypes>(
         const items = queryItems(list, ITEM_QUERY)
         focusItem(anchorItem(items, anchor) ?? navigateItems(items, null, 'first', { loop }))
       },
+      // 焦点离开标签带：通知机器清掉焦点标签
       'onFocusout': (event: FocusEvent) => {
         const list = event.currentTarget as HTMLElement
         const related = event.relatedTarget as Node | null
+        // 焦点只是在组内换了个标签：不算离开
         if (related && list.contains(related))
           return
         send({ type: 'LIST.BLUR' })
@@ -408,6 +432,7 @@ export function connectTabs<T extends PropTypes>(
         'onKeyDown': handlers.onKeyDown,
         'onKeyUp': handlers.onKeyUp,
         'onBlur': handlers.onBlur,
+        // 点选标签：刚平移完的那次 click 不算，禁用的标签不响应
         'onClick': () => {
           // 手指刚拖完标签带、抬手时浏览器补派的这次 click 不算点选
           if (service.refs.get('panJustEnded')) {
@@ -442,6 +467,7 @@ export function connectTabs<T extends PropTypes>(
         'data-xh-action-variant': 'ghost',
         'data-xh-action-display': 'always',
         'data-xh-action-size': 'xs',
+        // 点关闭钮：关掉所属标签
         'onClick': () => {
           // 作者把这份 props 摊到非按钮节点上时原生 disabled 不生效，守卫得自己带
           if (!canClose || disabled)
@@ -474,6 +500,7 @@ export function connectTabs<T extends PropTypes>(
       'onKeyDown': addPress.onKeyDown,
       'onKeyUp': addPress.onKeyUp,
       'onBlur': addPress.onBlur,
+      // 点新增钮：只发 TAB.ADD 意图，新建标签由使用者做
       'onClick': () => {
         // 作者把这份 props 摊到别的节点上时 hidden 挡不住点按，守卫得自己带
         if (addable)

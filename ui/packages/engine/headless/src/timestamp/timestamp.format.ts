@@ -50,16 +50,21 @@ export function isTimestampTimeZone(timeZone: string | undefined): boolean {
  * 给了时区时，不带偏移量的串按那个时区的墙钟解读；带偏移量或 `Z` 的串、数字与 Date 本来就是确切时刻，不受影响。
  */
 export function toTimeDate(value: TimestampValue | undefined | null, timeZone?: string): Date | undefined {
+  // 没给：没有时刻
   if (value == null)
     return undefined
+  // Date 对象：无效日期视为认不出
   if (value instanceof Date)
     return Number.isNaN(value.getTime()) ? undefined : value
+  // 毫秒时间戳：非有限数认不出
   if (typeof value === 'number')
     return Number.isFinite(value) ? new Date(value) : undefined
 
   const text = value.trim()
+  // 空白串：认不出
   if (text === '')
     return undefined
+  // 给了时区且串里没有偏移量：按那个时区的墙钟解读，解不开就认不出
   if (timeZone !== undefined && (DATE_ONLY.test(text) || WALL_DATE_TIME.test(text))) {
     try {
       const wall = PlainDateTime.from(text.replace(' ', 'T'))
@@ -69,6 +74,7 @@ export function toTimeDate(value: TimestampValue | undefined | null, timeZone?: 
       return undefined
     }
   }
+  // 只写了年月日：按本地零点建，与带时分秒的写法对齐
   if (DATE_ONLY.test(text)) {
     const [year, month, day] = text.split('-').map(Number) as [number, number, number]
     return new Date(year, month - 1, day)
@@ -87,6 +93,7 @@ interface WallFields {
   second: number
 }
 
+/** 取某一时刻在指定时区（没给就是本地）的年月日时分秒。 */
 function wallOf(date: Date, timeZone: string | undefined): WallFields {
   if (timeZone !== undefined) {
     const zoned = ZonedDateTime.fromDate(date, timeZone)
@@ -119,6 +126,7 @@ export function formatTimePattern(date: Date, pattern: string, timeZone?: string
   const { year, month, day, hour, minute, second } = wallOf(date, timeZone)
 
   return pattern.replace(TOKEN, (token) => {
+    // 按记号取对应字段：两位记号补零，单位记号原样
     switch (token) {
       case 'YYYY': return String(year)
       case 'YY': return padInteger(((year % 100) + 100) % 100)
@@ -151,6 +159,7 @@ function dateFormatter(locale: string, withTime: boolean, timeZone: string | und
   return cachedDateTimeFormat(locale, { ...(withTime ? DATETIME_OPTIONS : DATE_OPTIONS), timeZone })
 }
 
+/** 取缓存的相对时间格式器；always 恒出数字（「1 天前」），auto 才会出「昨天」这类词。 */
 function relativeFormatter(locale: string, numeric: 'always' | 'auto'): Intl.RelativeTimeFormat {
   return cachedRelativeTimeFormat(locale, { numeric })
 }
@@ -177,8 +186,10 @@ export function timestampJustNow(locale: string): string {
 export function formatRelativeTime(date: Date, now: Date, locale: string, justNow?: string): string | undefined {
   const elapsed = now.getTime() - date.getTime()
   const distance = Math.abs(elapsed)
+  // 离现在三十天及以上：不给相对说法，由调用方改报绝对日期
   if (distance >= TIMESTAMP_RELATIVE_LIMIT)
     return undefined
+  // 一分钟以内：「现在」
   if (distance < MINUTE)
     return justNow ?? timestampJustNow(locale)
   const [unit, size]: [Intl.RelativeTimeFormatUnit, number] = distance < HOUR
@@ -199,16 +210,20 @@ export function timestampRefreshDelay(date: Date, now: Date): number | null {
   const elapsed = now.getTime() - date.getTime()
   const distance = Math.abs(elapsed)
   let delay: number
+  // 过去的时刻已超三十天：已退回绝对日期，不会再变回相对说法
   if (elapsed >= TIMESTAMP_RELATIVE_LIMIT) {
     return null
   }
   else if (distance >= TIMESTAMP_RELATIVE_LIMIT) {
+    // 将来的时刻还在三十天之外：等它进入三十天那一刻再刷新
     delay = distance - TIMESTAMP_RELATIVE_LIMIT + 1
   }
   else if (distance < MINUTE) {
+    // 一分钟以内：文字保持「现在」，直到过去满一分钟才变
     delay = MINUTE - elapsed
   }
   else {
+    // 分钟 / 小时 / 天档：算出下一次取整结果变化的边界
     const size = distance < HOUR ? MINUTE : distance < DAY ? HOUR : DAY
     const count = Math.floor(distance / size)
     // 过去的时刻越走越远：到下一个整数倍就变；将来的时刻越走越近：跌破当前整数倍就变
@@ -224,6 +239,7 @@ export function timestampRefreshDelay(date: Date, now: Date): number | null {
  * 给了时区时取那个时区的墙钟，到秒的戳另带该时区在那一刻的偏移量。
  */
 export function timestampMachineStamp(date: Date, display: TimestampDisplay, timeZone?: string): string {
+  // 只到日的写日期串，其余写到秒
   if (display === 'date')
     return formatTimePattern(date, 'YYYY-MM-DD', timeZone)
   const wall = formatTimePattern(date, 'YYYY-MM-DDTHH:mm:ss', timeZone)

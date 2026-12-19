@@ -27,6 +27,7 @@ export interface PinInputContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建立分格输入：生成每格 id 的作用域，登记标题是否渲染，创建机器并接上表单重置，返回 api、service 与根节点 ref 供各部件共用。 */
 export function usePinInput(props: PinInputSchema['props']): PinInputContext {
   // 每格的 id 由 scope 逐下标派生，label 的 for 指向首格，同页多实例才不相撞
   const scope = useReactScope()

@@ -13,8 +13,10 @@ import { invalidArgument } from '../errors'
 function levelOf(thresholds: readonly number[], value: number): number {
   let low = 0
   let high = thresholds.length
+  // 二分：统计不大于 value 的分界个数
   while (low < high) {
     const mid = (low + high) >>> 1
+    // 这条分界不大于 value：value 在它右边
     if ((thresholds[mid] as number) <= value)
       low = mid + 1
     else
@@ -23,11 +25,14 @@ function levelOf(thresholds: readonly number[], value: number): number {
   return low
 }
 
+/** 档位数必须是正整数。 */
 function checkLevels(levels: number): void {
+  // 不是正整数
   if (!Number.isInteger(levels) || levels < 1)
     throw invalidArgument('档位数必须是正整数', { levels })
 }
 
+/** 建分档比例尺：thresholds 是相邻两档之间的分界，low、high 是首末两档的外沿；map 返回档号（从 0 起）。 */
 function createLevel(kind: LevelScale['kind'], domain: readonly number[], thresholds: readonly number[], low: number, high: number): LevelScale {
   const levels = thresholds.length + 1
   const frozenThresholds = Object.freeze(thresholds.slice())
@@ -37,7 +42,9 @@ function createLevel(kind: LevelScale['kind'], domain: readonly number[], thresh
     range: Object.freeze(Array.from({ length: levels }, (_, i) => i)),
     map: value => (isPresent(value) ? levelOf(frozenThresholds, value) : undefined),
     thresholds: () => frozenThresholds.slice(),
+    // 第 level 档对应的值区间：首档下沿是 low，末档上沿是 high，其余用分界
     invertExtent(level: number): [number, number] {
+      // 档号越界
       if (!Number.isInteger(level) || level < 0 || level >= levels)
         throw invalidArgument('档位序号越界', { level, levels })
       return [level === 0 ? low : frozenThresholds[level - 1] as number, level === levels - 1 ? high : frozenThresholds[level] as number]
@@ -59,6 +66,7 @@ export function scaleQuantize(options: QuantizeScaleOptions = {}): LevelScale {
   const levels = options.levels ?? 2
   checkLevels(levels)
   const [a, b] = domain
+  // 定义域必须是 [小, 大] 两个有限数
   if (domain.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b) || (a as number) > (b as number))
     throw invalidArgument('等宽分档的定义域必须是 [小, 大] 两个有限数', { domain })
   const thresholds = Array.from({ length: levels - 1 }, (_, i) => (a as number) + (((b as number) - (a as number)) * (i + 1)) / levels)
@@ -77,6 +85,7 @@ export function scaleQuantile(options: QuantileScaleOptions): LevelScale {
   const levels = options.levels ?? 4
   checkLevels(levels)
   const sorted = options.domain.filter(isPresent).sort((x, y) => x - y)
+  // 没有有效样本
   if (sorted.length === 0)
     throw invalidArgument('等量分档至少需要一个样本值', { domain: options.domain })
   const thresholds = Array.from({ length: levels - 1 }, (_, i) => quantileSorted(sorted, (i + 1) / levels) as number)
@@ -91,8 +100,10 @@ export interface ThresholdScaleOptions {
 /** 按给定分界分档：小于第一个分界为第 0 档，不小于最后一个分界为最后一档。 */
 export function scaleThreshold(options: ThresholdScaleOptions): LevelScale {
   const { thresholds } = options
+  // 逐个检查分界
   for (let i = 0; i < thresholds.length; i++) {
     const t = thresholds[i] as number
+    // 分界必须是有限数，且严格递增
     if (!Number.isFinite(t) || (i > 0 && t <= (thresholds[i - 1] as number)))
       throw invalidArgument('分界值必须是严格递增的有限数', { thresholds })
   }

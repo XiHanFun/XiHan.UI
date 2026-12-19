@@ -12,9 +12,11 @@ const parts = typographyAnatomy.build()
 
 /** 档位收进 1-6；给不出数字就不落这个属性，皮肤退回默认档。 */
 function levelAttr(level: TypographyHeadingProps['level']): string | undefined {
+  // 没写档位：不落属性
   if (level == null || level === '')
     return undefined
   const n = Math.trunc(Number(level))
+  // 不是数字：不落属性，皮肤退回缺省档
   if (!Number.isFinite(n))
     return undefined
   return String(Math.min(6, Math.max(1, n)))

@@ -41,6 +41,7 @@ export const XhMarqueeRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: () => VNode[]
   }>,
+  // 依次：把暂停变化转成两种事件、合并全局配置、建状态机并连接、提供上下文，渲染根 div
   setup(props, { slots, emit }) {
     const onPausedChange: MarqueeProps['onPausedChange'] = (details) => {
       emit('paused-change', details)
@@ -66,11 +67,14 @@ export const XhMarqueeRoot = defineComponent({
  */
 export const XhMarqueeContent = defineComponent({
   name: 'XhMarqueeContent',
+  // 取跑马灯上下文，按 copies 份数铺设内容，渲染轨道
   setup(_, { slots }) {
     const ctx = useMarqueeContext()
     return () => {
       const copies: VNode[] = []
+      // 插槽里没有可见内容时一份都不铺
       if (slotPaints(slots.default?.())) {
+        // 铺 copies 份：第一份是正本，其余是副本，副本对读屏隐藏且不可聚焦
         for (let i = 0; i < ctx.api.value.copies; i++) {
           const copy = i > 0
           copies.push(h(
@@ -92,6 +96,7 @@ export const XhMarqueeContent = defineComponent({
 /** 暂停开关：原生 button，Enter / Space 的激活与 Tab 停靠由平台提供；不给内容时皮肤画暂停 / 播放图标。 */
 export const XhMarqueeAutoplayTrigger = defineComponent({
   name: 'XhMarqueeAutoplayTrigger',
+  // 取跑马灯上下文，渲染暂停开关
   setup(_, { slots }) {
     const ctx = useMarqueeContext()
     return () => h('button', ctx.api.value.getAutoplayTriggerProps(), slots.default?.())

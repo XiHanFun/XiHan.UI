@@ -18,6 +18,7 @@ import { mergePartProps } from './merge-props'
 /** 只忽略注释、空白与空占位；片段内的可见文本同样必须明确拒绝。 */
 function attributable(nodes: readonly VNodeChild[], scope: string): VNode[] {
   const out: VNode[] = []
+  // 逐个看子节点：空值与空白文本、注释跳过；数组与 Fragment 展开后递归；带文字的文本报错；其余收进候选
   for (const node of nodes) {
     if (node == null || typeof node === 'boolean')
       continue
@@ -55,6 +56,7 @@ export function carriesOwnAnatomy(node: VNode): boolean {
  * 组件多根时 $el 是占位注释，该类子节点本就不适合作为触发器，原样交出由定位层报错。
  */
 function unwrapElement(value: unknown): unknown {
+  // 子节点是组件：取它的根元素；否则原样返回
   if (value && typeof value === 'object' && '$el' in value)
     return (value as { $el: unknown }).$el
   return value
@@ -83,6 +85,7 @@ export function mergeIntoChild(
   options: MergeIntoChildOptions = {},
 ): VNode {
   const candidates = attributable(nodes ?? [], scope)
+  // 必须恰好一个候选，多了少了都无法决定属性挂在谁身上
   if (candidates.length !== 1)
     throw new Error(`[xh] ${scope} asChild 需要恰好一个可挂载子节点，实际是 ${candidates.length} 个`)
   const child = candidates[0]!
@@ -91,6 +94,7 @@ export function mergeIntoChild(
   // 挂载类随 data-scope 一起让位：作者写的类照合，部件那份的 xh-scope-* 不落到别人的根上
   const keepAnatomy = !!options.applyAnatomy || !carriesOwnAnatomy(child)
   const merged = keepAnatomy ? { ...props } : withoutRoleMarkers(props, 'class', normalizeClass)
+  // 部件的 ref 是函数：先解包组件实例，再交给部件
   if (typeof merged.ref === 'function') {
     const inner = merged.ref as (el: unknown) => void
     merged.ref = (value: unknown) => inner(unwrapElement(value))
@@ -102,6 +106,7 @@ export function mergeIntoChild(
   const cloned = cloneVNode(child, merged, true)
   // cloneVNode 默认无条件串接事件；改用作者可取消的部件合并，其他属性和双方 ref 保留。
   const events = mergePartProps(merged, child.props ?? {})
+  // 事件处理器以 mergePartProps 的结果为准（作者在前、部件在后），其余键沿用上面那份
   for (const key of Object.keys(events)) {
     if (isEventHandlerKey(key))
       cloned.props![key] = events[key]

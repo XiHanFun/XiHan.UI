@@ -23,6 +23,7 @@ export interface DiffViewContext {
   headerCount: Ref<number>
 }
 
+/** 建差异视图机器并接 connect；头部在场数转成 labelled 传给机器，两个回调转交机器去触发。 */
 export function useDiffView(
   props: Props,
   onExpandedValueChange?: Props['onExpandedValueChange'],

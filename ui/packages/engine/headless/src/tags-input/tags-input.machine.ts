@@ -33,6 +33,7 @@ export function tagsDelimiter(delimiter: string | readonly string[] | undefined)
 /** 按任何一个断词符切开，保留空段（断词符连打、首尾断词符都会留下空段，由调用方决定丢不丢）。 */
 function splitRaw(raw: string, delimiters: readonly string[]): string[] {
   let chunks = [raw]
+  // 每个断词符都把现有的各段再切一遍
   for (const delimiter of delimiters)
     chunks = chunks.flatMap(chunk => chunk.split(delimiter))
   return chunks
@@ -74,6 +75,7 @@ export function isOverflow(count: number, maxTags: number | undefined): boolean 
 /** 整份替换时的归一：去首尾空白、丢掉空白项、按首次出现去重。 */
 export function normalizeTags(list: readonly string[]): string[] {
   const out: string[] = []
+  // 去首尾空白后丢掉空项，已出现过的跳过
   for (const raw of list) {
     const tag = normalizeTag(raw)
     if (tag !== '' && !out.includes(tag))
@@ -100,6 +102,7 @@ export interface TagsAppendResult {
 
 /** 作者 validate 的返回值摊成拒绝码列表：空串、null、undefined 与空数组都是放行。 */
 function rejectCodes(result: string | string[] | null | undefined): TagsInputRejectCode[] {
+  // 没有返回值：放行
   if (result == null)
     return []
   return (Array.isArray(result) ? result : [result]).filter(code => typeof code === 'string' && code !== '')
@@ -119,14 +122,18 @@ export function appendTags(
   const value = [...current]
   const rejected: string[] = []
   const rejections: TagsInputRejection[] = []
+  // 逐个判：重复的记 duplicate 跳过，被 validate 或上限挡住的进拒收，其余追加
   for (const tag of batch) {
+    // 已在集合里：记一笔重复，不追加
     if (value.includes(tag)) {
       rejections.push({ tag, reasons: ['duplicate'] })
       continue
     }
     const reasons = validate ? rejectCodes(validate(tag, { value: [...value], tags: batch })) : []
+    // validate 放行后再看上限：顶到上限且不允许溢出时拒收
     if (!reasons.length && !allowOverflow && isAtMax(value.length, maxTags))
       reasons.push('too-many-tags')
+    // 有拒绝原因：记入拒收，不追加
     if (reasons.length) {
       rejected.push(tag)
       rejections.push({ tag, reasons })
@@ -148,6 +155,7 @@ export function editRejection(
   validate: TagsAppendOptions['validate'],
 ): TagsInputRejection | null {
   const tag = normalizeTag(edited)
+  // 没有 validate、改成空白（等于删除）、没改、或并成已有标签：不问 validate
   if (!validate || tag === '' || tag === from || current.includes(tag))
     return null
   const reasons = rejectCodes(validate(tag, { value: current.filter(item => item !== from), tags: [tag] }))
@@ -166,10 +174,13 @@ function commitTags(params: Params<TagsInputSchema>, incoming: readonly string[]
     allowOverflow: prop('allowOverflow'),
     validate: prop('validate'),
   })
+  // 有被拒的标签就通知使用者
   if (rejections.length > 0)
     prop('onTagReject')?.({ tags: rejections })
+  // 只要有标签因被挡住进不去，整批不生效，返回 false
   if (rejected.length > 0)
     return false
+  // 集合没变就不写，免得重复通知
   if (!sameTags(next, current))
     context.set('value', next)
   return true
@@ -185,6 +196,7 @@ const TAGS_INPUT_ITEM_SELECTOR = '[data-scope="tags-input"][data-part="item"], [
 function pendingEditRejection({ context, prop }: Params<TagsInputSchema>): TagsInputRejection | null {
   const from = context.get('focusedValue')
   const current = context.get('value')
+  // 没有编辑锚点，或锚点已不在集合里：无从判断，视为不拒
   if (from == null || !current.includes(from))
     return null
   return editRejection(current, from, context.get('editedValue'), prop('validate'))
@@ -237,6 +249,7 @@ export const tagsInputMachine = createMachine({
     'LIST.TRACKED': { actions: ['markListTracked'] },
   },
   states: {
+    // idle：光标在输入框里。输入、提交、失焦照常处理；高亮标签转入 navigating，进入编辑转入 editing
     idle: {
       on: {
         'INPUT.CHANGE': { guard: 'canEdit', actions: ['setInputValue'] },
@@ -247,6 +260,7 @@ export const tagsInputMachine = createMachine({
         'TAG.EDIT': { guard: 'canEditTag', target: 'editing', actions: ['startEdit'] },
       },
     },
+    // navigating：光标在标签之间。打字、提交、失焦都把光标交回输入框（转 idle）；高亮与删除按候选条件命中
     navigating: {
       on: {
         // 一开始打字就把光标交回输入框
@@ -267,6 +281,7 @@ export const tagsInputMachine = createMachine({
         'TAG.EDIT': { guard: 'canEditTag', target: 'editing', actions: ['startEdit'] },
       },
     },
+    // editing：正在就地改某个标签。提交分三路：失焦被拒就撤销、Enter 被拒留在编辑态、否则提交；取消与删除都退回 idle
     editing: {
       effects: ['focusEditInput'],
       on: {
@@ -291,12 +306,15 @@ export const tagsInputMachine = createMachine({
       canClear: ({ prop }) => prop('clearable') !== false && !prop('disabled') && !prop('readOnly'),
       // 就地编辑要三个条件：能改、开了 editable、且这个标签真的在列表里
       canEditTag: ({ prop, context, event }) => {
+        // 禁用、只读或没开 editable：不能就地编辑
         if (prop('disabled') || prop('readOnly') || !prop('editable'))
           return false
         const e = event.current()
         return e.type === 'TAG.EDIT' && context.get('value').includes(e.value)
       },
+      // 删除的标签前面还有标签：光标可以落到前一个
       canDeleteWithPrev: ({ prop, context, event }) => {
+        // 禁用或只读：不能删
         if (prop('disabled') || prop('readOnly'))
           return false
         const e = event.current()
@@ -315,6 +333,7 @@ export const tagsInputMachine = createMachine({
       },
     },
     actions: {
+      // 表单重置：标签集合与输入文字回到初值，光标与编辑缓冲清掉
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         resetDeclaredValue(params, 'inputValue', 'inputValue', 'defaultInputValue')
@@ -328,17 +347,20 @@ export const tagsInputMachine = createMachine({
         if (e.type === 'VALUE.SET')
           context.set('value', normalizeTags(e.value))
       },
+      // 批量追加标签
       addTags: (params) => {
         const e = params.event.current()
         if (e.type === 'TAG.ADD')
           commitTags(params, e.values)
       },
+      // 清空标签、输入文字、光标锚点与编辑缓冲
       clearAll: ({ context }) => {
         context.set('value', [])
         context.set('inputValue', '')
         context.set('focusedValue', null)
         context.set('editedValue', '')
       },
+      // 输入文字变化：没有断词符就原样写入；打出断词符则前面的各段成为标签，最后一段留在框里
       setInputValue: (params) => {
         const e = params.event.current()
         if (e.type !== 'INPUT.CHANGE')
@@ -346,6 +368,7 @@ export const tagsInputMachine = createMachine({
         const { context, prop } = params
         const delimiters = tagsDelimiters(prop('delimiter'))
         const raw = e.value
+        // 没出现断词符：直接写入文字
         if (!delimiters.some(delimiter => raw.includes(delimiter))) {
           context.set('inputValue', raw)
           return
@@ -362,6 +385,7 @@ export const tagsInputMachine = createMachine({
         // 顶到上限时这一次输入整体不生效，文本原样留在框里
         context.set('inputValue', commitTags(params, tags) ? trailing : raw)
       },
+      // 提交框里的文字：按断词符拆成标签追加，成功后清空输入框
       commitInput: (params) => {
         const { context, prop } = params
         const raw = context.get('inputValue')
@@ -372,16 +396,20 @@ export const tagsInputMachine = createMachine({
             context.set('inputValue', '')
           return
         }
+        // 追加成功才清空输入框；被挡住就保留文字
         if (commitTags(params, tags))
           context.set('inputValue', '')
       },
+      // 失焦时按 blurBehavior：add 把文字提交成标签，clear 清掉文字，其余不处理
       applyBlurBehavior: (params) => {
         const behavior = params.prop('blurBehavior')
+        // 按 blurBehavior 分三路：add 提交，clear 清空，其余保持
         if (behavior === 'add')
           params.action(['commitInput'])
         else if (behavior === 'clear')
           params.context.set('inputValue', '')
       },
+      // 记下光标锚点
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TAG.HIGHLIGHT')
@@ -390,12 +418,14 @@ export const tagsInputMachine = createMachine({
       clearFocusedValue: ({ context }) => {
         context.set('focusedValue', null)
       },
+      // 摘掉一个标签：光标落到前一个，删的是第一个就回输入框
       deleteTag: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'TAG.DELETE')
           return
         const current = context.get('value')
         const index = current.indexOf(e.value)
+        // 标签已不在集合里：不处理
         if (index < 0)
           return
         const next = [...current]
@@ -404,6 +434,7 @@ export const tagsInputMachine = createMachine({
         // 光标落到前一个标签上；删的是第一个就交回输入框
         context.set('focusedValue', index > 0 ? current[index - 1]! : null)
       },
+      // 进入就地编辑：光标锚定这个标签，编辑缓冲从原值起步
       startEdit: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'TAG.EDIT')
@@ -412,18 +443,22 @@ export const tagsInputMachine = createMachine({
         // 缓冲从原值起步，进来就空着的话按 Enter 会把标签删掉
         context.set('editedValue', e.value)
       },
+      // 记下编辑框里的文字
       setEditedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'EDIT.CHANGE')
           context.set('editedValue', e.value)
       },
+      // 提交就地编辑：改成空白或并成已有标签就删掉原标签，否则原位改写；最后清掉光标与缓冲
       commitEdit: ({ context }) => {
         const from = context.get('focusedValue')
         const current = context.get('value')
         const index = from == null ? -1 : current.indexOf(from)
+        // 被编辑的标签还在集合里才改写
         if (index >= 0) {
           const tag = normalizeTag(context.get('editedValue'))
           const next = [...current]
+          // 三路：改成空白删掉、并入已有标签删掉、其余原位改写
           if (tag === '')
             // 改成空白等于把这个标签删掉
             next.splice(index, 1)
@@ -432,6 +467,7 @@ export const tagsInputMachine = createMachine({
             next.splice(index, 1)
           else
             next[index] = tag
+          // 集合没变就不写，免得重复通知
           if (!sameTags(next, current))
             context.set('value', next)
         }
@@ -442,15 +478,19 @@ export const tagsInputMachine = createMachine({
         context.set('focusedValue', null)
         context.set('editedValue', '')
       },
+      // 把此刻编辑被拒的原因通知使用者
       reportEditReject: (params) => {
         const rejection = pendingEditRejection(params)
+        // 没有被拒：不通知
         if (rejection)
           params.prop('onTagReject')?.({ tags: [rejection] })
       },
 
       ...pressChannelActions,
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 按住途中清空钮藏起了（关了 clearable、禁用、只读，或已没有内容可清）：松开按压面
       releaseWhenInert: ({ context, prop }) => {
+        // 清空钮已不可用：松开按压面
         if (prop('clearable') === false || prop('disabled') || prop('readOnly') || (context.get('value').length === 0 && context.get('inputValue') === ''))
           context.set('pressed', false)
       },
@@ -467,6 +507,7 @@ export const tagsInputMachine = createMachine({
         flush(() => {
           queueMicrotask(() => {
             const control = refs.get('getControlEl')()
+            // 效应已清理或取不到容器（没有 DOM 的宿主）：不挂动效观察
             if (disposed || !control)
               return
             stop = trackListMotion(control, { item: TAGS_INPUT_ITEM_SELECTOR })
@@ -486,12 +527,15 @@ export const tagsInputMachine = createMachine({
       focusEditInput: ({ scope, context, flush }) => {
         let disposed = false
         flush(() => {
+          // 效应已清理（还没轮到就退出了编辑态）：不聚焦
           if (disposed)
             return
           const value = context.get('focusedValue')
+          // 没有焦点标签：无处可聚焦
           if (value == null)
             return
           const el = scope.getRootNode().getElementById(tagsInputEditInputId(scope, value)) as HTMLInputElement | null
+          // 编辑框节点不在 DOM 里：不聚焦
           if (!el)
             return
           el.focus()

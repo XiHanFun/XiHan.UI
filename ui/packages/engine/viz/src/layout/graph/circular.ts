@@ -27,15 +27,19 @@ export interface CircularPoint {
 
 /** 排出 count 个节点在圆上的位置；返回按圆上次序排列的点，index 是节点的下标。 */
 export function circular(count: number, options: CircularOptions): CircularPoint[] {
+  // 节点数必须是非负整数
   if (!Number.isInteger(count) || count < 0)
     throw invalidArgument('节点数必须是非负整数', { count })
+  // 半径必须是非负数
   if (!(options.radius >= 0))
     throw invalidArgument('环形布局的半径必须是非负数', { radius: options.radius })
   const [cx, cy] = options.center ?? [0, 0]
   const groups = new Map<string | null, number[]>()
+  // 按分组收集节点下标；没有 group 回调时全部归在同一组
   for (let i = 0; i < count; i++) {
     const g = options.group?.(i) ?? null
     const list = groups.get(g)
+    // 这个分组已有：追加；否则新建
     if (list)
       list.push(i)
     else
@@ -46,7 +50,9 @@ export function circular(count: number, options: CircularOptions): CircularPoint
   const step = slots > 0 ? (2 * Math.PI) / slots : 0
   const out: CircularPoint[] = []
   let at = 0
+  // 按分组的次序放置：组与组之间留出 groupGap 个空位，组内节点各占一个位置
   for (const members of groups.values()) {
+    // 角度从正上方（12 点钟）起顺时针增加
     for (const index of members) {
       const angle = at * step
       out.push({ index, x: cx + options.radius * Math.sin(angle), y: cy - options.radius * Math.cos(angle), angle })

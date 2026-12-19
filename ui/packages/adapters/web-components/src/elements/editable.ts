@@ -136,6 +136,7 @@ export class XhEditableElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的 property 汇成机器 props；禁用、只读、必填、无效四项经 resolveControlState 归并。 */
   private machineProps(): Partial<EditableSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -188,6 +189,7 @@ export class XhEditableElement extends XhElement {
     super.connectedCallback()
   }
 
+  /** 把机器状态投影到各角色节点；预览区与输入框、三颗钮按是否在编辑态互斥显示。 */
   protected wire(): void {
     const api = connectEditable(this.ctrl.service, wcNormalize)
 
@@ -203,6 +205,7 @@ export class XhEditableElement extends XhElement {
     // （dom/spread.ts 的 PROP_KEYS），属性写法只管初值、盖不住用户输入过的框
 
     const preview = this.getPart('preview')
+    // 作者放了预览节点才填显示文字（值为空时显示占位文字）
     if (preview)
       this.ownsPreviewText.fill(preview, api.displayValue)
 

@@ -46,6 +46,8 @@ export const XhCitationRoot = defineComponent({
     'update:open': (_open: boolean) => true,
     'source-open': (_details: PayloadOf<CitationProps, 'onSourceOpen'>) => true,
   },
+  // setup：先接上 fieldset 禁用，建机器并把三路通知各自转成 emit（含 update: 双向绑定），
+  // 向后代提供上下文，最后返回渲染根容器的函数
   setup(props, { emit, slots }) {
     // props 原样交进去、在取值器里展开：在这里展开会把首帧的值冻住，受控写回与改档都传不进机器
     useFieldsetDisabled()
@@ -70,6 +72,7 @@ export const XhCitationRoot = defineComponent({
 
 export const XhCitationText = defineComponent({
   name: 'XhCitationText',
+  // 正文里的引用文字
   setup(_, { slots }) {
     const { api } = useCitationContext()
     return () => h('span', api.value.getTextProps(), slots.default?.())
@@ -87,6 +90,7 @@ export const XhCitationTrigger = defineComponent({
     anchorIndex: Number,
     disabled: Boolean,
   },
+  // 行内引用钮：单来源写 sourceId，一处多源写 sourceIds，其余交给 connect 处理
   setup(props, { slots }) {
     const { api } = useCitationContext()
     return () => h('button', api.value.getTriggerProps(props), slots.default?.())
@@ -105,6 +109,7 @@ export const XhCitationPositioner = defineComponent({
   },
   // hover 档的根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住
   inheritAttrs: false,
+  // 定位壳：先取 connect 给的属性并合上作者的 class / style，再按预览档决定要不要搬到 portal 落点
   setup(props, { slots, attrs }) {
     const ctx = useCitationContext()
     return () => {
@@ -113,6 +118,7 @@ export const XhCitationPositioner = defineComponent({
         ...mergeProps(positioner, attrs),
         ref: (el: unknown) => { ctx.positionerRef.value = el as HTMLElement | null },
       }, slots.default?.())
+      // inline 档不搬家：定位壳留在正文流里
       if (ctx.api.value.previewMode !== 'hover')
         return shell
       // 卡片没渲染（没展开，退场也播完）时定位壳是 hidden，不建视觉桥：正文里引用多，每处一台
@@ -127,6 +133,7 @@ export const XhCitationPreview = defineComponent({
     sourceId: { type: String, required: true },
     anchorIndex: Number,
   },
+  // 预览卡片：作者写了内容就用作者的，没写就铺默认的标题、来源、引文与打开链接
   setup(props, { slots }) {
     const { api } = useCitationContext()
     return () => {
@@ -141,6 +148,7 @@ export const XhCitationPreview = defineComponent({
 
 export const XhCitationSourceLink = defineComponent({
   name: 'XhCitationSourceLink',
+  // 来源列表里的一行按钮
   setup(_, { slots }) {
     const { api } = useCitationContext()
     const item = useCitationSource()
@@ -150,6 +158,7 @@ export const XhCitationSourceLink = defineComponent({
 
 export const XhCitationSourceIndex = defineComponent({
   name: 'XhCitationSourceIndex',
+  // 来源序号：作者没写内容时显示它在 sources 里的位置（从 1 起）
   setup(_, { slots }) {
     const { api } = useCitationContext()
     const item = useCitationSource()
@@ -157,6 +166,7 @@ export const XhCitationSourceIndex = defineComponent({
   },
 })
 
+/** 来源标题 / 出处两个部件共用：作者没写内容时取来源的标题或出处文字。 */
 function sourcePart(
   name: 'getSourceTitleProps' | 'getSourceMetaProps',
   slots: { default?: () => VNode[] },
@@ -172,6 +182,7 @@ function sourcePart(
 
 export const XhCitationSourceTitle = defineComponent({
   name: 'XhCitationSourceTitle',
+  // 来源标题
   setup(_, { slots }) {
     return sourcePart('getSourceTitleProps', slots)
   },
@@ -179,6 +190,7 @@ export const XhCitationSourceTitle = defineComponent({
 
 export const XhCitationSourceMeta = defineComponent({
   name: 'XhCitationSourceMeta',
+  // 来源出处
   setup(_, { slots }) {
     return sourcePart('getSourceMetaProps', slots)
   },
@@ -190,6 +202,7 @@ export const XhCitationSource = defineComponent({
     sourceId: { type: String, required: true },
     disabled: Boolean,
   },
+  // 来源列表的一行：向后代提供当前来源，作者没写内容时铺默认的序号、标题与出处
   setup(props, { slots }) {
     const { api } = useCitationContext()
     const item = computed<CitationSourceItemProps>(() => ({ sourceId: props.sourceId, disabled: props.disabled }))
@@ -202,6 +215,7 @@ export const XhCitationSource = defineComponent({
 
 export const XhCitationList = defineComponent({
   name: 'XhCitationList',
+  // 来源列表：作者没写内容时按 sources 逐条铺出
   setup(_, { slots }) {
     const { api } = useCitationContext()
     return () => {
@@ -213,12 +227,16 @@ export const XhCitationList = defineComponent({
   },
 })
 
+/** 默认预览卡片：标题与出处、一处多源的翻页、引文、打开链接；来源已不在 sources 里时不渲。 */
 function renderPreview(api: ReturnType<typeof useCitationContext>['api']['value'], item: CitationPreviewProps): VNode[] {
   const current = api.sources.find(source => source.sourceId === item.sourceId)
+  // 预览对应的来源已不存在：不渲任何内容
   if (!current)
     return []
+  // 取引文的锚点：预览的就是当前来源时以机器记下的锚点为准，否则用传入的，都没有取第一个
   const anchorIndex = api.activeSourceId === item.sourceId ? api.activeAnchorIndex ?? item.anchorIndex ?? 0 : item.anchorIndex ?? 0
   const quote = current.anchors?.[anchorIndex]?.quote
+  // 网页来源渲成链接，文档来源渲成按钮（点击由机器通知宿主去打开）
   const linkTag = current.type === 'source-url' ? 'a' : 'button'
   const at = api.getPreviewPosition(item)
   return [

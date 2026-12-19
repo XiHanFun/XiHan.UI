@@ -47,10 +47,13 @@ export const CASCADER_DEFAULT_SEPARATOR = ' / '
  * 靠首元素是不是数组分辨两种写法：`['a','b']` 是一条路径，`[['a','b']]` 是路径集合。
  */
 function toPaths(input: CascaderValue | undefined): string[][] | undefined {
+  // 没传值：保持 undefined
   if (input === undefined)
     return undefined
+  // 不是数组：值写错了，直接抛错
   if (!Array.isArray(input))
     throw new TypeError('[xh] Cascader 值必须是字符串路径或路径数组')
+  // 空数组就是空集合，不是一条空路径
   if (input.length === 0)
     return []
   const paths = Array.isArray(input[0]) ? input : [input]
@@ -62,16 +65,21 @@ function toPaths(input: CascaderValue | undefined): string[][] | undefined {
 
 /** 归一选中集合：单选截到长度 ≤ 1，多选按路径内容去重。 */
 function normalizeSelection(next: readonly (readonly string[])[], multiple: boolean): string[][] {
+  // 不是数组：直接抛错
   if (!Array.isArray(next))
     throw new TypeError('[xh] Cascader 选中集合必须是路径数组')
+  // 逐条校验路径
   for (const path of next)
     assertCascaderPath(path)
+  // 单选：只留第一条
   if (!multiple)
     return next.slice(0, 1).map(path => [...path])
   const seen = new Set<string>()
   const out: string[][] = []
+  // 多选：按路径内容去重，保持先后
   for (const path of next) {
     const key = cascaderPathKey(path)
+    // 已出现过的路径：跳过
     if (seen.has(key))
       continue
     seen.add(key)
@@ -95,6 +103,7 @@ function samePathCell(a: string[], b: string[] | undefined): boolean {
  * 列此前就在、只是换了一批内容（悬停扫过同列的父项），不重播列的进场；此前收着的列头一次出现才播。
  */
 function moveActivePath(context: ContextFacade<CascaderSchema>, collection: readonly CascaderNode[], next: string[]): void {
+  // 展开路径没变：什么也不动，也不更新 settledColumns
   if (cascaderSamePath(context.get('activePath'), next))
     return
   context.set('settledColumns', cascaderBuildColumns(collection, context.get('activePath')).length)
@@ -119,8 +128,10 @@ function cascaderNodeAlong(
 ): CascaderNode | null {
   let nodes: readonly CascaderNode[] = collection
   let node: CascaderNode | null = null
+  // 沿路径逐段往下找，每一段取到节点后换到它的子项（已取回的懒分支子项也算）
   for (const value of path) {
     node = nodes.find(item => item.value === value) ?? null
+    // 路径中途断了
     if (!node)
       return null
     nodes = node.children ?? loadedChildren[node.value] ?? []
@@ -165,10 +176,12 @@ function branchLoadPort(params: CascaderActionParams, path: readonly string[] = 
  */
 function beginBranchLoad(params: CascaderActionParams, path: readonly string[], force: boolean): void {
   const value = path.at(-1)
+  // 路径是空的：没有分支可取
   if (value !== undefined)
     beginLazyBranchLoad(branchLoadPort(params, path), value, force)
 }
 
+/** 中止不在 keep 里的在途取数；不传 keep 就全部中止。 */
 function cancelBranchLoads(params: CascaderActionParams, keep: ReadonlySet<string> = new Set()): void {
   cancelLazyBranchLoads(branchLoadPort(params), keep)
 }
@@ -178,17 +191,21 @@ function cancelBranchLoads(params: CascaderActionParams, keep: ReadonlySet<strin
  * 只在展开态做：收起的浮层里没有列可铺，请求发出去也没人看。
  */
 function loadActiveBranches(params: CascaderActionParams): void {
+  // 收起态不取数
   if (params.state.get() !== 'open')
     return
   const source = params.prop('collection') ?? []
   const active = params.context.get('activePath')
   const onPath = new Set<string>()
+  // 沿展开路径逐段往下看
   for (let i = 0; i < active.length; i++) {
     const path = active.slice(0, i + 1)
     const node = cascaderNodeAlong(source, path, params.context.get('loadedChildren'))
+    // 路径走不通了
     if (!node)
       break
     onPath.add(node.value)
+    // 走到的是懒分支：开一轮取数
     if (isCascaderLazyBranch(node))
       beginBranchLoad(params, path, false)
   }
@@ -197,6 +214,7 @@ function loadActiveBranches(params: CascaderActionParams): void {
 
 /** 按值取条目元素，不问它此刻可不可见；只在事件那一刻读活 DOM。 */
 export function findCascaderItemEl(container: HTMLElement | null, value: string | null): HTMLElement | null {
+  // 容器还没挂上，或没给条目值：查不到
   if (!container || value == null)
     return null
   return queryItems(container, cascaderItemQuery).find(el => itemValue(el) === value) ?? null
@@ -293,6 +311,7 @@ export const cascaderMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
         ],
+        // 与 OPEN 同一套：受控只发意图，等宿主写回 open 后由 CONTROLLED.OPEN 转入；非受控直接转到 open
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
           { target: 'open', actions: ['setFocusIntent', 'setReturnFocus', 'invokeOnOpen'] },
@@ -308,16 +327,19 @@ export const cascaderMachine = createMachine({
       // 定位只服务逻辑展开；行为资源由顶层 effect 延后到真实退场释放。
       effects: ['trackPosition'],
       on: {
+        // 受控只发意图，等宿主写回 open 后由 CONTROLLED.CLOSE 转出；非受控直接转到 closed
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
         ],
+        // 与 CLOSE 同一套收口
         'TOGGLE': [
           { guard: 'isOpenControlled', actions: ['setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['setReturnFocus', 'invokeOnClose'] },
         ],
         // 多选与分支选完都不收起，焦点留在列里；只有叶子走与 CLOSE 相同的收口。
         // 停留在展开态的选中要把搜索词清掉，候选视图随之让位回列视图
+        // 依次命中：多选、选中的是分支，这两种都留在展开态；受控的叶子只发关闭意图；其余叶子落值后转到 closed
         'ITEM.SELECT': [
           { guard: 'isMultiple', actions: ['selectPath', 'clearInput'] },
           { guard: 'staysOpenOnSelect', actions: ['selectPath', 'clearInput'] },
@@ -346,6 +368,7 @@ export const cascaderMachine = createMachine({
       // 禁用、只读与加载都改不了值，一票否决；条目自身的禁用随事件带入；清空按钮没有值可清时不进
       canPress: ({ prop, context, event }) => {
         const e = event.current()
+        // 事件不对、整个控件改不了值，或这一条目自己禁用：不进按压态
         if (e.type !== 'PRESS.START' || prop('disabled') || prop('readOnly') || prop('loading') || e.disabled)
           return false
         return e.part !== 'clear-trigger' || context.get('value').length > 0
@@ -356,6 +379,7 @@ export const cascaderMachine = createMachine({
       markTagListTracked: ({ context }) => context.set('tagListTracked', true),
       clearOpenedAtMount,
       markOpened,
+      // 记下按住的是哪个部件；条目与候选还要记住是哪一条
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -375,10 +399,12 @@ export const cascaderMachine = createMachine({
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 按着的途中控件变得不可操作（禁用、只读、加载中、值被清空）：替它松开
       releaseWhenInert: ({ context, prop }) => {
         const part = context.get('pressedPart')
         const inert = prop('disabled') || prop('readOnly') || prop('loading')
           || (part === 'clear-trigger' && context.get('value').length === 0)
+        // 没按着任何部件，或部件仍可操作：不用管
         if (!part || !inert)
           return
         context.set('pressedPart', null)
@@ -387,6 +413,7 @@ export const cascaderMachine = createMachine({
       // 只还原表单值，保持当前浏览位置与实际 DOM 焦点，不擅自关闭受控浮层。
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 搜索词变了：记下新词
       setInputValue: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'INPUT.CHANGE')
@@ -395,19 +422,24 @@ export const cascaderMachine = createMachine({
         // 候选随词换，高亮回到第 0 条
         context.set('searchIndex', 0)
       },
+      // 候选高亮挪到指定位置
       setSearchIndex: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'SEARCH.HIGHLIGHT')
           context.set('searchIndex', Math.max(0, e.index))
       },
+      // 清掉搜索词，候选视图随之让位回列视图
       clearInput: ({ context }) => {
+        // 本来就是空的，不用再写
         if (context.get('inputValue') !== '')
           context.set('inputValue', '')
         context.set('searchIndex', 0)
       },
 
+      // 记下打开时要把焦点落在哪
       setFocusIntent: ({ context, event }) => {
         const e = event.current()
+        // 只有展开事件带落点意图，缺省落在选中项上
         if (e.type === 'OPEN' || e.type === 'TOGGLE')
           context.set('focusIntent', e.focus ?? 'selected')
       },
@@ -432,6 +464,7 @@ export const cascaderMachine = createMachine({
         // 锚点条目离场后的重挑：只在此前真有过锚点时补，判据取自机器自己的状态而不是事件类型——
         // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的条目并把 Tab 位从容器上摘走
         const repick = event.current().type === 'ITEM.LOST'
+        // 重挑锚点但此前并没有锚点：不补
         if (repick && context.get('focusedPath') == null)
           return
         // 指针打开且没有选中值：不落锚点也不铺列，焦点由焦点域兜底歇在 content 上，
@@ -502,6 +535,7 @@ export const cascaderMachine = createMachine({
           moveActivePath(context, effectiveCollection(prop, context), cascaderTruncatePath(context.get('activePath'), e.level, e.value))
       },
 
+      // 外部直接设展开路径
       setActivePath: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type === 'PATH.SET')
@@ -515,6 +549,7 @@ export const cascaderMachine = createMachine({
         context.set('settledColumns', 0)
       },
 
+      // 选中一条路径：单选直接落值；多选切换这一条；级联按尾值聚合后落值
       selectPath: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.SELECT')
@@ -541,12 +576,14 @@ export const cascaderMachine = createMachine({
           }
           const key = cascaderPathKey(path)
           const hit = current.some(item => cascaderPathKey(item) === key)
+          // 点的是已选中的路径：取消选中
           if (hit) {
             context.set('value', current.filter(item => cascaderPathKey(item) !== key))
             return
           }
           // 选满了：只拦加选这一路，取消选中在上面已经放行；级联那一路在更上面已经返回，不按上限拦
           const max = resolveMaxSelected(prop('maxSelected'))
+          // 已选满：不再追加
           if (max != null && current.length >= max)
             return
           context.set('value', [...current, path])
@@ -556,6 +593,7 @@ export const cascaderMachine = createMachine({
         context.set('value', [path])
       },
 
+      // 外部直接设值：归一后整组替换
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET')
@@ -567,11 +605,13 @@ export const cascaderMachine = createMachine({
 
       loadActiveBranches,
 
+      // 重试失败的懒分支：不看缓存状态，强制再取一次
       retryBranch: (params) => {
         const e = params.event.current()
         if (e.type !== 'BRANCH.RETRY')
           return
         const meta = cascaderIndexNodes(effectiveCollection(params.prop, params.context)).get(e.value)
+        // 值对应的分支存在才取
         if (meta)
           beginBranchLoad(params, meta.path, true)
       },
@@ -632,6 +672,7 @@ export const cascaderMachine = createMachine({
             registerLayer: refs.get('registerLayer'),
             flush,
             active: () => state.get() === 'open',
+            // 点层外、Tab 离开或按 Escape 都走这里
             onDismiss: (reason) => {
               // Escape 分两拍：搜索词还在就先清词回列视图，词已空才收浮层
               if (reason === 'escape-key' && context.get('inputValue') !== '') {
@@ -649,10 +690,12 @@ export const cascaderMachine = createMachine({
               // 这里每次求值都现查，content 仍带 hidden 的那一帧返回 null，焦点域会自行重试到 DOM 就位
               initialFocus: () => {
                 const content = refs.get('getContentEl')()
+                // 浮层内容还没挂上：返回 null，焦点域稍后重试
                 if (!content)
                   return null
                 const path = context.get('focusedPath')
                 const anchor = path?.[path.length - 1] ?? null
+                // 已经挑出锚点：落到它对应的条目上
                 if (anchor != null)
                   return findCascaderItemEl(content, anchor)
                 // 本轮该有锚点却还没挑出来：返回 null 让焦点域重试，别滑到列上定死

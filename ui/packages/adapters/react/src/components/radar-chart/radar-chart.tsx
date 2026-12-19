@@ -50,8 +50,10 @@ function renderDefs(api: RadarChartApi): ReactNode {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: RadarChartApi, mark: ChartMark): ReactNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 系列分组：递归画里面的面积、轮廓与顶点
   if (mark.kind === 'group')
     return createElement('g', props, mark.children.map(child => renderMark(api, child)))
+  // 文字标记（指标名、圈数值）
   if (mark.kind === 'text')
     return createElement('text', props, mark.text)
   return createElement('path', props)
@@ -60,6 +62,7 @@ function renderMark(api: RadarChartApi, mark: ChartMark): ReactNode {
 /** 缺省的提示框内容：头部是指标名，每个可见实体一行（色标、数值、实体名）。 */
 function TooltipContent({ api }: { api: RadarChartApi }): ReactNode {
   const tooltip = api.tooltip
+  // 没有激活的顶点：不显示提示框内容
   if (!tooltip)
     return null
   return (
@@ -224,6 +227,7 @@ export interface XhRadarChartRootProps extends Omit<ComponentPropsWithRef<'figur
   children?: SlotChildren<RadarChartRootSlotProps>
 }
 
+/** 根：建立雷达图机器，不写 children 时铺缺省结构，并在末尾追加摘要与数据表；ref 登记给机器去量视口。 */
 export function XhRadarChartRoot({
   data,
   nameField,
@@ -276,6 +280,7 @@ export function XhRadarChartRoot({
     onDatumPress,
   }) as RadarChartProps)
   const { api } = ctx
+  // 不写 children：铺缺省结构，标题、图例、视口（绘图区与空态）、提示框；写了函数就交给它自行摆放
   const body = children === undefined
     ? (
         <>

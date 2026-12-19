@@ -22,6 +22,7 @@ export interface CalendarRangePickerContext {
   rootRef: Ref<HTMLElement | null>
 }
 
+/** 建立区间日历机器：三个变化回调单独传入，好让组件各发成两个事件；根节点登记为边界（指针在边界之外松开会收口区间）；api 用 computed 包着。 */
 export function useCalendarRangePicker(
   props: CalendarRangePickerSchema['props'],
   onValueChange?: CalendarRangePickerSchema['props']['onValueChange'],

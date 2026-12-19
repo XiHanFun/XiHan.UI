@@ -20,6 +20,7 @@ export interface FilterBuilderContext {
   translations: ComputedRef<FilterBuilderTranslations>
 }
 
+/** 建出条件树编辑器的状态机并连成响应式 api：标题部件的在场数量决定根的名字是否指向标题；文案随 api 重算，prop 变化后跟着刷新。 */
 export function useFilterBuilder(
   props: FilterBuilderSchema['props'],
   onValueChange?: FilterBuilderSchema['props']['onValueChange'],

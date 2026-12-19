@@ -58,6 +58,7 @@ function flexItems(children: ReactNode): ReactNode[] {
 function interleave(items: readonly ReactNode[], split: ReactNode): ReactNode[] {
   const out: ReactNode[] = []
   items.forEach((item, index) => {
+    // 第一项之前不放分隔符
     if (index > 0)
       out.push(<XhFlexSplit key={`xh-flex-split-${index}`}>{split}</XhFlexSplit>)
     out.push(<Fragment key={`xh-flex-item-${index}`}>{item}</Fragment>)

@@ -50,6 +50,7 @@ export const XhTruncate = defineComponent({
     /** 展开按钮里的内容，缺省是随展开态切换的那一句文案。 */
     trigger?: (props: TruncateTriggerSlotProps) => VNode[]
   }>,
+  // 按顺序：建上下文（开合与溢出变化转成事件）→ 渲染文字盒子 → 可展开时再跟一颗展开按钮
   setup(props, { slots, emit, attrs }) {
     const ctx = useTruncate(withXhConfig('truncate', props) as TruncateProps, {
       onOpenChange: (details) => {
@@ -69,6 +70,7 @@ export const XhTruncate = defineComponent({
         setOpen: api.setOpen,
         measure: api.measure,
       }))
+      // 不可展开：只有文字盒子，不铺展开按钮
       if (!props.expandable)
         return text
       const trigger = h(

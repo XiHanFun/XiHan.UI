@@ -22,15 +22,20 @@ const ZERO: DndDelta = { x: 0, y: 0 }
  * 左右键换列、rtl 下对调；横排列表的组竖着排，上下键换行。
  */
 function listStepFromKey(key: string, axis: string, rtl: boolean): number | null {
+  // 竖排列表：组横着排，左右键换列
   if (axis === 'vertical') {
+    // 右键去后一个列表，rtl 下反过来
     if (key === 'ArrowRight')
       return rtl ? -1 : 1
+    // 左键去前一个列表，rtl 下反过来
     if (key === 'ArrowLeft')
       return rtl ? 1 : -1
     return null
   }
+  // 横排列表：组竖着排，上下键换行
   if (key === 'ArrowDown')
     return 1
+  // 上键去前一个列表
   if (key === 'ArrowUp')
     return -1
   return null
@@ -41,6 +46,7 @@ function stepFromKey(key: string, axis: string, rtl: boolean): number | null {
   const vertical = axis === 'vertical'
   const both = axis === 'both'
 
+  // 竖排只认上下键，横排只认左右键，both 四个方向都认；左右在 rtl 下对调
   if (key === 'ArrowDown' && (vertical || both))
     return 1
   if (key === 'ArrowUp' && (vertical || both))
@@ -57,6 +63,7 @@ function translateOf(x: number, y: number): string {
   return y === 0 ? `${x}px` : `${x}px ${y}px`
 }
 
+/** 连接排序列表机器与 DOM：按当前状态算出各部件的属性、事件处理与对外 api。 */
 export function connectSortable<T extends PropTypes>(
   service: Service<SortableSchema>,
   normalize: NormalizeProps<T>,
@@ -123,11 +130,13 @@ export function connectSortable<T extends PropTypes>(
 
   /** 拖动中按下的键：方向键挪一格，空格 / 回车落下，Esc 取消。 */
   const onDragKeyDown = (event: KeyboardEvent): boolean => {
+    // Esc：取消这一场拖动
     if (event.key === 'Escape') {
       event.preventDefault()
       send({ type: 'KEY.CANCEL' })
       return true
     }
+    // 空格 / 回车：把被拖项落在当前位置
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault()
       // 按住不放会连发 keydown，这是切换：重复执行会来回翻转
@@ -142,6 +151,7 @@ export function connectSortable<T extends PropTypes>(
       return true
     }
     const step = stepFromKey(event.key, axis, rtl)
+    // 方向键：沿列表挪一格
     if (step != null) {
       event.preventDefault()
       send({ type: 'KEY.MOVE', step })
@@ -149,6 +159,7 @@ export function connectSortable<T extends PropTypes>(
     }
     // 入了组时另一条轴上的方向键不再放行：它们在相邻列表间挪
     const listStep = group == null ? null : listStepFromKey(event.key, axis, rtl)
+    // 入了组时另一条轴上的方向键：挪到相邻列表
     if (listStep != null) {
       event.preventDefault()
       send({ type: 'KEY.MOVE_LIST', step: listStep })
@@ -182,6 +193,7 @@ export function connectSortable<T extends PropTypes>(
       },
     }),
 
+    // 每一项的属性：位移、层级与归位状态都由当前拖动状态算出，整项可作拖动起点，空格可拾起。
     getItemProps: ({ id, disabled: itemDisabled }) => {
       const item = itemAt(id)
       const isDragging = !!item?.dragging
@@ -210,6 +222,7 @@ export function connectSortable<T extends PropTypes>(
           // 项里嵌着另一个排序列表时，按在里层条目上的那一下归里层：只认离按下处最近的那一项
           const target = event.target as Element | null
           const nearest = typeof target?.closest === 'function' ? target.closest(parts.item.selector) : null
+          // 落在里层项上的按下归里层列表：不是离按下处最近的那一项就不处理
           if (nearest && nearest !== event.currentTarget)
             return
           // 这里刻意不 preventDefault：整项可拖时项里常有按钮与链接，
@@ -225,8 +238,10 @@ export function connectSortable<T extends PropTypes>(
         // 整项可拖的场景里，Enter 通常已经是这一项的主操作（导航 / 打开），
         // 项内部的按钮拿着焦点时也不该被当成拾起
         'onKeyDown': (event: KeyboardEvent) => {
+          // 项自己只响应焦点在它身上时的空格；其余键不管
           if (off || event.key !== ' ' || event.target !== event.currentTarget)
             return
+          // 拖动中：空格落下，其余键交给拖动键盘处理
           if (dragging) {
             onDragKeyDown(event)
             return
@@ -240,6 +255,7 @@ export function connectSortable<T extends PropTypes>(
       })
     },
 
+    // 拖动把手的属性：按钮语义、按压通道与拖动起点；空格或回车拾起，拖动中按键交给拖动键盘处理。
     getItemDragTriggerProps: ({ id, disabled: itemDisabled }) => {
       const item = itemAt(id)
       const isDragging = !!item?.dragging
@@ -277,6 +293,7 @@ export function connectSortable<T extends PropTypes>(
         'onPointerCancel': handlers.onPointerCancel,
         // 不关掉这一轴的默认手势，触屏上手指一划就被系统收走（pointercancel）
         'style': { touchAction: off ? undefined : 'none' },
+        // 按下把手：先记按压态，主键按下再作为拖动起点
         'onPointerDown': (event: PointerEvent) => {
           // 触屏那一下先过跟踪器（鼠标 / 笔不走这一路），再照常起拖动会话
           handlers.onPointerDown(event)
@@ -291,15 +308,19 @@ export function connectSortable<T extends PropTypes>(
             pointerId: event.pointerId,
           })
         },
+        // 把手上的键盘
         'onKeyDown': (event: KeyboardEvent) => {
+          // 禁用：不响应
           if (off)
             return
+          // 拖动中：按键交给拖动键盘处理
           if (dragging) {
             onDragKeyDown(event)
             return
           }
           // 先过跟踪器再拾起：拾起转拖动那一下由机器撤下按压面
           handlers.onKeyDown(event)
+          // 空格或回车：拾起这一项
           if (event.key === ' ' || event.key === 'Enter') {
             event.preventDefault()
             // 按住不放会连发 keydown，这是切换：重复执行会来回翻转
@@ -334,6 +355,7 @@ export function connectSortable<T extends PropTypes>(
       }
       else if (active && rect && origin) {
         const after = to > from
+        // 纵向列表：线在目标项的后缘或前缘，只需竖直位移
         if (axis === 'vertical') {
           offset = translateOf(0, (after ? rect.y + rect.height : rect.y) - origin.y)
         }

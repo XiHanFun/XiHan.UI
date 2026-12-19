@@ -18,6 +18,7 @@ import { tagGroupAnatomy, tagGroupItems, tagGroupItemText } from './tag-group.an
 
 const parts = tagGroupAnatomy.build()
 
+/** 把标签组的机器状态投影成三端共用的 connect 接口：各部件属性、事件处理与派生量。 */
 export function connectTagGroup<T extends PropTypes>(
   service: Service<TagGroupSchema>,
   normalize: NormalizeProps<T>,
@@ -88,9 +89,11 @@ export function connectTagGroup<T extends PropTypes>(
 
   /** 确认键：作用于焦点所在的非禁用条目。 */
   const commit = (list: HTMLElement, kind: 'replace' | 'toggle'): void => {
+    // 焦点不在任何标签上：确认键无处可用
     if (focusedValue == null)
       return
     const el = items(list).find(item => itemValue(item) === focusedValue)
+    // 焦点标签已不在 DOM 里或被禁用：不认
     if (!el || isItemDisabled(el))
       return
     send({ type: kind === 'toggle' ? 'ITEM.TOGGLE' : 'ITEM.SELECT', value: focusedValue })
@@ -109,13 +112,16 @@ export function connectTagGroup<T extends PropTypes>(
    */
   const requestDelete = (item: TagGroupItemProps): void => {
     const list = scope.getById(ids.list)
+    // 列表还没渲染：不处理
     if (!list)
       return
     const all = items(list)
     const index = indexOfValue(all, item.value)
     const owner = index < 0 ? null : all[index]!
+    // 焦点正落在被摘的这一枚里才搬走；鼠标点叉时焦点不在里面，不动
     if (owner && contains(owner, scope.getActiveElement())) {
       const next = all[index - 1] ?? all[index + 1] ?? null
+      // 有前一枚（否则后一枚）就把焦点交给它，一枚不剩交给列表容器
       if (next)
         grid.focusValue(next)
       else
@@ -159,6 +165,7 @@ export function connectTagGroup<T extends PropTypes>(
       closable: isDeletable(item),
       open: true,
       translations: { close: label.deleteItem(metaOf.get(item.value)?.label ?? item.value) },
+      // 标签的关闭钮被按下：受控的 open 只发意图，这里转成摘除请求
       onOpenChange: ({ open }) => {
         if (!open)
           requestDelete(item)
@@ -222,15 +229,18 @@ export function connectTagGroup<T extends PropTypes>(
       'data-disabled': dataAttr(groupDisabled),
       'data-invalid': dataAttr(invalid),
       'data-required': dataAttr(required),
+      // 键盘在列表上收口：Ctrl/Cmd + A 全选，方向键移动焦点，Delete / Backspace 摘除，Enter / Space 切换选中，字符连打检索
       'onKeyDown': (event: KeyboardEvent) => {
         // 输入法组合中的按键归候选框，落在可编辑控件上的按键归那个控件
         if (groupDisabled || isComposingEvent(event) || isEditableTarget(event.target))
           return
         const list = event.currentTarget as HTMLElement
         const key = readGridKey(event, { axis: orientation, dir, typeahead: typeaheadOn ? refs.get('typeahead') : null })
+        // 按键归类后分派：全选、导航、摘除、检索、确认
         switch (key?.kind) {
           // Ctrl/Cmd + A 全选，只在可多选时接这个键
           case 'select-all': {
+            // 不是多选或不可编辑（禁用、只读）：不接全选
             if (!multiselectable || !editable)
               return
             event.preventDefault()
@@ -250,9 +260,11 @@ export function connectTagGroup<T extends PropTypes>(
           }
           // 摘除走 Delete / Backspace：摘除钮不占 Tab 位，键盘那一路只能落在这儿
           case 'delete': {
+            // 焦点不在任何标签上：没有可摘的
             if (focusedValue == null)
               return
             const el = items(list).find(item => itemValue(item) === focusedValue)
+            // 焦点标签已不在 DOM 里：不处理
             if (!el)
               return
             // 禁用与可摘从节点上现读：作者写在部件上的那一份声明已由上一帧落到 DOM，
@@ -262,6 +274,7 @@ export function connectTagGroup<T extends PropTypes>(
               disabled: isItemDisabled(el),
               deletable: el.hasAttribute('data-deletable'),
             }
+            // 整组不可编辑、这一枚不可摘或被禁用：不摘
             if (!canDelete(item))
               return
             event.preventDefault()
@@ -277,9 +290,11 @@ export function connectTagGroup<T extends PropTypes>(
           // 确认键是切换：按住不放的连发只认第一下，否则复选会来回翻转
           case 'enter':
           case 'space': {
+            // 不参与选中或不可编辑（禁用、只读）：确认键不认
             if (!selectable || !editable)
               return
             event.preventDefault()
+            // 只认第一下，按住不放的连发忽略
             if (!event.repeat)
               commit(list, multiselectable ? 'toggle' : 'replace')
           }
@@ -287,7 +302,9 @@ export function connectTagGroup<T extends PropTypes>(
       },
       // 只接管从组外进来的焦点：摘完最后一枚时焦点是从组内交到容器手上的，不能再弹出去
       'onFocus': (event: FocusEvent) => grid.enter(event),
+      // 焦点离开列表：通知机器清掉焦点锚点
       'onFocusOut': (event: FocusEvent) => {
+        // 只有焦点真的离开整组才上报，组内换标签不算
         if (grid.leaves(event))
           send({ type: 'LIST.BLUR' })
       },
@@ -312,6 +329,7 @@ export function connectTagGroup<T extends PropTypes>(
         'data-deletable': dataAttr(isDeletable(item)),
         // 标签里作者放的链接、按钮归它们自己，点它们不改选中
         'onClick': (event: MouseEvent) => {
+          // 不参与选中、不可编辑、条目禁用，或点的是标签里作者放的链接 / 按钮：不改选中
           if (!selectable || !editable || isDisabled(item) || fromInlineControl(event.target, event.currentTarget as HTMLElement))
             return
           send(multiselectable
@@ -355,6 +373,7 @@ export function connectTagGroup<T extends PropTypes>(
       hostedTag(item).getCloseTriggerProps(),
       normalize.button({
         tabindex: -1,
+        // 按下摘除钮不改焦点，摘完之后的去处由 requestDelete 决定
         onPointerDown: (event: PointerEvent) => {
           // 只认主键，右键留给上下文菜单。
           // 焦点不因点这颗叉而改变：焦点在组外就留在组外，在某一枚标签上就留在那一枚上，

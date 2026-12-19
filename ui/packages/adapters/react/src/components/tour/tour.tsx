@@ -64,6 +64,7 @@ export interface XhTourRootProps extends Omit<ComponentPropsWithRef<'div'>, 'chi
   children?: SlotChildren<TourRootSlotProps>
 }
 
+/** 引导根：合并全局配置建机器，提供上下文，并把状态与走步、放弃等命令经 children 载荷交出。 */
 export function XhTourRoot({
   container,
   steps,
@@ -139,6 +140,7 @@ export function XhTourRoot({
 XhTourRoot.xhEvents = ['open-change', 'value-change', 'complete', 'skip'] as const
 
 export interface XhTourBackdropProps extends ComponentPropsWithRef<'div'> {}
+/** 遮罩：搬到与浮层同一个落点，收起跟着退场闸门走；showBackdrop 为 false 时不显示。 */
 export function XhTourBackdrop({ children, ...rest }: XhTourBackdropProps): ReactNode {
   const ctx = useTourContext()
   // 与浮层同去一个落点：遮罩留在原地就会被面板甩下，两层不再叠在一起
@@ -162,6 +164,7 @@ export function XhTourBackdrop({ children, ...rest }: XhTourBackdropProps): Reac
 }
 
 export interface XhTourSpotlightProps extends ComponentPropsWithRef<'div'> {}
+/** 高亮框：与遮罩同落点；居中步（没有锚点）不画。 */
 export function XhTourSpotlight({ ...rest }: XhTourSpotlightProps): ReactNode {
   const ctx = useTourContext()
   // 高亮框与遮罩是同一层暗幕的两半，必须一起搬
@@ -206,6 +209,7 @@ export function XhTourPositioner({ children, ...rest }: XhTourPositionerProps): 
 }
 
 export interface XhTourContentProps extends ComponentPropsWithRef<'div'> {}
+/** 气泡内容：hidden 与内联 display 都等退场播完才落，并登记节点供闸门读取退场动画。 */
 export function XhTourContent({ children, ...rest }: XhTourContentProps): ReactNode {
   const ctx = useTourContext()
   return (
@@ -240,6 +244,7 @@ export function XhTourTitle({ children, ...rest }: XhTourTitleProps): ReactNode 
 }
 
 export interface XhTourDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 说明：写了子内容用子内容，否则显示当前步声明的 description，并登记进描述链。 */
 export function XhTourDescription({ children, ...rest }: XhTourDescriptionProps): ReactNode {
   const ctx = useTourContext()
   // 读不出一句话的说明不进描述链
@@ -252,6 +257,7 @@ export function XhTourDescription({ children, ...rest }: XhTourDescriptionProps)
 }
 
 export interface XhTourProgressTextProps extends ComponentPropsWithRef<'span'> {}
+/** 进度文案：没写子内容时显示当前步序与总步数。 */
 export function XhTourProgressText({ children, ...rest }: XhTourProgressTextProps): ReactNode {
   const ctx = useTourContext()
   return (
@@ -281,36 +287,42 @@ export interface XhTourProgressDotProps extends ComponentPropsWithRef<'div'> {
   /** 圆点对应的步序，0 基；兼收字符串。 */
   index: number | string
 }
+/** 进度圆点：index 是它对应的步序（0 基）。 */
 export function XhTourProgressDot({ index, ...rest }: XhTourProgressDotProps): ReactNode {
   const ctx = useTourContext()
   return <div {...mergeReactProps(ctx.api.getProgressDotProps({ index: Number(index) }), rest)} />
 }
 
 export interface XhTourPrevTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 上一步按钮：首步时原生禁用。 */
 export function XhTourPrevTrigger({ children, ...rest }: XhTourPrevTriggerProps): ReactNode {
   const ctx = useTourContext()
   return <button {...mergeReactProps(ctx.api.getPrevTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhTourNextTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 下一步按钮：末步时它的语义是完成。 */
 export function XhTourNextTrigger({ children, ...rest }: XhTourNextTriggerProps): ReactNode {
   const ctx = useTourContext()
   return <button {...mergeReactProps(ctx.api.getNextTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhTourSkipTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 跳过按钮：放弃引导。 */
 export function XhTourSkipTrigger({ children, ...rest }: XhTourSkipTriggerProps): ReactNode {
   const ctx = useTourContext()
   return <button {...mergeReactProps(ctx.api.getSkipTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhTourCloseTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 关闭按钮。 */
 export function XhTourCloseTrigger({ children, ...rest }: XhTourCloseTriggerProps): ReactNode {
   const ctx = useTourContext()
   return <button {...mergeReactProps(ctx.api.getCloseTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhTourArrowProps extends ComponentPropsWithRef<'div'> {}
+/** 箭头：指向目标，居中步不出。 */
 export function XhTourArrow({ ...rest }: XhTourArrowProps): ReactNode {
   const ctx = useTourContext()
   return <div {...mergeReactProps(ctx.api.getArrowProps(), rest)} />

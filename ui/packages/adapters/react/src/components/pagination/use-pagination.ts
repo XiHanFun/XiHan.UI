@@ -40,6 +40,7 @@ export interface PaginationContext {
   pageSizeVisible: boolean
 }
 
+/** 建分页的两台机器（翻页机与内嵌的每页条数下拉）：接 scope、浮层定位与消解层、退场闸门，返回 connect 出的 api 与各节点引用。 */
 export function usePagination(props: PaginationSchema['props']): PaginationContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -84,6 +85,7 @@ export function usePagination(props: PaginationSchema['props']): PaginationConte
 
   // 下拉自己一层：触发器记为本层分支，点它算层内交互
   const onCreatePageSize = useCallback((service: Service<SelectSchema>) => {
+    // 没有 DOM（服务端渲染）时不接定位与消解层，只保留元素 getter
     if (config) {
       const registerLayer = (): { layer: Layer, dispose: Cleanup } => config.layerRegistry.register({
         kind: 'popover',

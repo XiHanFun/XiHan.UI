@@ -14,6 +14,7 @@ import type { TableSortDescriptor, TableSortDirection } from './table.types'
 export function tableNormalizeSort(sort: readonly TableSortDescriptor[]): TableSortDescriptor[] {
   const seen = new Set<string>()
   const out: TableSortDescriptor[] = []
+  // 同一列只留先出现的
   for (const item of sort) {
     if (seen.has(item.id))
       continue
@@ -57,10 +58,13 @@ export function tableToggleSort(
   const current = tableSortDirectionOf(sort, id)
   const next: TableSortDirection | null = current === null ? 'asc' : current === 'asc' ? 'desc' : null
 
+  // 不追加：整条链换成这一列，循环到「不排序」就清空
   if (!append)
     return next === null ? [] : [{ id, direction: next }]
+  // 追加且循环到「不排序」：把这一列从链上摘掉
   if (next === null)
     return sort.filter(item => item.id !== id).map(item => ({ ...item }))
+  // 追加且这一列还不在链上：加到链尾，升序
   if (current === null)
     return [...sort.map(item => ({ ...item })), { id, direction: next }]
   return sort.map(item => (item.id === id ? { id, direction: next } : { ...item }))

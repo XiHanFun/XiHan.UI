@@ -32,6 +32,7 @@ function annotationSummaryItems(
     const n = v instanceof Date && axis === 'y' ? v.valueOf() : v
     return axis === 'y' && typeof n === 'number' ? formats.value(n) : formats.key(v as ChartKey)
   }
+  // 逐条注释写出摘要项；其他种类（标出的点、趋势线）不进摘要
   for (const a of annotations) {
     if (a.kind === 'line') {
       items.push({ kind: 'line', label: a.label ?? translations.referenceLabel, series: null, value: text(a.axis, a.value) })
@@ -42,6 +43,7 @@ function annotationSummaryItems(
     else if (a.kind === 'average') {
       const s = derived.visible.find(v => v.spec.id === a.series)
       const values = s?.values.filter((v): v is number => v != null) ?? []
+      // 找不到系列（已隐藏），或系列没有任何有值的点：没有均值可写，跳过
       if (!s || values.length === 0)
         continue
       items.push({ kind: 'average', label: a.label ?? translations.averageLabel, series: s.spec.name, value: formats.value(values.reduce((sum, v) => sum + v, 0) / values.length) })
@@ -50,6 +52,7 @@ function annotationSummaryItems(
   return items
 }
 
+/** 读屏用的摘要与数据表：先建格式化器，再汇总每个系列的点生成文字摘要，最后按系列形态选宽表、长表或统计表；格式化器一并交回供提示框复用。 */
 export function cartesianA11y(
   derived: CartesianDerived,
   locale: string,
@@ -60,9 +63,11 @@ export function cartesianA11y(
   const base = cartesianFormats(spec, locale)
   // 分箱的键在摘要与数据表里写成「起 – 止」
   const bins = new Map<string, number>()
+  // 收集分箱（直方图）每个键对应的区间终点
   for (const s of derived.visible) {
     s.ends?.forEach((end, j) => {
       const id = cartesianKeyId(spec.keys[j])
+      // 只记第一次出现的终点，终点缺失的跳过
       if (end != null && id != null && !bins.has(id))
         bins.set(id, end)
     })
@@ -118,6 +123,7 @@ function statsTable(
   const many = series.length > 1
   const columns: TableModel['columns'][number][] = [{ id: 'key', label: translations.keyLabel }]
   const label = (s: CartesianSeriesValues, name: string): string => (many ? `${s.spec.name} ${name}` : name)
+  // 逐系列定列：K 线开高低收，箱线五数加离群点，其余一系列一列
   for (const s of series) {
     if (s.ohlc) {
       for (const f of ohlcFields)
@@ -141,6 +147,7 @@ function statsTable(
         { value: key, text: formats.key(key) },
         ...series.flatMap((s) => {
           const j = spec.keyIndex.get(cartesianKeyId(key)!)!
+          // K 线系列：每个键取开高低收四个值
           if (s.ohlc)
             return ohlcFields.map(f => cell(s.ohlc![j]?.[f]))
           const box = s.boxes?.[j]
@@ -152,6 +159,7 @@ function statsTable(
           // 区间写成一格「下 – 上」
           const low = s.lows?.[j]
           const high = s.values[j]
+          // 区间系列：下界与上界写成一格；任一端缺失记为缺失
           if (s.lows)
             return [low == null || high == null ? cell(null) : { value: [low, high], text: `${formats.value(low)} – ${formats.value(high)}` }]
           return [cell(high)]
@@ -173,8 +181,10 @@ function pointTable(
   const cell = (v: number | null | undefined): TableModel['rows'][number]['cells'][number] =>
     v == null ? { value: null, text: translations.missingValue } : { value: v, text: formats.measure(v) }
   const rows: TableModel['rows'][number][] = []
+  // 逐系列、系列内逐点出行
   for (const s of series) {
     s.values.forEach((value, p) => {
+      // 没有值的点不出行
       if (value == null)
         return
       const key = spec.keys[s.keyAt ? s.keyAt[p]! : p]!

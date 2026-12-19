@@ -22,6 +22,7 @@ export interface VirtualizerContext {
   contentRef: Ref<HTMLElement | null>
 }
 
+/** 建虚拟化机器，并把视口与内容层的取节点入口交给机器；返回 api、服务与两个节点 ref。 */
 export function useVirtualizer(
   props: VirtualizerSchema['props'],
   onRangeChange?: VirtualizerSchema['props']['onRangeChange'],

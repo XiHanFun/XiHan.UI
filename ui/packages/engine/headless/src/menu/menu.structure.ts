@@ -55,6 +55,7 @@ export interface MenuNodesStructureOptions {
  * 说明、快捷键与行尾，没有的格不铺。勾选与单选条目没写标记位时也留一格空的给勾。
  */
 function itemStructure(meta: MenuNodesStructureMeta, slotted: StructureSlotted, options: MenuNodesStructureOptions): StructureChild<MenuStructureNode['part']> {
+  // 带 children 的条目是嵌套的子菜单：铺成一个 menu 实例，条目数据与勾选、单选值交给它
   if (meta.children) {
     return structureInstance(`submenu:${meta.value}`, 'menu', {
       collection: [...meta.children],
@@ -69,6 +70,7 @@ function itemStructure(meta: MenuNodesStructureMeta, slotted: StructureSlotted, 
   }
   const base = { key: `item:${meta.value}`, tag: 'div', part: 'item', attrs: { value: meta.value } } as const
   const itemSlotted = slotted('item', meta.value)
+  // 作者接管了整条（不只是文字）：条目内部不再按数据铺，整条交给 item 插槽，元信息随节点带出
   if (itemSlotted && options.itemSlot !== 'item-text')
     return { ...base, slot: { name: 'item', key: meta.value }, data: meta }
   const children: MenuStructureNode[] = []
@@ -80,10 +82,13 @@ function itemStructure(meta: MenuNodesStructureMeta, slotted: StructureSlotted, 
   children.push(itemSlotted
     ? { key: 'text', tag: 'span', part: 'item-text', slot: { name: 'item', key: meta.value }, data: meta }
     : { key: 'text', tag: 'span', part: 'item-text', text: meta.label })
+  // 说明格：有说明文字才铺
   if (meta.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: meta.description })
+  // 快捷键格：有快捷键文字才铺
   if (meta.shortcut != null)
     children.push({ key: 'shortcut', tag: 'span', part: 'item-shortcut', text: meta.shortcut })
+  // 行尾格：作者接管了 item-suffix 才铺
   if (slotted('item-suffix', meta.value))
     children.push({ key: 'suffix', tag: 'span', part: 'item-suffix', slot: { name: 'item-suffix', key: meta.value }, data: meta })
   // 对号只在勾选与单选条目上，是条目的最后一个部件
@@ -92,6 +97,7 @@ function itemStructure(meta: MenuNodesStructureMeta, slotted: StructureSlotted, 
   return { ...base, children }
 }
 
+/** 一道分隔线节点。 */
 function separator(meta: MenuNodesStructureMeta): MenuStructureNode {
   return { key: `separator:${meta.value}`, tag: 'div', part: 'separator' }
 }
@@ -108,6 +114,7 @@ export function menuNodesStructure(
   return groupAdjacentRuns(collection, node => node.group).flatMap((run, runIndex) => {
     const head = run[0]
     const lead = runIndex > 0 && head.separatorBefore ? [separator(head)] : []
+    // 不属于任何分组：直接铺条目，前面按需加分隔线
     if (head.group == null)
       return [...lead, itemStructure(head, slotted, options)]
     const groupLabel = run.find(node => node.groupLabel != null)?.groupLabel ?? null
@@ -140,6 +147,7 @@ function submenuTriggerContent(label: string, icon: IconRecord | null | undefine
 export function menuStructure(model: Pick<MenuApi, 'collection'>, options: MenuStructureOptions = {}): StructureChild<MenuStructureNode['part']>[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   let trigger: MenuStructureNode | null
+  // 子菜单的触发条目：作者接管了 item 就由插槽出内容，否则铺图标与文字
   if (options.submenu) {
     const value = options.value ?? ''
     trigger = slotted('item', value)

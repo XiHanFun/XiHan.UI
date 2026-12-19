@@ -55,6 +55,7 @@ export const XhVirtualizerRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: VirtualizerRootSlotProps) => VNode[]
   }>,
+  // 依次做：把区间变化转成组件事件、建机器并提供给子部件、渲染根并经默认插槽交出窗口条目、总长与命令式方法
   setup(props, { slots, emit }) {
     const notify: VirtualizerProps['onRangeChange'] = (details: VirtualizerRangeChangeDetails) => emit('range-change', details)
     const ctx = useVirtualizer(props as VirtualizerProps, notify)
@@ -76,6 +77,7 @@ export const XhVirtualizerRoot = defineComponent({
 
 export const XhVirtualizerViewport = defineComponent({
   name: 'XhVirtualizerViewport',
+  // 取虚拟化上下文，渲染视口并把节点交给机器
   setup(_, { slots }) {
     const ctx = useVirtualizerContext()
     // 视口节点经 ref 交给机器，由内核在效应里接上
@@ -88,6 +90,7 @@ export const XhVirtualizerViewport = defineComponent({
 
 export const XhVirtualizerContent = defineComponent({
   name: 'XhVirtualizerContent',
+  // 取虚拟化上下文，渲染内容层并把节点交给机器
   setup(_, { slots }) {
     const ctx = useVirtualizerContext()
     return () => h('div', {
@@ -105,30 +108,36 @@ export const XhVirtualizerItem = defineComponent({
     /** 是否把真实尺寸回传给内核；未开启时条目尺寸按 estimateSize 计算。 */
     measure: { type: Boolean, default: undefined },
   },
+  // 依次做：取虚拟化上下文、渲染条目外壳并向机器登记节点、挂载与更新后按需回传真实尺寸、卸载前注销
   setup(props, { slots }) {
     const ctx = useVirtualizerContext()
     const el = ref<HTMLElement | null>(null)
     let registeredIndex: number | null = null
 
+    // 条目节点的 ref 回调：节点出现、下标变化或卸载时更新机器里的节点登记
     const bindItem = (value: unknown): void => {
       const node = value as HTMLElement | null
       const next = Number(props.value)
+      // 之前登记过，而节点没了或下标变了：先注销旧下标
       if (registeredIndex != null && (node == null || registeredIndex !== next))
         ctx.api.value.registerItemElement(registeredIndex, null)
       registeredIndex = node == null ? null : next
       el.value = node
+      // 有新节点：按当前下标登记
       if (node)
         ctx.api.value.registerItemElement(next, node)
     }
 
     // 在挂载与更新后量尺寸，此时节点已落进 DOM
     const report = (): void => {
+      // 没开 measure：尺寸按估算值计算，不回传
       if (props.measure)
         ctx.api.value.measureElement(el.value)
     }
     onMounted(report)
     onUpdated(report)
     onBeforeUnmount(() => {
+      // 卸载前注销登记的节点
       if (registeredIndex != null)
         ctx.api.value.registerItemElement(registeredIndex, null)
     })

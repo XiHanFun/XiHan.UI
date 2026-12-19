@@ -40,6 +40,7 @@ export function funnelMarkTag(mark: Mark): FunnelMarkTag {
   return mark.kind === 'group' ? 'g' : mark.kind === 'text' ? 'text' : 'path'
 }
 
+/** 把机器状态与管线模型投成各部件的属性与交互处理，每次渲染重新调用。 */
 export function connectFunnelChart<T extends PropTypes>(
   service: Service<FunnelChartSchema>,
   normalize: NormalizeProps<T>,
@@ -77,6 +78,7 @@ export function connectFunnelChart<T extends PropTypes>(
 
   /** 提示框的落点：指针触发时取指针位置，键盘与联动取阶段的中心。 */
   const tip = ((): ReturnType<typeof placeChartTooltip> | null => {
+    // 没有激活的阶段，或还没量过尺寸：不给提示框落点
     if (!details || !size)
       return null
     const hover = context.get('hover')
@@ -87,9 +89,11 @@ export function connectFunnelChart<T extends PropTypes>(
   /** 指针在绘图区里的坐标：按绘图区的实际显示尺寸换算，祖先有缩放时也对得上。 */
   const pointerAt = (event: PointerEvent | MouseEvent): { x: number, y: number } | null => {
     const el = event.currentTarget as Element | null
+    // 取不到当前元素，或还没量过尺寸：换算不了
     if (!el || !size)
       return null
     const rect = el.getBoundingClientRect()
+    // 绘图区被隐藏（宽或高为 0）：没法按比例换算
     if (rect.width === 0 || rect.height === 0)
       return null
     return {
@@ -98,6 +102,7 @@ export function connectFunnelChart<T extends PropTypes>(
     }
   }
 
+  /** 把焦点锚点移到某阶段；visible 决定画不画焦点环，focus 为 true 时机器还要把真实焦点移过去。 */
   const focusTo = (ref: ChartDatumRef, visible: boolean, focus: boolean): void => {
     send({ type: 'DATUM.FOCUS', ref, key: ref.seriesId, focus, visible })
   }
@@ -162,9 +167,11 @@ export function connectFunnelChart<T extends PropTypes>(
       'width': size?.width,
       'height': size?.height,
       'viewBox': size ? `0 0 ${size.width} ${size.height}` : undefined,
+      // 指针移动：命中某阶段就报悬停（带指针位置，用来定位提示框），否则清掉悬停
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
         const hit = at ? funnelHitTest(model, at.x, at.y) : null
+        // 没命中任何阶段（或换算不出坐标）：已有悬停才清，免得无谓发事件
         if (!hit || !at) {
           if (context.get('hover') != null)
             send({ type: 'HOVER.CLEAR' })
@@ -175,12 +182,15 @@ export function connectFunnelChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
+      // 点击：按当前悬停的阶段报「按下」
       'onClick': () => {
         const hover = context.get('hover')
         const pressed = hover ? funnelDetails(model, hover.ref) : null
+        // 悬停的阶段还在图里才报，已被隐藏的不报
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },
+      // 键盘：Escape 收起提示，Enter / 空格按下焦点阶段，方向键与 Home / End / 翻页键在阶段间移动焦点
       'onKeyDown': (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           // 不 preventDefault：外层浮层的关闭仍归它自己
@@ -188,8 +198,10 @@ export function connectFunnelChart<T extends PropTypes>(
             send({ type: 'DISMISS' })
           return
         }
+        // Enter / 空格：按下当前聚焦的阶段；焦点不在某个阶段上就放行给页面
         if (event.key === 'Enter' || event.key === ' ') {
           const own = focused && focusWithin ? funnelDetails(model, focused) : null
+          // 焦点不在任何阶段上：放行，不拦按键
           if (!own)
             return
           event.preventDefault()
@@ -198,6 +210,7 @@ export function connectFunnelChart<T extends PropTypes>(
         }
         // 右键与下键是下一阶段、左键与上键是上一阶段；金字塔往上排，上下两个键跟着画面对调
         let intent = chartNavIntentFromKey(event, 'radial')
+        // 金字塔往上排：上下键对调，让按键方向与画面一致
         if (direction === 'up' && (event.key === 'ArrowUp' || event.key === 'ArrowDown'))
           intent = intent === 'next' ? 'prev' : intent === 'prev' ? 'next' : intent
         // 返回 null 表示该键不归绘图区管：绝不 preventDefault，页面滚动与读屏要用
@@ -206,17 +219,21 @@ export function connectFunnelChart<T extends PropTypes>(
         // 键归绘图区管就先拦下：走到头没处可去时也不该让页面跟着滚
         event.preventDefault()
         const next = funnelNavTarget(model, focused && focusWithin ? focused : anchor, intent)
+        // 走到头没有下一阶段：焦点原地不动
         if (next)
           focusTo(next, true, true)
       },
+      // 焦点落到某个阶段上：记为锚点，并按 :focus-visible 决定要不要画焦点环
       'onFocusIn': (event: FocusEvent) => {
         const target = event.target as Element
         const visible = typeof target.matches === 'function' && target.matches(':focus-visible')
         const key = target.getAttribute('data-key')
         const stage = model.derived.visible.find(s => `stage:${s.spec.id}` === key)
+        // 落点不是阶段元素（找不到对应阶段）：不处理
         if (stage)
           focusTo({ seriesId: stage.spec.id, index: stage.spec.row }, visible, false)
       },
+      // 焦点离开绘图区：收起提示与高亮
       'onFocusOut': (event: FocusEvent) => {
         // 绘图区内部换焦点不算离场，提示框要跟着焦点继续显示
         if (contains(event.currentTarget as Element, event.relatedTarget as Node | null))
@@ -225,10 +242,12 @@ export function connectFunnelChart<T extends PropTypes>(
       },
     }),
 
+    // 把场景标记投成 SVG 属性：文字标记取坐标与对齐，阶段标记带色阶、可及名与焦点锚点，其余是装饰
     getMarkProps: (mark) => {
       const part = parts[mark.part as keyof typeof parts]
       // 焦点环由 Chart 家族配方画：投影家族部件名
       const base = part ? { ...part.attrs, 'data-xh-chart-part': mark.part === 'focus-ring' ? mark.part : undefined } : {}
+      // 文字标记（阶段标签或转化率）：只给眼睛看，对读屏隐藏
       if (mark.kind === 'text') {
         const text = mark as TextMark
         const id = mark.key.slice(mark.key.indexOf(':') + 1)
@@ -251,15 +270,18 @@ export function connectFunnelChart<T extends PropTypes>(
         d: chartMarkPath(mark),
         opacity: mark.opacity,
       }
+      // 阶段形状：色阶位、可聚焦与可及名都在这里
       if (mark.part === 'stage') {
         const id = mark.datum?.seriesId
         // 顺序色阶：第一阶段最深，逐级变浅；退场中的阶段按场景里记的位置取色
         const t = (id == null ? undefined : stageT(id)) ?? mark.paint?.t
+        // 有色阶位：写出色阶段与插值系数，皮肤据此取色
         if (t != null) {
           const stop = chartSequentialStop(t)
           props['data-stop'] = stop.seg
           props.style = { '--xh-_chart-p': stop.p }
         }
+        // 退场中的阶段只是替身：对读屏隐藏、不可聚焦；在场的阶段才有角色、名字与 Tab 位
         if (mark.exiting) {
           props['aria-hidden'] = true
         }

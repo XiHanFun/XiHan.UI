@@ -58,6 +58,7 @@ const XhRadioGroupRootImpl = defineComponent({
     /** 每个条目的文字；不写时用数据里的 label。 */
     item?: (node: RadioGroupNodeMeta<unknown>) => VNode[]
   }>,
+  // 按顺序：建机器并把值变化转成事件（含 v-model 的 update:value）→ provide → 接入表单字段的标题与说明 → 渲染根：默认插槽优先，否则铺缺省结构
   setup(props, { slots, emit }) {
     const notify: RadioGroupProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -114,6 +115,7 @@ export const XhRadioGroupRoot = XhRadioGroupRootImpl as unknown as XhRadioGroupR
 
 export const XhRadioGroupLabel = defineComponent({
   name: 'XhRadioGroupLabel',
+  // 渲染标题并登记它在场
   setup(_, { slots }) {
     const ctx = useRadioGroupContext()
     // 渲出来就登记，在 setup 里同步做：排在条目之前时首帧与服务端直出就带上名字
@@ -125,6 +127,7 @@ export const XhRadioGroupLabel = defineComponent({
 /** segmented 形态里滑动的选中标记，位置由状态机测量后写入内联样式的私有槽；没有落点时收起。须写在条目之前。 */
 export const XhRadioGroupThumb = defineComponent({
   name: 'XhRadioGroupThumb',
+  // 渲染 segmented 形态的滑动选中标记
   setup() {
     const ctx = useRadioGroupContext()
     return () => h('span', ctx.api.value.getThumbProps())
@@ -139,6 +142,7 @@ export const XhRadioGroupItem = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 提供条目身份，盯住焦点相关的值变化与卸载，渲染条目的行、影子输入、圆圈与内容
   setup(props, { slots }) {
     const ctx = useRadioGroupContext()
     const item = computed<RadioGroupItemProps<unknown>>(() => ({ value: props.value, disabled: props.disabled }))
@@ -146,17 +150,21 @@ export const XhRadioGroupItem = defineComponent({
     // 本条目持有焦点时，value 变更重报焦点条目，卸载时上报整组失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // 值没变：不用重报
       if (next === prev)
         return
       const svc = ctx.service
+      // 机器还没启动或已停止：不送事件
       if (svc.getStatus() !== 'Started')
         return
+      // 本条目当下持有焦点：把焦点锚点跟到新的值上
       if (itemEl.value && svc.scope.getActiveElement() === itemEl.value)
         // 机器只认键
         svc.send({ type: 'ITEM.FOCUS', value: valueKeyOf(svc.scope, next) })
     })
     onBeforeUnmount(() => {
       const { service } = ctx
+      // 机器已停止：不送事件
       if (service.getStatus() !== 'Started')
         return
       // 按「本节点当下正持有焦点」判定，不按 value 比对
@@ -175,6 +183,7 @@ export const XhRadioGroupItem = defineComponent({
 /** 条目文字前的图标位：纯装饰，对读屏隐藏。 */
 export const XhRadioGroupItemIcon = defineComponent({
   name: 'XhRadioGroupItemIcon',
+  // 渲染条目图标
   setup(_, { slots }) {
     const ctx = useRadioGroupContext()
     const { item } = useRadioGroupItemContext()
@@ -184,6 +193,7 @@ export const XhRadioGroupItemIcon = defineComponent({
 
 export const XhRadioGroupItemText = defineComponent({
   name: 'XhRadioGroupItemText',
+  // 渲染条目文字
   setup(_, { slots }) {
     const ctx = useRadioGroupContext()
     const { item } = useRadioGroupItemContext()
@@ -193,6 +203,7 @@ export const XhRadioGroupItemText = defineComponent({
 
 export const XhRadioGroupItemDescription = defineComponent({
   name: 'XhRadioGroupItemDescription',
+  // 渲染条目说明
   setup(_, { slots }) {
     const ctx = useRadioGroupContext()
     const { item } = useRadioGroupItemContext()
@@ -212,10 +223,13 @@ const RADIO_GROUP_PARTS = {
 
 const SELF_ASSEMBLED = new Set(['hidden-input', 'indicator'])
 
+/** 去掉结构里由条目自行装配的部件（表单影子与圆圈），递归处理子节点。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 不是部件节点（如纯文本）：原样保留
     if (!('part' in node))
       return [node]
+    // 条目自行装配的部件：丢掉
     if (SELF_ASSEMBLED.has(node.part))
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]
@@ -234,6 +248,7 @@ interface RadioGroupStructureSlots {
 function renderDefaultStructure(api: RadioGroupApi<PropTypes, unknown>, label: string | undefined, content: RadioGroupStructureSlots): VNode[] {
   const nodes = radioGroupStructure(api, { label, slotted: name => content[name as keyof RadioGroupStructureSlots] != null })
   return renderStructure(withoutSelfAssembled(nodes), RADIO_GROUP_PARTS, (node) => {
+    // 按插槽名取内容：标题用 label 插槽，条目文字用 item 插槽（没给就用数据里的 label），其余用结构自带的
     switch (node.slot?.name) {
       case 'label':
         return content.label?.()

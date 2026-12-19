@@ -26,6 +26,7 @@ export type ElementAttributes = Readonly<Record<string, string | number | boolea
 
 /** 按属性表写入属性：值没变的不写，false 或 undefined 删除。 */
 export function setAttributes(element: Element, attributes: ElementAttributes): void {
+  // 逐条写：false 或 undefined 删除，true 写空串，其余写成字符串
   for (const [name, value] of Object.entries(attributes)) {
     if (value === undefined || value === false) {
       if (element.hasAttribute(name))
@@ -33,6 +34,7 @@ export function setAttributes(element: Element, attributes: ElementAttributes): 
       continue
     }
     const text = value === true ? '' : String(value)
+    // 值变了才写，避免无谓的属性变更
     if (element.getAttribute(name) !== text)
       element.setAttribute(name, text)
   }
@@ -40,6 +42,7 @@ export function setAttributes(element: Element, attributes: ElementAttributes): 
 
 /** 文本不同时才改写，相同时不产生子树变更。 */
 export function setText(element: Element, text: string): void {
+  // 文本相同就不动，避免产生子树变更
   if (element.textContent !== text)
     element.textContent = text
 }
@@ -91,17 +94,20 @@ export function reconcile<T>(
 ): void {
   const known = keys.get(parent) ?? new Map<string, Element>()
   const next = new Map<string, Element>()
+  // 逐项产出节点：已有同 key 的复用，否则新建（由 make 决定）
   for (const item of items) {
     const key = keyOf(item)
     next.set(key, make(item, known.get(key)))
   }
   const kept = new Set(next.values())
+  // 摘掉这次不再需要的生成节点；先摘后排，避免挪动聚焦中的节点
   for (const node of generatedChildren(parent, mark)) {
     if (!kept.has(node))
       node.remove()
   }
   // 排位时跳过离场替身与别的生成标记的节点
   const passes = (sibling: Element): boolean => sibling.hasAttribute(GHOST_ATTR) || (mark !== undefined && sibling.getAttribute(GEN_ATTR) !== mark)
+  // 取 node 之后第一个要参与排位的兄弟
   const after = (node: Element): Element | null => {
     let sibling = node.nextElementSibling
     while (sibling && passes(sibling))
@@ -109,9 +115,12 @@ export function reconcile<T>(
     return sibling
   }
   let cursor: Element | null = generatedChildren(parent, mark)[0] ?? null
+  // 按输入次序逐个排位：游标指向当前应在此处的节点
   for (const [key, node] of next) {
+    // 复用的节点被搬到了别处（如浮层落点）仍在文档里：留在原处，不拉回来
     if (node.parentNode !== parent && node.isConnected && known.get(key) === node)
       continue
+    // 恰好就在位置上：游标后移；否则插到游标之前
     if (node === cursor)
       cursor = after(cursor)
     else

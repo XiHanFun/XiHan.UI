@@ -40,6 +40,7 @@ export interface XhGridListRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: ReactNode
 }
 
+/** 根：建机器并经上下文分发给各行与部件；根节点绑定原生 focus 监听与机器宿主引用。 */
 export function XhGridListRoot({
   collection,
   value,
@@ -83,6 +84,7 @@ export function XhGridListRoot({
     onAction,
   }) as GridListProps)
   const api = context.api
+  // onFocus 走原生监听（focus 不冒泡，不依赖合成事件）
   const bind = useNativeEvents(api.getRootProps(), ['onFocus'])
   return (
     <GridListProvider value={context}>
@@ -96,6 +98,7 @@ export function XhGridListRoot({
 XhGridListRoot.xhEvents = ['value-change', 'action'] as const
 
 export interface XhGridListLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 标题：渲出来时向根登记，根据此决定 aria-labelledby 是否指过来。 */
 export function XhGridListLabel({ children, ...rest }: XhGridListLabelProps): ReactNode {
   const { api, registerLabel } = useGridListContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -107,6 +110,7 @@ export interface XhGridListRowProps extends Omit<ComponentPropsWithRef<'div'>, '
   value: string
   disabled?: boolean
 }
+/** 行：把 value、disabled 经上下文交给行内各部件，焦点监听走原生。 */
 export function XhGridListRow({ value, disabled, children, ...rest }: XhGridListRowProps): ReactNode {
   const { api } = useGridListContext()
   const row = useMemo(() => ({ value, disabled }), [value, disabled])
@@ -120,6 +124,7 @@ export function XhGridListRow({ value, disabled, children, ...rest }: XhGridList
 
 export interface XhGridListRowSelectionIndicatorProps extends ComponentPropsWithRef<'span'> {}
 
+/** 行首的勾选标记。 */
 function RowSelectionIndicator({ children, ...rest }: XhGridListRowSelectionIndicatorProps): ReactNode {
   const { api } = useGridListContext()
   const row = useGridListRow()
@@ -127,6 +132,7 @@ function RowSelectionIndicator({ children, ...rest }: XhGridListRowSelectionIndi
 }
 export const XhGridListRowSelectionIndicator = RowSelectionIndicator
 
+/** 行内几个 div 部件共用的渲染：getter 名决定取哪份属性。 */
 function rowPart(
   getter: 'getRowContentProps' | 'getRowTextProps' | 'getRowDescriptionProps' | 'getRowActionsProps',
   props: ComponentPropsWithRef<'div'>,
@@ -144,20 +150,25 @@ export type XhGridListRowTextProps = GridListRowPartProps
 export type XhGridListRowDescriptionProps = GridListRowPartProps
 export type XhGridListRowActionsProps = GridListRowPartProps
 
+/** 行内容：role 为 gridcell。 */
 export function XhGridListRowContent(props: XhGridListRowContentProps): ReactNode {
   return rowPart('getRowContentProps', props)
 }
+/** 行文本。 */
 export function XhGridListRowText(props: XhGridListRowTextProps): ReactNode {
   return rowPart('getRowTextProps', props)
 }
+/** 行说明文字。 */
 export function XhGridListRowDescription(props: XhGridListRowDescriptionProps): ReactNode {
   return rowPart('getRowDescriptionProps', props)
 }
+/** 行末操作区：role 为 gridcell。 */
 export function XhGridListRowActions(props: XhGridListRowActionsProps): ReactNode {
   return rowPart('getRowActionsProps', props)
 }
 
 export interface XhGridListRowActionProps extends ComponentPropsWithRef<'button'> {}
+/** 行内的操作按钮：点它不触发行的选中，Enter / 空格也交给按钮自己。 */
 export function XhGridListRowAction({ children, ...rest }: XhGridListRowActionProps): ReactNode {
   const { api } = useGridListContext()
   const row = useGridListRow()
@@ -165,12 +176,14 @@ export function XhGridListRowAction({ children, ...rest }: XhGridListRowActionPr
 }
 
 export interface XhGridListEmptyProps extends ComponentPropsWithRef<'div'> {}
+/** 空态：按是否有行与是否正在加载显隐。 */
 export function XhGridListEmpty({ children, ...rest }: XhGridListEmptyProps): ReactNode {
   const { api } = useGridListContext()
   return <div {...mergeReactProps(api.getEmptyProps(), rest)}>{children}</div>
 }
 
 export interface XhGridListLoadingProps extends ComponentPropsWithRef<'div'> {}
+/** 加载占位：还没有行、正在取数时显示。 */
 export function XhGridListLoading({ children, ...rest }: XhGridListLoadingProps): ReactNode {
   const { api } = useGridListContext()
   return <div {...mergeReactProps(api.getLoadingProps(), rest)}>{children}</div>

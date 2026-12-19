@@ -86,14 +86,17 @@ export class XhBadgeElement extends XhElement {
     })
   }
 
+  /** 每次更新后把 connect 算出的属性写回根与角标，角标里的计数按需逐位绘出。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写根部件：无处可写
     if (!root)
       return
     const api = connectBadge(this.ctrl.service, wcNormalize)
     this.spreader.spread(root, api.getRootProps())
 
     const indicator = this.getPart('indicator')
+    // 作者没写角标部件：不用画
     if (!indicator)
       return
     this.spreader.spread(indicator, api.getIndicatorProps())
@@ -105,9 +108,11 @@ export class XhBadgeElement extends XhElement {
   /** 计数逐位排出：数字各位排进 value，「+」排在它后面；换数时在动的位换一个节点，滚动从头播。 */
   private paintCount(indicator: HTMLElement, api: BadgeApi): void {
     const doc = indicator.ownerDocument
+    // 取（或新建）一个节点，写上属性与可选文字
     const paint = (reuse: Element | undefined, props: Record<string, unknown>, char?: string): Element => {
       const node = (reuse as HTMLElement | undefined) ?? createGeneratedElement(doc, 'span')
       this.spreader.spread(node, props)
+      // 只有给了文字才写
       if (char !== undefined)
         setText(node, char)
       return node
@@ -115,6 +120,7 @@ export class XhBadgeElement extends XhElement {
     const { glyphs, suffix } = api
     const top = glyphs.length || suffix ? ['value', ...(suffix ? [suffix.key] : [])] : []
     reconcile(indicator, top, this.#keys, key => key, (key, reuse) => {
+      // 顶层只有 value 与「+」后缀两种节点，不是 value 的就是后缀
       if (key !== 'value')
         return paint(reuse, api.getSuffixProps(suffix!), suffix!.char)
       const value = paint(reuse, api.getValueProps())

@@ -52,6 +52,7 @@ export interface XhHoverCardRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<HoverCardRootSlotProps>
 }
 
+/** 根：登记机器并提供上下文，根节点登记为机器宿主；children 拿到 open 与 setOpen。 */
 export function XhHoverCardRoot({
   open,
   defaultOpen,
@@ -101,6 +102,7 @@ XhHoverCardRoot.xhEvents = ['open-change'] as const
 
 export interface XhHoverCardTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
 
+/** 触发器：合并部件属性与作者属性，登记 trigger 引用；指针进出与聚焦装成原生监听器。 */
 export function XhHoverCardTrigger({ children, asChild, ...rest }: XhHoverCardTriggerProps): ReactNode {
   const ctx = useHoverCardContext()
   // 指针进出与聚焦装成原生监听器：这三个事件不冒泡，委派在根容器上的合成事件收不到。
@@ -146,6 +148,7 @@ export function XhHoverCardPositioner({ children, container, ...rest }: XhHoverC
 }
 
 export interface XhHoverCardContentProps extends ComponentPropsWithRef<'div'> {}
+/** 内容面板：指针进出装成原生监听器；收起跟着退场闸门走，内容按懒挂载与退场卸载的设置决定挂不挂。 */
 export function XhHoverCardContent({ children, ...rest }: XhHoverCardContentProps): ReactNode {
   const ctx = useHoverCardContext()
   // 只摘指针进出：content 上那两个焦点处理器挂的是冒泡的 focusin / focusout，
@@ -175,6 +178,7 @@ export function XhHoverCardContent({ children, ...rest }: XhHoverCardContentProp
 }
 
 export interface XhHoverCardTitleProps extends ComponentPropsWithRef<'h2'> {}
+/** 标题：向描述链登记自己在场。 */
 export function XhHoverCardTitle({ children, ...rest }: XhHoverCardTitleProps): ReactNode {
   const ctx = useHoverCardContext()
   useTitleDescriptionPart(ctx.presence, 'title')
@@ -191,6 +195,7 @@ export function XhHoverCardTitle({ children, ...rest }: XhHoverCardTitleProps): 
 }
 
 export interface XhHoverCardDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 说明：读得出文字才向描述链登记自己。 */
 export function XhHoverCardDescription({ children, ...rest }: XhHoverCardDescriptionProps): ReactNode {
   const ctx = useHoverCardContext()
   // 读不出一句话的说明不进描述链
@@ -209,6 +214,7 @@ export function XhHoverCardDescription({ children, ...rest }: XhHoverCardDescrip
 }
 
 export interface XhHoverCardArrowProps extends ComponentPropsWithRef<'div'> {}
+/** 箭头：落点由定位结果写进属性。 */
 export function XhHoverCardArrow({ children, ...rest }: XhHoverCardArrowProps): ReactNode {
   const ctx = useHoverCardContext()
   return <div {...mergeReactProps(ctx.api.getArrowProps(), rest)}>{children}</div>

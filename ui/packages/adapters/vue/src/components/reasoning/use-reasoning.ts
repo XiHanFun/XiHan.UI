@@ -24,6 +24,7 @@ export interface ReasoningContext {
 }
 
 // 自动开合整套复用 tool-call 的机器：它不认解剖，只认在不在跑与四个叶态
+// 按序：建 id 生成器与作用域 → 起机器 → 连出 api → 建运行期配置（仅浏览器）→ 建退场闸门，返回 api、内容节点引用与可见性
 export function useReasoning(machineProps: MachineProps, viewProps: ReasoningProps): ReasoningContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)

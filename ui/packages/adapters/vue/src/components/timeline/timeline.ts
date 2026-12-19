@@ -25,6 +25,7 @@ export const XhTimelineRoot = defineComponent({
     placement: { type: String as PropType<TimelinePlacement> },
     size: { type: String as PropType<Size> },
   },
+  // 先套组件级缺省配置，再算 api 并下发上下文；没写默认插槽时按 collection 数据铺标准结构
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('timeline', props)
@@ -40,6 +41,7 @@ export const XhTimelineItem = defineComponent({
   props: {
     tone: { type: String as PropType<Tone> },
   },
+  // 条目：把自己的 tone 下发给后代的圆点
   setup(props, { slots }) {
     const ctx = useTimelineContext()
     provideTimelineItem(() => ({ tone: props.tone }))
@@ -50,6 +52,7 @@ export const XhTimelineItem = defineComponent({
 // 这一条的坐标（日期、版本号），与内容对置的那一列
 export const XhTimelineLabel = defineComponent({
   name: 'XhTimelineLabel',
+  // 渲染坐标节点，内容归作者
   setup(_, { slots }) {
     const ctx = useTimelineContext()
     return () => h('div', ctx.api.value.getLabelProps(), slots.default?.())
@@ -58,6 +61,7 @@ export const XhTimelineLabel = defineComponent({
 
 export const XhTimelineIndicator = defineComponent({
   name: 'XhTimelineIndicator',
+  // 圆点：语气取所在条目下发的 tone
   setup(_, { slots }) {
     const ctx = useTimelineContext()
     const item = useTimelineItemContext()
@@ -67,6 +71,7 @@ export const XhTimelineIndicator = defineComponent({
 
 export const XhTimelineConnector = defineComponent({
   name: 'XhTimelineConnector',
+  // 条目之间的连线
   setup(_, { slots }) {
     const ctx = useTimelineContext()
     return () => h('span', ctx.api.value.getConnectorProps(), slots.default?.())
@@ -75,6 +80,7 @@ export const XhTimelineConnector = defineComponent({
 
 export const XhTimelineContent = defineComponent({
   name: 'XhTimelineContent',
+  // 内容区：时刻、标题与说明的容器
   setup(_, { slots }) {
     const ctx = useTimelineContext()
     return () => h('div', ctx.api.value.getContentProps(), slots.default?.())
@@ -83,6 +89,7 @@ export const XhTimelineContent = defineComponent({
 
 export const XhTimelineTitle = defineComponent({
   name: 'XhTimelineTitle',
+  // 标题
   setup(_, { slots }) {
     const ctx = useTimelineContext()
     return () => h('div', ctx.api.value.getTitleProps(), slots.default?.())
@@ -91,6 +98,7 @@ export const XhTimelineTitle = defineComponent({
 
 export const XhTimelineDescription = defineComponent({
   name: 'XhTimelineDescription',
+  // 说明文字
   setup(_, { slots }) {
     const ctx = useTimelineContext()
     return () => h('div', ctx.api.value.getDescriptionProps(), slots.default?.())
@@ -100,6 +108,7 @@ export const XhTimelineDescription = defineComponent({
 /** 渲染为 time：机读时间由作者写 datetime，属性原样透传到该节点上。 */
 export const XhTimelineTime = defineComponent({
   name: 'XhTimelineTime',
+  // 渲染时间节点，文字归作者
   setup(_, { slots }) {
     const ctx = useTimelineContext()
     return () => h('time', ctx.api.value.getTimeProps(), slots.default?.())

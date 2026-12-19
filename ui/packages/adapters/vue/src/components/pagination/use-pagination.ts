@@ -36,6 +36,7 @@ export interface PaginationContext {
   pageSizeVisible: Ref<boolean>
 }
 
+/** 建分页的两台机器（翻页机与内嵌的每页条数下拉）：接 scope、浮层定位与消解层、退场闸门，返回响应式的 connect api 与各节点引用。 */
 export function usePagination(
   props: PaginationSchema['props'],
   onPageChange?: PaginationSchema['props']['onPageChange'],
@@ -70,6 +71,7 @@ export function usePagination(
   // 服务端没有 DOM，也就没有定位与消解层；退场闸门在 config 为 null 时退化成「跟着展开态」
   let config: RuntimeConfig | null = null
 
+  // 服务端没有 DOM：不建运行时配置，也就不接定位与消解层
   if (typeof document !== 'undefined') {
     config = createRuntimeConfig({ scope, idGenerator: idGen })
 

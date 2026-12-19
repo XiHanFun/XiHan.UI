@@ -17,12 +17,15 @@ export interface OwnedText {
 export function createOwnedText(): OwnedText {
   const owns = new WeakMap<HTMLElement, boolean>()
   return {
+    // 填文本：只写库自己拥有的节点；作者在里面写了内容的归作者，不覆盖
     fill(el, text) {
       let owned = owns.get(el)
+      // 第一次见这个节点：判归属，里面没有非空白内容才算归库
       if (owned === undefined) {
         owned = (el.textContent ?? '').trim() === ''
         owns.set(el, owned)
       }
+      // 归库且文字不同才写
       if (owned && el.textContent !== text)
         el.textContent = text
     },

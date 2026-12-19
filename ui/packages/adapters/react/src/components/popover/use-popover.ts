@@ -37,6 +37,7 @@ export interface PopoverContext extends OverlayWiring {
   presence: TitleDescriptionPresence
 }
 
+/** 建立气泡：创建 popover 机器，登记层与定位引擎，返回 api、机器与各节点 ref。 */
 export function usePopover(props: PopoverSchema['props']): PopoverContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -65,6 +66,7 @@ export function usePopover(props: PopoverSchema['props']): PopoverContext {
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 把定位引擎与各节点的取用函数登记进机器的 refs
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

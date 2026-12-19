@@ -57,6 +57,7 @@ export class XhButtonElement extends XhElement {
     onBuilt: svc => svc.refs.set('getRootEl', () => this.getPart('root')),
   })
 
+  /** 把元素上的属性收成机器的 props，机器每次同步时读取。 */
   private machineProps(): Partial<ButtonSchema['props']> {
     return {
       type: this.type,
@@ -76,8 +77,10 @@ export class XhButtonElement extends XhElement {
     return this.getPart('root')
   }
 
+  /** 把 connect 的属性写到根与可选部件上；作者没写根部件就什么都不做。 */
   protected wire(): void {
     const root = this.getPart('root')
+    // 作者没写根部件：没有可接的节点
     if (!root)
       return
     const api = connectButton(this.ctrl.service, wcNormalize)

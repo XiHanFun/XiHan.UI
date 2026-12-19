@@ -30,16 +30,17 @@ const DRAG_SLOP = 3
 
 type GraphParams = Params<GraphChartSchema>
 
-/** 布局坐标：屏幕坐标减去平移、除以缩放。 */
 /** 两份视图等不等：按值比，受控时宿主每次给新对象也不算变化。 */
 function sameView(a: GraphView, b: GraphView | undefined): boolean {
   return !!b && a.k === b.k && a.x === b.x && a.y === b.y
 }
 
+/** 屏幕坐标 → 画布世界坐标：减去平移、除以缩放（布局坐标在世界系里）。 */
 function toWorld(view: GraphView, at: { x: number, y: number }): { x: number, y: number } {
   return { x: (at.x - view.x) / view.k, y: (at.y - view.y) / view.k }
 }
 
+/** 把模拟里各节点的当前坐标写回 positions，管线据此盖在底图上。 */
 function writePositions({ context }: GraphParams, ref: GraphSimulationRef): void {
   const out: Record<string, { x: number, y: number }> = {}
   ref.ids.forEach((id, i) => {
@@ -49,6 +50,7 @@ function writePositions({ context }: GraphParams, ref: GraphSimulationRef): void
   context.set('positions', out)
 }
 
+/** 停掉视图补间的逐帧循环并清掉记录。 */
 function stopViewTween({ refs }: Pick<GraphParams, 'refs'>): void {
   refs.get('viewTween')?.stop()
   refs.set('viewTween', null)
@@ -58,7 +60,9 @@ function stopViewTween({ refs }: Pick<GraphParams, 'refs'>): void {
 function startViewTween({ context, refs, scope, send }: GraphParams, from: GraphView, to: GraphView): void {
   stopViewTween({ refs })
   const plot = scope.getById(scope.partId('graph-chart', 'plot'))
+  // 绘图区还没挂上，或起止视图一样：没有可补的
   if (!plot || sameView(from, to)) {
+    // 画面还停在半路视图：撤掉，回到逻辑视图
     if (context.get('shownView'))
       context.set('shownView', null)
     return
@@ -69,6 +73,7 @@ function startViewTween({ context, refs, scope, send }: GraphParams, from: Graph
   refs.set('viewTween', { from, to, startedAt: frameNow(win), duration: motion.duration('move'), ease: motion.easing('continuous'), stop })
 }
 
+/** 停掉节点模拟的逐帧冷却循环。 */
 function stopSettle({ refs }: GraphParams): void {
   refs.get('settle')?.()
   refs.set('settle', null)
@@ -116,6 +121,7 @@ export const graphChartMachine = createMachine({
   // 建机器就核一遍规格：watch 只在依赖变化时跑，挂载那一刻的不合法组合得在这里报
   entry: ['reportIssues'],
   effects: ['trackViewport', 'stopSimulation', 'stopViewTween'],
+  // 依赖变了就触发动作：通知激活节点、核对规格、作废拖动位置、安排场景过渡、跟随视图
   watch: ({ track, context, action, prop, computed }) => {
     // 激活的节点由这几处合成，任一变都要重算；合成结果没变时 notifyActive 自己会闭嘴
     track([
@@ -172,6 +178,7 @@ export const graphChartMachine = createMachine({
         },
       }),
 
+      // 开始拖动：记下拖动并清掉悬停；拖的是节点时再建（或接上）力导向模拟，把该节点钉在指针处并加热
       startDrag: (params) => {
         const { context, refs, event, scope, send } = params
         const e = event.current()
@@ -180,19 +187,23 @@ export const graphChartMachine = createMachine({
         context.set('drag', e.drag)
         context.set('hover', null)
         refs.set('dragMoved', false)
+        // 拖的是空白（平移画布）：不需要模拟
         if (e.drag.id == null)
           return
         const model = graphModelOf(params)
         const layout = model.scene?.layout
+        // 没有底图或布局（还没量过尺寸）：不模拟
         if (!model.base || !layout)
           return
         // 接着上一次还没冷却完的模拟拖：位置连续，不重建
         let ref = refs.get('simulation')
+        // 没有可接的模拟，或底图已换了：重建，起点取当前已摆好的位置
         if (!ref || ref.base !== model.base) {
           ref = createGraphSimulation(model.base, layout.placed)
           refs.set('simulation', ref)
         }
         const i = ref.index.get(e.drag.id)
+        // 拖的节点不在模拟里：不处理
         if (i == null)
           return
         const at = toWorld(e.drag.view, e.at)
@@ -200,20 +211,25 @@ export const graphChartMachine = createMachine({
         ref.sim.reheat(Math.max(ref.sim.alpha(), DRAG_ALPHA))
         ref.sim.setAlphaTarget(DRAG_ALPHA)
         const win = scope.getWin()
+        // 减弱动效、没有窗口，或已有冷却循环在跑：不另起逐帧循环
         if (!reduced(params) && win && !refs.get('settle'))
           refs.set('settle', frameLoop(win, () => send({ type: 'SIM.FRAME' })))
       },
 
+      // 拖动中移动：把节点钉在新的指针位置
       moveDrag: (params) => {
         const { context, refs, event } = params
         const e = event.current()
         const drag = context.get('drag')
+        // 没有进行中的拖动，或拖的是画布（画布平移走 VIEW.SET）：这里不管
         if (e.type !== 'DRAG.MOVE' || !drag || drag.id == null)
           return
+        // 位移超过阈值才算拖过，松手后补派的 click 据此不当作按下
         if (Math.hypot(e.at.x - drag.from.x, e.at.y - drag.from.y) > DRAG_SLOP)
           refs.set('dragMoved', true)
         const ref = refs.get('simulation')
         const i = ref?.index.get(drag.id)
+        // 模拟已撤掉，或节点不在模拟里：不处理
         if (!ref || i == null)
           return
         const at = toWorld(drag.view, e.at)
@@ -225,14 +241,17 @@ export const graphChartMachine = createMachine({
         }
       },
 
+      // 结束拖动：清掉拖动状态；拖的是节点时松开钉住的节点并让模拟降温
       endDrag: (params) => {
         const { context, refs } = params
         const drag = context.get('drag')
         context.set('drag', null)
+        // 没有拖动，或拖的是画布：到此为止
         if (!drag || drag.id == null)
           return
         const ref = refs.get('simulation')
         const i = ref?.index.get(drag.id)
+        // 模拟已撤掉，或节点不在模拟里：不处理
         if (!ref || i == null)
           return
         ref.sim.release(i)
@@ -245,9 +264,11 @@ export const graphChartMachine = createMachine({
         }
       },
 
+      // 逐帧推进模拟一步，并把位置写回
       advanceSimulation: (params) => {
         const { context, refs } = params
         const ref = refs.get('simulation')
+        // 模拟已被撤掉：停掉循环
         if (!ref) {
           stopSettle(params)
           return
@@ -261,6 +282,7 @@ export const graphChartMachine = createMachine({
         }
       },
 
+      // 外部或交互改视图：写入逻辑视图，当场落定
       setView: ({ context, refs, event }) => {
         const e = event.current()
         if (e.type !== 'VIEW.SET')
@@ -268,9 +290,11 @@ export const graphChartMachine = createMachine({
         // 滚轮、拖动与程序改视图都是当场落定：键盘缩放还在补间就撤掉它
         stopViewTween({ refs })
         refs.set('viewTarget', null)
+        // 画面还停在补间半路的视图：清掉，回到逻辑视图
         if (context.get('shownView'))
           context.set('shownView', null)
         const drag = context.get('drag')
+        // 平移画布且位置确实变了：记为拖过，吃掉松手后补派的 click
         if (drag && drag.id == null && (e.view.x !== drag.view.x || e.view.y !== drag.view.y))
           refs.set('dragMoved', true)
         context.set('view', e.view)
@@ -292,6 +316,7 @@ export const graphChartMachine = createMachine({
         // 没排版（隐藏着、无布局的宿主）画面看不见，减弱动效下不补：都直接到位
         if (!plot || plot.getClientRects().length === 0 || resolveMotionPreference(plot) === 'reduce') {
           refs.set('viewTarget', null)
+          // 画面还停在半路视图：清掉，直接到位
           if (context.get('shownView'))
             context.set('shownView', null)
           context.set('view', e.view)
@@ -308,26 +333,32 @@ export const graphChartMachine = createMachine({
         context.set('shownView', shown)
         context.set('view', e.view)
       },
+      // 逻辑视图变了之后：正是 animateView 等着的目标就从画面此刻补到目标，否则撤掉补间与半路画面
       followView: (params) => {
         const { context, refs } = params
         const target = refs.get('viewTarget')
         refs.set('viewTarget', null)
         const from = context.get('shownView')
         const view = context.get('view')
+        // 是等着的目标：开始补间
         if (target && from && sameView(view, target)) {
           startViewTween(params, from, view)
           return
         }
         stopViewTween({ refs })
+        // 别的原因改的视图：画面直接回到逻辑视图
         if (from)
           context.set('shownView', null)
       },
+      // 补间一帧：按已过时间取缓动进度，缩放按几何插值，平移按缩放比例插值，到点收尾
       stepView: ({ context, refs, scope }) => {
         const tween = refs.get('viewTween')
+        // 补间已被撤掉（帧回调晚到）：忽略
         if (!tween)
           return
         const elapsed = frameNow(scope.getWin()) - tween.startedAt
         const done = !(tween.duration > 0) || elapsed >= tween.duration
+        // 时长为 0 或已到点：撤掉补间，画面回到逻辑视图
         if (done) {
           stopViewTween({ refs })
           context.set('shownView', null)
@@ -339,16 +370,20 @@ export const graphChartMachine = createMachine({
         const q = from.k === to.k ? p : (k - from.k) / (to.k - from.k)
         context.set('shownView', { k, x: from.x + (to.x - from.x) * q, y: from.y + (to.y - from.y) * q })
       },
+      // 数据、布局、尺寸等变了：停掉模拟，丢掉拖动后的位置；缩放关掉时视图也复位
       resetPositions: (params) => {
         const { context, refs, prop } = params
         stopSettle(params)
         refs.set('simulation', null)
+        // 有拖动后的位置才清
         if (context.get('positions') != null)
           context.set('positions', null)
+        // 缩放被关掉且视图不在原样：回到原样
         if (prop('zoom') !== true && !sameView(context.get('view'), GRAPH_HOME_VIEW))
           context.set('view', GRAPH_HOME_VIEW)
       },
 
+      // 按悬停、焦点与联动键合成当前激活的节点，把它的明细报给宿主
       notifyActive: (params) => {
         const model = graphModelOf(params)
         const active = graphActive(model, {
@@ -363,8 +398,10 @@ export const graphChartMachine = createMachine({
         notifyChartActive(params, details)
       },
 
+      // 规格问题报错（图不画），节点太多只提醒
       reportIssues: (params) => {
         const model = graphModelOf(params)
+        // 不合法的规格逐条报错
         for (const issue of model.issues)
           reportDiagnostic({ code: issue.code, level: 'error', scope: 'graph-chart', message: issue.message, detail: issue.detail })
         // 节点多了交互变慢：图照常画，按提醒报

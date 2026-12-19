@@ -16,25 +16,32 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, char => ESCAPES[char] as string)
 }
 
+/** 把行内内容按样式计划包上标签：样式 span 在里层，语义标签依次往外，链接在最外。 */
 function wrapInline(content: string, run: Exclude<RichInline, { type: 'break' }>): string {
   const plan = planMarks(run.marks)
   let html = content
+  // 有颜色、字号这类要用 style 表达的样式时，包一层 span，属性值做转义
   if (plan.styles.length > 0)
     html = `<span style="${escapeHtml(plan.styles.map(([property, value]) => `${property}: ${value}`).join('; '))}">${html}</span>`
+  // 语义标签从最后一个往外包，嵌套顺序与计划里的顺序一致
   for (const tag of [...plan.tags].reverse())
     html = `<${tag}>${html}</${tag}>`
+  // 有安全化后的链接地址时，最外层包 a
   if (plan.href !== undefined)
     html = `<a href="${escapeHtml(plan.href)}">${html}</a>`
   return html
 }
 
+/** 字段的 HTML：显示成字段名本身，真实的字段名与格式参数记在 data 属性里，供再次解析时还原。 */
 function fieldHtml(run: RichFieldRun): string {
   const format = run.format === undefined ? '' : ` data-format="${escapeHtml(JSON.stringify(run.format))}"`
   return `<span data-field="${escapeHtml(run.field)}"${format}>${escapeHtml(run.field)}</span>`
 }
 
+/** 把一串行内内容转成 HTML：文字转义后按样式包好，字段按字段写法，换行是 br。 */
 function inlineHtml(runs: readonly RichInline[]): string {
   return runs.map((run) => {
+    // 不认识的行内类型输出空串
     switch (run.type) {
       case 'text':
         return wrapInline(escapeHtml(run.text), run)
@@ -48,21 +55,26 @@ function inlineHtml(runs: readonly RichInline[]): string {
   }).join('')
 }
 
+/** 对齐值合法时给出 style 属性文本，否则为空串。 */
 function alignAttr(align: unknown): string {
   return isRichAlign(align) ? ` style="text-align: ${align}"` : ''
 }
 
+/** 把一组块转成 HTML：段落、标题、列表（可嵌套）、分隔线，不认识的块输出空串。 */
 function blocksHtml(blocks: readonly RichBlock[]): string {
   return blocks.map((block) => {
+    // 按块类型分支输出
     switch (block.type) {
       case 'paragraph':
         return `<p${alignAttr(block.align)}>${inlineHtml(block.runs)}</p>`
       case 'heading':
+        // 标题级别不是 1、2、3 的块不输出
         if (block.level !== 1 && block.level !== 2 && block.level !== 3)
           return ''
         return `<h${block.level}${alignAttr(block.align)}>${inlineHtml(block.runs)}</h${block.level}>`
       case 'list': {
         const tag = block.ordered ? 'ol' : 'ul'
+        // 有序列表的起始序号是整数且不是 1 时才写 start
         const start = block.ordered && Number.isInteger(block.start) && block.start !== 1 ? ` start="${block.start}"` : ''
         return `<${tag}${start}>${block.items.map(item => `<li>${blocksHtml(item.blocks)}</li>`).join('')}</${tag}>`
       }
@@ -89,12 +101,15 @@ export interface RichTextPlainTextOptions {
   readonly field?: (run: RichFieldRun) => string
 }
 
+/** 把一串行内内容转成纯文本：文字原样，字段用 field 回调给出的显示文本，换行变成换行符。 */
 function inlineText(runs: readonly RichInline[], field: (run: RichFieldRun) => string): string {
   return runs.map(run => (run.type === 'text' ? run.text : run.type === 'field' ? field(run) : run.type === 'break' ? '\n' : '')).join('')
 }
 
+/** 把一组块转成纯文本行：每个块的内容按 indent 缩进，列表项带序号或圆点、子块再缩进两格，分隔线是一条横线。 */
 function blocksText(blocks: readonly RichBlock[], indent: string, field: (run: RichFieldRun) => string): string[] {
   return blocks.flatMap((block) => {
+    // 按块类型分支输出
     switch (block.type) {
       case 'paragraph':
       case 'heading':
@@ -103,6 +118,7 @@ function blocksText(blocks: readonly RichBlock[], indent: string, field: (run: R
         return block.items.flatMap((item, index) => {
           const marker = block.ordered ? `${(block.start ?? 1) + index}. ` : '• '
           const lines = blocksText(item.blocks, `${indent}  `, field)
+          // 空列表项只输出标记；否则第一行去掉子块的缩进、紧接在标记后，其余行保持缩进
           if (lines.length === 0)
             return [`${indent}${marker}`]
           return [`${indent}${marker}${(lines[0] as string).slice(indent.length + 2)}`, ...lines.slice(1)]

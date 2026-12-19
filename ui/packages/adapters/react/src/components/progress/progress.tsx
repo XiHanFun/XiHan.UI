@@ -68,6 +68,7 @@ type Attrs = Record<string, unknown>
 
 /** 刻度值的容器：没开刻度时不渲染。线形里连刻度线一起放，环形的刻度线画在 canvas 里。 */
 function Scale({ api, withTicks }: { api: ProgressApi, withTicks: boolean }): ReactNode {
+  // 没开刻度：整个容器不渲染
   if (api.ticks.length === 0)
     return null
   return (
@@ -107,6 +108,7 @@ export function XhProgress({
   children,
   ...rest
 }: XhProgressProps): ReactNode {
+  // 属性并入全局配置后交给 connect，算出这一帧要画的全部部件属性
   const api = connectProgress(
     withXhConfig('progress', {
       value,
@@ -137,6 +139,7 @@ export function XhProgress({
     rest,
   )
 
+  // 线形：轨道里依次放分段色带、缓冲段与填充；目标线与刻度排在轨道之外
   if (api.variant === 'line') {
     return (
       <div {...rootProps}>

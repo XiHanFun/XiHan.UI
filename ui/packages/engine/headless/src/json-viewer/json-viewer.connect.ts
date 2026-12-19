@@ -16,6 +16,7 @@ import { flattenJson, jsonExpandedPathsToDepth, jsonSearch, jsonSearchQuery, jso
 
 const parts = jsonViewerAnatomy.build()
 
+/** 把 JSON 查看器状态映射成各部件的属性与交互：摊平的行、展开集合、搜索命中、焦点锚点、树键盘、原文档与工具条。 */
 export function connectJsonViewer<T extends PropTypes>(
   service: Service<JsonViewerSchema>,
   normalize: NormalizeProps<T>,
@@ -130,7 +131,9 @@ export function connectJsonViewer<T extends PropTypes>(
   /** 按搜索词切段；search 为假时整段一个不命中的片段。 */
   const segmentsOf = (text: string, search = true): readonly HighlightSegment[] => splitHighlight(text, search && query ? [query] : [], false)
   const activeMatch = context.get('activeMatch')
+  // 在命中之间前后走一步，到头环绕；当前没有命中时，下一个取首项、上一个取末项
   const stepMatch = (delta: 1 | -1): void => {
+    // 没有命中：无处可走
     if (!matches.length)
       return
     const at = activeMatch == null ? -1 : matches.indexOf(activeMatch)
@@ -140,7 +143,9 @@ export function connectJsonViewer<T extends PropTypes>(
     send({ type: 'MATCH.SET', value: matches[next]! })
   }
 
+  // 分支行的括号摘要文字
   const previewText = (node: JsonViewerNode): string => {
+    // 标量没有摘要
     if (!node.branch)
       return ''
     return node.type === 'array' ? label.arrayPreview(node.count) : label.objectPreview(node.count)
@@ -193,6 +198,7 @@ export function connectJsonViewer<T extends PropTypes>(
    */
   const rowEls = (tree: HTMLElement): HTMLElement[] => {
     const byValue = new Map<string, HTMLElement>()
+    // 分支与标量都收集，同一路径只取第一个
     for (const el of [...queryItems(tree, jsonViewerBranchQuery), ...queryItems(tree, jsonViewerItemQuery)]) {
       const value = itemValue(el)
       if (value != null && !byValue.has(value))
@@ -216,12 +222,15 @@ export function connectJsonViewer<T extends PropTypes>(
   })
   /** 只认落在自己身上的事件：branch 裹着整棵子层，子行上的按键与失焦会冒泡（React 的 onBlur 挂 focusout）上来。 */
   const onSelf = <E extends Event>(handler: (event: E) => void) => (event: E): void => {
+    // 只认事件目标就是自己的那一次
     if (event.target === event.currentTarget)
       handler(event)
   }
 
+  // 把焦点交给这一行，并记为焦点锚点
   const focusValue = (el: HTMLElement | null): void => {
     const next = itemValue(el)
+    // 取不到行的身份：不动
     if (next == null)
       return
     focusItem(el)
@@ -312,6 +321,7 @@ export function connectJsonViewer<T extends PropTypes>(
       'aria-label': label.tree,
       // 没有锚点行时容器兜底进 Tab 序列，由 onFocus 转投给行
       'tabindex': anchor == null ? 0 : -1,
+      // 键盘总入口：上下与 Home / End 在可见行间移动，左右展开收起或进出子层，Enter / 空格切换展开，* 展开同级
       'onKeyDown': (event: KeyboardEvent) => {
         const tree = event.currentTarget as HTMLElement
         // 带 Ctrl/Cmd/Alt 的组合一律不归树管（Ctrl+Home 之类归浏览器与读屏）
@@ -320,6 +330,7 @@ export function connectJsonViewer<T extends PropTypes>(
 
         // 上下键与 Home/End 走可见行；左右键另有展开/收起语义，不进同轴导航
         const intent = navIntentFromKey(event, { axis: 'vertical' })
+        // 上下 / Home / End：移动焦点
         if (intent) {
           event.preventDefault()
           focusBy(tree, intent)
@@ -338,9 +349,11 @@ export function connectJsonViewer<T extends PropTypes>(
         // 往里：收起的分支展开、展开的分支进首个子节点；往外：展开的分支收起、其余回父节点。禁用分支展不开也收不起，无事可做就放行
         if (plain && (key === forward || key === backward)) {
           const arrow = treeArrowIntent(key === forward ? 'forward' : 'backward', row && { ...row, expanded: isExpanded(row.value) }, value => rows.find(r => r.parent === value)?.value)
+          // 无事可做：放行按键，不拦
           if (!arrow)
             return
           event.preventDefault()
+          // 进子层或回父层就搬焦点，否则展开 / 收起这一行
           if (arrow.kind === 'focus')
             focusOn(tree, arrow.value)
           else
@@ -360,7 +373,9 @@ export function connectJsonViewer<T extends PropTypes>(
           return
         }
 
+        // * 展开当前行的所有同级分支
         if (key === '*') {
+          // 没有锚点行：不处理
           if (!row)
             return
           const siblings = rows
@@ -373,6 +388,7 @@ export function connectJsonViewer<T extends PropTypes>(
           send({ type: 'EXPANDED.SET', value: [...expandedValue, ...siblings] })
         }
       },
+      // 焦点从树外进来：转投到锚点行，没有锚点则落首行
       'onFocus': (event: FocusEvent) => {
         const tree = event.currentTarget as HTMLElement
         // 只接管从树外进来的焦点：树内 Shift+Tab 往外退时转投会把人困在树里
@@ -384,8 +400,10 @@ export function connectJsonViewer<T extends PropTypes>(
         const anchorEl = anchor != null ? els.find(el => itemValue(el) === anchor) : undefined
         focusItem(anchorEl ?? navigateItems(els, null, 'first', { loop }))
       },
+      // 焦点离开整棵树时通知机器
       'onFocusOut': (event: FocusEvent) => {
         const tree = event.currentTarget as HTMLElement
+        // 去向还在树内：不算离开
         if (contains(tree, event.relatedTarget as Node | null))
           return
         send({ type: 'VIEWER.BLUR' })
@@ -416,6 +434,7 @@ export function connectJsonViewer<T extends PropTypes>(
       ...nodeState(nodeOf(props.value), props.value),
     }),
 
+    // 分支行：treeitem 本体，焦点落在它身上，键盘按压由它代发
     getBranchProps: (props) => {
       const node = nodeOf(props.value)
       // 焦点落在 branch 上、按压面画在 branch-control 上：键盘那一路由这里替行代发，
@@ -446,9 +465,11 @@ export function connectJsonViewer<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 点分支行：焦点交给 branch，并切换展开
         'onClick': (event: MouseEvent) => {
           // 分支行只是 treeitem 里的一层内容，焦点该落在 branch 上
           const branchEl = branchElOf(event.currentTarget as HTMLElement)
+          // 找得到所属的 branch 才转移焦点
           if (branchEl)
             focusValue(branchEl)
           send({ type: 'BRANCH.TOGGLE', value: props.value })
@@ -463,11 +484,13 @@ export function connectJsonViewer<T extends PropTypes>(
       // 不给 tabindex：两个适配器都把它铺成 span，本来就不在 Tab 序列里，
       // 写上 -1 只会把一个 aria-hidden 的节点变成可编程聚焦的节点
       'aria-hidden': true,
+      // 点箭头：掐断冒泡，焦点交给 branch，并切换展开
       'onClick': (event: MouseEvent) => {
         // 箭头长在 branch-control 里，不掐断冒泡会再跑一遍点行，展开态被切两回
         event.stopPropagation()
         const branchEl = branchElOf(event.currentTarget as HTMLElement)
         // 焦点该落在 treeitem 上，不能停在箭头这一层
+        // 找得到所属的 branch 才转移焦点
         if (branchEl)
           focusValue(branchEl)
         send({ type: 'BRANCH.TOGGLE', value: props.value })

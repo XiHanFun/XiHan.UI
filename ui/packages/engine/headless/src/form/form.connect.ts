@@ -29,6 +29,7 @@ const MAX_COLUMN_COUNT = 4
  * 落一个皮肤没有规则接的值，等于既不生效又看不出写错在哪。
  */
 function columnTier(value: number | undefined): string | undefined {
+  // 不是 1 到上限的整数：当没写
   if (value == null || !Number.isInteger(value) || value < 1 || value > MAX_COLUMN_COUNT)
     return undefined
   return String(value)
@@ -44,6 +45,7 @@ type ColumnTiers = Record<'base' | BreakpointTier, string | undefined>
 function columnTiers(value: FormColumns | undefined): ColumnTiers {
   const byTier: FormColumnsByBreakpoint = value != null && typeof value === 'object' ? value : { base: value }
   const out = { base: columnTier(byTier.base) } as ColumnTiers
+  // 断点各档逐个归一
   for (const at of BREAKPOINT_TIERS)
     out[at] = columnTier(byTier[at])
   return out
@@ -54,6 +56,7 @@ function fieldSpan(value: FormFieldSpan | undefined): string | undefined {
   return value === 'full' ? 'full' : columnTier(value)
 }
 
+/** 把表单机器的状态投影成对外 API：值、错误与校验状态读数，命令式入口，以及根、字段容器、错误摘要和两颗按钮的属性与事件。 */
 export function connectForm<T extends PropTypes>(
   service: Service<FormSchema>,
   normalize: NormalizeProps<T>,
@@ -163,6 +166,7 @@ export function connectForm<T extends PropTypes>(
         'data-invalid': dataAttr(invalid),
         // 提交回调在途：整张表报忙，读屏据此知道这一轮还没完
         'aria-busy': submitting ? 'true' : undefined,
+        // 原生提交事件：接管成机器的 SUBMIT
         'onSubmit': (event: Event) => {
           // 一律拦，包括禁用时：不拦则禁用的表单会真的提交出去
           event.preventDefault()
@@ -170,6 +174,7 @@ export function connectForm<T extends PropTypes>(
           event.stopPropagation()
           send({ type: 'SUBMIT' })
         },
+        // 原生重置事件：转给机器的 RESET
         'onReset': (event: Event) => {
           // 放行重置的默认行为，非受控的原生控件靠它还原成初始值；只在改不动时才拦
           if (!editable)
@@ -192,6 +197,7 @@ export function connectForm<T extends PropTypes>(
       'data-invalid': dataAttr(fieldError(field.name) !== undefined),
       'data-disabled': dataAttr(disabled),
       'data-readonly': dataAttr(readOnly),
+      // 焦点离开字段容器时上报失焦，供 blur 时机的校验与触碰标记使用
       'onFocusOut': (event: FocusEvent) => {
         const group = event.currentTarget as HTMLElement | null
         // 焦点还在本字段内部（如从输入框挪到旁边的单位选择器）不算离场，不触发校验

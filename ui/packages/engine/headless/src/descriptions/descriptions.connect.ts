@@ -29,7 +29,9 @@ export function connectDescriptions<T extends PropTypes>(
 
   // 跨列数钳进 1 到当前列数之间；列数没给即整份只有一列，跨列无从谈起
   const columns = props.columns ?? 1
+  // 算一格实际跨几列：没写返回 undefined，写了就钳进 1 到列数之间
   const spanOf = (item?: DescriptionsItemProps): number | undefined => {
+    // 没写 span：不发任何声明，由皮肤按默认的一列排
     if (item?.span == null)
       return undefined
     return Math.min(Math.max(Math.trunc(item.span), 1), columns)

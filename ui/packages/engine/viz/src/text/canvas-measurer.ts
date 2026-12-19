@@ -27,25 +27,30 @@ export interface CanvasMeasurer extends TextMeasurer {
  */
 export function createCanvasMeasurer(doc: Document): CanvasMeasurer | null {
   let ctx: CanvasRenderingContext2D | null = null
+  // 有的环境拿 2D 上下文会抛异常，当作拿不到
   try {
     ctx = doc.createElement('canvas').getContext('2d')
   }
   catch {
     ctx = null
   }
+  // 没有 2D 上下文或没有 measureText：返回 null，由调用方退回估算器
   if (!ctx || typeof ctx.measureText !== 'function')
     return null
   const context = ctx
   let version = 1
   const cache = new Map<string, TextSize>()
   return {
+    // 版本号：每次 refresh 加一，调用方据此知道缓存的度量失效了
     get version() {
       return version
     },
+    // 量一段文字的宽与上下伸，同样的字体与文字只量一次
     measure(text: string, font: FontSpec): TextSize {
       // 字体串里不会出现竖线，按首个竖线切得开，两段拼起来不会撞键
       const key = `${fontString(font)}|${text}`
       const hit = cache.get(key)
+      // 缓存命中：直接用
       if (hit)
         return hit
       context.font = fontString(font)
@@ -56,11 +61,13 @@ export function createCanvasMeasurer(doc: Document): CanvasMeasurer | null {
         ascent: metrics.actualBoundingBoxAscent || font.size * 0.8,
         descent: metrics.actualBoundingBoxDescent || font.size * 0.2,
       }
+      // 缓存满了就整个清掉，不做逐条淘汰
       if (cache.size >= CACHE_LIMIT)
         cache.clear()
       cache.set(key, size)
       return size
     },
+    // 字体加载完等原因导致之前的度量不准时调用：清缓存并升版本号
     refresh() {
       cache.clear()
       version += 1

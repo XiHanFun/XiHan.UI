@@ -121,18 +121,21 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.readonly = false
   }
 
+  /** 接入文档：建好内部结构，把作者内容搬进画布与角落，监听指针悬停，并在画布尺寸变化时重画 */
   override connectedCallback(): void {
     super.connectedCallback()
     const parts = this.#ensureParts()
     this.#releaseSlots ??= adoptSlots(this, { corner: parts.corner }, parts.canvas)
     this.addEventListener('pointermove', this.#onHover)
     this.addEventListener('pointerleave', this.#onLeave)
+    // 环境有 ResizeObserver 才跟随画布尺寸
     if (typeof ResizeObserver === 'function') {
       this.#resize = new ResizeObserver(() => this.requestUpdate())
       this.#resize.observe(parts.canvas)
     }
   }
 
+  /** 断开：停止观察槽位、尺寸与指针，并结束进行中的拖动 */
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.#releaseSlots?.()
@@ -144,6 +147,7 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.#endDrag()
   }
 
+  /** 渲染：量画布尺寸，依次重画两条标尺、参考线与光标线 */
   protected override update(changed: PropertyValues): void {
     super.update(changed)
     const parts = this.#ensureParts()
@@ -157,10 +161,12 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.#renderCursor(parts)
   }
 
+  /** 建好（或复用）内部结构：结构已建好且还挂在本元素下就复用，否则重建。 */
   #ensureParts(): Parts {
     if (this.#parts?.canvas.parentElement === this)
       return this.#parts
     const doc = this.ownerDocument
+    // 建一条标尺：高亮、刻度、参考线标记与光标线四层；在标尺上按下可拉出新参考线
     const ruler = (orientation: 'horizontal' | 'vertical'): RulerParts => {
       const ticks = createGeneratedElement(doc, 'div', { 'data-part': 'ticks' })
       const highlight = createGeneratedElement(doc, 'div', { 'data-part': 'highlight', 'hidden': true })
@@ -191,6 +197,7 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     return value * viewport.zoom + (axis === 'x' ? viewport.x : viewport.y)
   }
 
+  /** 作者给了格式函数就用它；否则按刻度步长取小数位（步长不小于 1 取整数） */
   #formatter(step: number): (value: number) => string {
     if (this.format)
       return this.format
@@ -198,12 +205,14 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     return value => (Math.abs(value) < 1e-9 ? 0 : value).toFixed(decimals)
   }
 
+  /** 重画一条标尺：刻度，选中对象的高亮带，已有参考线的标记 */
   #renderRuler(ruler: RulerParts, axis: DesignerGuideAxis, viewport: Viewport, unit: number): void {
     const length = axis === 'x' ? this.#size.width : this.#size.height
     const origin = axis === 'x' ? viewport.x : viewport.y
     const doc = this.ownerDocument
     let ticks: ReturnType<typeof rulerTicks>['ticks'] = []
     let step = 1
+    // 尺寸、缩放或单位无效时不算刻度，留空
     if (length > 0 && viewport.zoom > 0 && unit > 0) {
       const result = rulerTicks({ start: -origin / viewport.zoom / unit, end: (length - origin) / viewport.zoom / unit, pixelsPerUnit: viewport.zoom * unit })
       ticks = result.ticks
@@ -211,6 +220,7 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     }
     const format = this.#formatter(step)
     const pool = ruler.ticks
+    // 刻度节点池：多余的摘掉，不够的补上，已有的复用
     while (pool.children.length > ticks.length)
       pool.lastElementChild!.remove()
     while (pool.children.length < ticks.length)
@@ -224,6 +234,7 @@ export class XhDesignerRulerElement extends XhReactiveElement {
 
     const band = this.highlight ? rotatedBounds(this.highlight) : undefined
     ruler.highlight.hidden = band === undefined
+    // 有高亮范围：换成屏幕坐标放到这条标尺上
     if (band) {
       const from = this.#toScreen(axis, axis === 'x' ? band.x : band.y, viewport)
       const size = (axis === 'x' ? band.width : band.height) * viewport.zoom
@@ -233,6 +244,7 @@ export class XhDesignerRulerElement extends XhReactiveElement {
 
     const values = (this.guides ?? NO_GUIDES)[axis]
     const markers = ruler.markers
+    // 参考线标记节点池：多余的摘掉，不够的补上
     while (markers.children.length > values.length)
       markers.lastElementChild!.remove()
     while (markers.children.length < values.length)
@@ -243,6 +255,7 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     })
   }
 
+  /** 重画画布上的参考线（可聚焦、带名字），以及拖动中的预览线与数值标签 */
   #renderGuides(parts: Parts, viewport: Viewport): void {
     const guides = this.guides ?? NO_GUIDES
     const t = this.#config.translations<DesignerRulerTranslations>(TAG, DEFAULT_TRANSLATIONS, this.translations)
@@ -250,9 +263,11 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     const format = this.#formatter(this.#labelStep(viewport, unit))
     const doc = this.ownerDocument
     const entries = [...guides.x.map((value, index) => ({ axis: 'x' as const, value, index })), ...guides.y.map((value, index) => ({ axis: 'y' as const, value, index }))]
+    // 选中的参考线已不在数据里（被删、被移走）：取消选中
     if (this.#selected && !guides[this.#selected.axis].includes(this.#selected.value))
       this.#selected = undefined
     const pool = parts.lines
+    // 参考线节点池：多余的摘掉，不够的补上
     while (pool.children.length > entries.length)
       pool.lastElementChild!.remove()
     while (pool.children.length < entries.length)
@@ -274,6 +289,7 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     const showPreview = drag !== undefined && drag.where === 'canvas' && drag.value !== undefined
     parts.preview.hidden = !showPreview
     parts.label.hidden = !showPreview
+    // 拖动中且指针在画布内：显示预览线与数值标签，标签跟随指针
     if (showPreview) {
       const at = this.#toScreen(drag.axis, drag.value!, viewport)
       parts.preview.dataset.axis = drag.axis
@@ -284,12 +300,15 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     }
   }
 
+  /** 参考线数值标签用的刻度步长：量不出缩放或单位时取 1 */
   #labelStep(viewport: Viewport, unit: number): number {
+    // 缩放或单位无效
     if (!(viewport.zoom > 0) || !(unit > 0))
       return 1
     return rulerTicks({ start: 0, end: 0, pixelsPerUnit: viewport.zoom * unit }).step
   }
 
+  /** 把指针位置画成两条标尺上的光标线；没有指针或指针出了画布范围就隐藏 */
   #renderCursor(parts: Parts): void {
     const pointer = this.#pointer
     const box = parts.canvas.getBoundingClientRect()
@@ -313,6 +332,7 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     return { value, where: inside ? 'canvas' : onRuler ? 'ruler' : 'outside' }
   }
 
+  /** 开始一次拖动：先结束旧的，建指针会话跟踪这根指针，并在捕获阶段监听 Esc 以便取消；位移超过阈值才算真正拖动 */
   #startDrag(event: PointerEvent, axis: DesignerGuideAxis, index: number | undefined): void {
     this.#endDrag()
     const doc = resolveSessionDoc(this)
@@ -331,8 +351,10 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     doc?.addEventListener('keydown', this.#onDragKey, true)
   }
 
+  /** 结束拖动：释放指针会话与 Esc 监听，清掉手势标记并重画 */
   #endDrag(): void {
     const drag = this.#drag
+    // 没有进行中的拖动
     if (!drag)
       return
     drag.session.dispose()
@@ -342,10 +364,12 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.requestUpdate()
   }
 
+  /** 通知外面参考线变了；外面写回 guides 后才会重画 */
   #emit(guides: DesignerGuides, change: DesignerGuideChange): void {
     emitEvent(this, 'guides-change', { guides, change })
   }
 
+  /** 删掉一条参考线（其余次序不变）并通知外面，取消选中 */
   #remove(axis: DesignerGuideAxis, index: number): void {
     const current = this.guides ?? NO_GUIDES
     const next = current[axis].filter((_, at) => at !== index)
@@ -353,7 +377,9 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.#emit({ ...current, [axis]: next }, { type: 'remove', axis, index })
   }
 
+  /** 在标尺上按下：只认主指针的左键且非只读，拉出一条新参考线（横标尺拉出横线 y，纵标尺拉出竖线 x） */
   readonly #onRulerDown = (event: PointerEvent): void => {
+    // 只认主指针的左键，只读时不响应
     if (event.button !== 0 || !event.isPrimary || this.readonly)
       return
     const ruler = event.currentTarget as HTMLElement
@@ -362,8 +388,10 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.#startDrag(event, ruler.dataset.orientation === 'horizontal' ? 'y' : 'x', undefined)
   }
 
+  /** 在已有参考线上按下：选中它、聚焦，并开始拖动这一条。 */
   readonly #onGuideDown = (event: PointerEvent): void => {
     const element = (event.target as Element).closest<HTMLElement>('[data-part="guide"]')
+    // 按在已有参考线上：选中它、聚焦，并开始拖动这一条
     if (!element || event.button !== 0 || !event.isPrimary || this.readonly)
       return
     const axis = element.dataset.axis as DesignerGuideAxis
@@ -377,10 +405,13 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.requestUpdate()
   }
 
+  /** 选中的参考线上：Delete / Backspace 删除，Esc 取消选中并失焦 */
   readonly #onGuideKey = (event: KeyboardEvent): void => {
     const element = (event.target as Element).closest<HTMLElement>('[data-part="guide"]')
+    // 没点在参考线上，或只读：忽略
     if (!element || this.readonly)
       return
+    // 删除键：删掉这一条
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault()
       this.#remove(element.dataset.axis as DesignerGuideAxis, Number(element.dataset.index))
@@ -393,19 +424,25 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     }
   }
 
+  /** 参考线失焦：不在拖动中就取消选中 */
   readonly #onGuideBlur = (): void => {
+    // 拖动中焦点仍算在这条线上：保留选中
     if (this.#drag)
       return
     this.#selected = undefined
     this.requestUpdate()
   }
 
+  /** 指针移动：位移超过阈值才算开始拖动，之后每次移动更新目标值与所在区域并重画 */
   readonly #onDragMove = ({ point }: PointerSessionDetails): void => {
     const drag = this.#drag
+    // 手势已被结束：忽略
     if (!drag)
       return
     drag.client = { x: point.clientX, y: point.clientY }
+    // 还没开始拖动
     if (!drag.active) {
+      // 位移还没超过阈值：当作点击，不动
       if (!shouldActivate({ x: drag.client.x - drag.start.x, y: drag.client.y - drag.start.y }))
         return
       drag.active = true
@@ -417,32 +454,40 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.requestUpdate()
   }
 
+  /** 手势结束：只有正常松手且已拖动才落实；其余原因（取消、Esc）作废 */
   readonly #onDragEnd = ({ reason, point }: PointerEndDetails): void => {
     const drag = this.#drag
+    // 手势已被结束：忽略
     if (!drag)
       return
     this.#endDrag()
+    // 不是正常松手，或没拖动过（只是点击）：不改
     if (reason !== 'pointerup' || !drag.active)
       return
     const { value, where } = this.#locate(drag.axis, { x: point.clientX, y: point.clientY })
     const current = this.guides ?? NO_GUIDES
     const values = current[drag.axis]
+    // 新线（从标尺拉出）：落在画布内才添加，放到末尾
     if (drag.index === undefined) {
+      // 没落在画布内：放弃
       if (where !== 'canvas')
         return
       this.#emit({ ...current, [drag.axis]: [...values, value] }, { type: 'add', axis: drag.axis, index: values.length })
       return
     }
+    // 已有的线拖回标尺：删除
     if (where === 'ruler') {
       this.#remove(drag.axis, drag.index)
       return
     }
+    // 拖出画布与标尺之外，或位置没变：不改
     if (where !== 'canvas' || values[drag.index] === value)
       return
     this.#selected = { axis: drag.axis, value }
     this.#emit({ ...current, [drag.axis]: values.map((entry, at) => (at === drag.index ? value : entry)) }, { type: 'move', axis: drag.axis, index: drag.index })
   }
 
+  /** 拖动中按 Esc：取消这次拖动（捕获阶段拦下，不让外层处理） */
   readonly #onDragKey = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !this.#drag)
       return
@@ -451,14 +496,18 @@ export class XhDesignerRulerElement extends XhReactiveElement {
     this.#endDrag()
   }
 
+  /** 记下指针位置，只更新光标线，不整体重画 */
   readonly #onHover = (event: PointerEvent): void => {
     this.#pointer = { x: event.clientX, y: event.clientY }
+    // 结构还没建好不画
     if (this.#parts)
       this.#renderCursor(this.#parts)
   }
 
+  /** 指针离开：隐藏光标线 */
   readonly #onLeave = (): void => {
     this.#pointer = undefined
+    // 结构还没建好不画
     if (this.#parts)
       this.#renderCursor(this.#parts)
   }

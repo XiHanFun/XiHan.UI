@@ -41,6 +41,7 @@ export const XhLoadingBarRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: LoadingBarRootSlotProps) => VNode[]
   }>,
+  // 依次：把进度变化转成两种事件、合并全局配置、建状态机并连接、提供上下文，渲染根 div 并把状态交给默认插槽
   setup(props, { slots, emit }) {
     const notify: LoadingBarProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -59,6 +60,7 @@ export const XhLoadingBarRoot = defineComponent({
 
 export const XhLoadingBarTrack = defineComponent({
   name: 'XhLoadingBarTrack',
+  // 取加载条上下文，渲染轨道
   setup(_, { slots }) {
     const ctx = useLoadingBarContext()
     return () => h('div', ctx.api.value.getTrackProps(), slots.default?.())
@@ -67,6 +69,7 @@ export const XhLoadingBarTrack = defineComponent({
 
 export const XhLoadingBarRange = defineComponent({
   name: 'XhLoadingBarRange',
+  // 取加载条上下文，渲染进度条
   setup(_, { slots }) {
     const ctx = useLoadingBarContext()
     // 宽度由 connect 写进内联样式
@@ -76,6 +79,7 @@ export const XhLoadingBarRange = defineComponent({
 
 export const XhLoadingBarPeg = defineComponent({
   name: 'XhLoadingBarPeg',
+  // 取加载条上下文，渲染末端光斑
   setup(_, { slots }) {
     const ctx = useLoadingBarContext()
     return () => h('div', ctx.api.value.getPegProps(), slots.default?.())

@@ -41,10 +41,12 @@ export function XhConfigProvider(props: XhConfigProviderProps): ReactNode {
   const [localVisualEnvironment, setLocalVisualEnvironment] = useState<VisualEnvironmentController>()
 
   useLayoutEffect(() => {
+    // 没给视觉环境绑定：丢掉本层的控制器
     if (!binding) {
       setLocalVisualEnvironment(undefined)
       return
     }
+    // 上层的视觉环境还在建立中：先不建，等它就位后依赖变化会重跑本效应，再按父子关系接上
     if (parentContext?.visualEnvironmentPending)
       return
     const controller = createVisualEnvironmentController({
@@ -81,6 +83,7 @@ export function useXhConfig(): XhConfig {
  */
 export function withXhConfig<T extends object>(component: keyof XhTranslationOverrides | (string & {}), props: T): T {
   const config = useContext(XhConfigContext)
+  // 没包 Provider：原样返回 props
   if (!config)
     return props
 
@@ -93,11 +96,13 @@ export function withXhConfig<T extends object>(component: keyof XhTranslationOve
     key === 'translations' || key === 'locale' || (key === 'size' && !SIZE_IS_NOT_AXIS.has(component))
     || (typeof key === 'string' && presets.includes(key))
 
+  // 读一个 prop：实例写了的以实例为准；没写的先取组件级缺省，再取全局的 translations / locale / size / 禁用
   const read = (target: T, key: string | symbol, receiver?: unknown): unknown => {
     const value = Reflect.get(target, key, receiver)
     // 实例没给的 prop 先取组件级缺省，再轮到下面 size / locale 的应用级缺省
     if (typeof key === 'string' && value === undefined) {
       const preset = componentDefault(component, key, config.config)
+      // 组件级缺省登记了值：直接用它
       if (preset !== undefined)
         return preset
     }
@@ -113,6 +118,7 @@ export function withXhConfig<T extends object>(component: keyof XhTranslationOve
     return value
   }
 
+  // 代理拦截读取，并让展开 { ...props } 时也带得走接管的键
   return new Proxy(props, {
     get: (target, key, receiver) => read(target, key, receiver),
     has: (target, key) => managed(key) || Reflect.has(target, key),
@@ -128,10 +134,13 @@ export function withXhConfig<T extends object>(component: keyof XhTranslationOve
         .filter(k => managed(k) && !keys.includes(k) && read(target, k) !== undefined)
       return [...keys, ...extra]
     },
+    // 展开时按属性描述符认键：作者写了的原样给出，接管的键读得到值就当作可枚举的自有键
     getOwnPropertyDescriptor(target, key) {
       const own = Reflect.getOwnPropertyDescriptor(target, key)
+      // 作者自己写了的键：原样给出
       if (own)
         return own
+      // 不是接管的键：不存在
       if (!managed(key))
         return undefined
       const value = read(target, key)

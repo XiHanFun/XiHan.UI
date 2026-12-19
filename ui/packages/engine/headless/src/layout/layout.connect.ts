@@ -46,7 +46,9 @@ export function connectLayout<T extends PropTypes>(
   // 覆盖档恒取展开那一档：收起只是把面板推出画外，宽度不参与
   const siderWidth = (collapsed && !sheet ? prop('siderCollapsedWidth') : prop('siderWidth')) ?? ''
 
+  // 切到指定折叠态
   const setSiderCollapsed = (next: boolean): void => {
+    // 已经是目标态：不发事件
     if (next !== collapsed)
       send({ type: next ? 'SIDER.COLLAPSE' : 'SIDER.EXPAND' })
   }

@@ -53,16 +53,20 @@ export interface ChartSeriesAssignment {
 export function assignChartSeries(inputs: readonly ChartSeriesIdentityInput[]): ChartSeriesAssignment {
   const issues: ChartSpecIssue[] = []
   const ids = new Set<string>()
+  // 先逐个检查标识：系列 id 重复、slot 不是 1～色槽数的整数，各记一条诊断
   for (const input of inputs) {
     const id = input.id ?? input.field
+    // 同一个 id 出现第二次：重复
     if (ids.has(id))
       issues.push({ code: DIAGNOSTIC_CODES.chartDuplicateSeries, message: `系列 id「${id}」重复；写 id 区分用同一字段的两个系列`, detail: { id } })
     ids.add(id)
+    // slot 不是 1～色槽数的整数
     if (input.slot !== undefined && !(Number.isInteger(input.slot) && input.slot >= 1 && input.slot <= CHART_SLOT_COUNT))
       issues.push({ code: DIAGNOSTIC_CODES.chartInvalidSlot, message: `系列「${id}」的 slot 必须是 1–${CHART_SLOT_COUNT} 的整数`, detail: { id, slot: input.slot } })
   }
   const toned = inputs.filter(s => s.tone !== undefined)
   const categorical = inputs.filter(s => s.tone === undefined)
+  // 同一张图里既有写了 tone 的系列又有没写的：混用了分类色与语气色
   if (toned.length > 0 && categorical.length > 0) {
     issues.push({
       code: DIAGNOSTIC_CODES.chartMixedColorRoles,
@@ -70,6 +74,7 @@ export function assignChartSeries(inputs: readonly ChartSeriesIdentityInput[]): 
       detail: { toned: toned.map(s => s.id ?? s.field), categorical: categorical.map(s => s.id ?? s.field) },
     })
   }
+  // 分类系列比色槽还多：色板不够
   if (categorical.length > CHART_SLOT_COUNT) {
     issues.push({
       code: DIAGNOSTIC_CODES.chartTooManySeries,
@@ -79,7 +84,9 @@ export function assignChartSeries(inputs: readonly ChartSeriesIdentityInput[]): 
   }
 
   const taken = new Set<number>()
+  // 先登记写了合法 slot 的分类系列，两个系列固定到同一槽就记诊断
   for (const input of categorical) {
+    // 没写 slot 或越界（上面已报过）：不占槽
     if (input.slot === undefined || !(input.slot >= 1 && input.slot <= CHART_SLOT_COUNT))
       continue
     // 两个系列固定到同一槽就成了同色，读者分不出来
@@ -92,13 +99,17 @@ export function assignChartSeries(inputs: readonly ChartSeriesIdentityInput[]): 
   const series = inputs.map((input): ChartSeriesIdentity => {
     const id = input.id ?? input.field
     const name = input.name ?? id
+    // 语气色系列：不占色槽，纹理序号按出现次序轮转
     if (input.tone !== undefined)
       return { id, name, slot: null, tone: input.tone, pattern: (toneOrder++ % CHART_SLOT_COUNT) + 1 }
+    // 写了合法 slot 的系列：色槽与纹理序号都用它
     if (input.slot !== undefined && taken.has(input.slot))
       return { id, name, slot: input.slot, tone: null, pattern: input.slot }
+    // 其余系列从最小的空槽起顺序分配；空槽用完则没有色槽（null）
     while (taken.has(next))
       next += 1
     const slot = next <= CHART_SLOT_COUNT ? next : null
+    // 还有空槽才占用
     if (slot !== null)
       taken.add(slot)
     return { id, name, slot, tone: null, pattern: slot }

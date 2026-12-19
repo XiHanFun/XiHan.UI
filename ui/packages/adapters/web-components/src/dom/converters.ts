@@ -25,6 +25,7 @@ export const STRING_CONVERTER = {
 
 /** 数字属性：空串、空白与读不出数（NaN）的写法都当没写；Infinity 照收，如 max-visible="Infinity" 即不限。 */
 export const NUMBER_CONVERTER = {
+  // 空串与读不出数（NaN）当没写，其余按数读
   fromAttribute: (value: string | null): number | undefined => {
     if (value === null || value.trim() === '')
       return undefined
@@ -45,6 +46,7 @@ export const STRING_LIST_CONVERTER = {
 
 /** 逗号分隔的数字列表（sizes="30,70"）：逐项读数、丢掉空项与读不出数的项；一个都不剩（含空串）当没写。 */
 export const NUMBER_LIST_CONVERTER = {
+  // 逐项读数，丢掉空项与读不出数的项；一个都不剩当没写
   fromAttribute: (value: string | null): number[] | undefined => {
     if (value === null)
       return undefined

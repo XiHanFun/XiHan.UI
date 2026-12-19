@@ -77,11 +77,13 @@ export function XhMatrixCode({
   } satisfies MatrixCodeProps, reactNormalize)
 
   const geometry: ReactElement[] = []
+  // 按需铺几何：数据模块一条 path；码眼一条 path（只有 QR 有）；没编出码时两条都是空串，什么都不铺
   if (api.path !== '')
     geometry.push(<path key="modules" data-xh-geom="modules" d={api.path} />)
   if (api.eyePath !== '')
     geometry.push(<path key="eyes" data-xh-geom="eyes" d={api.eyePath} />)
   const area = api.logoArea
+  // 留了 logo 位才在模块下方铺一个底色矩形挖空，排在 children 之前，logo 画在它上面
   if (area) {
     geometry.push(
       <rect key="logo-clear" data-xh-geom="logo-clear" x={area.x} y={area.y} width={area.size} height={area.size} />,

@@ -50,6 +50,7 @@ export function tableDragGetters<T extends PropTypes>(
         // 手势从按下那一刻就归拖动。这一小块地方因此不再跟着表格滚，
         // 换来的是触屏上拖得动——整行起手在触屏上做不到这件事
         'style': { touchAction: draggable ? 'none' : undefined },
+        // 把手按下即起拖：先过守卫（可拖、行未禁用、主键、没有排序链），再量行位；量到的行数与数据行数对不上说明被虚拟化只渲了一段，此时不拖
         'onPointerDown': (event: PointerEvent) => {
           // 不看 rowBlocked：虚拟滚动那一条要量过才知道，把它放进守卫
           // 就等于判过一次再也回不来
@@ -59,12 +60,14 @@ export function tableDragGetters<T extends PropTypes>(
             return
           const el = event.currentTarget as HTMLElement | null
           const body = el?.closest<HTMLElement>('[data-scope="table"][data-part="body"]')
+          // 找不到所在的表体：不拖
           if (!body)
             return
           const rects = rowGroupRects(measureRowGroups(body))
           // 无条件写回：这一下量出来能拖，就把上一次记下的原因清掉
           const blocked = rects.length !== dataRows.length ? 'virtualized' : null
           send({ type: 'ROW.REORDER_BLOCKED', reason: blocked })
+          // 行数对不上（虚拟化）：已记下原因，不起拖
           if (blocked)
             return
           event.preventDefault()
@@ -86,6 +89,7 @@ export function tableDragGetters<T extends PropTypes>(
       })
     },
 
+    // 列拖拽把手：指针按下起拖，键盘用方向键在可拖段内挪位；不可拖的列产出报不可用的把手
     getColumnDragTriggerProps: (column) => {
       const def = columnOf(column.value)
       // 可拖的判据由 draggableColumnIds 一处说了算：声明了 reorderable、不是冻结列、
@@ -108,6 +112,7 @@ export function tableDragGetters<T extends PropTypes>(
         'data-dragging': dataAttr(draggingColumn === column.value),
         // 不关掉这一轴的默认手势，触屏上手指一划就被系统收走（pointercancel）
         'style': { touchAction: draggable ? 'none' : undefined },
+        // 按下即起拖：量一次可拖列此刻的横向位置作快照，再进入列拖动
         'onPointerDown': (event: PointerEvent) => {
           // 只认主键：右键要弹上下文菜单，中键是自动滚动
           if (!draggable || event.button !== 0)
@@ -115,13 +120,16 @@ export function tableDragGetters<T extends PropTypes>(
           const trigger = event.currentTarget as HTMLElement | null
           const header = trigger?.closest<HTMLElement>('[data-scope="table"][data-part="column-header"]')
           const row = header?.closest<HTMLElement>('[data-scope="table"][data-part="row"]') ?? header?.parentElement
+          // 找不到所在的表头行：不拖
           if (!row)
             return
           // 量一次可拖列此刻的横向位置。事件处理器里碰 DOM 是允许的，渲染期才不许。
           // 快照全程不重量：重量会让「让位之后再判落点」自激振荡
           const boxes = new Map<string, { start: number, size: number }>()
+          // 读每个列头的横向位置与宽度，作为落点判定的快照
           for (const el of row.querySelectorAll<HTMLElement>('[data-scope="table"][data-part="column-header"]')) {
             const id = el.getAttribute(ITEM_VALUE_ATTR)
+            // 列头没有列 id：跳过
             if (id) {
               const rect = el.getBoundingClientRect()
               boxes.set(id, { start: rect.left, size: rect.width })
@@ -138,13 +146,16 @@ export function tableDragGetters<T extends PropTypes>(
             source: header ?? null,
           })
         },
+        // 键盘换位：方向键挪一格，Home / End 挪到可拖段首 / 末
         'onKeyDown': (event: KeyboardEvent) => {
+          // 这一列不可拖：不处理
           if (!draggable)
             return
           // 带 Ctrl/Cmd/Alt 的组合一律不归换位管（Alt+方向键之类归浏览器与读屏）
           if (hasCommandModifier(event))
             return
           const intent = columnMoveIntentFromKey(event.key, dir === 'rtl')
+          // 不是换位键：放行
           if (intent == null)
             return
           event.preventDefault()

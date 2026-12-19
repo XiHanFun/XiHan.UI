@@ -51,6 +51,7 @@ export class XhFlexElement extends XhElement {
   declare wrap?: boolean
   declare inline?: boolean
 
+  /** 把根与各分隔符的属性写到作者节点上。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectFlex({
@@ -63,6 +64,7 @@ export class XhFlexElement extends XhElement {
     } satisfies FlexProps, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者没写根部件：不处理
     if (root)
       this.spreader.spread(root, api.getRootProps())
 

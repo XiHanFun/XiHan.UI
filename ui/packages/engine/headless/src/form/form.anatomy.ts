@@ -37,9 +37,11 @@ export function formFieldId(scope: Scope, name: FormPath): string {
 /** 从字段容器上读回作者声明的稳定路径键；供 DOM 顺序与落焦比较。 */
 export function formFieldName(el: HTMLElement | null): FormPath | null {
   const key = el?.getAttribute(FORM_FIELD_NAME_ATTR)
+  // 没写路径键：不是字段容器
   if (key == null || key === '')
     return null
   // 连接层总写路径键；作者手写旧 data-name 时不再猜测，避免点号被暗解为路径。
+  // 单键字符串路径：键里是 JSON 字符串，解析失败或不是字符串都当没有
   if (key.startsWith('string:')) {
     try {
       const path = JSON.parse(key.slice('string:'.length))
@@ -47,6 +49,7 @@ export function formFieldName(el: HTMLElement | null): FormPath | null {
     }
     catch { return null }
   }
+  // 数组路径：键里是 JSON 数组，必须非空且每段是字符串或数字，否则当没有
   if (key.startsWith('path:')) {
     try {
       const path = JSON.parse(key.slice('path:'.length))

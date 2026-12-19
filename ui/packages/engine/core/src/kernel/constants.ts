@@ -52,11 +52,15 @@ export function withoutRoleMarkers(
   toClassString: (value: unknown) => string = value => (typeof value === 'string' ? value : ''),
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {}
+  // 逐项复制，角色标记不带走
   for (const [key, value] of Object.entries(props)) {
+    // data-scope / data-part 这类角色标记让位给调用方
     if (isRoleMarker(key))
       continue
+    // 类名项：去掉皮肤挂载类，只留作者自己写的
     if (key === classKey) {
       const extra = stripScopeClass(toClassString(value))
+      // 除了挂载类还有作者的类才保留这一项
       if (extra)
         out[key] = extra
       continue

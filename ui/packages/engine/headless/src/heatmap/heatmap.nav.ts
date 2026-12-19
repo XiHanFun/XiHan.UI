@@ -57,15 +57,19 @@ const MONTH_STEP: Record<'inline.prev' | 'inline.next' | 'block.prev' | 'block.n
  * Ctrl/Meta 只配 Home/End 用，其余组合一律放行给宿主。
  */
 export function heatmapNavIntentFromKey(event: HeatmapNavKeyEventLike, dir: Direction = 'ltr'): HeatmapNavIntent | null {
+  // 带 Alt 或 Shift 的组合不归网格管，留给宿主
   if (event.altKey === true || event.shiftKey === true)
     return null
   const stepped = event.ctrlKey === true || event.metaKey === true
+  // Home / End：配 Ctrl 或 Meta 去整张网格的首尾，单按去所在行的首尾
   if (event.key === 'Home')
     return stepped ? 'grid.start' : 'row.start'
   if (event.key === 'End')
     return stepped ? 'grid.end' : 'row.end'
+  // 其余键不接受 Ctrl / Meta 组合
   if (stepped)
     return null
+  // 上下键沿块方向走一步
   if (event.key === 'ArrowUp')
     return 'block.prev'
   if (event.key === 'ArrowDown')
@@ -80,13 +84,16 @@ export function heatmapNavIntentFromKey(event: HeatmapNavKeyEventLike, dir: Dire
 
 /** 从某一天走一步的落点；走出区间或起点不在网格里时给 null（焦点原地不动）。 */
 export function heatmapNavTarget(grid: HeatmapGrid, from: string, intent: HeatmapNavIntent): string | null {
+  // 整张网格的首尾：不看起点
   if (intent === 'grid.start')
     return grid.firstDate
   if (intent === 'grid.end')
     return grid.lastDate
   const at = grid.cells.get(from)
+  // 起点不在网格里：无处可走
   if (!at)
     return null
+  // 行首 / 行末：取起点所在那一行的第一格或最后一格
   if (intent === 'row.start' || intent === 'row.end') {
     const cells = grid.rows[at.weekDay]?.cells ?? []
     const target = intent === 'row.start' ? cells[0] : cells[cells.length - 1]
@@ -101,12 +108,15 @@ export function heatmapNavTarget(grid: HeatmapGrid, from: string, intent: Heatma
  * 因此走到月末会自然落进下一块，不会困在一块里。
  */
 export function heatmapMonthNavTarget(grid: HeatmapMonthGrid, from: string, intent: HeatmapNavIntent): string | null {
+  // 整段区间的首尾：不看起点
   if (intent === 'grid.start')
     return grid.firstDate
   if (intent === 'grid.end')
     return grid.lastDate
+  // 起点不在区间里：无处可走
   if (!grid.cells.has(from))
     return null
+  // 行首 / 行末：取起点所在那一周行的第一格或最后一格
   if (intent === 'row.start' || intent === 'row.end') {
     const cells = grid.rowOf.get(from)?.cells ?? []
     const target = intent === 'row.start' ? cells[0] : cells[cells.length - 1]
@@ -124,18 +134,22 @@ export function heatmapMatrixNavTarget(
 ): HeatmapMatrixRef | null {
   const pick = (cell: HeatmapMatrixCellMeta | null): HeatmapMatrixRef | null =>
     cell ? { row: cell.row, column: cell.column } : null
+  // 整张矩阵的首尾：不看起点
   if (intent === 'grid.start')
     return pick(grid.firstCell)
   if (intent === 'grid.end')
     return pick(grid.lastCell)
   const at = grid.cells.get(heatmapMatrixKey(from.row, from.column))
+  // 起点不在矩阵里：无处可走
   if (!at)
     return null
+  // 行首 / 行末：取起点所在行的第一列或最后一列
   if (intent === 'row.start' || intent === 'row.end') {
     const column = intent === 'row.start' ? grid.columns[0] : grid.columns[grid.columns.length - 1]
     return column ? { row: at.row, column: column.value } : null
   }
   const step = intent === 'inline.prev' || intent === 'block.prev' ? -1 : 1
+  // 横向走一列；其余是纵向走一行
   if (intent === 'inline.prev' || intent === 'inline.next') {
     const column = grid.columns[at.columnIndex + step]
     return column ? { row: at.row, column: column.value } : null

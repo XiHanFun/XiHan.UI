@@ -17,6 +17,7 @@ import { provideFlex, useFlexContext } from './context'
  */
 export const XhFlexSplit = defineComponent({
   name: 'XhFlexSplit',
+  // 分隔符：渲染成 span，属性取自 connect
   setup(_, { slots }) {
     const ctx = useFlexContext()
     return () => h('span', ctx.api.value.getSplitProps(), slots.default?.())
@@ -31,14 +32,18 @@ export const XhFlexSplit = defineComponent({
  */
 function flexItems(nodes: readonly VNode[]): VNode[] {
   const items: VNode[] = []
+  // 摊平：注释节点丢掉，空白文本丢掉，片段展开成里面的子项，其余保留
   for (const node of nodes) {
+    // v-if 为假留下的注释节点：不渲染任何像素，丢掉
     if (node.type === Comment)
       continue
+    // 文本节点：只有空白的是模板缩进，丢掉
     if (node.type === Text) {
       if (String(node.children ?? '').trim() !== '')
         items.push(node)
       continue
     }
+    // v-for 等产出的片段：展开成里面的子项
     if (node.type === Fragment && Array.isArray(node.children)) {
       items.push(...flexItems(node.children as VNode[]))
       continue
@@ -55,6 +60,7 @@ function flexItems(nodes: readonly VNode[]): VNode[] {
 function interleave(items: readonly VNode[], split: Slot): VNode[] {
   const out: VNode[] = []
   items.forEach((item, index) => {
+    // 第一项之前不放分隔符
     if (index > 0)
       out.push(h(XhFlexSplit, { key: `xh-flex-split-${index}` }, () => split()))
     out.push(item)
@@ -80,6 +86,7 @@ export const XhFlex = defineComponent({
     /** 分隔符的内容：写了它，组件在每两个子项之间各铺设一个分隔符部件，逐缝隙重新求值一次。 */
     split?: () => VNode[]
   }>,
+  // 属性取 connect 的结果；渲染时先摊平默认插槽，写了 split 插槽才在每两项之间插入分隔符
   setup(props, { slots }) {
     const api = computed(() => connectFlex(props as FlexProps, vueNormalize))
     provideFlex({ api })

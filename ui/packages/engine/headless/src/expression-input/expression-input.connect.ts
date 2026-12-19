@@ -22,6 +22,7 @@ function caretOf(el: ExpressionInputEl): number {
   return el.selectionStart ?? el.value.length
 }
 
+/** 连接表达式输入框：把机器状态与上下文投成 API 与各部件的属性。 */
 export function connectExpressionInput<T extends PropTypes>(
   service: Service<ExpressionInputSchema>,
   normalize: NormalizeProps<T>,
@@ -72,11 +73,14 @@ export function connectExpressionInput<T extends PropTypes>(
 
   /** 按条目顺序移高亮；焦点不动，列表跟着滚，否则长列表里高亮会跑出可视区。 */
   const highlightBy = (step: 1 | -1): void => {
+    // 没有条目可移
     if (items.length === 0)
       return
     const current = items.findIndex(item => item.key === highlighted)
     let next = current === -1 ? (step === 1 ? 0 : items.length - 1) : current + step
+    // 走出两端：不循环就停在原地，循环则绕到另一端
     if (next < 0 || next >= items.length) {
+      // 不循环：停在两端
       if (!loop)
         return
       next = (next + items.length) % items.length
@@ -104,6 +108,7 @@ export function connectExpressionInput<T extends PropTypes>(
     issues,
     segments,
     setValue: next => send({ type: 'VALUE.SET', value: next }),
+    // 在光标处插入；取不到输入框时当作在末尾
     insert: (text) => {
       const el = refs.get('getInputEl')()
       const end = context.get('value').length
@@ -197,9 +202,11 @@ export function connectExpressionInput<T extends PropTypes>(
         },
         // 回车、Tab 这类在 keydown 里已经办完事的按键不进来：那一刻值刚换过，照框里的旧文重取会把列表又弹回来
         'onKeyUp': (event: KeyboardEvent) => {
+          // 只有移动光标的键才重取光标处的名字
           if (CARET_KEYS.has(event.key))
             syncCaret(event.currentTarget as ExpressionInputEl)
         },
+        // 失焦：焦点没离开组件才算继续在用，否则收起补全并立即检查一次
         'onBlur': (event: FocusEvent) => {
           const el = event.currentTarget as HTMLElement
           const root = el.closest<HTMLElement>(parts.root.selector)
@@ -209,6 +216,7 @@ export function connectExpressionInput<T extends PropTypes>(
           send({ type: 'CLOSE', src: 'interact-outside' })
           send({ type: 'CHECK.RUN' })
         },
+        // 方向键移动高亮，Enter / Tab 接受高亮条目，Shift+Tab 收起，Escape 只拦截；Ctrl+Space 主动打开
         'onKeyDown': (event: KeyboardEvent) => {
           // 组合期间的按键属于输入法候选框，组件一律不接
           if (isComposingEvent(event) || disabled || readOnly)
@@ -233,6 +241,7 @@ export function connectExpressionInput<T extends PropTypes>(
             return
           }
           if (event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey)) {
+            // 有高亮：接受它并拦下默认动作；没有高亮：只收起，Enter 与 Tab 照常走
             if (highlighted != null) {
               event.preventDefault()
               send({ type: 'ITEM.SELECT', key: highlighted })
@@ -318,6 +327,7 @@ export function connectExpressionInput<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 点击条目：禁用或只读时不选
         'onClick': () => {
           if (disabled || readOnly)
             return
@@ -325,6 +335,7 @@ export function connectExpressionInput<T extends PropTypes>(
         },
         // 指针划过即高亮：不同步的话，鼠标停在 A 上、回车却接受了键盘高亮的 B
         'onPointerMove': () => {
+          // 指针划过的不是当前高亮：同步高亮到它
           if (!disabled && highlighted !== props.item.key)
             send({ type: 'ITEM.HIGHLIGHT', key: props.item.key })
         },

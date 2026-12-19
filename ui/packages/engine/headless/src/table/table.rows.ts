@@ -24,6 +24,7 @@ import type {
 export function expandableTableRows(rows: readonly TableRowDef[]): string[] {
   const seen = new Set<string>()
   const unique: TableRowDef[] = []
+  // 同一个 id 只认先出现的行
   for (const row of rows) {
     if (seen.has(row.id))
       continue
@@ -31,6 +32,7 @@ export function expandableTableRows(rows: readonly TableRowDef[]): string[] {
     unique.push(row)
   }
   const parents = new Set<string>()
+  // 记下被子行指向的父行（父行必须存在）
   for (const row of unique) {
     if (row.parentId != null && seen.has(row.parentId))
       parents.add(row.parentId)
@@ -53,6 +55,7 @@ export function flattenTableRows(
   // 先按定义序建父子。id 重复只认先出现的那一行，否则两行会在 DOM 上抢同一个 data-value
   const seen = new Set<string>()
   const unique: TableRowDef[] = []
+  // 同一个 id 只认先出现的行
   for (const row of rows) {
     if (seen.has(row.id))
       continue
@@ -64,15 +67,18 @@ export function flattenTableRows(
   // 解析过的父行 id：作者写的 parentId 可能指向不存在的行，这里记的是判过之后的那个
   const parentOf = new Map<string, string | null>()
   const roots: TableRowDef[] = []
+  // 建父子关系：父行不存在的子行按根行处理
   for (const row of unique) {
     // 父行不存在时按根行处理：吞掉这一行会让数据凭空少一条，比排错位置更难查
     const parent = row.parentId != null && seen.has(row.parentId) ? row.parentId : null
     parentOf.set(row.id, parent)
+    // 根行
     if (parent == null) {
       roots.push(row)
       continue
     }
     const list = childrenOf.get(parent)
+    // 这个父行已有孩子列表：追加，否则新建
     if (list)
       list.push(row)
     else
@@ -106,8 +112,10 @@ export function flattenTableRows(
         outline,
       })
 
+      // 没展开：不出子行与详情行
       if (!isExpanded)
         return
+      // 有子行：展开的是子行，递归往下排
       if (hasKids) {
         walk(kids, level + 1, outline)
         return
@@ -141,6 +149,7 @@ export function tableRowCanExpand(rows: readonly TableRowDef[], id: string): boo
   const seen = new Set<string>()
   let target: TableRowDef | undefined
   let hasKids = false
+  // 只看先出现的行：找目标行，并看有没有行把它当父
   for (const row of rows) {
     if (seen.has(row.id))
       continue
@@ -160,18 +169,21 @@ export function tableRowCanExpand(rows: readonly TableRowDef[], id: string): boo
 export function tableCascadeRoots(rows: readonly TableRowDef[]): CascadeNodeLike[] {
   interface Node { value: string, disabled?: boolean, children: Node[] }
   const nodes = new Map<string, Node>()
+  // 每个 id 建一个节点，重复的取先出现的
   for (const row of rows) {
     if (!nodes.has(row.id))
       nodes.set(row.id, { value: row.id, disabled: row.disabled, children: [] })
   }
   const roots: Node[] = []
   const placed = new Set<string>()
+  // 按定义序把节点挂到父节点下
   for (const row of rows) {
     if (placed.has(row.id))
       continue
     placed.add(row.id)
     const node = nodes.get(row.id)!
     const parent = row.parentId != null && row.parentId !== row.id ? nodes.get(row.parentId) : undefined
+    // 找到父节点：挂成孩子，否则当根
     if (parent)
       parent.children.push(node)
     else roots.push(node)
@@ -185,11 +197,14 @@ export function tableCascadeRoots(rows: readonly TableRowDef[]): CascadeNodeLike
  */
 export function tableCascadeSelectableLeaves(rows: readonly TableRowDef[]): string[] {
   const out: string[] = []
+  // 收集够得着的叶行
   const walk = (nodes: readonly CascadeNodeLike[]): void => {
     for (const node of nodes) {
+      // 禁用的行连同它的子树一起跳过
       if (node.disabled)
         continue
       const kids = node.children ?? []
+      // 没有子行：是叶行，收下；否则往下找
       if (kids.length === 0)
         out.push(node.value)
       else walk(kids)
@@ -206,10 +221,12 @@ export function tableCascadeSelectableLeaves(rows: readonly TableRowDef[]): stri
 export function tableSelectableRowIds(rows: readonly TableRowDef[]): string[] {
   const out: string[] = []
   const seen = new Set<string>()
+  // 同一个 id 只认先出现的行
   for (const row of rows) {
     if (seen.has(row.id))
       continue
     seen.add(row.id)
+    // 禁用的行不可选
     if (!row.disabled)
       out.push(row.id)
   }
@@ -226,6 +243,7 @@ export function tableSelectionIds(
   return [...new Set(selection === 'all' ? ids : selection)]
 }
 
+/** 这一行在选中集合里吗：裸 'all' 时全部算选中。 */
 export function tableRowSelected(selection: TableSelection, id: string): boolean {
   return selection === 'all' || selection.includes(id)
 }
@@ -238,11 +256,14 @@ export function tableSelectionState(
   selection: TableSelection,
   ids: readonly string[],
 ): TableSelectionState {
+  // 没有可选行：恒为未选
   if (ids.length === 0)
     return 'unchecked'
+  // 裸 'all'：全选
   if (selection === 'all')
     return 'checked'
   const hit = ids.filter(id => selection.includes(id)).length
+  // 一行都没选中
   if (hit === 0)
     return 'unchecked'
   return hit === ids.length ? 'checked' : 'indeterminate'
@@ -259,8 +280,10 @@ export function tableToggleRowSelection(
   ids: readonly string[],
 ): string[] {
   const current = tableSelectionIds(selection, ids)
+  // 不可选：原样返回
   if (mode === 'none')
     return current
+  // 已选中：取消选中
   if (current.includes(id))
     return current.filter(v => v !== id)
   return mode === 'single' ? [id] : [...current, id]
@@ -276,6 +299,7 @@ export function tableToggleSelectAll(
 ): string[] {
   const current = tableSelectionIds(selection, ids)
   const all = ids.length > 0 && ids.every(id => current.includes(id))
+  // 可选行已全选：只摘掉可选行（选中着的禁用行留着）；否则并入
   if (all)
     return current.filter(v => !ids.includes(v))
   return [...new Set([...current, ...ids])]

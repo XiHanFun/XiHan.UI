@@ -20,10 +20,12 @@ export function isSelfOrDescendant(
   dragged: TreeNodeMeta | undefined,
   target: TreeNodeMeta | undefined,
 ): boolean {
+  // 缺少节点信息：当作没有祖孙关系
   if (!dragged || !target)
     return false
   const from = dragged.indexPath
   const to = target.indexPath
+  // 目标层级比被拖节点浅：不可能是它的后代
   if (to.length < from.length)
     return false
   return from.every((seg, i) => seg === to[i])
@@ -42,8 +44,10 @@ export function isTreeDropAllowed(
   allowNodeDrop?: (details: TreeNodeMoveDetails) => boolean,
 ): boolean {
   const targetMeta = meta.get(target.targetValue)
+  // 目标不在树里：不合法
   if (!targetMeta)
     return false
+  // 落进自己或自己的后代会拖出环：不合法
   if (isSelfOrDescendant(meta.get(dragged), targetMeta))
     return false
   // 禁用只拦「放进去」：往一个禁用的分支里塞东西说不通，
@@ -52,6 +56,7 @@ export function isTreeDropAllowed(
   if (targetMeta.disabled && target.position === 'inside')
     return false
   const move = treeMoveOf(meta, dragged, target)
+  // 折算不出搬家（落点就是原位）：不合法
   if (!move)
     return false
   return allowNodeDrop ? allowNodeDrop(move) : true
@@ -73,6 +78,7 @@ export function treeMoveOf(
 ): TreeNodeMoveDetails | null {
   const draggedMeta = meta.get(dragged)
   const targetMeta = meta.get(target.targetValue)
+  // 找不到被拖节点或目标节点：折算不出
   if (!draggedMeta || !targetMeta)
     return null
 
@@ -91,10 +97,13 @@ export function treeMoveOf(
   const parent = targetMeta.parent
   // posInSet 从 1 起算，这里要 0 起算的下标
   let index = targetMeta.posInSet - 1 + (target.position === 'after' ? 1 : 0)
+  // 同一层内搬动：先摘后插，序号要修正
   if (draggedMeta.parent === parent) {
     const from = draggedMeta.posInSet - 1
+    // 被拖节点原在目标之前：摘掉自己后目标的序号少了一位
     if (from < index)
       index -= 1
+    // 修正后还是原位：不发空搬家
     if (from === index)
       return null
   }
@@ -104,6 +113,7 @@ export function treeMoveOf(
 /** 这个节点下面有几个孩子。元信息里没有直接的孩子数，按 parent 反查。 */
 function countChildren(meta: ReadonlyMap<string, TreeNodeMeta>, value: string): number {
   let count = 0
+  // 元信息里没有孩子数，按 parent 反查
   for (const node of meta.values()) {
     if (node.parent === value)
       count += 1
@@ -126,12 +136,15 @@ export function treeMoveCommand(
   intent: 'prev' | 'next' | 'outdent' | 'indent',
 ): DropTarget | null {
   const self = meta.get(value)
+  // 找不到被拖节点：没有落点
   if (!self)
     return null
   const at = siblings.indexOf(value)
+  // 不在同层兄弟列表里：没有落点
   if (at < 0)
     return null
 
+  // 前 / 后挪一格：落在前一个 / 后一个兄弟的之前 / 之后；已到头就没有落点
   if (intent === 'prev' || intent === 'next') {
     const neighbour = intent === 'prev' ? siblings[at - 1] : siblings[at + 1]
     return neighbour == null
@@ -154,6 +167,7 @@ export function treeMoveIntentFromKey(
   key: string,
   rtl: boolean,
 ): 'prev' | 'next' | 'outdent' | 'indent' | null {
+  // 上下键对应同层前后挪；左右键对应缩进 / 取消缩进（rtl 下对调）
   if (key === 'ArrowUp')
     return 'prev'
   if (key === 'ArrowDown')

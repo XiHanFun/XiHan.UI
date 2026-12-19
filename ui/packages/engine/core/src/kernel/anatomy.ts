@@ -24,8 +24,10 @@ export interface Anatomy<T extends string> {
  * @example createAnatomy('dialog', ['trigger', 'content']).build().content.attrs
  */
 export function createAnatomy<T extends string>(name: string, parts: readonly T[]): Anatomy<T> {
+  /** 按部件逐个生成属性（data-scope、data-part、挂载类）与选择器。 */
   const build = (): Readonly<Record<T, AnatomyPart>> => {
     const out = {} as Record<T, AnatomyPart>
+    // 每个部件一份
     for (const part of parts) {
       out[part] = {
         // class 是皮肤的挂载类（见 SCOPE_CLASS_PREFIX）；适配器把它与作者的 class 拼接，不覆盖

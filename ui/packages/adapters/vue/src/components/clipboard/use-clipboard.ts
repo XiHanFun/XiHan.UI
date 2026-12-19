@@ -19,6 +19,7 @@ export interface ClipboardContext {
   api: ComputedRef<ClipboardApi>
 }
 
+/** 建剪贴板：机器随 props 与回调更新，返回 api 与标题登记计数。 */
 export function useClipboard(
   props: ClipboardSchema['props'],
   callbacks: Pick<ClipboardSchema['props'], 'onStatusChange' | 'onCopyError'> = {},

@@ -54,6 +54,7 @@ export interface XhResizableRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<ResizableRootSlotProps>
 }
 
+/** 可调整尺寸根：并入全局配置后建机器，经上下文下发，渲染根容器并把尺寸、位移、调整状态交给插槽。 */
 export function XhResizableRoot({
   dimensions,
   defaultDimensions,

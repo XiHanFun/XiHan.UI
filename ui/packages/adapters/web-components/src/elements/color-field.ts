@@ -112,6 +112,7 @@ export class XhColorFieldElement extends XhElement {
 
   private readonly ctrl = new MachineController<ColorFieldSchema>(this, colorFieldMachine, () => this.machineProps())
 
+  /** 机器的 props：表单状态取元素自身与所在字段、fieldset 合并后的结果，其余取元素上的声明。 */
   private machineProps(): Partial<ColorFieldSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -155,22 +156,26 @@ export class XhColorFieldElement extends XhElement {
 
   /** 从外部写值：空串清空，无法解析的串保持原值；只受禁用、只读约束。状态机尚未建立时为空操作。 */
   setValue(next: string): void {
+    // 机器还没建好：忽略
     if (this.ctrl.service)
       connectColorField(this.ctrl.service, wcNormalize).setValue(next)
   }
 
   /** 执行清空意图，canClear 不成立时不做任何处理；无条件清空请使用 setValue('')。 */
   clear(): void {
+    // 机器还没建好：忽略
     if (this.ctrl.service)
       connectColorField(this.ctrl.service, wcNormalize).clear()
   }
 
   /** 提交输入框中的草稿（与回车 / 失焦同一路径）。 */
   commit(): void {
+    // 机器还没建好：忽略
     if (this.ctrl.service)
       connectColorField(this.ctrl.service, wcNormalize).commit()
   }
 
+  /** 把机器状态接到作者的节点上：根、标题、视觉盒、色块、输入、清空钮与隐藏输入；清空钮在不可清空时收起。 */
   protected wire(): void {
     const api = connectColorField(this.ctrl.service, wcNormalize)
 

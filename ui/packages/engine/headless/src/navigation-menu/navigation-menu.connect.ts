@@ -23,12 +23,15 @@ const parts = navigationMenuAnatomy.build()
 function toMeta(nodes: readonly NavigationMenuNode[], depth: number, seen: Set<string>): NavigationMenuNodeMeta[] {
   return nodes.map((node) => {
     const name = JSON.stringify(node.value)
+    // value 全树重复：直接报错，入口、面板与子级按 value 逐对互指，重了会指到同一个 id
     if (seen.has(node.value))
       throw new RangeError(`[xh] navigation-menu collection 的 value ${name} 重复：入口、面板与子级按 value 逐对互指，须全树唯一`)
     seen.add(node.value)
     const children = node.children ?? []
+    // 直达链接不能再带下一层
     if (node.href != null && children.length > 0)
       throw new RangeError(`[xh] navigation-menu 条目 ${name} 同时给了 href 与 children：直达链接没有下一层`)
+    // 面板与子级里的条目（depth ≥ 1）要么是链接、要么带一枝子级
     if (depth >= 1 && node.href == null && children.length === 0)
       throw new RangeError(`[xh] navigation-menu 条目 ${name} 既没有 href 也没有 children：面板与子级里的条目要么是链接、要么带一枝子级`)
     return {
@@ -42,6 +45,7 @@ function toMeta(nodes: readonly NavigationMenuNode[], depth: number, seen: Set<s
   })
 }
 
+/** 把导航菜单机器连成 DOM 属性与命令：返回状态读数和各部件的属性生成器。 */
 export function connectNavigationMenu<T extends PropTypes>(
   service: Service<NavigationMenuSchema>,
   normalize: NormalizeProps<T>,
@@ -70,6 +74,7 @@ export function connectNavigationMenu<T extends PropTypes>(
   // collection 推出的入口元信息：入口文本、禁用与直达去处都在这里定案，trigger / branch-trigger 部件只报 value
   const collection = toMeta(prop('collection') ?? [], 0, new Set())
   const metaOf = new Map<string, NavigationMenuNodeMeta>()
+  // 把 collection 摊平成 value → 元信息的查表，供 trigger 回查文本与禁用
   const index = (metas: readonly NavigationMenuNodeMeta[]): void => {
     for (const meta of metas) {
       metaOf.set(meta.value, meta)
@@ -111,11 +116,14 @@ export function connectNavigationMenu<T extends PropTypes>(
   const tabThroughSharedPanel = (event: KeyboardEvent): void => {
     const open = context.get('value') ?? null
     const from = scope.getActiveElement()
+    // 没有展开项、取不到焦点、事件已被处理、带修饰键或正在输入法组合：不插手 Tab
     if (open == null || !from || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing)
       return
     const stop = sharedPanelTabStop(scope, event.currentTarget as HTMLElement, open, from, event.shiftKey)
+    // 焦点不在「面板紧跟入口」的顺序里（面板就在入口隔壁）：交给浏览器默认的 Tab
     if (!stop)
       return
+    // 下一站在导航内：拦下默认行为，焦点直接落过去
     if ('focus' in stop) {
       event.preventDefault()
       focusItem(stop.focus)
@@ -147,6 +155,7 @@ export function connectNavigationMenu<T extends PropTypes>(
       'dir': prop('dir'),
       // 指针回到入口、面板或外壳里：撤销等待中的收起
       'onPointerenter': () => send({ type: 'POINTER.ENTER' }),
+      // 指针移出导航：交给机器等收起延时，期间回到导航里可撤销；焦点还在导航内时不收
       'onPointerleave': (event: PointerEvent) => {
         const root = event.currentTarget as HTMLElement
         // 焦点还在导航内时指针移出不收起，交给 focusout
@@ -154,6 +163,7 @@ export function connectNavigationMenu<T extends PropTypes>(
           return
         send({ type: 'POINTER.LEAVE' })
       },
+      // 焦点移出导航：去向不在导航内就收起
       'onFocusout': (event: FocusEvent) => {
         const root = event.currentTarget as HTMLElement
         const related = event.relatedTarget as Node | null
@@ -166,10 +176,12 @@ export function connectNavigationMenu<T extends PropTypes>(
       // 覆盖焦点在子级里、在面板内或仍在 trigger 上三种情形。层在场时这里不再动：冒泡上来的同一下
       // 再处理一遍，会越过刚收起的子级把整张面板也收掉
       'onKeydown': (event: KeyboardEvent) => {
+        // Tab 交给共享外壳的顺序处理；Escape 走下面的兜底
         if (event.key === 'Tab') {
           tabThroughSharedPanel(event)
           return
         }
+        // 只处理 Escape；没有展开项、或层在场（由消解层仲裁）时不动
         if (event.key !== 'Escape' || value == null || refs.get('layerDispose') != null)
           return
         // 焦点在展开的子级里：只收焦点所在的那一枝、焦点还给它的开关，外面几层与面板仍开着
@@ -230,14 +242,17 @@ export function connectNavigationMenu<T extends PropTypes>(
         'onPointerCancel': handlers.onPointerCancel,
         'onKeyUp': handlers.onKeyUp,
         'onBlur': handlers.onBlur,
+        // 指针进入入口：未禁用才通知机器（按延时展开或当场换项）
         'onPointerenter': () => {
           if (!disabled)
             send({ type: 'TRIGGER.POINTER', value: item.value })
         },
+        // 焦点落到入口：未禁用才通知机器（按延时展开或当场换项）
         'onFocus': () => {
           if (!disabled)
             send({ type: 'TRIGGER.FOCUS', value: item.value })
         },
+        // 点击入口：未禁用才切换开合
         'onClick': () => {
           if (!disabled)
             send({ type: 'TRIGGER.TOGGLE', value: item.value })
@@ -245,10 +260,12 @@ export function connectNavigationMenu<T extends PropTypes>(
         // 同一个 keydown 先过跟踪器再走导航：React 把 onKeydown 与 onKeyDown 归成同一个合成事件，两个键会互相覆盖
         'onKeydown': (event: KeyboardEvent) => {
           handlers.onKeyDown(event)
+          // 禁用的入口不响应方向键与开合键
           if (disabled)
             return
           // 轴跟随 orientation，异轴按键不拦默认行为
           const intent = navIntentFromKey(event, { axis: orientation, dir })
+          // 方向键命中：焦点在入口之间移动
           if (intent) {
             event.preventDefault()
             navigate(event.currentTarget as HTMLElement, item.value, intent)
@@ -331,12 +348,14 @@ export function connectNavigationMenu<T extends PropTypes>(
         'onPointerCancel': handlers.onPointerCancel,
         'onKeyUp': handlers.onKeyUp,
         'onBlur': handlers.onBlur,
+        // 点击子级开关：未禁用才切换这一枝的展开
         'onClick': () => {
           if (!disabled)
             send({ type: 'BRANCH.TOGGLE', value: item.value })
         },
         // 侧向弹出：悬停这一行即要弹出它的子级（禁用的弹不出，只收起同层别的），焦点落到这里即收起不在路上的子级
         'onPointerenter': (event: PointerEvent) => {
+          // 只有侧向弹出才响应悬停
           if (!branchPopout)
             return
           const chain = branchChainOf(event.currentTarget as HTMLElement)
@@ -347,6 +366,7 @@ export function connectNavigationMenu<T extends PropTypes>(
           if (branchPopout && isOpen)
             send({ type: 'BRANCH.EXIT', value: item.value, point: pointOf(event) })
         },
+        // 侧向弹出时焦点落到这个开关：机器据此收起不在它路上的子级
         'onFocus': (event: FocusEvent) => {
           if (branchPopout)
             send({ type: 'BRANCH.FOCUS', path: [...branchChainOf(event.currentTarget as HTMLElement), item.value] })
@@ -429,6 +449,7 @@ export function connectNavigationMenu<T extends PropTypes>(
           if (branchPopout)
             send({ type: 'BRANCH.HOVER', path: branchChainOf(event.currentTarget as HTMLElement), point: pointOf(event) })
         },
+        // 侧向弹出时焦点落到链接：同理收起不在它路上的子级
         'onFocus': (event: FocusEvent) => {
           if (branchPopout)
             send({ type: 'BRANCH.FOCUS', path: branchChainOf(event.currentTarget as HTMLElement) })

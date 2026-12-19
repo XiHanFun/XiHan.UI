@@ -29,9 +29,11 @@ export interface WaterfallStep {
 export function waterfall(values: readonly (number | null | undefined)[], totals: readonly boolean[] = []): (WaterfallStep | null)[] {
   let running = 0
   return values.map((raw, i) => {
+    // 小计一步：从 0 画到当前累计值，涨跌看累计值的正负
     if (totals[i]) {
       return { base: 0, end: running, value: running, total: true, trend: running < 0 ? 'fall' : 'rise' }
     }
+    // 缺失值的一步不画，也不改累计
     if (!isPresent(raw))
       return null
     const base = running
@@ -65,9 +67,11 @@ export interface BoxplotStats {
  */
 export function boxplotStats(values: Iterable<number | null | undefined>, options: { whisker?: number } = {}): BoxplotStats | null {
   const k = options.whisker ?? 1.5
+  // 须线倍数不能为负
   if (!(k >= 0))
     throw invalidArgument('须线倍数必须是非负数', { whisker: k })
   const sorted = [...values].filter(isPresent).sort((a, b) => a - b)
+  // 没有有效值
   if (sorted.length === 0)
     return null
   const q1 = quantileSorted(sorted, 0.25)!
@@ -78,6 +82,7 @@ export function boxplotStats(values: Iterable<number | null | undefined>, option
   const highFence = q3 + k * iqr
   const inside = sorted.filter(v => v >= lowFence && v <= highFence)
   let total = 0
+  // 求和用于算均值
   for (const v of sorted)
     total += v
   return {
@@ -107,6 +112,7 @@ const KERNELS: Record<KernelName, (u: number) => number> = {
 /** Silverman 经验带宽：0.9 · min(σ, IQR / 1.34) · n^(−1/5)；数据全相等时退回 1。 */
 export function silvermanBandwidth(values: readonly number[]): number {
   const sorted = values.filter(isPresent).sort((a, b) => a - b)
+  // 样本太少：带宽取 1
   if (sorted.length < 2)
     return 1
   const sigma = deviation(sorted) ?? 0
@@ -127,9 +133,11 @@ export interface DensityPoint {
  */
 export function kde(values: Iterable<number | null | undefined>, options: { bandwidth?: number, kernel?: KernelName, points?: number, extent?: readonly [number, number] } = {}): DensityPoint[] {
   const data = [...values].filter(isPresent)
+  // 没有数据
   if (data.length === 0)
     return []
   const bandwidth = options.bandwidth ?? silvermanBandwidth(data)
+  // 带宽必须是正数
   if (!(bandwidth > 0))
     throw invalidArgument('带宽必须是正数', { bandwidth })
   const count = Math.max(2, Math.floor(options.points ?? 40))
@@ -137,9 +145,11 @@ export function kde(values: Iterable<number | null | undefined>, options: { band
   const lo = options.extent?.[0] ?? Math.min(...data) - bandwidth
   const hi = options.extent?.[1] ?? Math.max(...data) + bandwidth
   const out: DensityPoint[] = []
+  // 逐个取样点求密度
   for (let i = 0; i < count; i++) {
     const x = lo + ((hi - lo) * i) / (count - 1)
     let sum = 0
+    // 把每个数据点经核函数的贡献累加
     for (const v of data)
       sum += kernel((x - v) / bandwidth)
     out.push({ value: x, density: sum / (data.length * bandwidth) })
@@ -161,10 +171,12 @@ export interface LinearFit {
 export function linearRegression(points: readonly { readonly x: number | null | undefined, readonly y: number | null | undefined }[]): LinearFit | null {
   const valid = points.filter((p): p is { x: number, y: number } => isPresent(p.x) && isPresent(p.y))
   const n = valid.length
+  // 不足两个有效点
   if (n < 2)
     return null
   let mx = 0
   let my = 0
+  // 先求 x、y 的均值
   for (const p of valid) {
     mx += p.x
     my += p.y
@@ -174,11 +186,13 @@ export function linearRegression(points: readonly { readonly x: number | null | 
   let sxx = 0
   let sxy = 0
   let syy = 0
+  // 再累计 x 的离差平方和、x 与 y 的协方差和、y 的离差平方和
   for (const p of valid) {
     sxx += (p.x - mx) ** 2
     sxy += (p.x - mx) * (p.y - my)
     syy += (p.y - my) ** 2
   }
+  // x 全相等：斜率不存在
   if (sxx === 0)
     return null
   const slope = sxy / sxx
@@ -193,15 +207,19 @@ export function linearRegression(points: readonly { readonly x: number | null | 
  */
 export function movingAverage(values: readonly (number | null | undefined)[], window: number): (number | null)[] {
   const size = Math.floor(window)
+  // 窗口必须是正整数
   if (!(size >= 1))
     throw invalidArgument('移动平均的窗口必须是正整数', { window })
   return values.map((_, i) => {
+    // 前面凑不满一个窗口的位置没有值
     if (i + 1 < size)
       return null
     let sum = 0
     let count = 0
+    // 窗口 [i - size + 1, i] 里逐个累加
     for (let k = i - size + 1; k <= i; k++) {
       const v = values[k]
+      // 缺失值跳过
       if (isPresent(v)) {
         sum += v
         count += 1

@@ -56,6 +56,7 @@ function patternAttr(slot: number | null, other: boolean): string | undefined {
   return other || slot == null ? undefined : String(slot)
 }
 
+/** 饼图的连接层：从机器状态与管线算出场景、图例、中心与提示框，并把指针、键盘、焦点与图例的事件送回机器。 */
 export function connectPieChart<T extends PropTypes>(
   service: Service<PieChartSchema>,
   normalize: NormalizeProps<T>,
@@ -115,6 +116,7 @@ export function connectPieChart<T extends PropTypes>(
 
   /** 提示框的落点：指针触发时取指针位置，键盘与联动取扇区的锚点。 */
   const tip = ((): ReturnType<typeof placeChartTooltip> | null => {
+    // 没有激活的扇区，或还没量出尺寸：不出提示框
     if (!details || !size)
       return null
     const hover = context.get('hover')
@@ -125,9 +127,11 @@ export function connectPieChart<T extends PropTypes>(
   /** 指针在绘图区里的坐标：按绘图区的实际显示尺寸换算，祖先有缩放时也对得上。 */
   const pointerAt = (event: PointerEvent | MouseEvent): { x: number, y: number } | null => {
     const el = event.currentTarget as Element | null
+    // 事件目标丢了，或还没量出尺寸：换算不了坐标
     if (!el || !size)
       return null
     const rect = el.getBoundingClientRect()
+    // 绘图区被隐藏（宽或高为 0）：换算不了坐标
     if (rect.width === 0 || rect.height === 0)
       return null
     return {
@@ -141,8 +145,10 @@ export function connectPieChart<T extends PropTypes>(
     return slice ? String(pieKeyOf(slice)) : null
   }
 
+  // 把某个扇区记为键盘焦点；focus 为 true 时同时移动真实焦点，visible 决定要不要画焦点环
   const focusTo = (ref: ChartDatumRef, visible: boolean, focus: boolean): void => {
     const key = keyOfRef(ref)
+    // 引用对不上任何扇区：不处理
     if (key != null)
       send({ type: 'DATUM.FOCUS', ref, key, focus, visible })
   }
@@ -264,11 +270,14 @@ export function connectPieChart<T extends PropTypes>(
       'width': size?.width,
       'height': size?.height,
       'viewBox': size ? `0 0 ${size.width} ${size.height}` : undefined,
+      // 指针移动：命中扇区就记下悬停（扇区与指针坐标），没命中就清掉悬停
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
         const hit = at ? pieHitTest(model, at.x, at.y, event.pointerType) : null
         const key = hit ? keyOfRef(hit) : null
+        // 没命中任何扇区
         if (!hit || !at || key == null) {
+          // 原来就没有悬停：不必再发清除
           if (context.get('hover') != null)
             send({ type: 'HOVER.CLEAR' })
           return
@@ -278,12 +287,15 @@ export function connectPieChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
+      // 点击：只有指针正悬停在某个扇区上才算按下，把它的详情送出去
       'onClick': () => {
         const hover = context.get('hover')
         const pressed = hover ? pieDetails(model, hover.ref, translations) : null
+        // 悬停着扇区才触发
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },
+      // 键盘：Escape 收起提示框，Enter / 空格按下当前聚焦的扇区，方向键与翻页键在可见扇区间移动焦点
       'onKeyDown': (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           // 不 preventDefault：外层浮层的关闭仍归它自己
@@ -291,8 +303,10 @@ export function connectPieChart<T extends PropTypes>(
             send({ type: 'DISMISS' })
           return
         }
+        // Enter / 空格：只按下当前聚焦在绘图区内的扇区
         if (event.key === 'Enter' || event.key === ' ') {
           const own = focused && focusWithin ? pieDetails(model, focused, translations) : null
+          // 焦点不在某个扇区上：不处理，放行给页面
           if (!own)
             return
           event.preventDefault()
@@ -306,17 +320,21 @@ export function connectPieChart<T extends PropTypes>(
         // 键归绘图区管就先拦下：走到头没处可去时也不该让页面跟着滚
         event.preventDefault()
         const next = pieNavTarget(model, focused && focusWithin ? focused : anchor, intent)
+        // 走到头没有下一个扇区：焦点不动
         if (next)
           focusTo(next, true, true)
       },
+      // 焦点进入某个扇区：记为键盘焦点，:focus-visible 命中时才画焦点环；焦点落在绘图区自身或其他节点时忽略
       'onFocusIn': (event: FocusEvent) => {
         const target = event.target as Element
         const visible = typeof target.matches === 'function' && target.matches(':focus-visible')
         const key = target.getAttribute('data-key')
         const slice = model.derived.visible.find(s => `slice:${s.id}` === key)
+        // 找得到对应的可见扇区才记
         if (slice)
           focusTo({ seriesId: slice.id, index: slice.other ? -1 : slice.rows[0]! }, visible, false)
       },
+      // 焦点离开绘图区：绘图区内部换焦点不算离场，真的离开才通知机器；settle 表示焦点没有去往任何元素
       'onFocusOut': (event: FocusEvent) => {
         // 绘图区内部换焦点不算离场，提示框要跟着焦点继续显示
         if (contains(event.currentTarget as Element, event.relatedTarget as Node | null))
@@ -347,6 +365,7 @@ export function connectPieChart<T extends PropTypes>(
       'd': pattern.path,
     }),
 
+    // 把一个场景标记换算成属性：文字标记按标签位置写文字属性，扇区带可及名与焦点序，其余（引导线、焦点环）只作装饰
     getMarkProps: (mark) => {
       const part = parts[mark.part as keyof typeof parts]
       // 焦点环与引导线由 Chart 家族配方画：投影家族部件名
@@ -356,6 +375,7 @@ export function connectPieChart<T extends PropTypes>(
       const reveal = at == null
         ? {}
         : { 'data-drawing': '', 'style': { '--xh-_chart-reveal-at': at.toFixed(3) } }
+      // 文字标记：数据标签，落在内侧时带上所属扇区的色槽
       if (mark.kind === 'text') {
         const text = mark as TextMark
         const id = mark.key.slice('label:'.length)
@@ -397,6 +417,7 @@ export function connectPieChart<T extends PropTypes>(
         props['data-key'] = mark.key
         props['data-series-id'] = ref?.seriesId
         props['data-xh-chart-slot'] = slice ? slotAttr(slice.slot, slice.other) : undefined
+        // 扇区有对应的规格才套纹理样式
         if (slice)
           Object.assign(props, patternStyle(slice.slot, slice.other))
         props['data-dimmed'] = dataAttr(emphasis != null && ref != null && emphasis !== ref.seriesId)
@@ -404,6 +425,7 @@ export function connectPieChart<T extends PropTypes>(
       }
       else {
         props['aria-hidden'] = true
+        // 引导线：随悬停淡出并带上入场淡入的延迟
         if (mark.part === 'leader-line') {
           const id = mark.key.slice('leader:'.length)
           props['data-dimmed'] = dataAttr(emphasis != null && emphasis !== id)

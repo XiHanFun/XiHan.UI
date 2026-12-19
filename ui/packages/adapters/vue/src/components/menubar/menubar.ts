@@ -46,6 +46,7 @@ type MenubarProps = MenubarSchema['props']
 function useMenubarPart(register: MenubarPartRegistry, value: () => string): (el: HTMLElement | null) => void {
   const node = ref<HTMLElement | null>(null)
   watch(value, (next, prev) => {
+    // 身份没变：不用迁移登记
     if (next === prev)
       return
     register(prev, null)
@@ -61,7 +62,6 @@ function useMenubarPart(register: MenubarPartRegistry, value: () => string): (el
 /** 默认插槽的载荷：当前展开的菜单项、是否有菜单展开，以及切换展开项的命令。 */
 export type MenubarRootSlotProps = Pick<MenubarApi, 'value' | 'open' | 'setValue' | 'checkboxValue' | 'radioValue' | 'setCheckboxValue' | 'setRadioValue'>
 
-/** role=menubar 根节点：trigger 的 roving tabindex 作用域，各菜单浮层也挂在其内 */
 /** 代铺条目时可逐槽接管的三个插槽；三个都不写即完全按数据铺。 */
 export interface MenubarItemSlots {
   /** 只填条目的文字槽，其余槽照旧由数据铺。 */
@@ -72,6 +72,7 @@ export interface MenubarItemSlots {
   ['item-suffix']?: (node: MenubarNodeMeta) => VNode[]
 }
 
+/** role=menubar 根节点：trigger 的 roving tabindex 作用域，各菜单浮层也挂在其内。 */
 export const XhMenubarRoot = defineComponent({
   name: 'XhMenubarRoot',
   // 缺省值由机器与 connect 决定；普通类型省略 default，Boolean 显式保留 undefined
@@ -111,6 +112,7 @@ export const XhMenubarRoot = defineComponent({
     /** 只接管行尾那一格（计数、徽标、次级图标），其余槽照旧由数据铺 */
     'item-suffix'?: (node: MenubarNodeMeta) => VNode[]
   }>,
+  // 先把 emits 接成机器回调，建好菜单栏上下文并下发；渲染根节点时有默认插槽就把展开项与勾选状态交给它，没有则按标准结构铺整套
   setup(props, { slots, emit }) {
     const notifyValue: MenubarProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -154,6 +156,7 @@ export const XhMenubarTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 登记入口节点；入口持有焦点时 value 变了要重报，卸载时上报菜单栏失焦；渲染 button，asChild 时合到作者的子节点上
   setup(props, { slots, attrs }) {
     const ctx = useMenubarContext()
     // trigger 同时作为定位锚点与焦点归还目标
@@ -161,11 +164,14 @@ export const XhMenubarTrigger = defineComponent({
     // 本入口持有焦点时，value 变更重报焦点入口，卸载时上报菜单栏失焦
     const triggerEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const { service } = ctx
+      // 根机器已停机：不再送事件
       if (service.getStatus() !== 'Started')
         return
+      // 只有本入口此刻持有焦点才按新 value 重报入口焦点，并带上禁用声明
       if (triggerEl.value && service.scope.getActiveElement() === triggerEl.value)
         service.send({ type: 'TRIGGER.FOCUS', value: next, disabled: props.disabled })
     })
@@ -190,6 +196,7 @@ export const XhMenubarTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'menubar')
+        // 子节点不是恰好一个时 mergeIntoChild 会直接抛错；这里只是兜底，没拿到合并结果就退回自己的 button
         if (merged)
           return merged
       }
@@ -207,6 +214,7 @@ export const XhMenubarPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 向内部 content 提供本菜单的身份与回写口；登记定位层节点；把定位层搬到 portal 落点并挂自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useMenubarContext()
     const menu = computed<MenubarContentProps>(() => ({ value: props.value }))
@@ -235,9 +243,11 @@ export const XhMenubarContent = defineComponent({
     // 缺省时沿用外层 positioner 提供的身份，无 positioner 时必填
     value: { type: String },
   },
+  // 渲染菜单内容：身份取自身 value 或外层 positioner；收起跟着退场闸门走，呈现状态上报机器并回写给 positioner
   setup(props, { slots }) {
     const ctx = useMenubarContext()
     const inherited = useMenubarMenuContext()
+    // 既没写 value 又不在 positioner 里：不知道属于哪张菜单，报错
     if (props.value == null && !inherited)
       throw new Error('[xh] XhMenubarContent 必须写在 XhMenubarPositioner 内，或自带 value')
     const menu = computed<MenubarContentProps>(() => ({ value: props.value ?? inherited!.menu.value.value }))
@@ -247,11 +257,15 @@ export const XhMenubarContent = defineComponent({
     const contentRef = ref<HTMLElement | null>(null)
     let presence: PresenceHandle | null = null
     let presenceValue: string | null = null
+    // 上报退场闸门的呈现事件：机器已启动就当场送，否则排到微任务再送
     const sendPresence = (event: MenubarSchema['event']): void => {
+      // 微任务里再确认一次，机器仍未运行就丢弃
       const deliver = (): void => {
+        // 机器仍在运行才送；已停机就丢弃
         if (ctx.service.getStatus() === 'Started')
           ctx.service.send(event)
       }
+      // 机器已在运行：当场送；否则排到微任务
       if (ctx.service.getStatus() === 'Started')
         deliver()
       else
@@ -261,11 +275,13 @@ export const XhMenubarContent = defineComponent({
       config: typeof document === 'undefined' ? null : createRuntimeConfig(),
       isOpen: () => (ctx.api.value.getContentProps(menu.value)).hidden !== true,
       contentRef,
+      // 记下最近一次的呈现句柄与所属菜单，再按变化上报机器
       onPresence: (next) => {
         const previous = presence
         const previousValue = presenceValue
         presence = next
         presenceValue = next ? menu.value.value : null
+        // 呈现中：登记当前菜单的句柄；呈现撤掉而之前登记过：按上一次的菜单 value 注销
         if (next)
           sendPresence({ type: 'PRESENCE.SET', value: presenceValue!, presence: next, connected: true })
         else if (previous && previousValue != null)
@@ -287,6 +303,7 @@ export const XhMenubarContent = defineComponent({
       // 播不出来），所以真正的收起落成内联 display
       hidden: !visible.value || undefined,
       style: visible.value ? undefined : { display: 'none' },
+      // 记下 content 节点并登记，同时回写给外层 positioner 配自绘条
       ref: (el: unknown) => {
         contentRef.value = el as HTMLElement | null
         setEl(el as HTMLElement | null)
@@ -303,6 +320,7 @@ export const XhMenubarGroup = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 把组标识放进上下文，渲染成分组容器
   setup(props, { slots }) {
     const ctx = useMenubarContext()
     const group = computed<MenubarGroupProps>(() => ({ value: props.value }))
@@ -316,6 +334,7 @@ export const XhMenubarRadioGroup = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 把组标识放进上下文，渲染成单选分组容器（多带 data-value）
   setup(props, { slots }) {
     const ctx = useMenubarContext()
     const group = computed<MenubarGroupProps>(() => ({ value: props.value }))
@@ -326,6 +345,7 @@ export const XhMenubarRadioGroup = defineComponent({
 
 export const XhMenubarGroupLabel = defineComponent({
   name: 'XhMenubarGroupLabel',
+  // 取所属分组的标识，渲染成分组标题
   setup(_, { slots }) {
     const ctx = useMenubarContext()
     const { group } = useMenubarGroupContext()
@@ -354,11 +374,14 @@ function menubarItemSetup(kind: 'item' | 'checkbox' | 'radio'): (props: Readonly
     // 本条目持有焦点时，value 变更重报焦点条目，卸载时上报焦点丢失
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const { service } = ctx
+      // 根机器已停机：不再送事件
       if (service.getStatus() !== 'Started')
         return
+      // 只有本节点此刻持有焦点才按新 value 重报，别的条目的焦点不受影响
       if (itemEl.value && service.scope.getActiveElement() === itemEl.value)
         service.send({ type: 'ITEM.FOCUS', value: next })
     })
@@ -389,6 +412,7 @@ export const XhMenubarRadioItem = defineComponent({ name: 'XhMenubarRadioItem', 
 
 export const XhMenubarItemText = defineComponent({
   name: 'XhMenubarItemText',
+  // 取所属条目的声明，渲染成条目文字格
   setup(_, { slots }) {
     const ctx = useMenubarContext()
     const { item } = useMenubarItemContext()
@@ -398,6 +422,7 @@ export const XhMenubarItemText = defineComponent({
 
 export const XhMenubarItemIndicator = defineComponent({
   name: 'XhMenubarItemIndicator',
+  // 取所属条目的声明，渲染成选中对号格
   setup(_, { slots }) {
     const ctx = useMenubarContext()
     const { item } = useMenubarItemContext()
@@ -408,6 +433,7 @@ export const XhMenubarItemIndicator = defineComponent({
 /** 条目中的副文本，排在文字下一行 */
 export const XhMenubarItemDescription = defineComponent({
   name: 'XhMenubarItemDescription',
+  // 取所属条目的声明，渲染成说明格
   setup(_, { slots }) {
     const ctx = useMenubarContext()
     const { item } = useMenubarItemContext()
@@ -418,6 +444,7 @@ export const XhMenubarItemDescription = defineComponent({
 /** 条目文字之前的图标格；装饰态，读屏从条目文字取意 */
 export const XhMenubarItemIcon = defineComponent({
   name: 'XhMenubarItemIcon',
+  // 取所属条目的声明，渲染成行首图标格
   setup(_, { slots }) {
     const ctx = useMenubarContext()
     const { item } = useMenubarItemContext()
@@ -428,6 +455,7 @@ export const XhMenubarItemIcon = defineComponent({
 /** 条目中的快捷键提示，贴行尾；纯装饰，读屏从条目文字取意 */
 export const XhMenubarItemShortcut = defineComponent({
   name: 'XhMenubarItemShortcut',
+  // 取所属条目的声明，渲染成快捷键提示格
   setup(_, { slots }) {
     const ctx = useMenubarContext()
     const { item } = useMenubarItemContext()
@@ -438,6 +466,7 @@ export const XhMenubarItemShortcut = defineComponent({
 /** 条目行尾的作者内容（计数、徽标、次级图标）；家族只管落位，不规定字号与颜色 */
 export const XhMenubarItemSuffix = defineComponent({
   name: 'XhMenubarItemSuffix',
+  // 取所属条目的声明，渲染成行尾格
   setup(_, { slots }) {
     const ctx = useMenubarContext()
     const { item } = useMenubarItemContext()
@@ -448,9 +477,11 @@ export const XhMenubarItemSuffix = defineComponent({
 /** 指向本菜单锚点的箭头，纯装饰；须写在同一菜单的 positioner 中 */
 export const XhMenubarArrow = defineComponent({
   name: 'XhMenubarArrow',
+  // 取外层 positioner 提供的所属菜单，渲染箭头
   setup() {
     const ctx = useMenubarContext()
     const menu = useMenubarMenuContext()
+    // 不在 positioner 里：不知道指向哪张菜单，报错
     if (!menu)
       throw new Error('[xh] XhMenubarArrow 必须用在 XhMenubarPositioner 内')
     return () => h('div', ctx.api.value.getArrowProps(menu.menu.value))
@@ -459,6 +490,7 @@ export const XhMenubarArrow = defineComponent({
 
 export const XhMenubarSeparator = defineComponent({
   name: 'XhMenubarSeparator',
+  // 渲染分隔线
   setup() {
     const ctx = useMenubarContext()
     return () => h('div', ctx.api.value.getSeparatorProps())
@@ -509,9 +541,11 @@ export const XhMenubarSub = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: MenubarSubSlotProps) => VNode[]
   }>,
+  // 起一台子菜单模式的机器覆盖本子树的菜单上下文；所属菜单收起时本层跟着收；没写默认插槽就铺子层的标准结构
   setup(props, { slots, emit }) {
     const parent = useMenubarContext()
     const owner = useMenubarMenuContext()
+    // 不在 positioner 里：不知道属于哪张菜单，报错
     if (!owner)
       throw new Error('[xh] MenubarSub 必须用在 XhMenubarPositioner 内')
     // 子层跑的是一台子菜单模式的 menu 机器：菜单栏那台是单机器单锚点，装不下第二层
@@ -536,6 +570,7 @@ export const XhMenubarSub = defineComponent({
     provideMenubarSub({ parent, value: props.value, disabled: props.disabled })
     // 所属那张菜单收起时本层跟着收，层层传导
     watch(() => parent.api.value.isOpen(owner.menu.value.value), (open) => {
+      // 所属那张菜单已经收起：把本层也收掉
       if (!open)
         sub.api.value.setOpen(false)
     })
@@ -547,6 +582,7 @@ export const XhMenubarSub = defineComponent({
 
 export const XhMenubarSubTrigger = defineComponent({
   name: 'XhMenubarSubTrigger',
+  // 触发条目既是所属菜单里的一条，又是子层的触发器：两份属性按子先父后合并，并作为子菜单的定位锚点
   setup(_, { slots }) {
     const handle = useMenubarSubContext()
     const sub = useMenuContext()
@@ -593,6 +629,7 @@ const MenubarStructureItem = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 按所属菜单里记的 kind 选勾选、单选或普通条目部件，并带上 closeOnSelect
   setup(props, { slots }) {
     const ctx = useMenubarContext()
     const owner = useMenubarMenuContext()
@@ -610,6 +647,7 @@ const MenubarStructureGroup = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 所属菜单里有单选条目就用单选分组，否则用普通分组
   setup(props, { slots }) {
     const ctx = useMenubarContext()
     const owner = useMenubarMenuContext()
@@ -648,6 +686,7 @@ function renderDefaultStructure(api: MenubarApi, itemSlots: MenubarItemSlots): V
   const nodes = menubarStructure(api, { slotted: name => itemSlots[name as keyof MenubarItemSlots] != null })
   return renderStructure(nodes, MENUBAR_PARTS, (node: StructureNode) => {
     const name = node.slot?.name
+    // 不是三个可接管的槽名：交回默认铺法
     if (name !== 'item' && name !== 'item-prefix' && name !== 'item-suffix')
       return undefined
     const meta = node.data as MenubarNodeMeta | undefined

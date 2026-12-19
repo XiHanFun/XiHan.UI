@@ -14,6 +14,7 @@ import { formPathEntries, getFormPathValue, setFormPathValue } from './form.path
 
 /** 往一个嵌套对象里按路径写值：沿途的容器都复制一份再改，缺的按下一段是不是数字补数组或对象。 */
 function writeIn(target: unknown, path: readonly FormPathSegment[], value: unknown): unknown {
+  // 路径走完：落下这个值
   if (path.length === 0)
     return value
   const [head, ...rest] = path as [FormPathSegment, ...FormPathSegment[]]
@@ -31,6 +32,7 @@ function writeIn(target: unknown, path: readonly FormPathSegment[], value: unkno
  */
 export function formSchemaInput(values: FormValues): Record<string, unknown> {
   let out: Record<string, unknown> = { ...values }
+  // 数组路径（多段）按段写进嵌套结构，字符串字段名已在上面按键带入
   for (const [path, value] of formPathEntries(values)) {
     if (typeof path !== 'string')
       out = writeIn(out, path, value) as Record<string, unknown>
@@ -41,6 +43,7 @@ export function formSchemaInput(values: FormValues): Record<string, unknown> {
 /** 一个问题指向的字段：一段的字符串路径即字段名，多段即数组路径；没有路径（或认不出）的记在空字段名下。 */
 export function formIssuePath(issue: FormStandardIssue): FormPath {
   const segments: FormPathSegment[] = []
+  // 逐段取键：认不出的段（既不是字符串也不是有限数字）整条记在空字段名下
   for (const raw of issue.path ?? []) {
     const key = typeof raw === 'object' && raw !== null ? raw.key : raw
     if (typeof key === 'string' || (typeof key === 'number' && Number.isFinite(key)))
@@ -48,6 +51,7 @@ export function formIssuePath(issue: FormStandardIssue): FormPath {
     else
       return ''
   }
+  // 没有路径：记在空字段名下
   if (segments.length === 0)
     return ''
   return segments.length === 1 && typeof segments[0] === 'string' ? segments[0] : segments
@@ -56,8 +60,10 @@ export function formIssuePath(issue: FormStandardIssue): FormPath {
 /** schema 的问题折成错误表：同一个字段报了几条只留第一条。 */
 export function formSchemaErrors(result: FormStandardResult<unknown>): FormErrorPatch {
   let errors: FormErrorPatch = {}
+  // 逐个问题折进错误表
   for (const issue of result.issues ?? []) {
     const path = formIssuePath(issue)
+    // 同一字段已有文案就不再覆盖
     if (!getFormPathValue(errors, path))
       errors = setFormPathValue(errors, path, issue.message)
   }
@@ -69,7 +75,9 @@ type FormValidate = (values: FormValues) => FormErrorPatch | Promise<FormErrorPa
 /** 两份错误表并成一份：后一份（作者的 validate）有文案的字段盖过前一份（schema）。 */
 function overlay(base: FormErrorPatch, top: FormErrorPatch): FormErrorPatch {
   let out = base
+  // 逐条叠上去
   for (const [path, message] of formPathEntries(top)) {
+    // 只叠有文案的
     if (message)
       out = setFormPathValue(out, path, message)
   }
@@ -81,6 +89,7 @@ export function formValidateWithSchema(schema: FormStandardSchema, validate: For
   return (values) => {
     const checked = schema['~standard'].validate(formSchemaInput(values))
     const own = validate?.(values)
+    // 任何一边是异步就等两边都落定再并，否则同步并
     if (checked instanceof Promise || own instanceof Promise)
       return Promise.all([checked, own]).then(([result, patch]) => overlay(formSchemaErrors(result), patch ?? {}))
     return overlay(formSchemaErrors(checked), own ?? {})

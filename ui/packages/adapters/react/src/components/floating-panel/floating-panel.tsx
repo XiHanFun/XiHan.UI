@@ -56,6 +56,7 @@ export interface XhFloatingPanelRootProps extends Omit<ComponentPropsWithRef<'di
   children?: SlotChildren<FloatingPanelRootSlotProps>
 }
 
+/** 浮动面板的根：建好机器并经上下文分发给各部件，根节点接上机器宿主 ref；children 拿到面板当前状态与命令。 */
 export function XhFloatingPanelRoot({
   open,
   defaultOpen,
@@ -188,6 +189,7 @@ export function XhFloatingPanelContent({ children, ...rest }: XhFloatingPanelCon
 }
 
 export interface XhFloatingPanelHeaderProps extends ComponentPropsWithRef<'div'> {}
+/** 标题栏：承载标题、拖动把手与窗口按钮的容器。 */
 export function XhFloatingPanelHeader({ children, ...rest }: XhFloatingPanelHeaderProps): ReactNode {
   const ctx = useFloatingPanelContext()
   return (
@@ -198,6 +200,7 @@ export function XhFloatingPanelHeader({ children, ...rest }: XhFloatingPanelHead
 }
 
 export interface XhFloatingPanelTitleProps extends ComponentPropsWithRef<'h2'> {}
+/** 面板标题：渲出来就登记在场，内容面的 aria-labelledby 只在标题真在场时才指过来。 */
 export function XhFloatingPanelTitle({ children, ...rest }: XhFloatingPanelTitleProps): ReactNode {
   const ctx = useFloatingPanelContext()
   useTitleDescriptionPart(ctx.presence, 'title')
@@ -209,6 +212,7 @@ export function XhFloatingPanelTitle({ children, ...rest }: XhFloatingPanelTitle
 }
 
 export interface XhFloatingPanelDragTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 拖动把手：按下开始拖动，聚焦后方向键推动面板，Enter / Space 送回初始落点。 */
 export function XhFloatingPanelDragTrigger({ children, ...rest }: XhFloatingPanelDragTriggerProps): ReactNode {
   const ctx = useFloatingPanelContext()
   return (
@@ -241,6 +245,7 @@ export interface XhFloatingPanelWindowStateTriggerProps extends ComponentPropsWi
   /** 按下它切换到哪个形态；已处于该形态时再按一次回到常规。 */
   windowState: FloatingPanelWindowState
 }
+/** 窗口形态按钮：按下切到 windowState 指定的形态，已处于该形态时再按回到常规。 */
 export function XhFloatingPanelWindowStateTrigger({
   windowState,
   children,
@@ -260,6 +265,7 @@ export function XhFloatingPanelWindowStateTrigger({
 }
 
 export interface XhFloatingPanelCloseTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 关闭按钮：按下收起面板。 */
 export function XhFloatingPanelCloseTrigger({ children, ...rest }: XhFloatingPanelCloseTriggerProps): ReactNode {
   const ctx = useFloatingPanelContext()
   return (
@@ -270,6 +276,7 @@ export function XhFloatingPanelCloseTrigger({ children, ...rest }: XhFloatingPan
 }
 
 export interface XhFloatingPanelBodyProps extends ComponentPropsWithRef<'div'> {}
+/** 正文区：收拢时连同其中可聚焦元素一起收起。 */
 export function XhFloatingPanelBody({ children, ...rest }: XhFloatingPanelBodyProps): ReactNode {
   const ctx = useFloatingPanelContext()
   return (

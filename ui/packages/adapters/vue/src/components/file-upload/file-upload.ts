@@ -102,13 +102,16 @@ export const XhFileUploadRoot = defineComponent({
     /** 不写默认插槽时投放区里的内容；未写时取 translations.dropzone。 */
     dropzone?: () => VNode[]
   }>,
+  // 先把各事件接成 emit（受控的列表同时发 update:xxx 供 v-model 用），再建状态机并下发上下文，最后渲染根：写了默认插槽就交出状态与命令，否则铺默认结构
   setup(props, { slots, emit }) {
+    // files-change 带详情，update:files 带裸数组
     const onFilesChange: FileUploadProps['onFilesChange'] = (details) => {
       emit('files-change', details)
       emit('update:files', details.files)
     }
     const onFileAccept: FileUploadProps['onFileAccept'] = details => emit('file-accept', details)
     const onFileReject: FileUploadProps['onFileReject'] = details => emit('file-reject', details)
+    // 远程附件列表的变化同理，同时发 remote-files-change 与 update:remoteFiles
     const onRemoteFilesChange: FileUploadProps['onRemoteFilesChange'] = (details) => {
       emit('remote-files-change', details)
       emit('update:remoteFiles', details.files)
@@ -116,9 +119,12 @@ export const XhFileUploadRoot = defineComponent({
     const onUploadComplete: FileUploadProps['onUploadComplete'] = details => emit('upload-complete', details)
     const onUploadError: FileUploadProps['onUploadError'] = details => emit('upload-error', details)
     const onUploadCancel: FileUploadProps['onUploadCancel'] = details => emit('upload-cancel', details)
+    // 跟随外层原生 fieldset 的禁用状态
     useFieldsetDisabled()
+    // 并入表单状态与全局配置缺省，clear 事件在这里接成 emit
     const ctx = useFileUpload(withHandlers(withXhConfig('file-upload', useFormControlProps(props)), { onClear: () => emit('clear') }) as FileUploadProps, { onFilesChange, onFileAccept, onFileReject, onRemoteFilesChange, onUploadComplete, onUploadError, onUploadCancel })
     provideFileUpload(ctx)
+    // 写了默认插槽：把状态与命令交给作者；没写：铺默认结构
     return () => h('div', ctx.api.value.getRootProps(), !slots.default
       ? renderDefaultStructure(ctx.api.value, { label: props.label, clearable: props.clearable }, { label: slots.label, dropzone: slots.dropzone })
       : slots.default({
@@ -144,6 +150,7 @@ export const XhFileUploadRoot = defineComponent({
 
 export const XhFileUploadLabel = defineComponent({
   name: 'XhFileUploadLabel',
+  // 标题部件：渲染成原生 label，并登记在场
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -155,6 +162,7 @@ export const XhFileUploadLabel = defineComponent({
 
 export const XhFileUploadDropzone = defineComponent({
   name: 'XhFileUploadDropzone',
+  // 投放区部件：接上字段的名字链，并带上拖入、点击与键盘打开选择框的接线
   setup(_, { slots }) {
     // 放进字段时字段的标签并进名字链、说明与错误文案进描述链；投放区是按钮，只取描述链，aria-invalid 由组件自己投影
     const fieldWiring = useFieldGroupWiring()
@@ -172,6 +180,7 @@ export const XhFileUploadTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 选择文件按钮：点击打开系统文件框；asChild 时借用作者的子节点
   setup(props, { slots, attrs }) {
     const ctx = useFileUploadContext()
     return () => {
@@ -180,6 +189,7 @@ export const XhFileUploadTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'file-upload')
+        // 合并成功就用作者的节点；子节点不满足条件时退回自己渲染的按钮
         if (merged)
           return merged
       }
@@ -190,6 +200,7 @@ export const XhFileUploadTrigger = defineComponent({
 
 export const XhFileUploadHiddenInput = defineComponent({
   name: 'XhFileUploadHiddenInput',
+  // 隐藏的原生 file 输入：系统文件框与表单提交的载体
   setup() {
     // 隐藏输入也并进字段的标签：原生表单控件没有名字会被判为未标注
     const fieldLabel = useFieldLabelWiring()
@@ -200,6 +211,7 @@ export const XhFileUploadHiddenInput = defineComponent({
 
 export const XhFileUploadList = defineComponent({
   name: 'XhFileUploadList',
+  // 文件列表容器
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     return () => h('div', ctx.api.value.getListProps(), slots.default?.())
@@ -214,13 +226,17 @@ export const XhFileUploadItem = defineComponent({
     /** 改用下标从 allFiles（远程在前、本地在后）中取文件，兼收字符串以支持模板中写 index="0"。 */
     index: { type: [Number, String] as PropType<number | string> },
   },
+  // 列表中的一行：file 与 index 二选一指定文件，并给子部件提供条目上下文
   setup(props, { slots }) {
     const ctx = useFileUploadContext()
     const file = computed<FileUploadFile | undefined>(() => {
+      // 直接给了 file 就用它
       if (props.file)
         return props.file
+      // 没给 file 也没给 index：没有对应的文件
       if (props.index == null)
         return undefined
+      // 按 index 从 allFiles（远程附件在前、本地在后）取，越界时得到 undefined
       return ctx.api.value.allFiles[Math.trunc(Number(props.index))]
     })
     // 条目上下文，子部件从中取文件
@@ -237,6 +253,7 @@ export const XhFileUploadItem = defineComponent({
 
 export const XhFileUploadItemName = defineComponent({
   name: 'XhFileUploadItemName',
+  // 条目的文件名部件
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     const { item } = useFileUploadItemContext()
@@ -252,6 +269,7 @@ export const XhFileUploadItemName = defineComponent({
 /** 附件链接：指向文件的安全地址，未提供内容时显示文件名。 */
 export const XhFileUploadItemLink = defineComponent({
   name: 'XhFileUploadItemLink',
+  // 条目的附件链接部件
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     const { item } = useFileUploadItemContext()
@@ -261,6 +279,7 @@ export const XhFileUploadItemLink = defineComponent({
 
 export const XhFileUploadItemSizeText = defineComponent({
   name: 'XhFileUploadItemSizeText',
+  // 条目的大小文字部件
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     const { item } = useFileUploadItemContext()
@@ -275,6 +294,7 @@ export const XhFileUploadItemSizeText = defineComponent({
 
 export const XhFileUploadItemPreview = defineComponent({
   name: 'XhFileUploadItemPreview',
+  // 条目的缩略图部件，装饰用
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     const { item } = useFileUploadItemContext()
@@ -284,6 +304,7 @@ export const XhFileUploadItemPreview = defineComponent({
 
 export const XhFileUploadItemProgress = defineComponent({
   name: 'XhFileUploadItemProgress',
+  // 条目的传输进度条部件
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     const { item } = useFileUploadItemContext()
@@ -293,6 +314,7 @@ export const XhFileUploadItemProgress = defineComponent({
 
 export const XhFileUploadItemDeleteTrigger = defineComponent({
   name: 'XhFileUploadItemDeleteTrigger',
+  // 条目的删除按钮：点击删除这一条文件
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     const { item } = useFileUploadItemContext()
@@ -306,6 +328,7 @@ export const XhFileUploadItemDeleteTrigger = defineComponent({
 
 export const XhFileUploadClearTrigger = defineComponent({
   name: 'XhFileUploadClearTrigger',
+  // 清空按钮：点击清空整份列表
   setup(_, { slots }) {
     const ctx = useFileUploadContext()
     return () => h('button', ctx.api.value.getClearTriggerProps(), slots.default?.())
@@ -340,6 +363,7 @@ interface FileUploadStructureSlots {
 function renderDefaultStructure(api: FileUploadApi, options: { label?: string, clearable: boolean }, authored: FileUploadStructureSlots): VNode[] {
   const nodes = fileUploadStructure(api, { ...options, slotted: name => authored[name as keyof FileUploadStructureSlots] != null })
   return renderStructure(nodes, FILE_UPLOAD_PARTS, (node) => {
+    // 结构里的具名插槽位：标题与投放区换成作者给的插槽内容，其余位置不另填
     switch (node.slot?.name) {
       case 'label':
         return authored.label?.()

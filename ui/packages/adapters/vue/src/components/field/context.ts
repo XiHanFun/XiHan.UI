@@ -10,6 +10,7 @@ import { clearFormField } from '../form/context'
 
 const KEY: InjectionKey<FieldContext | null> = Symbol.for('xh-field')
 
+/** 把字段上下文提供给后代部件。 */
 export function provideField(ctx: FieldContext): void {
   provide(KEY, ctx)
 }
@@ -28,8 +29,10 @@ export function useOptionalFieldContext(): FieldContext | null {
   return inject(KEY, null)
 }
 
+/** 取字段上下文；不在 XhFieldRoot 里就抛错。 */
 export function useFieldContext(): FieldContext {
   const ctx = inject(KEY, null)
+  // 部件放在字段根之外
   if (!ctx)
     throw new Error('[xh] Field 部件必须用在 XhFieldRoot 内')
   return ctx

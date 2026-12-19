@@ -70,6 +70,7 @@ interface DmSpec {
   readonly blocks: number
 }
 
+/** 规格表的一行：把按位置传入的数字组装成 DmSpec，纠错块数缺省 1。 */
 function spec(rows: number, columns: number, regionRows: number, regionColumns: number, data: number, eccPerBlock: number, blocks = 1): DmSpec {
   return { rows, columns, regionRows, regionColumns, data, eccPerBlock, blocks }
 }
@@ -125,6 +126,7 @@ const DM_SPECS: readonly DmSpec[] = [
   spec(144, 144, 22, 22, 1558, 62, 10),
 ]
 
+/** 规格行补算数据区纵横个数、纠错码字总数与是否矩形，得到对外使用的尺寸描述。 */
 function toSymbol(s: DmSpec): DmSymbol {
   return {
     rows: s.rows,
@@ -146,6 +148,7 @@ export const DM_SYMBOLS: readonly DmSymbol[] = DM_SPECS.map(toSymbol)
 /** 该形状下能装的最大数据码字数。 */
 export function dmCapacity(rectangular: boolean): number {
   let max = 0
+  // 找指定形状里数据码字最多的那一档
   for (const s of DM_SYMBOLS) {
     if (s.rectangular === rectangular && s.dataCodewords > max)
       max = s.dataCodewords
@@ -155,6 +158,7 @@ export function dmCapacity(rectangular: boolean): number {
 
 /** 选能装下这么多码字的最小尺寸；一个都装不下就抛错。 */
 function pickSymbol(count: number, rectangular: boolean): DmSymbol {
+  // 规格表按容量升序排，第一个装得下的就是最小尺寸
   for (const s of DM_SYMBOLS) {
     if (s.rectangular === rectangular && count <= s.dataCodewords)
       return s
@@ -185,6 +189,7 @@ const ECI_UTF8 = 27
  */
 function toBytes(text: string, gs1: boolean): { bytes: number[], eci: boolean } {
   let latin1 = true
+  // 先扫一遍：只要有字符超出 Latin-1，就整段改取 UTF-8 字节
   for (const char of text) {
     if ((char.codePointAt(0) ?? 0) > 0xFF) {
       latin1 = false
@@ -192,6 +197,7 @@ function toBytes(text: string, gs1: boolean): { bytes: number[], eci: boolean } 
     }
   }
   const bytes: number[] = []
+  // Latin-1：每个字符一个字节；gs1 下的 GS 记成 -1，留给编码时换成 FNC1
   if (latin1) {
     for (const char of text) {
       const code = char.codePointAt(0)!
@@ -199,6 +205,7 @@ function toBytes(text: string, gs1: boolean): { bytes: number[], eci: boolean } 
     }
   }
   else {
+    // 含 Latin-1 以外的字符：整段取 UTF-8 字节，同样把 GS 记成 -1
     for (const byte of utf8Bytes(text))
       bytes.push(gs1 && byte === 0x1D ? -1 : byte)
   }
@@ -209,14 +216,17 @@ function toBytes(text: string, gs1: boolean): { bytes: number[], eci: boolean } 
 function asciiCodewords(bytes: readonly number[]): number[] {
   const out: number[] = []
   let i = 0
+  // 逐字节转成码字：连着两个数字合成一个，其余一个字符一个
   while (i < bytes.length) {
     const b = bytes[i]!
     const next = bytes[i + 1]
+    // 两个数字压成一个码字：130 + 两位数值
     if (b >= 48 && b <= 57 && next !== undefined && next >= 48 && next <= 57) {
       out.push(130 + (b - 48) * 10 + (next - 48))
       i += 2
       continue
     }
+    // -1 是 gs1 下的 GS，换成 FNC1；128 以下的字符码字 = 字符码 + 1；128 以上先放上移码字，再放（字符码 − 128 + 1）
     if (b === -1)
       out.push(FNC1)
     else if (b < 128)
@@ -230,9 +240,11 @@ function asciiCodewords(bytes: readonly number[]): number[] {
 
 /** 253 态随机化的填充：第一个填充码字固定 129，之后的按位置伪随机，让整片填充不出现规则图形。 */
 function padTo(codewords: number[], capacity: number): void {
+  // 数据码字已填满，不用补
   if (codewords.length >= capacity)
     return
   codewords.push(PAD)
+  // 第二个起的填充码字按位置伪随机，取值落在 1–254 内
   while (codewords.length < capacity) {
     const position = codewords.length + 1
     const pseudo = ((149 * position) % 253) + 1
@@ -254,17 +266,20 @@ function addEcc(data: readonly number[], symbol: DmSymbol): number[] {
   const eccPerBlock = eccCodewords / blocks
   const out = data.slice()
   out.length = data.length + eccCodewords
+  // 每块独立算纠错码字，再写回交错位置
   for (let b = 0; b < blocks; b++) {
     const chunk: number[] = []
+    // 第 b 块的数据：下标对块数取模等于 b 的那些码字
     for (let d = b; d < data.length; d += blocks) chunk.push(data[d]!)
     const ecc = RS.remainder(chunk, eccPerBlock)
+    // 纠错码字同样按块数交错，排在全部数据码字之后
     for (let e = 0; e < eccPerBlock; e++)
       out[data.length + b + e * blocks] = ecc[e]!
   }
   return out
 }
 
-// ── 放置（ISO/IEC 16022 §5.8.1 与 Figure F.1）──
+// ── 放置（按 ISO/IEC 16022 的放置规则）──
 
 /** 数据映射矩阵：不含定位图形的 rows × cols，每格记 0 / 1，-1 为未放。 */
 class Placement {
@@ -273,15 +288,19 @@ class Placement {
     this.bits = new Int8Array(cols * rows).fill(-1)
   }
 
+  /** 该格还没放过码字位。 */
   private free(col: number, row: number): boolean {
     return this.bits[row * this.cols + col]! < 0
   }
 
+  /** 把第 pos 个码字的第 bit 位（1 起，高位在前）放到 (row, col)；越过边界的坐标按规范绕到对侧。 */
   private module(row: number, col: number, pos: number, bit: number): void {
+    // 行越过顶边：绕到底部，列按表偏移
     if (row < 0) {
       row += this.rows
       col += 4 - ((this.rows + 4) % 8)
     }
+    // 列越过左边：绕到右侧，行按表偏移
     if (col < 0) {
       col += this.cols
       row += 4 - ((this.cols + 4) % 8)
@@ -304,6 +323,7 @@ class Placement {
     this.module(row, col, pos, 8)
   }
 
+  /** 第 1 种角落特例：码字的八位拆开，放在左下角与右上角附近；铺放走到 (rows, 0) 时触发。 */
   private corner1(pos: number): void {
     const { rows, cols } = this
     this.module(rows - 1, 0, pos, 1)
@@ -316,6 +336,7 @@ class Placement {
     this.module(3, cols - 1, pos, 8)
   }
 
+  /** 第 2 种角落特例：铺放走到 (rows − 2, 0) 且列数不是 4 的倍数时触发。 */
   private corner2(pos: number): void {
     const { rows, cols } = this
     this.module(rows - 3, 0, pos, 1)
@@ -328,6 +349,7 @@ class Placement {
     this.module(1, cols - 1, pos, 8)
   }
 
+  /** 第 3 种角落特例：铺放走到 (rows − 2, 0) 且列数除 8 余 4 时触发。 */
   private corner3(pos: number): void {
     const { rows, cols } = this
     this.module(rows - 3, 0, pos, 1)
@@ -340,6 +362,7 @@ class Placement {
     this.module(3, cols - 1, pos, 8)
   }
 
+  /** 第 4 种角落特例：铺放走到 (rows + 4, 2) 且列数是 8 的倍数时触发。 */
   private corner4(pos: number): void {
     const { rows, cols } = this
     this.module(rows - 1, 0, pos, 1)
@@ -358,7 +381,9 @@ class Placement {
     let pos = 0
     let row = 4
     let col = 0
+    // 沿对角线来回铺放：先斜着向右上走一条，再折向左下走一条，走到边就换下一条，直到铺满
     do {
+      // 角落特例只在铺放走到对应位置、且尺寸满足条件时才放一次
       if (row === rows && col === 0)
         this.corner1(pos++)
       if (row === rows - 2 && col === 0 && cols % 4 !== 0)
@@ -367,6 +392,7 @@ class Placement {
         this.corner3(pos++)
       if (row === rows + 4 && col === 2 && cols % 8 === 0)
         this.corner4(pos++)
+      // 向右上方斜着走，沿途遇到还空着的格就放一个码字
       do {
         if (row < rows && col >= 0 && this.free(col, row))
           this.utah(row, col, pos++)
@@ -375,6 +401,7 @@ class Placement {
       } while (row >= 0 && col < cols)
       row += 1
       col += 3
+      // 折向左下方再斜着走一条
       do {
         if (row >= 0 && col < cols && this.free(col, row))
           this.utah(row, col, pos++)
@@ -384,12 +411,14 @@ class Placement {
       row += 3
       col += 1
     } while (row < rows || col < cols)
+    // 右下角若没被占，填固定图形：对角线上两格深色
     if (this.free(cols - 1, rows - 1)) {
       this.bits[(rows - 1) * cols + cols - 1] = 1
       this.bits[(rows - 2) * cols + cols - 2] = 1
     }
   }
 
+  /** 该格是不是深色。 */
   get(col: number, row: number): boolean {
     return this.bits[row * this.cols + col] === 1
   }
@@ -404,20 +433,24 @@ function drawSymbol(placement: Placement, symbol: DmSymbol): boolean[][] {
   const modules = Array.from({ length: rows }, () => Array.from<boolean>({ length: columns }).fill(false))
   const regionH = regionRows + 2
   const regionW = regionColumns + 2
+  // 逐格定色：先看是不是数据区的定位边，不是就取数据映射矩阵里对应的那一位
   for (let y = 0; y < rows; y++) {
     const ly = y % regionH
     const dataRow = Math.floor(y / regionH) * regionRows + (ly - 1)
     for (let x = 0; x < columns; x++) {
       const lx = x % regionW
       let dark: boolean
+      // 数据区的左边一列、下边一行：全深的 L 形定位边
       if (lx === 0 || ly === regionH - 1)
         dark = true
       else if (ly === 0)
+        // 上边一行：深浅交替
         dark = x % 2 === 0
       // 右边一列从顶上那个浅格起交替，右上角恒浅、右下角落在全深的底行上
       else if (lx === regionW - 1)
         dark = y % 2 === 1
       else
+        // 数据区内部：换算回不含定位边的数据映射矩阵坐标取值
         dark = placement.get(Math.floor(x / regionW) * regionColumns + (lx - 1), dataRow)
       modules[y]![x] = dark
     }
@@ -435,6 +468,7 @@ export function dmEncode(text: string, options: DmEncodeOptions = {}): DmMatrix 
   const rectangular = options.rectangular === true
   const { bytes, eci } = toBytes(text, gs1)
   const codewords: number[] = []
+  // 起头的声明码字：GS1 模式先放 FNC1；含 Latin-1 以外的字符再放 ECI 26 声明（码字 27）
   if (gs1)
     codewords.push(FNC1)
   if (eci)

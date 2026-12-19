@@ -31,6 +31,7 @@ export const pieChartMachine = createMachine({
   // 建机器就核一遍规格：watch 只在依赖变化时跑，挂载那一刻的不合法组合得在这里报
   entry: ['reportIssues'],
   effects: ['trackViewport'],
+  // 监听：激活扇区的来源（悬停、聚焦、收起、联动键）或数据变了就报告激活；规格相关的输入变了就核对规格；目标场景或 animated 变了就安排过渡
   watch: ({ track, context, action, prop, computed }) => {
     // 激活的扇区由这几处合成，任一变都要重算；合成结果没变时 notifyActive 自己会闭嘴
     track([
@@ -71,6 +72,7 @@ export const pieChartMachine = createMachine({
           numbers: params => ({ total: pieModelOf(params).derived.total }),
         },
       }),
+      // 激活的扇区变了就通知宿主：本图自己的悬停与聚焦才报，联动过来的不报
       notifyActive: (params) => {
         const model = pieModelOf(params)
         const active = pieActive(model, {
@@ -86,7 +88,9 @@ export const pieChartMachine = createMachine({
           : pieDetails(model, active.ref, pieTranslations(params.prop('translations')))
         notifyChartActive(params, details)
       },
+      // 把规格里的问题逐条报到诊断通道
       reportIssues: (params) => {
+        // 管线核出的每个问题各报一条
         for (const issue of pieModelOf(params).issues)
           reportDiagnostic({ code: issue.code, level: 'error', scope: 'pie-chart', message: issue.message, detail: issue.detail })
       },

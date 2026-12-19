@@ -19,6 +19,7 @@ export interface TransferContext {
   service: Service<TransferSchema>
 }
 
+/** 建穿梭框机器（Vue 自备 id 生成器与 scope），connect 包成 computed 随状态刷新。 */
 export function useTransfer(
   props: TransferSchema['props'],
   handlers: Pick<TransferSchema['props'], 'onValueChange' | 'onSelectionChange'> = {},

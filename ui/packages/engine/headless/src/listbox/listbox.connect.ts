@@ -39,6 +39,7 @@ export function connectListbox<T extends PropTypes, V = string>(
   } as ListboxApi<T, V>
 }
 
+/** 列表框 connect 的主体：按状态算出各部件的属性，并实现键盘导航、连打检索与点击选中。 */
 function connectListboxKeys<T extends PropTypes>(
   service: Service<ListboxSchema>,
   normalize: NormalizeProps<T>,
@@ -123,8 +124,10 @@ function connectListboxKeys<T extends PropTypes>(
   /** 事件目标所在的列表容器。 */
   const contentOf = (el: HTMLElement): HTMLElement | null => el.closest<HTMLElement>(parts.content.selector)
 
+  // 把焦点移到该条目并上报机器；元素不是条目时返回 null，否则返回条目的 value
   const focusValue = (el: HTMLElement | null): string | null => {
     const next = itemValue(el)
+    // 元素没有条目身份：不动
     if (next == null)
       return null
     focusItem(el)
@@ -132,7 +135,9 @@ function connectListboxKeys<T extends PropTypes>(
     return next
   }
 
+  // 虚拟列表的落点：目标可能还没渲染，先上报机器，再让虚拟器滚到并聚焦它
   const focusVirtualTarget = (target: { index: number, value: string } | null): string | null => {
+    // 没有落点：不动，返回 null
     if (!target || !virtualizer)
       return null
     send({ type: 'ITEM.FOCUS', value: target.value })
@@ -142,6 +147,7 @@ function connectListboxKeys<T extends PropTypes>(
 
   /** 方向键落点：以锚点为起点在活 DOM 上求解，禁用条目跳过。 */
   const focusBy = (content: HTMLElement, intent: NavIntent): string | null => {
+    // 虚拟列表：全部数据在 collection 里，按集合求落点；普通列表按 DOM 里现有条目求
     if (virtualizer) {
       return focusVirtualTarget(virtualCollectionTarget(collection, anchor, intent, {
         value: item => item.value,
@@ -154,6 +160,7 @@ function connectListboxKeys<T extends PropTypes>(
 
   /** 连打检索落点：从当前锚点的下一个绕一圈查找，未命中保持原状。 */
   const focusMatch = (content: HTMLElement, query: string): void => {
+    // 虚拟列表：按集合里的文字检索；普通列表按 DOM 里现有条目检索
     if (virtualizer) {
       focusVirtualTarget(virtualCollectionMatch(collection, anchor, query, {
         value: item => item.value,
@@ -172,23 +179,27 @@ function connectListboxKeys<T extends PropTypes>(
 
   /** 确认键：作用于焦点所在的非禁用条目。只读时只搬焦点、不改值。 */
   const commit = (content: HTMLElement, kind: 'replace' | 'toggle'): void => {
+    // 没有焦点条目，或列表是只读 / 禁用：只搬焦点，不改选中
     if (focusedValue == null || !editable)
       return
+    // 虚拟列表的条目未必都在 DOM 里，禁用状态查集合元信息
     if (virtualizer) {
+      // 焦点条目是禁用的：不确认
       if (metaOf.get(focusedValue)?.disabled)
         return
     }
     else {
       const el = items(content).find(item => itemValue(item) === focusedValue)
+      // DOM 里找不到焦点条目，或它是禁用的：不确认
       if (!el || isItemDisabled(el))
         return
     }
     send({ type: kind === 'toggle' ? 'ITEM.TOGGLE' : 'ITEM.SELECT', value: focusedValue })
   }
 
-  /** 区间连选：整段替换原选中，段内禁用条目不入选。 */
-  /** 从标记里取全序与禁用判定：集合怎么算归原语，谁在前谁在后归 DOM。 */
+  /** 区间连选与全选共用的全序与禁用判定：虚拟列表取集合顺序，普通列表取 DOM 顺序；选中集合怎么算归原语。 */
   const orderOf = (content: HTMLElement): SelectionOrder => {
+    // 虚拟列表：顺序与禁用都取自 collection；普通列表现读 DOM
     if (virtualizer) {
       const disabled = new Set(collection.filter(item => item.disabled).map(item => item.value))
       return {
@@ -204,7 +215,9 @@ function connectListboxKeys<T extends PropTypes>(
     }
   }
 
+  /** 区间连选：以区间起点为端点，整段替换原选中，段内禁用条目不入选。 */
   const extendTo = (content: HTMLElement, to: string): void => {
+    // 只读或禁用：不改选中
     if (!editable)
       return
     const next = applySelection({
@@ -219,6 +232,7 @@ function connectListboxKeys<T extends PropTypes>(
 
   /** 全选/取消全选；取消时保留选中的禁用条目。 */
   const selectAll = (content: HTMLElement): void => {
+    // 只读或禁用：不改选中
     if (!editable)
       return
     const next = toggleSelectAll({ selected: value, anchor: anchorValue }, orderOf(content))
@@ -283,7 +297,9 @@ function connectListboxKeys<T extends PropTypes>(
       'data-readonly': dataAttr(readOnly),
       'data-invalid': dataAttr(invalid),
       'data-xh-virtualized': dataAttr(virtualizer != null),
+      // 键盘在 content 上统一处理：Ctrl/Cmd+A 全选，Ctrl/Cmd+Space 切换，方向键移动并可 Shift 扩选，Enter / 空格确认，其余字符走连打检索
       'onKeyDown': (event: KeyboardEvent) => {
+        // 整列禁用：不响应键盘
         if (listDisabled)
           return
         const content = event.currentTarget as HTMLElement
@@ -292,6 +308,7 @@ function connectListboxKeys<T extends PropTypes>(
 
         // Ctrl/Cmd + A 全选，单选列表不接这个键
         if (command && !event.altKey && (key === 'a' || key === 'A')) {
+          // 单选列表没有全选
           if (!multiselectable)
             return
           event.preventDefault()
@@ -303,6 +320,7 @@ function connectListboxKeys<T extends PropTypes>(
         }
         // Ctrl/Cmd + Space：只切换焦点条目，不动其余选中
         if (command && key === ' ') {
+          // 单选列表没有「只切换不替换」
           if (!multiselectable)
             return
           event.preventDefault()
@@ -315,6 +333,7 @@ function connectListboxKeys<T extends PropTypes>(
         // 方向键：带 Ctrl/Cmd/Alt 的组合不算导航，Shift 例外（多选扩选）。
         // 按键名判而不走 navIntentFromKey 的事件重载：那个重载对任何修饰键都返回 null，会吞掉 Shift 扩选
         const intent = command || event.altKey ? null : navIntentFromKey(key, { axis: orientation, dir })
+        // 方向键：移动焦点；多选下 Shift+前后键同时切换沿途条目的选中
         if (intent) {
           event.preventDefault()
           const next = focusBy(content, intent)
@@ -323,6 +342,7 @@ function connectListboxKeys<T extends PropTypes>(
             send({ type: 'ITEM.TOGGLE', value: next })
           return
         }
+        // Enter：多选切换、其余替换焦点条目的选中
         if (key === 'Enter') {
           event.preventDefault()
           commit(content, mode === 'multiple' ? 'toggle' : 'replace')
@@ -330,21 +350,25 @@ function connectListboxKeys<T extends PropTypes>(
         }
         // 连打检索只搬焦点、不改选中。缓冲区空时 push(' ') 返回 null，空格才落到下面当确认键
         const query = typeaheadOn && !command && !event.altKey ? refs.get('typeahead').push(key) : null
+        // 连打检索命中：只搬焦点，不改选中
         if (query != null) {
           event.preventDefault()
           focusMatch(content, query)
           return
         }
+        // 缓冲区为空时的空格：当作确认键
         if (key === ' ') {
           event.preventDefault()
           commit(content, mode === 'multiple' ? 'toggle' : 'replace')
         }
       },
+      /** 焦点从列表外进入时转投给条目：优先落在首个可停留的选中项，否则落在首个可停留条目。 */
       'onFocus': (event: FocusEvent) => {
         const content = event.currentTarget as HTMLElement
         // 只接管从列表外进来的焦点
         if (contains(content, event.relatedTarget as Node | null))
           return
+        // 虚拟列表：从 collection 里挑选中项或首项，经虚拟器聚焦
         if (virtualizer) {
           const selected = collection.find(item => isSelected(item.value) && !item.disabled)
           const target = selected
@@ -365,8 +389,10 @@ function connectListboxKeys<T extends PropTypes>(
         // 落点条目自己的 onFocus 会把锚点接过去
         focusItem(selected ?? navigateItems(list, null, 'first'))
       },
+      /** 焦点离开整个列表时清掉焦点锚点与检索缓冲。 */
       'onFocusOut': (event: FocusEvent) => {
         const content = event.currentTarget as HTMLElement
+        // 焦点只是在列表内部换了条目：不算离开
         if (contains(content, event.relatedTarget as Node | null))
           return
         send({ type: 'LIST.BLUR' })
@@ -462,13 +488,17 @@ function connectListboxKeys<T extends PropTypes>(
         'data-pressed': dataAttr(pressedPart === 'item' && pressedValue === item.value),
         // roving tabindex：整组只有锚点条目留在 Tab 序列内
         'tabindex': anchor === item.value ? 0 : -1,
+        // 点击：禁用 / 只读不响应；单选直接选中，多选切换，extended 看修饰键
         'onClick': (event: MouseEvent) => {
+          // 条目禁用或列表只读：忽略点击
           if (isDisabled(item) || !editable)
             return
+          // 单选：选中这一项
           if (mode === 'single') {
             send({ type: 'ITEM.SELECT', value: item.value })
             return
           }
+          // 多选：点一下切换这一项
           if (mode === 'multiple') {
             send({ type: 'ITEM.TOGGLE', value: item.value })
             return
@@ -476,6 +506,7 @@ function connectListboxKeys<T extends PropTypes>(
           // extended：Shift 连选区间、Ctrl/Cmd 加选单个、裸点替换
           if (event.shiftKey) {
             const content = contentOf(event.currentTarget as HTMLElement)
+            // 找不到所属列表容器：无法确定区间，不连选
             if (content)
               extendTo(content, item.value)
             return

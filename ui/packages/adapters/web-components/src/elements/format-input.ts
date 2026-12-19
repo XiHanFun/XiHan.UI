@@ -118,6 +118,7 @@ export class XhFormatInputElement extends XhElement {
 
   private readonly ctrl = new MachineController<FormatInputSchema>(this, formatInputMachine, () => this.machineProps())
 
+  /** 把元素上的属性与回调收成机器的 props；禁用、只读、无效三轴先经表单与字段的下传状态解析。 */
   private machineProps(): Partial<FormatInputSchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -200,6 +201,7 @@ export class XhFormatInputElement extends XhElement {
   /** 换种类；null 表示不设格式。 */
   setKind(kind: FormatInputKind | null): void {
     const api = this.api()
+    // 元素还没进文档：机器未建，命令式调用报错
     if (!api)
       throw notConnected('setKind')
     api.setKind(kind)
@@ -208,6 +210,7 @@ export class XhFormatInputElement extends XhElement {
   /** 换小数位的写法：固定、范围或不舍入。 */
   setDecimalsMode(mode: Parameters<FormatInputApi['setDecimalsMode']>[0]): void {
     const api = this.api()
+    // 元素还没进文档：机器未建，命令式调用报错
     if (!api)
       throw notConnected('setDecimalsMode')
     api.setDecimalsMode(mode)
@@ -216,6 +219,7 @@ export class XhFormatInputElement extends XhElement {
   /** 改位数的文字；清空时草稿不完整，不派发。 */
   setDecimals(field: Parameters<FormatInputApi['setDecimals']>[0], text: string): void {
     const api = this.api()
+    // 元素还没进文档：机器未建，命令式调用报错
     if (!api)
       throw notConnected('setDecimals')
     api.setDecimals(field, text)
@@ -224,6 +228,7 @@ export class XhFormatInputElement extends XhElement {
   /** 开关千分位。 */
   setGrouping(grouping: boolean): void {
     const api = this.api()
+    // 元素还没进文档：机器未建，命令式调用报错
     if (!api)
       throw notConnected('setGrouping')
     api.setGrouping(grouping)
@@ -232,6 +237,7 @@ export class XhFormatInputElement extends XhElement {
   /** 换舍入方式。 */
   setRounding(rounding: Parameters<FormatInputApi['setRounding']>[0]): void {
     const api = this.api()
+    // 元素还没进文档：机器未建，命令式调用报错
     if (!api)
       throw notConnected('setRounding')
     api.setRounding(rounding)
@@ -240,6 +246,7 @@ export class XhFormatInputElement extends XhElement {
   /** 改日期模式；清空时草稿不完整，不派发。 */
   setPattern(pattern: string): void {
     const api = this.api()
+    // 元素还没进文档：机器未建，命令式调用报错
     if (!api)
       throw notConnected('setPattern')
     api.setPattern(pattern)
@@ -248,13 +255,16 @@ export class XhFormatInputElement extends XhElement {
   /** 换数字字形的样式。 */
   setNumeralStyle(style: Parameters<FormatInputApi['setNumeralStyle']>[0]): void {
     const api = this.api()
+    // 元素还没进文档：机器未建，命令式调用报错
     if (!api)
       throw notConnected('setNumeralStyle')
     api.setNumeralStyle(style)
   }
 
+  /** 每次渲染后把连接层的属性分发到各角色节点。 */
   protected wire(): void {
     const api = connectFormatInput(this.ctrl.service, wcNormalize)
+    // 节点存在才接线
     const put = (el: HTMLElement | null, props: Record<string, unknown>): void => {
       if (el)
         this.spreader.spread(el, props)
@@ -263,11 +273,13 @@ export class XhFormatInputElement extends XhElement {
     put(this.getPart('label'), api.getLabelProps())
     put(this.getPart('kind'), api.getKindProps())
     put(this.getPart('field-group'), api.getFieldGroupProps())
+    // 参数行按 value 属性指明是哪一项，没写的跳过
     for (const el of this.getParts('item')) {
       const option = el.getAttribute('value')
       if (option)
         put(el, api.getItemProps(option as never))
     }
+    // 参数行名字同样按 value 属性对应哪一项，没写的跳过
     for (const el of this.getParts('item-label')) {
       const option = el.getAttribute('value')
       if (option)

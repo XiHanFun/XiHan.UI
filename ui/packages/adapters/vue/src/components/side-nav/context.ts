@@ -17,12 +17,15 @@ export const useSideNavContext = ctx.use
 /** 分支上下文：子部件从中取所属分支的 value，不必逐个再声明。 */
 const NODE_KEY: InjectionKey<{ value: string }> = Symbol.for('xh-side-nav-node')
 
+/** 提供分支身份，供分支内的部件取用 */
 export function provideSideNavNode(node: { value: string }): void {
   provide(NODE_KEY, node)
 }
 
+/** 取所在分支的身份；不在 XhSideNavBranch 里使用会直接报错 */
 export function useSideNavNodeContext(): { value: string } {
   const node = inject(NODE_KEY, null)
+  // 没有分支上下文：分支部件放错了位置，直接报错提示
   if (!node)
     throw new Error('[xh] SideNav 分支部件必须用在 XhSideNavBranch 内')
   return node
@@ -32,6 +35,7 @@ export function useSideNavNodeContext(): { value: string } {
 type ReportItemValue = (value: string | null) => void
 const ITEM_KEY: InjectionKey<ReportItemValue> = Symbol.for('xh-side-nav-item')
 
+/** 提供列表项的身份登记函数，由其内的链接把自己的 value 报上来 */
 export function provideSideNavItem(report: ReportItemValue): void {
   provide(ITEM_KEY, report)
 }
@@ -51,6 +55,7 @@ export interface SideNavGroupContext {
 }
 const GROUP_KEY: InjectionKey<SideNavGroupContext> = Symbol.for('xh-side-nav-group')
 
+/** 提供分组身份与成员登记函数，供组内的链接与分支登记自己 */
 export function provideSideNavGroup(group: SideNavGroupContext): void {
   provide(GROUP_KEY, group)
 }

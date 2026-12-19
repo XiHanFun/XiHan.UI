@@ -52,6 +52,7 @@ export const XhTimerRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: TimerRootSlotProps) => VNode[]
   }>,
+  // 建出机器并下发上下文；每次渲染把运行状态交给默认插槽，插槽为空时退回默认的时分秒
   setup(props, { slots, emit }) {
     const ctx = useTimer(withXhConfig('timer', props) as TimerProps, {
       onTick: details => emit('tick', details),
@@ -92,6 +93,7 @@ export const XhTimerRoot = defineComponent({
 
 export const XhTimerDisplay = defineComponent({
   name: 'XhTimerDisplay',
+  // 时间区：role=timer，包住各段数字
   setup(_, { slots }) {
     const ctx = useTimerContext()
     return () => h('div', ctx.api.value.getDisplayProps(), slots.default?.())
@@ -103,6 +105,7 @@ export const XhTimerItem = defineComponent({
   props: {
     unit: { type: String as PropType<TimerUnit>, required: true },
   },
+  // 一段数字：单位由 unit 声明，数字由组件写
   setup(props) {
     const ctx = useTimerContext()
     return () => {
@@ -120,6 +123,7 @@ export const XhTimerItem = defineComponent({
 
 export const XhTimerSeparator = defineComponent({
   name: 'XhTimerSeparator',
+  // 段与段之间的分隔记号
   setup(_, { slots }) {
     const ctx = useTimerContext()
     return () => {
@@ -136,6 +140,7 @@ export const XhTimerSeparator = defineComponent({
 
 export const XhTimerControl = defineComponent({
   name: 'XhTimerControl',
+  // 起停钮：点击由 connect 按当前状态派对应事件
   setup(_, { slots }) {
     const ctx = useTimerContext()
     return () => {
@@ -157,7 +162,9 @@ export const XhTimerControl = defineComponent({
  */
 function renderDefaultTree(): VNode {
   const children: VNode[] = []
+  // 按时、分、秒的次序铺出各段
   for (const [index, unit] of DEFAULT_UNITS.entries()) {
+    // 第一个单位前面不加分隔符，其余的前面各补一个
     if (index > 0)
       children.push(h(XhTimerSeparator, { key: `separator-${unit}` }))
     children.push(h(XhTimerItem, { key: unit, unit }))

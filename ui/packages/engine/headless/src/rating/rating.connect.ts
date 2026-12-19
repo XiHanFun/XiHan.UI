@@ -39,9 +39,11 @@ export interface RatingKeyEventLike {
  * 不能换成集合导航的 navIntentFromKey：那套把 ArrowUp 翻成"上一项"，落到评分上就是按上键分数变低。
  */
 export function ratingIntentFromKey(e: RatingKeyEventLike, dir?: Direction): RatingKeyIntent | null {
+  // 带命令键或 Shift 的组合不归评分管
   if (hasCommandModifier(e) || e.shiftKey)
     return null
   const rtl = dir === 'rtl'
+  // 上 / 右加一档，下 / 左减一档（rtl 下左右对调）；Home 到最低档，End 到最高档
   switch (e.key) {
     case 'ArrowUp':
       return { kind: 'step', direction: 1 }
@@ -72,12 +74,14 @@ export function ratingValueAtPointer(
   allowHalf?: boolean,
   dir?: Direction,
 ): number {
+  // 不允许半档、宽度量不到或偏移量无效：按整颗算
   if (!allowHalf || !(width > 0) || !Number.isFinite(offsetX))
     return index
   const ratio = dir === 'rtl' ? 1 - offsetX / width : offsetX / width
   return ratio <= 0.5 ? index - 0.5 : index
 }
 
+/** 把评分机器的状态投影成各部件的属性与交互：评分带、星、分值文本与表单影子。 */
 export function connectRating<T extends PropTypes>(
   service: Service<RatingSchema>,
   normalize: NormalizeProps<T>,
@@ -212,6 +216,7 @@ export function connectRating<T extends PropTypes>(
       'tabindex': disabled ? undefined : (focusedValue == null ? 0 : -1),
       // focus 不冒泡，只在容器自己被聚焦时跑
       'onFocus': (e: FocusEvent) => {
+        // 禁用：不接管焦点
         if (disabled)
           return
         const container = e.currentTarget as HTMLElement
@@ -220,8 +225,10 @@ export function connectRating<T extends PropTypes>(
           return
         focusStar(container, anchor ?? 1)
       },
+      // 焦点离开整条评分带才上报失焦；带内换星不算
       'onFocusOut': (e: FocusEvent) => {
         const container = e.currentTarget as HTMLElement
+        // 焦点仍在带内
         if (contains(container, e.relatedTarget as Node | null))
           return
         send({ type: 'CONTROL.BLUR' })
@@ -229,7 +236,9 @@ export function connectRating<T extends PropTypes>(
       // 指针离开与指针被系统抢走都要收起预览
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
+      // 键盘：方向键走一档，Home / End 到两端，再让焦点跟着新值
       'onKeyDown': (e: KeyboardEvent) => {
+        // 只读或禁用：不响应
         if (!interactive)
           return
         const intent = ratingIntentFromKey(e, dir)
@@ -237,6 +246,7 @@ export function connectRating<T extends PropTypes>(
         if (!intent)
           return
         e.preventDefault()
+        // 按意图分派：走一档、到最低档或到最高档
         if (intent.kind === 'step')
           send({ type: 'VALUE.STEP', direction: intent.direction })
         else if (intent.kind === 'min')
@@ -249,6 +259,7 @@ export function connectRating<T extends PropTypes>(
       },
     }),
 
+    // 一颗星：role=radio，带评分与预览的状态标记，指针点选与悬停预览，触屏按住投影按压面
     getItemProps: (item) => {
       const s = getItemState(item)
       const handlers = press(item)
@@ -284,14 +295,18 @@ export function connectRating<T extends PropTypes>(
         'onPointerDown': handlers.onPointerDown,
         'onPointerUp': handlers.onPointerUp,
         'onPointerCancel': handlers.onPointerCancel,
+        // 点选这颗星（带半档时按落点半边算）
         'onClick': (e: MouseEvent) => {
+          // 只读或禁用：不响应
           if (!interactive)
             return
           send({ type: 'ITEM.SELECT', value: pointerValue(item.value, e) })
         },
         // 只读时也记焦点，方向键据此起步
         'onFocus': () => send({ type: 'ITEM.FOCUS', index: item.value }),
+        // 悬停预览：指针移到哪颗星的哪半边就预览到哪
         'onPointerMove': (e: PointerEvent) => {
+          // 只读或禁用：不预览
           if (!interactive)
             return
           send({ type: 'ITEM.HOVER', value: pointerValue(item.value, e) })

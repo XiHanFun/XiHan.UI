@@ -20,16 +20,21 @@ export interface ChartLabelBox {
  */
 export function settleColumn<T extends { y: number, value: number }>(items: readonly T[], min: number, max: number, lineHeight: number): T[] {
   let kept = [...items].sort((a, b) => a.y - b.y)
+  // 反复排：挤不下就去掉数值最小的再排，直到整列落进 [min, max]
   for (;;) {
     const ys = kept.map(item => item.y)
+    // 第一遍自上而下推开：首项不低于 min，其余至少与上一项隔一行高
     for (let i = 0; i < ys.length; i++)
       ys[i] = Math.max(ys[i]!, i === 0 ? min : ys[i - 1]! + lineHeight)
+    // 第二遍自下而上回推：末项不高于 max，其余至少与下一项隔一行高
     for (let i = ys.length - 1; i >= 0; i--)
       ys[i] = Math.min(ys[i]!, i === ys.length - 1 ? max : ys[i + 1]! - lineHeight)
+    // 首项没被推出上界（容许 0.5 的误差）：整列放得下，按排好的位置返回
     if (ys.length === 0 || ys[0]! >= min - 0.5)
       return kept.map((item, i) => ({ ...item, y: ys[i]! }))
     let smallest = 0
     kept.forEach((item, i) => {
+      // 找数值最小的一项，下一轮去掉它
       if (item.value < kept[smallest]!.value)
         smallest = i
     })
@@ -37,10 +42,12 @@ export function settleColumn<T extends { y: number, value: number }>(items: read
   }
 }
 
+/** 两个标签框是否相交（只是贴边不算）。 */
 function overlaps(a: ChartLabelBox, b: ChartLabelBox): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 }
 
+/** 标签框是否落在边界内（容许 0.5 的误差）。 */
 function inside(box: ChartLabelBox, bounds: ChartLabelBox): boolean {
   return box.x >= bounds.x - 0.5
     && box.y >= bounds.y - 0.5
@@ -56,7 +63,9 @@ export function placeWithoutOverlap<T extends { box: ChartLabelBox, priority: nu
   const order = items.map((item, i) => ({ item, i })).sort((a, b) => b.item.priority - a.item.priority || a.i - b.i)
   const placed: ChartLabelBox[] = []
   const kept = new Set<number>()
+  // 按优先级从高到低落位
   for (const { item, i } of order) {
+    // 越出边界或与已落位的标签重叠：这个标签不画
     if (!inside(item.box, bounds) || placed.some(box => overlaps(box, item.box)))
       continue
     placed.push(item.box)

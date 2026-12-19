@@ -61,6 +61,8 @@ export const XhApprovalRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ApprovalRootSlotProps) => VNode[]
   }>,
+  // 把三类通知接到 emit（勾选与备注各多发一条 update:*）；合并全局配置后起机器并提供上下文；
+  // 默认插槽拿到状态、勾选、备注与 approve / deny 等操作
   setup(props, { slots, emit }) {
     const ctx = useApproval(withXhConfig('approval', props) as Props, {
       onDecision: details => emit('decision', details),
@@ -93,6 +95,7 @@ export const XhApprovalRoot = defineComponent({
 /** 待决时的呼吸点：放在标题旁，判过即收。 */
 export const XhApprovalPendingIndicator = defineComponent({
   name: 'XhApprovalPendingIndicator',
+  // 待决呼吸点
   setup() {
     const ctx = useApprovalContext()
     return () => h('span', ctx.api.value.getPendingIndicatorProps())
@@ -101,6 +104,7 @@ export const XhApprovalPendingIndicator = defineComponent({
 
 export const XhApprovalTitle = defineComponent({
   name: 'XhApprovalTitle',
+  // 标题：挂载时向根登记在场
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -110,6 +114,7 @@ export const XhApprovalTitle = defineComponent({
 
 export const XhApprovalDescription = defineComponent({
   name: 'XhApprovalDescription',
+  // 说明：读得出文字才向根登记在场
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     // 读不出一句话的说明不进描述链
@@ -120,6 +125,7 @@ export const XhApprovalDescription = defineComponent({
 
 export const XhApprovalLiveRegion = defineComponent({
   name: 'XhApprovalLiveRegion',
+  // 判定结果的读屏播报区
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     // 不给内容时念状态对应的那一句
@@ -133,6 +139,7 @@ export const XhApprovalLiveRegion = defineComponent({
 
 export const XhApprovalGroup = defineComponent({
   name: 'XhApprovalGroup',
+  // 授权项分组容器
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     return () => h('div', ctx.api.value.getGroupProps(), slots.default?.())
@@ -150,6 +157,7 @@ export const XhApprovalItem = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ApprovalScopeSlotProps) => VNode[]
   }>,
+  // 授权项：以 scopeValue 等属性组成 scope，作为整行属性与插槽载荷
   setup(props, { slots }) {
     const ctx = useApprovalContext()
     const scope = (): ApprovalScope => ({
@@ -171,6 +179,7 @@ export const XhApprovalItemIndicator = defineComponent({
   props: {
     scopeValue: { type: String, required: true },
   },
+  // 授权项的勾选图标：按 scopeValue 取状态
   setup(props, { slots }) {
     const ctx = useApprovalContext()
     return () => h(
@@ -186,6 +195,7 @@ export const XhApprovalItemText = defineComponent({
   props: {
     scopeValue: { type: String, required: true },
   },
+  // 授权项的文字
   setup(props, { slots }) {
     const ctx = useApprovalContext()
     // 排在勾选项之内，文本自然构成它的可及名
@@ -199,6 +209,7 @@ export const XhApprovalItemText = defineComponent({
 
 export const XhApprovalNote = defineComponent({
   name: 'XhApprovalNote',
+  // 备注输入格
   setup() {
     const ctx = useApprovalContext()
     // 自闭合的输入格，内容由 value 给，不收插槽
@@ -208,6 +219,7 @@ export const XhApprovalNote = defineComponent({
 
 export const XhApprovalTimer = defineComponent({
   name: 'XhApprovalTimer',
+  // 倒计时显示格
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     // 对读屏隐藏：逐秒变化的数字进活区会不停打断
@@ -217,6 +229,7 @@ export const XhApprovalTimer = defineComponent({
 
 export const XhApprovalResult = defineComponent({
   name: 'XhApprovalResult',
+  // 判定结果格
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     // 判定落定后才露出；文字由播报区念，这一格对读屏隐藏
@@ -226,6 +239,7 @@ export const XhApprovalResult = defineComponent({
 
 export const XhApprovalFooter = defineComponent({
   name: 'XhApprovalFooter',
+  // 底栏：排布批准与拒绝两颗按钮
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     return () => h('div', ctx.api.value.getFooterProps(), slots.default?.())
@@ -234,6 +248,7 @@ export const XhApprovalFooter = defineComponent({
 
 export const XhApprovalApproveTrigger = defineComponent({
   name: 'XhApprovalApproveTrigger',
+  // 批准按钮
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     return () => h('button', ctx.api.value.getApproveTriggerProps(), slots.default?.())
@@ -242,6 +257,7 @@ export const XhApprovalApproveTrigger = defineComponent({
 
 export const XhApprovalDenyTrigger = defineComponent({
   name: 'XhApprovalDenyTrigger',
+  // 拒绝按钮
   setup(_, { slots }) {
     const ctx = useApprovalContext()
     return () => h('button', ctx.api.value.getDenyTriggerProps(), slots.default?.())

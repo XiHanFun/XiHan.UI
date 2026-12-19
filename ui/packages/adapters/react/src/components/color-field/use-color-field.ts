@@ -27,6 +27,7 @@ export interface ColorFieldContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建颜色字段：机器随 props 更新，并接上表单重置；返回 api、服务、根引用与标题登记函数。 */
 export function useColorField(props: ColorFieldSchema['props']): ColorFieldContext {
   // connect 按 scope 派生 label 与 input 的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()

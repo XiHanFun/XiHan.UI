@@ -38,6 +38,7 @@ export const XhBackTopRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: BackTopRootSlotProps) => VNode[]
   }>,
+  // 先接好 visibility-change 事件，合并全局配置后起机器并提供上下文；默认插槽拿到当前是否露面
   setup(props, { slots, emit }) {
     const notify: BackTopProps['onVisibilityChange'] = details => emit('visibility-change', details)
     // 传响应式 props 对象本身而非快照，供机器每次读时重新展开
@@ -52,6 +53,7 @@ export const XhBackTopRoot = defineComponent({
 /** 原生 button：Enter / Space 的激活与 Tab 停靠都由平台提供。 */
 export const XhBackTopTrigger = defineComponent({
   name: 'XhBackTopTrigger',
+  // 触发按钮：属性与点击、按压由 connect 接好
   setup(_, { slots }) {
     const ctx = useBackTopContext()
     return () => h('button', ctx.api.value.getTriggerProps(), slots.default?.())

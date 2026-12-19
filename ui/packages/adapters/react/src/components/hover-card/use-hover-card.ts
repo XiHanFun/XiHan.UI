@@ -31,6 +31,7 @@ export interface HoverCardContext extends OverlayWiring {
   presence: TitleDescriptionPresence
 }
 
+/** 登记悬停卡片：建立 trigger、positioner、content 三个节点引用，接上浮层（层登记、定位引擎、进出场闸门）与机器，返回上下文。 */
 export function useHoverCard(props: HoverCardSchema['props']): HoverCardContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -62,6 +63,7 @@ export function useHoverCard(props: HoverCardSchema['props']): HoverCardContext 
     isOpen: () => serviceRef.current?.state.matches('visible') ?? false,
     layer,
     node: () => contentRef.current,
+    // 机器创建时把定位引擎与三个节点的取值函数写进机器的 refs
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

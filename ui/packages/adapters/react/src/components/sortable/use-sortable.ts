@@ -20,6 +20,7 @@ export interface SortableContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建排序机器并返回 api 与容器 ref；机器按 ref 查找各项、测量矩形。 */
 export function useSortable(props: SortableSchema['props']): SortableContext {
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)

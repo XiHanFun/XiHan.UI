@@ -91,6 +91,7 @@ export function useSoundOnPress(value?: SoundPressValue): RefCallback<HTMLElemen
       bound.current = null
     }
     detach()
+    // 元素卸载或更换时只清理，不再绑定
     if (!el)
       return
     bound.current = entry.bindSoundPress(el, () => latest.current)

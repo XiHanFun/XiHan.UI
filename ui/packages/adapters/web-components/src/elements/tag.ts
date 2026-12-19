@@ -65,6 +65,7 @@ export class XhTagElement extends XhElement {
   // tag 机器无副作用：不需要 config/layer/refs，controller 只带 props
   private readonly ctrl = new MachineController<TagSchema>(this, tagMachine, () => this.machineProps())
 
+  /** 把元素上的属性收成机器的 props，回调接到 notify。 */
   private machineProps(): Partial<TagSchema['props']> {
     return {
       variant: this.variant,
@@ -81,6 +82,7 @@ export class XhTagElement extends XhElement {
     }
   }
 
+  /** 把机器状态按部件铺到作者写的节点上：根、文字与关闭钮；收起时按本帧产出的 hidden 收起根节点。 */
   protected wire(): void {
     const api = connectTag(this.ctrl.service, wcNormalize)
 

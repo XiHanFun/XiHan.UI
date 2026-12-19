@@ -56,6 +56,7 @@ export interface XhTimerRootProps extends Omit<ComponentPropsWithRef<'div'>, 'ch
   children?: SlotChildren<TimerRootSlotProps>
 }
 
+/** 根部件：用 props 建出机器，把运行状态交给 children；没写 children 时铺默认的时分秒。 */
 export function XhTimerRoot({
   startValue,
   targetValue,
@@ -124,6 +125,7 @@ XhTimerRoot.xhEvents = ['tick', 'complete'] as const
 
 export interface XhTimerDisplayProps extends ComponentPropsWithRef<'div'> {}
 
+/** 时间区：role=timer，包住各段数字。 */
 export function XhTimerDisplay({ children, ...rest }: XhTimerDisplayProps): ReactNode {
   const ctx = useTimerContext()
   return (
@@ -183,7 +185,9 @@ export function XhTimerControl({ children, ...rest }: XhTimerControlProps): Reac
  */
 function DefaultTree(): ReactNode {
   const nodes: ReactNode[] = []
+  // 按时、分、秒的次序铺出各段
   for (const [index, unit] of DEFAULT_UNITS.entries()) {
+    // 第一个单位前面不加分隔符，其余的前面各补一个
     if (index > 0)
       nodes.push(<XhTimerSeparator key={`separator-${unit}`} />)
     nodes.push(<XhTimerItem key={unit} unit={unit} />)

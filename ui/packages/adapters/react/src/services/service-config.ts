@@ -19,11 +19,13 @@ export interface ServiceConfigSource {
   subscribe: (fn: () => void) => () => void
 }
 
+/** 服务用的配置源：可以是值或取值函数；set 换源后通知订阅者重渲。 */
 export function createServiceConfig(initial?: XhConfigSource): ServiceConfigSource {
   let source = initial
   const subs = new Set<() => void>()
   return {
     read: () => (typeof source === 'function' ? source() : source) ?? {},
+    // 换配置源并通知订阅者
     set: (next) => {
       source = next
       for (const fn of subs) fn()

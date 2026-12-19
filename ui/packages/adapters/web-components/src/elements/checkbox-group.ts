@@ -118,6 +118,7 @@ export class XhCheckboxGroupElement<V = string> extends XhElement {
 
   private readonly ctrl = new MachineController<CheckboxGroupSchema>(this, checkboxGroupMachine, () => this.machineProps())
 
+  /** 合并自身声明与所在字段、fieldset 带来的表单状态。 */
   private controlState(): ResolvedFormControlState {
     return this.resolveControlState({
       disabled: this.disabled,
@@ -127,6 +128,7 @@ export class XhCheckboxGroupElement<V = string> extends XhElement {
     })
   }
 
+  /** 机器的 props：值相关的几项擦掉类型后交给机器，表单状态取合并结果，标题是否在场按作者有没有写 label 节点定。 */
   private machineProps(): Partial<CheckboxGroupSchema['props']> {
     const control = this.controlState()
     // 值类型只给作者看：交给机器时擦回去，值边界在机器里把它们编成键
@@ -157,6 +159,7 @@ export class XhCheckboxGroupElement<V = string> extends XhElement {
     }
   }
 
+  /** 条目的 props：value 取节点的 value 属性，禁用取作者在节点上声明的。 */
   private itemProps(el: HTMLElement): CheckboxGroupItemProps {
     const value = el.getAttribute('value') ?? ''
     // 给了 collection 时，作者没写的禁用为 undefined，交给数据定夺
@@ -181,6 +184,7 @@ export class XhCheckboxGroupElement<V = string> extends XhElement {
     input.checked = checked === true
   }
 
+  /** 把机器状态接到作者的节点上：根、标题、全选格、每个条目及其里面的部件。 */
   protected wire(): void {
     const api = connectCheckboxGroup(this.ctrl.service, wcNormalize)
 
@@ -190,10 +194,12 @@ export class XhCheckboxGroupElement<V = string> extends XhElement {
     for (const el of this.getParts('select-all-trigger'))
       this.spreader.spread(el, api.getSelectAllTriggerProps())
 
+    // 逐个条目接线：条目本身，再接里面的表单影子、方框、文字与说明
     for (const el of this.getParts('item')) {
       const item = this.itemProps(el)
       this.spreader.spread(el, api.getItemProps(item))
       this.declaredDisabled.commit(el)
+      // 条目里可能没写某个部件，没有就不接
       for (const input of this.partsIn(el, 'hidden-input'))
         this.spreadHiddenInput(input as HTMLInputElement, api.getHiddenInputProps(item))
       for (const control of this.partsIn(el, 'indicator'))

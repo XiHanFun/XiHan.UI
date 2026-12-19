@@ -29,12 +29,16 @@ export const clipboardMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // idle：空闲，等待一次复制
     idle: {
       on: {
         // 禁用守卫在机器这一层：点击、键盘激活与 api.copy() 都从这里过，
         // 只在连接层挡的话，作者直接调 api 就能绕开禁用把值写进剪贴板
+        // 触发复制：禁用时忽略，否则进入 copying 写剪贴板
         'COPY.TRIGGER': [
+          // 禁用：忽略这次触发
           { guard: 'isDisabled' },
+          // 可用：进入 copying
           { target: 'copying' },
         ],
       },
@@ -50,14 +54,19 @@ export const clipboardMachine = createMachine({
         // 不接 COPY.TRIGGER：写入在途，连点不重复发写请求
       },
     },
+    // copied：刚复制成功，停留 timeout 后回到 idle
     copied: {
       entry: ['invokeCopied'],
+      // effect：进入时起停留计时，离开即清掉；timeout 取 Infinity 时不起计时，一直停在 copied
       effects: ['trackTimeout'],
       on: {
+        // 停留结束：回到空闲
         'after.timeout': { target: 'idle', actions: ['invokeIdle'] },
         // 停留窗口里再点一次重新写
         'COPY.TRIGGER': [
+          // 禁用：忽略
           { guard: 'isDisabled' },
+          // 可用：重新进入 copying
           { target: 'copying' },
         ],
       },
@@ -72,12 +81,14 @@ export const clipboardMachine = createMachine({
       ...pressChannelActions,
       // 按住途中被禁用：原生 disabled 的按钮不再派 keyup / blur，按压面得由机器自己收
       releaseWhenInert: ({ context, prop }) => {
+        // 仍处于禁用才松开
         if (prop('disabled'))
           context.set('pressed', false)
       },
       invokeCopying: ({ prop }) => prop('onStatusChange')?.({ status: 'copying' }),
       invokeCopied: ({ prop }) => prop('onStatusChange')?.({ status: 'copied' }),
       invokeIdle: ({ prop }) => prop('onStatusChange')?.({ status: 'idle' }),
+      // 写入失败：把错误与当时写入的值通知宿主
       invokeCopyError: ({ prop, event }) => {
         const e = event.current()
         if (e.type !== 'COPY.ERROR')
@@ -94,10 +105,12 @@ export const clipboardMachine = createMachine({
 
         writeToClipboard(scope, value).then(
           () => {
+            // 已离开 copying（状态被撤销）：丢弃迟到的成功回送
             if (!disposed)
               send({ type: 'COPY.SUCCESS' })
           },
           (error: unknown) => {
+            // 已离开 copying：丢弃迟到的失败回送
             if (!disposed)
               send({ type: 'COPY.ERROR', error, value })
           },
@@ -107,6 +120,7 @@ export const clipboardMachine = createMachine({
           disposed = true
         }
       },
+      // copied 的停留计时：到点发 after.timeout；timeout 为无限时返回 undefined，不计时
       trackTimeout: ({ prop, send }) => {
         const ms = resolveClipboardTimeout(prop('timeout'))
         // Infinity 送进 setTimeoutEffect 会抛，不回落时不起计时器

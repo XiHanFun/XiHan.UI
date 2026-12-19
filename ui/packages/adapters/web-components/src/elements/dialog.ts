@@ -138,14 +138,17 @@ export class XhDialogElement extends XhModalSurfaceElement<DialogSchema, DialogA
    */
   declare confirmAction?: () => void | PromiseLike<unknown>
 
+  /** 确认动作是否在挂起中。 */
   override get pending(): boolean {
     return super.pending
   }
 
+  /** 最近一次确认失败的详情，没有则为 null。 */
   override get actionError(): DialogConfirmErrorDetails | null {
     return super.actionError
   }
 
+  /** 确认失败时派发 confirm-error 事件。 */
   protected override emitConfirmError(error: DialogConfirmErrorDetails): void {
     emitEvent<DialogConfirmErrorDetails>(this, 'confirm-error', error)
   }
@@ -154,6 +157,7 @@ export class XhDialogElement extends XhModalSurfaceElement<DialogSchema, DialogA
     super(dialogMachine, 'Dialog 视口模态')
   }
 
+  /** 把元素属性收成机器 props：确认挂起期间 Escape 与层外交互都不关闭；parts 只引用作者写了的标题与说明。 */
   protected override machineProps(): Partial<DialogSchema['props']> {
     return {
       open: this.open,
@@ -183,10 +187,12 @@ export class XhDialogElement extends XhModalSurfaceElement<DialogSchema, DialogA
     return this.configured('dialog', { translations: this.translations }).translations
   }
 
+  /** 用对话框的 connect 算出 api。 */
   protected override connectSurface(svc: Service<DialogSchema>, intents: DialogActionIntents): DialogApi {
     return connectDialog(svc, wcNormalize, intents)
   }
 
+  /** 把各部件的属性铺到作者写的节点上；content 的 hidden 不铺，收起态由适配器自己管。 */
   protected override wireParts(api: DialogApi): void {
     this.put('trigger', api.getTriggerProps())
     this.put('backdrop', api.getBackdropProps())

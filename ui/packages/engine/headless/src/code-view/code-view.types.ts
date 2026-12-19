@@ -199,7 +199,9 @@ const FOLD_TAB_SIZE = 4
 /** 一行的缩进列数；空行与纯空白行返回 -1，它们不开块也不收块。 */
 function indentOf(text: string): number {
   let columns = 0
+  // 逐字符数前导空白，遇到第一个非空白字符就返回已数到的列数
   for (const char of text) {
+    // 空格占一列，Tab 补到下一个 4 列的整数倍
     if (char === ' ')
       columns += 1
     else if (char === '\t')
@@ -219,15 +221,19 @@ export function findCodeViewFoldRegions(texts: readonly string[]): readonly Code
   const regions: CodeViewFoldRegion[] = []
   const open: { start: number, indent: number }[] = []
   let lastFilled = -1
+  // 收掉缩进不浅于 indent 的未收块：块尾取最后一个非空行，块头之后没有内容的不成块
   const closeDeeperThan = (indent: number): void => {
+    // 栈顶的块缩进不浅于当前行：它到这里结束
     while (open.length > 0 && open[open.length - 1]!.indent >= indent) {
       const head = open.pop()!
+      // 块头之后确有内容才记下
       if (lastFilled > head.start)
         regions.push({ start: head.start, end: lastFilled })
     }
   }
   texts.forEach((text, index) => {
     const indent = indentOf(text)
+    // 空行与纯空白行：不开块也不收块
     if (indent < 0)
       return
     closeDeeperThan(indent)
@@ -248,6 +254,7 @@ export function countCodeViewLines(code: string): number {
  * connect 与机器的按压守卫共用同一份判据，折叠条是否在场只有一处答案。
  */
 export function isCodeViewFoldable(code: string, clamp: number | undefined): boolean {
+  // 没给夹行阈值或不是正数：不可折叠
   if (!Number.isFinite(clamp) || clamp! <= 0)
     return false
   return countCodeViewLines(code) > Math.floor(clamp!)
@@ -259,31 +266,41 @@ export function isCodeViewFoldable(code: string, clamp: number | undefined): boo
  * 展开总数上限为 {@link CODE_VIEW_MAX_HIGHLIGHT_LINES}。
  */
 export function parseLineRanges(spec: string | readonly number[] | undefined): readonly number[] {
+  // 没写：没有高亮行
   if (spec === undefined)
     return []
 
   const out = new Set<number>()
+  // 收一个行号：非正整数丢弃；总数到上限返回 false，叫调用方停手
   const take = (n: number): boolean => {
+    // 合法行号才收
     if (Number.isInteger(n) && n > 0)
       out.add(n)
     return out.size < CODE_VIEW_MAX_HIGHLIGHT_LINES
   }
 
+  // 行号数组：逐个收，到上限就停
   if (typeof spec !== 'string') {
+    // 逐个收
     for (const n of spec) {
+      // 到上限：停止
       if (!take(n))
         break
     }
     return [...out].sort((a, b) => a - b)
   }
 
+  // 逗号分隔的片段，如 '3,7-9'
   for (const piece of spec.split(',')) {
     const text = piece.trim()
+    // 空片段：跳过
     if (text === '')
       continue
     const range = /^(\d+)-(\d+)$/.exec(text)
+    // 不是区间：当单个行号收，不是数字的丢弃
     if (range === null) {
       const single = /^\d+$/.test(text) ? Number(text) : Number.NaN
+      // 到上限：停止
       if (!take(single))
         break
       continue
@@ -294,12 +311,15 @@ export function parseLineRanges(spec: string | readonly number[] | undefined): r
     if (from > to)
       continue
     let full = true
+    // 展开区间逐个收
     for (let n = from; n <= to; n++) {
+      // 到上限：停止展开
       if (!take(n)) {
         full = false
         break
       }
     }
+    // 区间没展完就到了上限：后面的片段也不再看
     if (!full)
       break
   }
@@ -315,6 +335,7 @@ export function parseLineRanges(spec: string | readonly number[] | undefined): r
  */
 export function splitCodeLines(code: string, tokens: readonly CodeToken[] = []): readonly CodeLine[] {
   const texts = code.split('\n')
+  // 没有着色结果：每行只有纯文本
   if (tokens.length === 0)
     return texts.map(text => ({ text, tokens: [] }))
 
@@ -325,11 +346,14 @@ export function splitCodeLines(code: string, tokens: readonly CodeToken[] = []):
   const take = (n: number, collect: boolean): { frags: CodeToken[], taken: number } => {
     const frags: CodeToken[] = []
     let taken = 0
+    // 消费 n 个字符：一个记号不够就接着取下一个
     while (taken < n && cursor < tokens.length) {
       const token = tokens[cursor]!
       const rest = token.text.length - offset
       const want = n - taken
+      // 当前记号剩下的不超过还要的：整段取走，换下一个记号
       if (rest <= want) {
+        // 要收集且还有剩余：收下这一段
         if (collect && rest > 0)
           frags.push({ text: token.text.slice(offset), kind: token.kind })
         taken += rest
@@ -337,6 +361,7 @@ export function splitCodeLines(code: string, tokens: readonly CodeToken[] = []):
         offset = 0
       }
       else {
+        // 当前记号只取一部分：记下偏移，下一行接着取
         if (collect)
           frags.push({ text: token.text.slice(offset, offset + want), kind: token.kind })
         offset += want
@@ -347,12 +372,15 @@ export function splitCodeLines(code: string, tokens: readonly CodeToken[] = []):
   }
 
   const lines: CodeLine[] = []
+  // 逐行从记号流上切
   for (let i = 0; i < texts.length; i++) {
     const text = texts[i]!
     const { frags, taken } = take(text.length, true)
+    // 记号流不够长：用 plain 片段补齐
     if (taken < text.length)
       frags.push({ text: text.slice(taken), kind: 'plain' })
     lines.push({ text, tokens: frags })
+    // 行与行之间的换行符只前进不收集（最后一行后面没有）
     if (i < texts.length - 1)
       take(1, false)
   }

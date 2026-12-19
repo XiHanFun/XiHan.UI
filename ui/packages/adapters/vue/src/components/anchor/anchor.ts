@@ -42,6 +42,8 @@ export const XhAnchorRoot = defineComponent({
     'value-change': (_details: PayloadOf<AnchorProps, 'onValueChange'>) => true,
     'update:value': (_value: PayloadOf<AnchorProps, 'onValueChange'>['value']) => true,
   },
+  // 先把值变化同时发成 value-change 与 update:value；合并全局配置后起机器并提供上下文；
+  // 根渲染为 nav，没写默认插槽时按 collection 铺标准结构
   setup(props, { slots, emit }) {
     const notify: AnchorProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -57,6 +59,7 @@ export const XhAnchorRoot = defineComponent({
 // 用 ul 而非 div：目录是一组并列的去处，读屏会念"列表，共 n 项"；不用 ol，目录没有层级顺序语义。
 export const XhAnchorList = defineComponent({
   name: 'XhAnchorList',
+  // 目录列表：ref 交给机器，用来量指示条与按列表查找链接
   setup(_, { slots }) {
     const ctx = useAnchorContext()
     return () => h('ul', {
@@ -68,6 +71,7 @@ export const XhAnchorList = defineComponent({
 
 export const XhAnchorItem = defineComponent({
   name: 'XhAnchorItem',
+  // 目录条目
   setup(_, { slots }) {
     const ctx = useAnchorContext()
     return () => h('li', ctx.api.value.getItemProps(), slots.default?.())
@@ -80,6 +84,7 @@ export const XhAnchorLink = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 链接：href 与当前态来自 connect，点击由 connect 决定走平滑滚动还是原生跳转
   setup(props, { slots }) {
     const ctx = useAnchorContext()
     return () => h(
@@ -93,6 +98,7 @@ export const XhAnchorLink = defineComponent({
 /** 链接中的文字载体：链接内另有图标时，省略号只裁剪这一段 */
 export const XhAnchorLinkText = defineComponent({
   name: 'XhAnchorLinkText',
+  // 链接内的文字载体
   setup(_, { slots }) {
     const ctx = useAnchorContext()
     return () => h('span', ctx.api.value.getLinkTextProps(), slots.default?.())
@@ -102,6 +108,7 @@ export const XhAnchorLinkText = defineComponent({
 /** 指示条容器，位置由状态机计算后写入内联样式；渲染为 li 以 list 为定位参照系 */
 export const XhAnchorIndicator = defineComponent({
   name: 'XhAnchorIndicator',
+  // 指示条：位置由机器量好后写进内联样式
   setup() {
     const ctx = useAnchorContext()
     return () => h('li', ctx.api.value.getIndicatorProps())

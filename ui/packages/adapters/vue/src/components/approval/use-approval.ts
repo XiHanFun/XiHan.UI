@@ -28,6 +28,7 @@ export interface ApprovalContext {
   presence: TitleDescriptionPresence
 }
 
+/** 起审批机器；三个通知回调与标题、说明的在场情况一并交给机器，返回响应式 api。 */
 export function useApproval(props: Props, callbacks: ApprovalNotifiers = {}): ApprovalContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)

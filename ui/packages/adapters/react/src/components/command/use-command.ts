@@ -24,6 +24,7 @@ export interface CommandContext extends OverlayWiring {
   inputRef: RefObject<HTMLInputElement | null>
 }
 
+/** 命令面板的运行时：建各部件 ref、模态浮层（含遮罩的退场）、状态机，并把 api 与 ref 打包成上下文。 */
 export function useCommand(props: CommandSchema['props']): CommandContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -53,6 +54,7 @@ export function useCommand(props: CommandSchema['props']): CommandContext {
     node: () => contentRef.current,
     additionalExitNodes: () => [backdropRef.current],
     surfaces: () => [backdropRef.current].filter(Boolean) as Element[],
+    // 机器创建后登记取面板、列表、输入框节点的函数
     refs: (service) => {
       service.refs.set('getContentEl', () => contentRef.current)
       service.refs.set('getListEl', () => listRef.current)

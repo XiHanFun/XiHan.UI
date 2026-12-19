@@ -82,9 +82,11 @@ export interface DesignerTourStepSource<Ctx = unknown> {
 export function collectTourSteps<Ctx>(sources: readonly DesignerTourStepSource<Ctx>[]): DesignerTourStep<Ctx>[] {
   const owners = new Map<string, string>()
   const steps: DesignerTourStep<Ctx>[] = []
+  // 逐个来源登记它带的步骤，保持登记顺序
   for (const source of sources) {
     for (const step of source.tourSteps ?? []) {
       const owner = step.id.startsWith('shell.') ? '@xihan-ui/designer-shell' : owners.get(step.id)
+      // 步骤 id 已被别的来源，或内建的 shell. 前缀占用
       if (owner !== undefined)
         throw new DesignerExtensionError('tour-step', step.id, [owner, source.id])
       owners.set(step.id, source.id)

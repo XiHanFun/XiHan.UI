@@ -37,8 +37,10 @@ export class VizError extends Error {
 
 /** 判断一个值是不是 viz 抛出的错误；跨包实例（重复安装）按 name 与 code 认。 */
 export function isVizError(value: unknown): value is VizError {
+  // 本包自己的实例直接认
   if (value instanceof VizError)
     return true
+  // 不是对象：肯定不是
   if (typeof value !== 'object' || value === null)
     return false
   const candidate = value as { name?: unknown, code?: unknown }

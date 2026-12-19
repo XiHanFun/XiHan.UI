@@ -109,6 +109,7 @@ export class XhNotificationElement extends XhElement {
     onBuilt: svc => svc.refs.set('getRootEl', () => this.getPart('root')),
   })
 
+  /** 汇总当前的元素属性，作为机器的 props 来源；每次属性变化都会重新取。 */
   private machineProps(): Partial<NotificationSchema['props']> {
     return {
       items: this.items,
@@ -131,6 +132,7 @@ export class XhNotificationElement extends XhElement {
    * 尚未进入文档就发通知是调用方的时序问题，明确报错好过把通知静默丢弃。
    */
   private commands(): NotificationApi {
+    // 机器还没建好（元素尚未进入文档）
     if (!this.ctrl.service)
       throw new Error('[xh] <xh-notification> 还没进文档，命令式接口此时不可用')
     return connectNotification(this.ctrl.service, wcNormalize)
@@ -150,10 +152,12 @@ export class XhNotificationElement extends XhElement {
     this.commands().update(id, options)
   }
 
+  /** 按 id 撤掉一条通知。 */
   dismiss(id: string): void {
     this.commands().dismiss(id)
   }
 
+  /** 清空队列。 */
   dismissAll(): void {
     this.commands().dismissAll()
   }
@@ -168,10 +172,12 @@ export class XhNotificationElement extends XhElement {
     return this.commands().placements
   }
 
+  /** 当前可见通知的条数。 */
   get count(): number {
     return this.commands().count
   }
 
+  /** 取落在某个位置上的那几条通知。 */
   getItemsByPlacement(placement: NotificationPlacement): ResolvedNotification[] {
     return this.commands().getItemsByPlacement(placement)
   }
@@ -182,9 +188,11 @@ export class XhNotificationElement extends XhElement {
    */
   private readonly onItemStatus = (event: Event): void => {
     const target = event.target as Element | null
+    // 事件来自别的部件：忽略
     if (target?.tagName.toLowerCase() !== 'xh-notification-item')
       return
     const detail = (event as CustomEvent<NotificationStatusChangeDetails>).detail
+    // 只有卡片退场播完（unmounted）才删记录
     if (detail?.status !== 'unmounted')
       return
     // 整页拆除时可能先停机再收到最后一条：停机后送事件在 dev 下会抛
@@ -193,21 +201,25 @@ export class XhNotificationElement extends XhElement {
     this.dismiss(detail.id)
   }
 
+  /** 进入文档后开始监听条目的状态事件。 */
   override connectedCallback(): void {
     super.connectedCallback()
     // 挂在自己身上而不是逐条通知上：条目是作者渲染的，元素看不见它们的出生与死亡
     this.addEventListener('status-change', this.onItemStatus)
   }
 
+  /** 离开文档时撤下监听。 */
   override disconnectedCallback(): void {
     this.removeEventListener('status-change', this.onItemStatus)
     super.disconnectedCallback()
   }
 
+  /** 把 connect 的属性写到各角色节点上；每次属性或机器状态变化后都会重跑。 */
   protected wire(): void {
     const api = connectNotification(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者写了根节点才接线
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
@@ -307,6 +319,7 @@ export class XhNotificationItemElement extends XhElement {
 
   private readonly exitGate = new NotificationItemExitGate(() => this.ctrl.service)
 
+  /** 汇总当前的元素属性，作为机器的 props 来源；每次属性变化都会重新取。 */
   private machineProps(): Partial<NotificationItemSchema['props']> {
     return {
       id: this.itemId,
@@ -337,6 +350,7 @@ export class XhNotificationItemElement extends XhElement {
    * 从那以后 title 属性改了也再刷不动（Vue 侧是响应式渲染，会跟着改，两侧就此分叉）。
    */
   private fillText(el: HTMLElement | null, text: string | undefined): void {
+    // 作者没写这个部件：无处可填
     if (!el)
       return
     let authored = this.authorOwnsText.get(el)
@@ -347,6 +361,7 @@ export class XhNotificationItemElement extends XhElement {
       authored = el.childElementCount > 0 || (el.textContent ?? '').trim() !== ''
       this.authorOwnsText.set(el, authored)
     }
+    // 作者自己写了内容：不覆盖
     if (authored)
       return
     const next = text ?? ''
@@ -358,6 +373,7 @@ export class XhNotificationItemElement extends XhElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进卡片的描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 把 connect 的属性写到各角色节点上；每次属性或机器状态变化后都会重跑。 */
   protected wire(): void {
     this.descriptionWatch.watch(this.getPart('item-description'))
     const api = connectNotificationItem(this.ctrl.service, wcNormalize)
@@ -382,6 +398,7 @@ export class XhNotificationItemElement extends XhElement {
     this.exitGate.sync(this.getPart('item'), api.status === 'visible')
   }
 
+  /** 节点离开文档：停掉说明内容的监视，结清退场闸门。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     super.disconnectedCallback()

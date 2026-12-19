@@ -26,6 +26,7 @@ export interface NavigationMenuContext {
   config: RuntimeConfig | null
 }
 
+/** 建立导航菜单机器：自备 scope 与运行时配置，把列表节点、定位引擎和浮层栈登记函数交给机器。 */
 export function useNavigationMenu(props: NavigationMenuSchema['props']): NavigationMenuContext {
   const idGenerator = useReactIdGenerator()
   // trigger 与 content 要按 value 逐对互指，那些 id 由 scope 派生，故自建一个
@@ -45,6 +46,7 @@ export function useNavigationMenu(props: NavigationMenuSchema['props']): Navigat
     service.refs.set('getListEl', () => listRef.current)
     // 侧向弹出的子级经定位引擎贴着开关落位，引擎由适配器注入
     service.refs.set('position', createDeferredPositionEngine())
+    // 无 DOM 环境没有配置：不接浮层栈登记
     if (!config)
       return
     // 只提供注册函数，入栈出栈由机器的 syncLayer 按展开项驱动

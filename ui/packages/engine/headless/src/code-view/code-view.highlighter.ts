@@ -35,10 +35,12 @@ export interface CodeViewHighlighterResource {
 export function isCodeViewHighlighterUnavailable(error: unknown): boolean {
   const seen = new Set<unknown>()
   let current = error
+  // 沿 cause 链逐层查；seen 防止循环引用卡住
   while (current instanceof Error && !seen.has(current)) {
     seen.add(current)
     const message = current.message
     const code = (current as Error & { code?: unknown }).code
+    // 报错信息指向默认着色包，并且是「找不到模块」一类：判为未安装
     if (message.includes(DEFAULT_HIGHLIGHTER_MODULE)
       && ((typeof code === 'string' && MISSING_MODULE_CODES.has(code))
         || MISSING_MODULE_MESSAGES.some(pattern => message.includes(pattern)))) {
@@ -63,18 +65,23 @@ export function createCodeViewHighlighterResource(
   let failure: unknown
   const listeners = new Set<() => void>()
 
+  // 通知所有订阅者：状态变了
   const notify = (): void => {
+    // 逐个通知
     for (const listener of listeners)
       listener()
   }
 
   return {
+    // 请求默认着色实现：只在 idle 时发起一次加载，其余状态不重复请求
     request: () => {
+      // 已请求过（加载中、就绪或失败）：不重复
       if (state !== 'idle')
         return
       state = 'loading'
       void loadModule().then(
         (module) => {
+          // 加载到了：创建着色器；创建失败按失败处理
           try {
             highlighter = module.createHighlighter()
             state = 'ready'
@@ -86,6 +93,7 @@ export function createCodeViewHighlighterResource(
           notify()
         },
         (error: unknown) => {
+          // 加载失败：包没装就记为未安装（降级成纯文本），其余错误记为失败
           if (isCodeViewHighlighterUnavailable(error)) {
             state = 'unavailable'
           }
@@ -97,7 +105,9 @@ export function createCodeViewHighlighterResource(
         },
       )
     },
+    // 读当前着色实现：失败时把原始错误抛给读取方，未就绪或未安装时为 null
     read: () => {
+      // 失败：不降级成纯文本，原样抛出
       if (state === 'failed')
         throw failure
       return highlighter

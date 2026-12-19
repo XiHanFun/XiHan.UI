@@ -30,6 +30,7 @@ export interface ScrollbarContext {
   trackRef: RefObject<HTMLElement | null>
 }
 
+/** 建上下文：登记三处节点取值口（滚动容器、轨道、根）给机器，起机器并连出 api。 */
 export function useScrollbar(source: ScrollbarSource): ScrollbarContext {
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
@@ -44,10 +45,13 @@ export function useScrollbar(source: ScrollbarSource): ScrollbarContext {
    */
   const resolveScrollable = useCallback((): HTMLElement | null => {
     const { scrollable: given, controls: id } = latest.current
+    // 作者给了取节点的函数：现取
     if (typeof given === 'function')
       return given()
+    // 作者直接给了节点
     if (given)
       return given
+    // 没给 controls，或在没有 document 的环境：找不到
     if (!id || typeof document === 'undefined')
       return null
     const found = document.getElementById(id)

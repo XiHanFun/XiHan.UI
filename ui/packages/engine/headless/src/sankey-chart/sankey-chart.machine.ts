@@ -31,6 +31,7 @@ export const sankeyChartMachine = createMachine({
   // 建机器就核一遍规格：watch 只在依赖变化时跑，挂载那一刻的不合法组合得在这里报
   entry: ['reportIssues'],
   effects: ['trackViewport'],
+  // 监听：激活来源变了就通知激活；数据变了就核规格；目标场景或动效开关变了就重排过渡
   watch: ({ track, context, action, prop, computed }) => {
     // 激活的节点或流带由这几处合成，任一变都要重算；合成结果没变时 notifyActive 自己会闭嘴
     track([
@@ -63,6 +64,7 @@ export const sankeyChartMachine = createMachine({
           revealEasing: 'enter',
         },
       }),
+      // 重新合成当前激活的节点或流带并通知
       notifyActive: (params) => {
         const model = sankeyModelOf(params)
         const active = sankeyActive(model, {
@@ -76,8 +78,10 @@ export const sankeyChartMachine = createMachine({
         const details = active == null || active.source === 'linked' ? null : sankeyDetails(model, active.ref)
         notifyChartActive(params, details)
       },
+      // 把规格里的问题（成环、负值、分组过多等）报到诊断通道
       reportIssues: (params) => {
         const model = sankeyModelOf(params)
+        // 规格合法时 issues 为空，什么也不报
         for (const issue of model.issues)
           reportDiagnostic({ code: issue.code, level: 'error', scope: 'sankey-chart', message: issue.message, detail: issue.detail })
       },

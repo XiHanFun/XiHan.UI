@@ -22,18 +22,24 @@ export interface PlainDateFormatter {
   resolvedOptions: () => Intl.ResolvedDateTimeFormatOptions
 }
 
+/** 判断值是日期、时间还是日期时间；三者之外的值抛 TypeError。 */
 function kindOf(value: PlainValue): PlainKind {
+  // 日期时间：同时有年月日与时分秒
   if (value instanceof PlainDateTime)
     return 'datetime'
+  // 时间：只有时分秒毫秒
   if (value instanceof PlainTime)
     return 'time'
+  // 日期：只有年月日
   if (value instanceof PlainDate)
     return 'date'
   throw new TypeError(`[xh] 只能格式化 PlainDate / PlainTime / PlainDateTime，收到 ${String(value)}`)
 }
 
+/** 区间两端必须是同一类值，返回这一类；两端类型不同抛 TypeError。 */
 function rangeKind(start: PlainValue, end: PlainValue): PlainKind {
   const kind = kindOf(start)
+  // 一端是日期、另一端是时间，没有共同的格式可用
   if (kindOf(end) !== kind)
     throw new TypeError('[xh] formatRange 的两端须是同一类值')
   return kind

@@ -47,7 +47,9 @@ export function tableExpandGetters<T extends PropTypes>(
       'data-xh-action-size': prop('size') ?? 'md',
       'aria-hidden': true,
       'tabindex': -1,
+      // 点击切换展开，并把焦点交回所在行
       'onClick': (event: MouseEvent) => {
+        // 行不可展开或已禁用：忽略点击
         if (!metaOf(row.value)?.expandable || isRowDisabled(row.value))
           return
         focusOwnerRow(event.currentTarget as HTMLElement)
@@ -64,7 +66,6 @@ export function tableExpandGetters<T extends PropTypes>(
         // 详情行占一个真实行号：展开一行会把它后面所有行整体后移一位
         'aria-rowindex': detailRowIndex.get(row.value),
         // 详情行是所属数据行的下一层，且那一层只有它自己
-        // 详情行恒是它所属数据行的下一层，独占一格
         'aria-level': hierarchical ? (metaIndex.get(row.value)?.level ?? 1) + 1 : undefined,
         'aria-posinset': hierarchical ? 1 : undefined,
         'aria-setsize': hierarchical ? 1 : undefined,

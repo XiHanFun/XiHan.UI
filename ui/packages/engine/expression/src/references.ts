@@ -13,6 +13,7 @@ export interface ExpressionReference {
   readonly end: number
 }
 
+/** 取节点对应的静态引用路径：沿「标识符 → 点号成员 / 字符串下标」链一路拼出路径，中途出现别的节点返回 `null`。 */
 function staticPath(node: ExpressionNode): string[] | null {
   switch (node.type) {
     case 'Identifier':
@@ -22,6 +23,7 @@ function staticPath(node: ExpressionNode): string[] | null {
       return base === null ? null : [...base, node.property]
     }
     case 'Index': {
+      // 下标不是字符串字面量（数字或表达式）：路径到此断开
       if (node.index.type !== 'Literal' || typeof node.index.value !== 'string')
         return null
       const base = staticPath(node.object)
@@ -38,12 +40,15 @@ export interface ReferenceNode {
   readonly node: ExpressionNode
 }
 
+/** 收集一棵子树里的全部引用，按源码顺序追加进 `out`。 */
 function collect(node: ExpressionNode, out: ReferenceNode[]): void {
   const path = staticPath(node)
+  // 整个节点就是一条静态路径：记为一处引用，不再往下拆
   if (path !== null) {
     out.push({ path, node })
     return
   }
+  // 不是静态路径：递归到子节点里继续找（成员的对象部分也可能含引用）
   switch (node.type) {
     case 'Array':
       node.elements.forEach(element => collect(element, out))

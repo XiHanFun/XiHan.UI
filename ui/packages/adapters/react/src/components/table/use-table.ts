@@ -22,6 +22,7 @@ export interface TableContext {
   registerCaption: () => () => void
 }
 
+/** 建表格机器并接上 React 作用域；返回连接层 api、服务、根节点 ref 与 caption 登记函数。 */
 export function useTable(props: TableSchema['props']): TableContext {
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
@@ -35,6 +36,7 @@ export function useTable(props: TableSchema['props']): TableContext {
     setCaptionCount(n => n + 1)
     return () => setCaptionCount(n => n - 1)
   }, [])
+  // captioned 随登记数变化：有标题节点在场时，根的 aria-labelledby 才指过去
   const service = useMachine(tableMachine, () => ({ ...props, captioned: captionCount > 0 }), { scope, onCreate })
   return { api: connectTable(service, reactNormalize), service, rootRef, registerCaption }
 }

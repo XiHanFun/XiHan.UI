@@ -18,7 +18,9 @@ import { HIGHLIGHT_MAX_LENGTH, tokenizeCode } from './tokenize'
  */
 export function createHighlighter(): HighlighterPort {
   return {
+    // 着色入口：空串、超长代码或不认识的语言返回 null，让调用方按纯文本渲染
     highlight: (code: string, lang: string): readonly CodeToken[] | null => {
+      // 空串或超过长度上限：不着色
       if (code.length === 0 || code.length > HIGHLIGHT_MAX_LENGTH)
         return null
       const spec = langSpecOf(lang)

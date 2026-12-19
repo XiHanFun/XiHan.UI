@@ -29,6 +29,7 @@ export interface SliderContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建立滑块机器，接上轨道节点的 getter 与表单重置，返回连接层 api 与各节点引用。 */
 export function useSlider(props: SliderSchema['props']): SliderContext {
   const scope = useReactScope()
   const trackRef = useRef<HTMLElement | null>(null)

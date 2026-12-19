@@ -33,13 +33,16 @@ export function trackExternalAnchorAria(o: ExternalAnchorAriaOptions): Cleanup {
   let held: { el: HTMLElement, saved: (string | null)[] } | null = null
   let disposed = false
 
+  // 把外部锚点上那三条读屏属性还原成写之前的值
   const release = (): void => {
+    // 没有持有锚点：无需还原
     if (!held)
       return
     const { el, saved } = held
     held = null
     ANCHOR_ARIA.forEach((name, index) => {
       const value = saved[index]
+      // 原先没有这条属性就撤掉，有就写回原值
       if (value == null)
         el.removeAttribute(name)
       else
@@ -47,12 +50,16 @@ export function trackExternalAnchorAria(o: ExternalAnchorAriaOptions): Cleanup {
     })
   }
 
+  // 按展开态与锚点同步：展开时给锚点写三条读屏属性；收起或换了锚点先还原旧的
   const sync = (): void => {
+    // 已拆除：不再同步
     if (disposed)
       return
     const el = o.open() ? (o.anchor() ?? null) : null
+    // 持有的锚点换了：先还原旧的
     if (held && held.el !== el)
       release()
+    // 收起或没给锚点：没有要写的
     if (!el)
       return
     held ??= { el, saved: ANCHOR_ARIA.map(name => el.getAttribute(name)) }

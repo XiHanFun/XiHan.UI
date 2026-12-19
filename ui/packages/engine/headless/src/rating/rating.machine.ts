@@ -29,6 +29,7 @@ export function ratingMax(count?: number): number {
  */
 export function clampRating(value: number, count?: number, allowHalf?: boolean): number {
   const max = ratingMax(count)
+  // 不是有限数或不大于 0：没有评分
   if (!Number.isFinite(value) || value <= 0)
     return 0
   // 0.5 与 1 都是二进制精确值，除完再乘不会留浮点尾巴
@@ -39,6 +40,7 @@ export function clampRating(value: number, count?: number, allowHalf?: boolean):
 /** 键盘走一档，下界为一档而非 0；清零由 stepValue 动作按 clearable 另判。 */
 export function stepRating(value: number, direction: 1 | -1, count?: number, allowHalf?: boolean): number {
   const max = ratingMax(count)
+  // 没有星可评
   if (max <= 0)
     return 0
   const step = ratingStep(allowHalf)
@@ -76,6 +78,7 @@ export const ratingMachine = createMachine({
     'FORM.RESET': { actions: ['resetToDefault'] },
   },
   states: {
+    // 唯一的状态：评分、预览、焦点锚点与按压都记在 context 里，不换状态
     idle: {
       on: {
         // 程序化写入不设守卫
@@ -101,6 +104,7 @@ export const ratingMachine = createMachine({
       canInteract: ({ prop }) => !prop('disabled') && !prop('readOnly'),
     },
     actions: {
+      // 记下正按住的星
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -112,6 +116,7 @@ export const ratingMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
+      // 整条评分带转入禁用或只读后，替被按住的星松开
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('readOnly'))
           context.set('pressedValue', null)
@@ -122,6 +127,7 @@ export const ratingMachine = createMachine({
         params.context.reset('hoveredValue')
       },
 
+      // 写入评分：先钉到合法档位；点选当前档位再点一次就清零
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.SET' && e.type !== 'ITEM.SELECT')
@@ -134,6 +140,7 @@ export const ratingMachine = createMachine({
         }
         context.set('value', next)
       },
+      // 键盘走一档：已在最低档再往下走清零（clearable），否则按档位上下
       stepValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'VALUE.STEP')
@@ -154,6 +161,7 @@ export const ratingMachine = createMachine({
       toMax: ({ context, prop }) => {
         context.set('value', ratingMax(prop('count')))
       },
+      // 悬停预览：钉到合法档位后写入
       setHovered: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.HOVER')
@@ -163,9 +171,11 @@ export const ratingMachine = createMachine({
       // 先看有没有预览再清：cell 初值是 undefined，无条件写 null 会在"指针只是路过外壳"
       // 这种什么都没发生的时候白发一次 onHoverChange(null)
       clearHovered: ({ context }) => {
+        // 本来没有预览：不写，免得白发一次变更通知
         if (context.get('hoveredValue') != null)
           context.set('hoveredValue', null)
       },
+      // 记下焦点锚点：点选时半档取承载它的那颗星
       setFocused: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.FOCUS')

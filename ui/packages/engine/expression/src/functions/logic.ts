@@ -12,6 +12,7 @@ import { typeMismatch } from './helpers'
 /** `IF` 的表项；求值器按惰性规则执行它，只求所选分支。 */
 export const IF_ENTRY: FunctionEntry = builtin('IF', ['condition', 'whenTrue', 'whenFalse'], 2, 3, (args) => {
   const [test = null, consequent = null, alternate = null] = args
+  // 条件必须是布尔或空值；空值走否则分支
   if (test !== null && typeof test !== 'boolean')
     return typeMismatch(0, test)
   return test === true ? consequent : alternate

@@ -34,6 +34,7 @@ function renderTokens(api: DiffViewApi, tokens: readonly CodeToken[]): ReactNode
 /** 一格的正文：计算了词级差异时先按片段包一层，否则整行按记号铺设；都没有时为一个文本节点。 */
 function renderCell(api: DiffViewApi, rowIndex: number, side: DiffSide): ReactNode[] {
   const segments = api.cellSegments({ rowIndex, side })
+  // 算了词级差异：按片段分别包一层，变更的片段由 data-change 着色
   if (segments.length > 0) {
     return segments.map((segment, i) => (
       <span
@@ -45,6 +46,7 @@ function renderCell(api: DiffViewApi, rowIndex: number, side: DiffSide): ReactNo
     ))
   }
   const tokens = api.cellTokens({ rowIndex, side })
+  // 没有着色记号：整行写成一段文本；这一侧是空侧（并排视图里没有内容的那边）则什么也不渲
   if (tokens.length === 0) {
     const text = api.cellText({ rowIndex, side })
     return text === undefined ? [] : [<span key="t">{text}</span>]
@@ -76,6 +78,7 @@ export interface XhDiffViewRootProps extends Omit<ComponentPropsWithRef<'div'>, 
   children?: SlotChildren<DiffViewRootSlotProps>
 }
 
+/** 差异视图根：用 props 建机器并提供上下文，渲染根节点，状态与操作经 children 渲染函数交出。 */
 export function XhDiffViewRoot({
   model,
   view,
@@ -129,6 +132,7 @@ export function XhDiffViewRoot({
 XhDiffViewRoot.xhEvents = ['expanded-value-change', 'comment-request'] as const
 
 export interface XhDiffViewHeaderProps extends ComponentPropsWithRef<'div'> {}
+/** 头部：渲染出来时登记在场，表格的可访问名才会指向它。 */
 export function XhDiffViewHeader({ children, ...rest }: XhDiffViewHeaderProps): ReactNode {
   const ctx = useDiffViewContext()
   // 渲出来了才登记：表格的 aria-labelledby 只在这个节点真在场时才指过来
@@ -180,6 +184,7 @@ export function XhDiffViewBody({ children, renderComment, ...rest }: XhDiffViewB
   return (
     <div {...mergeReactProps(api.getBodyProps(), rest)}>
       {api.rows.map((row) => {
+        // 折叠格：渲染成一行占位，里面一颗展开钮，点开露出被折起的上下文行
         if (row.kind === 'gap') {
           const gapId = row.gapId!
           return (
@@ -230,6 +235,7 @@ export function XhDiffViewBody({ children, renderComment, ...rest }: XhDiffViewB
 }
 
 export interface XhDiffViewEmptyProps extends ComponentPropsWithRef<'div'> {}
+/** 无变更时的占位，显隐由 connect 的 hidden 决定。 */
 export function XhDiffViewEmpty({ children, ...rest }: XhDiffViewEmptyProps): ReactNode {
   const ctx = useDiffViewContext()
   return <div {...mergeReactProps(ctx.api.getEmptyProps(), rest)}>{children}</div>

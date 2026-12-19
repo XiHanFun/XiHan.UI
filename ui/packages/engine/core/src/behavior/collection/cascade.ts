@@ -33,29 +33,35 @@ interface CascadeIndex {
   leavesOf: Map<string, string[]>
 }
 
+/** 把树建成索引：值到节点、值到父值、值到它子树里全部叶值。值重复的节点只认第一次出现的。 */
 function buildIndex(roots: readonly CascadeNodeLike[]): CascadeIndex {
   const nodes = new Map<string, CascadeNodeLike>()
   const parentOf = new Map<string, string | null>()
   const leavesOf = new Map<string, string[]>()
 
+  // 递归登记节点，返回这个节点子树里的叶值
   const walk = (node: CascadeNodeLike, parent: string | null): string[] => {
+    // 这个值已登记过（重复节点）：跳过，不重复计入
     if (nodes.has(node.value))
       return []
     nodes.set(node.value, node)
     parentOf.set(node.value, parent)
     const kids = node.children ?? []
     let leaves: string[]
+    // 没有子节点：自己就是叶
     if (kids.length === 0) {
       leaves = [node.value]
     }
     else {
       leaves = []
+      // 有子节点：叶集合是各子树叶按顺序合并
       for (const child of kids)
         leaves.push(...walk(child, node.value))
     }
     leavesOf.set(node.value, leaves)
     return leaves
   }
+  // 从各个根开始建
   for (const root of roots)
     walk(root, null)
   return { nodes, parentOf, leavesOf }
@@ -64,6 +70,7 @@ function buildIndex(roots: readonly CascadeNodeLike[]): CascadeIndex {
 /** 输入集合规范化成叶真值：集合里出现的值代表它与它的整棵子树都勾中。 */
 function leafTruth(index: CascadeIndex, checkedValues: Iterable<string>): Set<string> {
   const leaves = new Set<string>()
+  // 集合里的每个值展开成它子树的全部叶；不认识的值忽略
   for (const value of checkedValues) {
     for (const leaf of index.leavesOf.get(value) ?? [])
       leaves.add(leaf)
@@ -71,18 +78,22 @@ function leafTruth(index: CascadeIndex, checkedValues: Iterable<string>): Set<st
   return leaves
 }
 
+/** 由被勾中的叶集合反推每个节点的状态：子树的叶全勾 → checked，只勾了一部分 → indeterminate，一个都没勾 → 都不记。 */
 function stateFromLeaves(index: CascadeIndex, leaves: ReadonlySet<string>): CascadeState {
   const checked = new Set<string>()
   const indeterminate = new Set<string>()
   for (const [value] of index.nodes) {
     const own = index.leavesOf.get(value)!
+    // 子树里没有可数的叶：不参与聚合
     if (own.length === 0)
       continue
     let hit = 0
+    // 数这个节点子树里被勾中的叶
     for (const leaf of own) {
       if (leaves.has(leaf))
         hit++
     }
+    // 全部勾中算勾中；只勾了一部分算半选
     if (hit === own.length)
       checked.add(value)
     else if (hit > 0)
@@ -113,6 +124,7 @@ export function cascadeToggle(
   const index = buildIndex(roots)
   const leaves = leafTruth(index, checkedValues)
   const own = index.leavesOf.get(value)
+  // 值不在树里：不改动，按当前勾选原样返回
   if (!own)
     return stateFromLeaves(index, leaves)
 
@@ -120,23 +132,29 @@ export function cascadeToggle(
 
   // 收集要动的叶：从被点节点往下走，禁用子树整棵冻结
   const movable: string[] = []
+  /** 收集被点节点子树里真正能动的叶：禁用的节点连同整棵子树都不动。 */
   const collect = (node: CascadeNodeLike): void => {
     // 被点的节点自己禁用时也不动——禁用即冻结，入口一致
     if (node.disabled)
       return
     const kids = node.children ?? []
+    // 叶节点：可动
     if (kids.length === 0) {
       movable.push(node.value)
       return
     }
+    // 非叶：向下递归
     for (const child of kids)
       collect(child)
   }
   const origin = index.nodes.get(value)
+  // 被点节点在树里才收集
   if (origin)
     collect(origin)
 
+  // 把可动的叶按目标设成勾中或取消
   for (const leaf of movable) {
+    // 目标是勾中就加入，否则移出
     if (target)
       leaves.add(leaf)
     else leaves.delete(leaf)
@@ -156,17 +174,22 @@ export function collapseChecked(
   const index = buildIndex(roots)
   const { checked } = stateFromLeaves(index, leafTruth(index, checkedValues))
   const out: string[] = []
+  // 按文档顺序逐个看已勾中的节点，依策略决定是否输出
   for (const [value] of index.nodes) {
+    // 没勾中的不输出
     if (!checked.has(value))
       continue
+    // all：全部勾中的节点都输出
     if (strategy === 'all') {
       out.push(value)
       continue
     }
     const parent = index.parentOf.get(value)
     const parentChecked = parent != null && checked.has(parent)
+    // parent：只输出父节点没勾中的，即整枝里最高的那个
     if (strategy === 'parent' && !parentChecked)
       out.push(value)
+    // child：只输出叶（子树的叶集合就是它自己）
     if (strategy === 'child' && index.leavesOf.get(value)!.length === 1 && index.leavesOf.get(value)![0] === value)
       out.push(value)
   }

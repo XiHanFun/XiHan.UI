@@ -50,6 +50,7 @@ export const radioGroupMachine = createMachine({
   // 挂载即量一次滑块（不是 segmented 形态时落 null）
   entry: ['measureThumb'],
   effects: ['trackThumbLayout', 'trackLiquidThumb'],
+  // 盯着选中值、条目、排布方向、形态与禁用 / 只读：变了就重量滑块、对齐观察或松开按压
   watch: ({ track, context, prop, action }) => {
     // 选中值一变就把滑块挪过去
     track([context.dep('value')], () => action(['measureThumb']))
@@ -67,6 +68,7 @@ export const radioGroupMachine = createMachine({
     'FORM.RESET': { actions: ['resetToDefault'] },
   },
   states: {
+    // 唯一的状态：选中值、焦点锚点、滑块量测与按压都记在 context 里，不换状态
     idle: {
       on: {
         'VALUE.SET': { actions: ['setValue'] },
@@ -90,6 +92,7 @@ export const radioGroupMachine = createMachine({
       },
     },
     actions: {
+      // 记下正按住的条目
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -101,6 +104,7 @@ export const radioGroupMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
+      // 整组转入禁用或只读后，替被按住的条目松开
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('readOnly'))
           context.set('pressedValue', null)
@@ -109,11 +113,13 @@ export const radioGroupMachine = createMachine({
       // 焦点锚点与滑块量测不动：原生重置不碰非表单的 UI 状态，滑块随值变化那条 watch 自会跟上
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 写入选中值：外部直接设值与点选都落到 value
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET' || e.type === 'ITEM.SELECT')
           context.set('value', e.value)
       },
+      // 记下焦点锚点：选中与获得焦点都会搬
       setFocusedValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ITEM.SELECT' || e.type === 'ITEM.FOCUS')
@@ -129,12 +135,14 @@ export const radioGroupMachine = createMachine({
        * cell 带 isEqual，量到同一结果不会多推更新。list / card 形态没有滑块，落 null 即收起。
        */
       measureThumb: ({ refs, prop, context, flush }) => {
+        // 量一次：找到选中条目的落点交给滑块
         const run = (): void => {
           const root = refs.get('getRootEl')()
           const value = context.get('value')
           // 量到的落点交给液态滑块：液态档下选中项一变，两沿走弹簧过去；其余直接落定
           const place = (box: RadioGroupThumbRect | null): void => {
             const liquid = refs.get('liquidThumb')
+            // 液态滑块已建好：交给它，选中项一变两沿走弹簧过去
             if (liquid) {
               liquid.place(box, value)
             }
@@ -144,11 +152,13 @@ export const radioGroupMachine = createMachine({
               context.set('thumbInstant', true)
             }
           }
+          // 不是 segmented 形态、根还没挂上或还没有选中值：没有滑块
           if (prop('variant') !== 'segmented' || !root || value == null) {
             place(null)
             return
           }
           const item = queryItems(root, radioGroupItemQuery).find(el => itemValue(el) === value)
+          // 选中的条目不在 DOM 里：收起滑块
           if (!item) {
             place(null)
             return
@@ -167,6 +177,7 @@ export const radioGroupMachine = createMachine({
         const liquid = createLiquidIndicator({
           axis: () => (resolveRadioGroupOrientation(prop('orientation'), prop('variant')) === 'vertical' ? 'block' : 'inline'),
           host: () => refs.get('getRootEl')(),
+          // 液态滑块每一帧回写落点、拉伸比例与是否直接到位
           onFrame: (box, stretch, instant) => {
             context.set('thumb', box)
             context.set('thumbStretch', stretch)
@@ -189,15 +200,19 @@ export const radioGroupMachine = createMachine({
         let disposed = false
         let stop: (() => void) | undefined
 
+        // 按当前形态对齐观察：segmented 才挂尺寸观察，否则摘掉
         const sync = (): void => {
+          // 副作用已拆除：不再动
           if (disposed)
             return
           const root = refs.get('getRootEl')()
+          // 根没挂上或不是 segmented：摘掉观察
           if (!root || prop('variant') !== 'segmented') {
             stop?.()
             stop = undefined
             return
           }
+          // 已经在观察：不重复挂
           if (stop)
             return
           stop = trackIndicatorLayout(scope.getWin(), {

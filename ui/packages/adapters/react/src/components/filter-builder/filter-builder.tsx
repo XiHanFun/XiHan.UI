@@ -75,6 +75,7 @@ export interface XhFilterBuilderRootProps extends Omit<ComponentPropsWithRef<'di
   children?: SlotChildren<FilterBuilderRootSlotProps>
 }
 
+/** 条件树编辑器根部件：把 props 交给状态机并经上下文下发给子部件；没写 children 时按条件树铺默认结构，写了就把状态与命令作为插槽参数交出去。 */
 export function XhFilterBuilderRoot({
   ariaLabel,
   value,
@@ -95,6 +96,7 @@ export function XhFilterBuilderRoot({
   children,
   ...rest
 }: XhFilterBuilderRootProps): ReactNode {
+  // 并入表单状态与全局配置缺省后建出状态机与 api
   const ctx = useFilterBuilder(withXhConfig('filter-builder', useFormControlProps({
     ariaLabel,
     value,
@@ -116,6 +118,7 @@ export function XhFilterBuilderRoot({
   const fieldWiring = useFieldGroupWiring()
   const fieldLabel = useFieldLabelWiring()
   const api = ctx.api
+  // 写了 children：把状态与命令交给作者自己摆；没写：铺默认结构
   return (
     <FilterBuilderProvider value={ctx}>
       <div {...mergeReactProps(fieldLabel({ ...fieldWiring, ...api.getRootProps() }), rest, { ref: machineHostRef(ctx.service) })}>
@@ -147,6 +150,7 @@ export function XhFilterBuilderRoot({
 XhFilterBuilderRoot.xhEvents = ['value-change'] as const
 
 export interface XhFilterBuilderLabelProps extends ComponentPropsWithRef<'span'> {}
+/** 标题部件：渲出来即登记在场。 */
 export function XhFilterBuilderLabel({ children, ...rest }: XhFilterBuilderLabelProps): ReactNode {
   const ctx = useFilterBuilderContext()
   // 渲出来了才登记：根的 aria-labelledby 只在这个节点真在场时才指过来
@@ -166,6 +170,7 @@ export interface XhFilterBuilderGroupProps extends Omit<ComponentPropsWithRef<'d
   /** 组的节点身份：视图里的 key。 */
   value: string
 }
+/** 条件组：按 value 找到它在树里的路径，并给组内部件提供路径上下文。 */
 export function XhFilterBuilderGroup({ value, children, ...rest }: XhFilterBuilderGroupProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = pathOf(ctx.api, value, 'XhFilterBuilderGroup')
@@ -177,6 +182,7 @@ export function XhFilterBuilderGroup({ value, children, ...rest }: XhFilterBuild
 }
 
 export interface XhFilterBuilderGroupHeaderProps extends ComponentPropsWithRef<'div'> {}
+/** 组头部件。 */
 export function XhFilterBuilderGroupHeader({ children, ...rest }: XhFilterBuilderGroupHeaderProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderGroupContext()
@@ -184,6 +190,7 @@ export function XhFilterBuilderGroupHeader({ children, ...rest }: XhFilterBuilde
 }
 
 export interface XhFilterBuilderLogicProps extends ComponentPropsWithRef<'div'> {}
+/** 逻辑切换部件（全部满足 / 任一满足）。 */
 export function XhFilterBuilderLogic({ children, ...rest }: XhFilterBuilderLogicProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderGroupContext()
@@ -191,6 +198,7 @@ export function XhFilterBuilderLogic({ children, ...rest }: XhFilterBuilderLogic
 }
 
 export interface XhFilterBuilderGroupDeleteTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 组的删除按钮。 */
 export function XhFilterBuilderGroupDeleteTrigger({ children, ...rest }: XhFilterBuilderGroupDeleteTriggerProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderGroupContext()
@@ -198,6 +206,7 @@ export function XhFilterBuilderGroupDeleteTrigger({ children, ...rest }: XhFilte
 }
 
 export interface XhFilterBuilderGroupItemsProps extends ComponentPropsWithRef<'div'> {}
+/** 组内条目的容器。 */
 export function XhFilterBuilderGroupItems({ children, ...rest }: XhFilterBuilderGroupItemsProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderGroupContext()
@@ -205,6 +214,7 @@ export function XhFilterBuilderGroupItems({ children, ...rest }: XhFilterBuilder
 }
 
 export interface XhFilterBuilderGroupFooterProps extends ComponentPropsWithRef<'div'> {}
+/** 组脚部件，放「加条件」与「加条件组」钮。 */
 export function XhFilterBuilderGroupFooter({ children, ...rest }: XhFilterBuilderGroupFooterProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderGroupContext()
@@ -212,6 +222,7 @@ export function XhFilterBuilderGroupFooter({ children, ...rest }: XhFilterBuilde
 }
 
 export interface XhFilterBuilderAddConditionTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 「加条件」按钮，未写内容时显示默认文案。 */
 export function XhFilterBuilderAddConditionTrigger({ children, ...rest }: XhFilterBuilderAddConditionTriggerProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderGroupContext()
@@ -219,6 +230,7 @@ export function XhFilterBuilderAddConditionTrigger({ children, ...rest }: XhFilt
 }
 
 export interface XhFilterBuilderAddGroupTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 「加条件组」按钮，未写内容时显示默认文案。 */
 export function XhFilterBuilderAddGroupTrigger({ children, ...rest }: XhFilterBuilderAddGroupTriggerProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderGroupContext()
@@ -229,6 +241,7 @@ export interface XhFilterBuilderConditionProps extends Omit<ComponentPropsWithRe
   /** 条件的节点身份：视图里的 key。 */
   value: string
 }
+/** 条件行：按 value 找到它在树里的路径，并给行内部件提供路径上下文。 */
 export function XhFilterBuilderCondition({ value, children, ...rest }: XhFilterBuilderConditionProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = pathOf(ctx.api, value, 'XhFilterBuilderCondition')
@@ -240,6 +253,7 @@ export function XhFilterBuilderCondition({ value, children, ...rest }: XhFilterB
 }
 
 export interface XhFilterBuilderConditionFieldProps extends ComponentPropsWithRef<'div'> {}
+/** 条件的字段选择部件。 */
 export function XhFilterBuilderConditionField({ children, ...rest }: XhFilterBuilderConditionFieldProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderConditionContext()
@@ -247,6 +261,7 @@ export function XhFilterBuilderConditionField({ children, ...rest }: XhFilterBui
 }
 
 export interface XhFilterBuilderConditionOperatorProps extends ComponentPropsWithRef<'div'> {}
+/** 条件的运算符选择部件。 */
 export function XhFilterBuilderConditionOperator({ children, ...rest }: XhFilterBuilderConditionOperatorProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderConditionContext()
@@ -254,6 +269,7 @@ export function XhFilterBuilderConditionOperator({ children, ...rest }: XhFilter
 }
 
 export interface XhFilterBuilderConditionSourceProps extends ComponentPropsWithRef<'div'> {}
+/** 条件的操作数来源（值 / 参数）切换部件。 */
 export function XhFilterBuilderConditionSource({ children, ...rest }: XhFilterBuilderConditionSourceProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderConditionContext()
@@ -261,6 +277,7 @@ export function XhFilterBuilderConditionSource({ children, ...rest }: XhFilterBu
 }
 
 export interface XhFilterBuilderConditionOperandProps extends ComponentPropsWithRef<'div'> {}
+/** 条件的操作数部件。 */
 export function XhFilterBuilderConditionOperand({ children, ...rest }: XhFilterBuilderConditionOperandProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderConditionContext()
@@ -268,6 +285,7 @@ export function XhFilterBuilderConditionOperand({ children, ...rest }: XhFilterB
 }
 
 export interface XhFilterBuilderConditionIgnoreCaseProps extends ComponentPropsWithRef<'div'> {}
+/** 条件的忽略大小写开关部件。 */
 export function XhFilterBuilderConditionIgnoreCase({ children, ...rest }: XhFilterBuilderConditionIgnoreCaseProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderConditionContext()
@@ -275,6 +293,7 @@ export function XhFilterBuilderConditionIgnoreCase({ children, ...rest }: XhFilt
 }
 
 export interface XhFilterBuilderConditionExtraProps extends ComponentPropsWithRef<'div'> {}
+/** 条件行的扩展位，放作者按条件追加的内容。 */
 export function XhFilterBuilderConditionExtra({ children, ...rest }: XhFilterBuilderConditionExtraProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderConditionContext()
@@ -282,6 +301,7 @@ export function XhFilterBuilderConditionExtra({ children, ...rest }: XhFilterBui
 }
 
 export interface XhFilterBuilderConditionDeleteTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 条件的删除按钮。 */
 export function XhFilterBuilderConditionDeleteTrigger({ children, ...rest }: XhFilterBuilderConditionDeleteTriggerProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderConditionContext()
@@ -289,6 +309,7 @@ export function XhFilterBuilderConditionDeleteTrigger({ children, ...rest }: XhF
 }
 
 export interface XhFilterBuilderConditionErrorProps extends ComponentPropsWithRef<'p'> {}
+/** 条件的错误说明。 */
 export function XhFilterBuilderConditionError({ children, ...rest }: XhFilterBuilderConditionErrorProps): ReactNode {
   const ctx = useFilterBuilderContext()
   const path = useFilterBuilderConditionContext()
@@ -296,18 +317,21 @@ export function XhFilterBuilderConditionError({ children, ...rest }: XhFilterBui
 }
 
 export interface XhFilterBuilderRangeSeparatorProps extends ComponentPropsWithRef<'span'> {}
+/** 区间两个操作数之间的分隔符，未写内容时显示默认文案。 */
 export function XhFilterBuilderRangeSeparator({ children, ...rest }: XhFilterBuilderRangeSeparatorProps): ReactNode {
   const ctx = useFilterBuilderContext()
   return <span {...mergeReactProps(ctx.api.getRangeSeparatorProps(), rest)}>{children ?? ctx.translations.rangeSeparator}</span>
 }
 
 export interface XhFilterBuilderEmptyProps extends ComponentPropsWithRef<'div'> {}
+/** 没有任何条件时的空态，未写内容时显示默认文案。 */
 export function XhFilterBuilderEmpty({ children, ...rest }: XhFilterBuilderEmptyProps): ReactNode {
   const ctx = useFilterBuilderContext()
   return <div {...mergeReactProps(ctx.api.getEmptyProps(), rest)}>{children ?? ctx.translations.empty}</div>
 }
 
 export interface XhFilterBuilderLiveRegionProps extends Omit<ComponentPropsWithRef<'div'>, 'children'> {}
+/** 读屏播报区，念出增删与挪动的结果。 */
 export function XhFilterBuilderLiveRegion(props: XhFilterBuilderLiveRegionProps): ReactNode {
   const ctx = useFilterBuilderContext()
   return <div {...mergeReactProps(ctx.api.getLiveRegionProps(), props)}>{ctx.api.announcement}</div>

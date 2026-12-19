@@ -23,11 +23,14 @@ export function queryMarkdownInlines(content: HTMLElement, blocks: readonly Mark
   nodes.forEach((node, at) => {
     const block = blocks[at]
     const inlines = block?.inlines
+    // 这一块没有对应的块数据，或被作者接管、没有行内项：跳过
     if (block === undefined || inlines === undefined)
       return
+    // 找出块里的占位节点，按它记的下标配上对应的行内项
     for (const element of node.querySelectorAll<HTMLElement>(`[${MARKDOWN_INLINE_ATTR}]`)) {
       const index = Number(element.getAttribute(MARKDOWN_INLINE_ATTR))
       const inline = inlines[index]
+      // 下标不是整数或对应项不存在：跳过
       if (!Number.isInteger(index) || inline === undefined)
         continue
       out.push({ key: `${block.key}:${index}`, element, block, index, inline })

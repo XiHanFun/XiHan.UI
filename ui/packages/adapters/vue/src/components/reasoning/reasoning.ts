@@ -42,6 +42,7 @@ export const XhReasoningRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ReasoningRootSlotProps) => VNode[]
   }>,
+  // 按序：同步 fieldset 禁用 → 并入全局配置 → 拼机器属性与视图属性（getter，保持响应式）→ 建上下文并下发 → 返回渲染函数
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const configured = withXhConfig('reasoning', props)
@@ -52,15 +53,19 @@ export const XhReasoningRoot = defineComponent({
       get running() {
         return props.streaming
       },
+      // 受控的开合状态；不传则由机器自己管
       get open() {
         return props.open
       },
+      // 非受控时的初始开合
       get defaultOpen() {
         return props.defaultOpen
       },
+      // 想完后是否自动收起、思考时自动展开；未给由机器定缺省
       get autoDisclosure() {
         return props.autoDisclosure
       },
+      // 禁用后开关不响应，内容区仍可读
       get disabled() {
         return props.disabled
       },
@@ -70,24 +75,31 @@ export const XhReasoningRoot = defineComponent({
       },
     }
     const viewProps: ReasoningProps = {
+      // 是否还在输出：决定状态文案与图标的动效
       get streaming() {
         return props.streaming
       },
+      // 开始思考的时刻（毫秒时间戳），用来算已用时
       get startTime() {
         return props.startTime
       },
+      // 结束思考的时刻；缺席时算不出总用时
       get endTime() {
         return props.endTime
       },
+      // 外观三项取并入全局配置后的值
       get variant() {
         return configured.variant
       },
+      // 展示用属性同样用 getter，随 props 与全局配置变化
       get tone() {
         return configured.tone
       },
+      // 想完与否由 streaming 决定，用时靠两个时刻相减
       get size() {
         return configured.size
       },
+      // 文案取并入全局配置后的值
       get translations() {
         return configured.translations
       },
@@ -107,6 +119,7 @@ export const XhReasoningRoot = defineComponent({
 
 export const XhReasoningTrigger = defineComponent({
   name: 'XhReasoningTrigger',
+  // 渲染开关按钮
   setup(_, { slots }) {
     const ctx = useReasoningContext()
     return () => h('button', ctx.api.value.getTriggerProps(), slots.default?.())
@@ -115,6 +128,7 @@ export const XhReasoningTrigger = defineComponent({
 
 export const XhReasoningIcon = defineComponent({
   name: 'XhReasoningIcon',
+  // 渲染状态图形位
   setup(_, { slots }) {
     const ctx = useReasoningContext()
     // 状态图形位：跟着在不在想换色，对读屏隐藏
@@ -124,6 +138,7 @@ export const XhReasoningIcon = defineComponent({
 
 export const XhReasoningIndicator = defineComponent({
   name: 'XhReasoningIndicator',
+  // 渲染开合箭头
   setup(_, { slots }) {
     const ctx = useReasoningContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -132,6 +147,7 @@ export const XhReasoningIndicator = defineComponent({
 
 export const XhReasoningLabel = defineComponent({
   name: 'XhReasoningLabel',
+  // 渲染状态文案
   setup(_, { slots }) {
     const ctx = useReasoningContext()
     // 不给内容时显示当前状态那一句
@@ -145,6 +161,7 @@ export const XhReasoningLabel = defineComponent({
 
 export const XhReasoningDuration = defineComponent({
   name: 'XhReasoningDuration',
+  // 渲染用时文字
   setup(_, { slots }) {
     const ctx = useReasoningContext()
     return () => h('span', ctx.api.value.getDurationProps(), slots.default?.())
@@ -153,6 +170,7 @@ export const XhReasoningDuration = defineComponent({
 
 export const XhReasoningContent = defineComponent({
   name: 'XhReasoningContent',
+  // 渲染折叠内容区，收起交给退场闸门
   setup(_, { slots }) {
     const ctx = useReasoningContext()
     return () => h('div', {

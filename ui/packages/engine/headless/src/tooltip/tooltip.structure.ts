@@ -51,6 +51,7 @@ export function tooltipStructure(options: TooltipStructureOptions = {}): Tooltip
   const slotted: StructureSlotted = name => options.slotted?.(name) ?? false
   const tag = options.delegated ? 'div' : 'button'
   let trigger: TooltipNode
+  // 触发器内容：优先取作者插槽，其次取 triggerText，都没有就留空
   if (slotted('trigger'))
     trigger = { key: 'trigger', tag, part: 'trigger', slot: { name: 'trigger' } }
   else if (options.triggerText != null && options.triggerText !== '')
@@ -59,7 +60,9 @@ export function tooltipStructure(options: TooltipStructureOptions = {}): Tooltip
     trigger = { key: 'trigger', tag, part: 'trigger' }
 
   const content: TooltipNode[] = []
+  // 委托模式下 text 由组件自己铺，这里只在非委托时铺
   if (!options.delegated) {
+    // 提示文字：优先取插槽，其次取 content 文本
     if (slotted('content'))
       content.push({ key: 'text', tag: 'span', part: 'text', slot: { name: 'content' } })
     else if (options.content != null && options.content !== '')

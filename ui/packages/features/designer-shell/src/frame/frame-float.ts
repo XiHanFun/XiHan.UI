@@ -46,6 +46,7 @@ export interface FloatDragPoint {
   readonly clientY: number
 }
 
+/** 夹在 min 与 max 之间；max 比 min 还小时以 min 为准 */
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max))
 }
@@ -82,17 +83,22 @@ export function createFloatParts(doc: Document, name: string): FrameFloat {
 
 /** 小窗按布局落位：相对外框 frame 的坐标换成视口坐标。 */
 export function placeFloats(frame: HTMLElement, layout: ResolvedDesignerLayout, floats: ReadonlyMap<string, FrameFloat>): void {
+  // 没有小窗：不用落位
   if (floats.size === 0)
     return
   const box = frame.getBoundingClientRect()
+  // 逐个小窗按布局里的矩形落位
   for (const [name, float] of floats) {
     const rect = layout.floating[name]
+    // 布局里没有这块面板的矩形：跳过
     if (!rect)
       continue
     const position = { x: Math.round(box.left + rect.x), y: Math.round(box.top + rect.y) }
     const dimensions = { width: Math.round(rect.width), height: Math.round(rect.height) }
+    // 位置变了才写
     if (float.element.position?.x !== position.x || float.element.position?.y !== position.y)
       float.element.position = position
+    // 尺寸变了才写
     if (float.element.dimensions?.width !== dimensions.width || float.element.dimensions?.height !== dimensions.height)
       float.element.dimensions = dimensions
   }
@@ -100,8 +106,10 @@ export function placeFloats(frame: HTMLElement, layout: ResolvedDesignerLayout, 
 
 /** 小窗的文案、图标与形态随布局刷新；regions 是这一轮浮着的面板。 */
 export function paintFloats(regions: readonly DesignerFrameRegion[], floats: ReadonlyMap<string, FrameFloat>, layout: ResolvedDesignerLayout, policy: DesignerLayoutPolicy | undefined, t: DesignerFrameTranslations): void {
+  // 逐个浮着的面板刷新它的小窗
   for (const region of regions) {
     const float = floats.get(region.name)
+    // 这块面板的小窗还没建
     if (!float)
       continue
     const title = region.title ?? region.name
@@ -125,6 +133,7 @@ export function paintFloats(regions: readonly DesignerFrameRegion[], floats: Rea
 /** 小窗夹在外框 frame 里：大小不超过外框，整块都在框内。外框量不出大小时原样返回。 */
 export function clampFloat(frame: HTMLElement, rect: DesignerLayoutRect): DesignerLayoutRect {
   const box = frame.getBoundingClientRect()
+  // 外框量不出大小（还没布局或被隐藏）：原样返回
   if (box.width <= 0 || box.height <= 0)
     return rect
   const width = Math.min(rect.width, box.width)

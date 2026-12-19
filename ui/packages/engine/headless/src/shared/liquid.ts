@@ -19,9 +19,11 @@ export function trackLiquidPart(scope: Scope, flush: (fn: () => void) => void, c
   let disposed = false
   let stop: (() => void) | undefined
   flush(() => {
+    // 已停止：不再挂
     if (disposed)
       return
     const el = scope.getById<HTMLElement>(scope.partId(component, part))
+    // 取到了节点才挂进液态面
     if (el)
       stop = trackLiquidSurface(el)
   })

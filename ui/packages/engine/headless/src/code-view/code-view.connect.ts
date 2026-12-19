@@ -83,18 +83,24 @@ export function connectCodeView<T extends PropTypes>(
   const isFolded = (index: number): boolean => regionAt.has(index) && foldedSet.has(lineNumberAt(index))
   // 折叠块里的行收起；块是嵌套的，外层收起时里层折没折叠都跟着藏
   const hiddenLines = new Set<number>()
+  // 折叠着的块：把块头之后到块尾的行都记为收起
   for (const region of foldRegions) {
+    // 没折叠的块：跳过
     if (!foldedSet.has(lineNumberAt(region.start)))
       continue
+    // 块头之后到块尾的每一行
     for (let index = region.start + 1; index <= region.end; index++)
       hiddenLines.add(index)
   }
   // 点开过的块里的行：从收起变回露出时播入场（行重新得到盒即起播）；收起是整段上下文，当场落定
   const unfoldedSet = new Set(context.get('unfolded'))
   const revealedLines = new Set<number>()
+  // 点开过的块：把块内的行记为「刚露出」，皮肤播入场
   for (const region of foldRegions) {
+    // 没点开过的块：跳过
     if (!unfoldedSet.has(lineNumberAt(region.start)))
       continue
+    // 块头之后到块尾的每一行
     for (let index = region.start + 1; index <= region.end; index++)
       revealedLines.add(index)
   }
@@ -102,7 +108,9 @@ export function connectCodeView<T extends PropTypes>(
   const foldFocus = context.get('foldFocus') ?? null
   const focusRegion = foldRegions.find(region => lineNumberAt(region.start) === foldFocus && !hiddenLines.has(region.start))
     ?? foldRegions.find(region => !hiddenLines.has(region.start))
+  // 切换某个语法块的折叠；传入的是显示行号，换成行下标后确认它确实是块头
   const toggleFold = (line: number): void => {
+    // 不是块头的行：忽略
     if (regionAt.has(line - startLine))
       service.send({ type: 'FOLD.TOGGLE', line })
   }
@@ -138,7 +146,9 @@ export function connectCodeView<T extends PropTypes>(
   const complete = dataAttr(prop('complete'))
   const wrap = dataAttr(!!prop('wrap'))
 
+  // 设定整块夹行：与当前状态相同不通知；受控，真正的状态由宿主写回
   const setClamped = (next: boolean): void => {
+    // 与当前状态相同：不通知
     if (next !== clamped)
       prop('onClampedChange')?.({ clamped: next })
   }
@@ -295,8 +305,10 @@ export function connectCodeView<T extends PropTypes>(
           service.send({ type: 'FOLD.FOCUS', line })
           toggleFold(line)
         },
+        // 折叠钮上的键盘：上下方向键与 Home / End 在看得见的钮之间移动
         'onKeyDown': (event: KeyboardEvent) => {
           const intent = navIntentFromKey(event, { axis: 'vertical' })
+          // 不是导航键：交给浏览器
           if (intent === null)
             return
           // 行序是线性的，到头不回绕

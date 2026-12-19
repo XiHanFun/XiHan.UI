@@ -19,6 +19,7 @@ export interface XhFocusTrapProps extends ComponentPropsWithRef<'div'> {
   children?: ReactNode
 }
 
+/** 焦点陷阱：建好机器，根节点接上 ref 与属性，children 原样渲染在里面。 */
 export function XhFocusTrap({
   active,
   loop,

@@ -74,6 +74,7 @@ export const XhImageViewerRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ImageViewerRootSlotProps) => VNode[]
   }>,
+  // 把开合与翻页变化转成 Vue 事件（含 update:xxx 双向绑定）起机器，提供上下文，只渲染插槽、自己不出节点
   setup(props, { slots, emit }) {
     const ctx = useImageViewer(withXhConfig('image-viewer', props) as ImageViewerProps, {
       onOpenChange: (details) => {
@@ -120,6 +121,7 @@ export const XhImageViewerTrigger = defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 取上下文合并触发器属性；asChild 时合到作者的子节点上，否则渲染自己的按钮
   setup(props, { slots, attrs }) {
     const ctx = useImageViewerContext()
     return () => {
@@ -128,6 +130,7 @@ export const XhImageViewerTrigger = defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'image-viewer')
+        // 子节点合并不成：退回自己渲染按钮
         if (merged)
           return merged
       }
@@ -144,9 +147,11 @@ export const XhImageViewerContent = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 content 上
   inheritAttrs: false,
+  // 取上下文，浮层渲染后经 Portal 输出遮罩、定位层与内容，并登记节点引用
   setup(props, { slots, attrs }) {
     const ctx = useImageViewerContext()
     return () => {
+      // 浮层还没渲染（尚未打开，或退场已播完）：不出内容
       if (!ctx.rendered.value)
         return null
       const api = ctx.api.value
@@ -174,6 +179,7 @@ export const XhImageViewerContent = defineComponent({
 
 export const XhImageViewerViewport = defineComponent({
   name: 'XhImageViewerViewport',
+  // 取上下文，渲染视口
   setup(_, { slots }) {
     const ctx = useImageViewerContext()
     return () => h('div', ctx.api.value.getViewportProps(), slots.default?.())
@@ -182,6 +188,7 @@ export const XhImageViewerViewport = defineComponent({
 
 export const XhImageViewerImage = defineComponent({
   name: 'XhImageViewerImage',
+  // 取上下文，渲染当前图
   setup() {
     const ctx = useImageViewerContext()
     return () => h('img', ctx.api.value.getImageProps())
@@ -190,6 +197,7 @@ export const XhImageViewerImage = defineComponent({
 
 export const XhImageViewerToolbar = defineComponent({
   name: 'XhImageViewerToolbar',
+  // 取上下文，渲染工具条
   setup(_, { slots }) {
     const ctx = useImageViewerContext()
     return () => h('div', ctx.api.value.getToolbarProps(), slots.default?.())
@@ -217,6 +225,7 @@ export const XhImageViewerCloseTrigger = defineComponent({ name: 'XhImageViewerC
 
 export const XhImageViewerCounter = defineComponent({
   name: 'XhImageViewerCounter',
+  // 取上下文，渲染计数器：作者给了插槽用插槽，否则用缺省文案
   setup(_, { slots }) {
     const ctx = useImageViewerContext()
     return () => {

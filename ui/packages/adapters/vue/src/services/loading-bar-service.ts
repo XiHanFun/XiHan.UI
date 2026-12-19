@@ -56,12 +56,15 @@ export interface LoadingBarService {
   dispose: () => void
 }
 
+/** 创建命令式加载条服务：宿主应用挂在独立容器上，start / finish / error 等命令经控制器驱动进度。 */
 export function createLoadingBarService(options: LoadingBarServiceOptions = {}): LoadingBarService {
+  // 服务只能在客户端建；服务端渲染阶段直接报错
   if (typeof document === 'undefined')
     throw new Error('[xh] createLoadingBarService 需要 document；SSR 里请等到客户端再创建')
 
   const { target, config, tone = 'brand', errorTone = 'danger', translations, ...barProps } = options
   const holder = target ?? document.createElement('div')
+  // 没指定 target：自建容器挂到公共 Portal 根下
   if (!target)
     ensurePortalRoot(document).appendChild(holder)
 
@@ -78,6 +81,7 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
 
   const Host = defineComponent({
     name: 'XhLoadingBarServiceHost',
+    // 宿主 setup：提供配置，用控制器当前的状态驱动加载条机器并渲染三层结构
     setup() {
       configSource.provide()
       // 直接从 api 渲染那三层，不走部件组件：这棵子树固定且全归服务自己拥有，
@@ -101,6 +105,7 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
 
   const app: App = createApp(Host)
   const mounted = mountServiceHost(app, holder, 'loading-bar')
+  // 宿主没挂起来：控制器惰化，之后的命令不再生效
   if (!mounted)
     controller.dispose()
 
@@ -111,10 +116,13 @@ export function createLoadingBarService(options: LoadingBarServiceOptions = {}):
     finishAll: controller.finishAll,
     set: controller.set,
     setConfig: next => configSource.set(next),
+    // 销毁：先停控制器，再卸载宿主应用
     dispose: () => {
       controller.dispose()
+      // 只有挂成功才卸载
       if (mounted)
         app.unmount()
+      // 自建的容器才由本服务摘除；外部传入的 target 归调用方
       if (!target)
         holder.remove()
     },

@@ -46,10 +46,13 @@ function createTagLabeler(granularity: CalendarGranularity, locale: string | und
   return (value) => {
     const period = calendarPeriodOf(value, granularity, { locale: lang })
     const start = period && parseCalendarDate(period.start)
+    // 算不出这个周期：原样显示值
     if (!period || !start)
       return value
+    // 日：按 locale 排的紧凑日期
     if (granularity === 'day')
       return day.format(start)
+    // 月：按 locale 排的紧凑年月
     if (granularity === 'month')
       return month.format(start)
     return period.key
@@ -58,10 +61,12 @@ function createTagLabeler(granularity: CalendarGranularity, locale: string | und
 
 /** 标签的删除钮按下不夺焦：焦点留在原处（多选时是触发钮），删完不跳走。 */
 function keepFocus(event: PointerEvent): void {
+  // 只拦主键按下，其余按键不受影响
   if (event.button === 0)
     event.preventDefault()
 }
 
+/** 把三台机器的状态合成日期选择器对外的接口与各部件属性：选中值、聚焦日、多选标签、时间列、快捷选项与各个部件的属性都在这里算出。 */
 export function connectDatePicker<T extends PropTypes>(
   services: DatePickerServices,
   normalize: NormalizeProps<T>,
@@ -145,6 +150,7 @@ export function connectDatePicker<T extends PropTypes>(
 
   /** 点时间选项：该单位写进值（12 小时制下按当前的上下午换算）；还没有日期时以聚焦日起值。 */
   const pickTimeUnit = (unit: DatePickerTimeUnit, next: string): void => {
+    // 控件不可操作，或这一格按不下：忽略
     if (!interactive || timeItemDisabled(unit, next))
       return
     send({ type: 'VALUE.SET', value: [datePickerJoinDateTime(timeDate, time.pick(unit, next), timeGranularity)], src: 'api' })
@@ -185,6 +191,7 @@ export function connectDatePicker<T extends PropTypes>(
 
   /** 键盘入口：单选是首段；多选时段位不出现，入口是触发钮。 */
   const focusEntry = (from: HTMLElement): void => {
+    // 单选：焦点回到首段；多选没有段位，回到触发钮
     if (!multiple) {
       frame.focusFirstSegment(from)
       return
@@ -206,6 +213,7 @@ export function connectDatePicker<T extends PropTypes>(
     outOfRange: raw.outOfRange,
     segmentOf: raw.segmentOf,
 
+    // 在分段输入的段位属性上补换段按键：值那一路仍归分段输入的处理器，敲满一段与水平方向键的换段由骨架包在外面
     getSegmentProps: (item) => {
       const base = raw.getSegmentProps(item) as Dict
       // 作者按下标还是按段名声明的都认，两条路的落点由分段输入自己算
@@ -284,6 +292,7 @@ export function connectDatePicker<T extends PropTypes>(
       'id': ids.label,
       // 段位是 div，不能用 <label for>；点标题落到首段由下面的 onClick 接管
       'data-disabled': dataAttr(disabled),
+      // 点标题：聚焦键盘入口（单选是首段，多选是触发钮）；禁用时不响应
       'onClick': (event: MouseEvent) => {
         if (!disabled)
           focusEntry(event.currentTarget as HTMLElement)
@@ -414,6 +423,7 @@ export function connectDatePicker<T extends PropTypes>(
         // 多选时段位不出现，触发钮就是键盘入口：退格摘掉最后一个选中值，与 Select 多选同一手势
         'onKeyDown': (event: KeyboardEvent) => {
           triggerPress.onKeyDown(event)
+          // 只有多选下按退格才摘掉最后一个选中值；带修饰键的组合、不可操作或没有选中值时不接管
           if (!multiple || !interactive || hasCommandModifier(event) || event.key !== 'Backspace' || value.length === 0)
             return
           event.preventDefault()
@@ -436,6 +446,7 @@ export function connectDatePicker<T extends PropTypes>(
           pressed: pressed === 'clear',
           press: clearPress,
           label: label.clearTrigger,
+          // 点清空钮：清值、单独通知 onClear，并把焦点送回键盘入口
           onClear: (event: MouseEvent) => {
             send({ type: 'VALUE.CLEAR' })
             // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -457,7 +468,6 @@ export function connectDatePicker<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -506,6 +516,7 @@ export function connectDatePicker<T extends PropTypes>(
       'onKeyDown': frame.presetGroupKeyDown,
     }),
 
+    // 一条快捷选项的属性：选中、禁用、roving tabindex 与点选写值
     getPresetProps: ({ value: v }) => {
       const preset = presets.find(p => p.value === v)
       const presetDisabled = disabled || !!preset?.disabled
@@ -564,6 +575,7 @@ export function connectDatePicker<T extends PropTypes>(
       },
     }),
 
+    // 一格时间选项的属性：选中态、禁用态与点选写值
     getTimeItemProps: ({ unit, value: v }) => {
       const selected = showTime && time.selectedOf(unit) === v
       const itemDisabled = timeItemDisabled(unit, v)

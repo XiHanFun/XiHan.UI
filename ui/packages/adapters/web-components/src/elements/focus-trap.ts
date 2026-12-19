@@ -48,6 +48,7 @@ export class XhFocusTrapElement extends XhElement {
     { scope: this.trapScope, onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的四个开关收成机器的 props，没写的留 undefined 交回机器取缺省。 */
   private machineProps(): Partial<FocusTrapSchema['props']> {
     return {
       active: this.active,
@@ -75,6 +76,7 @@ export class XhFocusTrapElement extends XhElement {
   // 每次（重）建机器后都要重注：refs 属于机器实例，重连时的新机器不会继承旧的
   private injectRefs(svc: Service<FocusTrapSchema>): void {
     svc.refs.set('getRootEl', () => this.getPart('root'))
+    // 没有 DOM（服务端）：不给配置与登记函数，机器只转移状态
     if (typeof document === 'undefined')
       return
     this.config ??= createRuntimeConfig({ scope: this.trapScope, idGenerator: this.idGen })
@@ -82,9 +84,11 @@ export class XhFocusTrapElement extends XhElement {
     svc.refs.set('registerLayer', this.registerLayer)
   }
 
+  /** 每次渲染后把连接层的属性分发到根节点。 */
   protected wire(): void {
     const api = connectFocusTrap(this.ctrl.service, wcNormalize)
     const root = this.getPart('root')
+    // 作者还没写根节点：没有可接的
     if (root)
       this.spreader.spread(root, api.getRootProps())
   }

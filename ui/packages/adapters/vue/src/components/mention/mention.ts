@@ -88,6 +88,7 @@ export const XhMentionRoot = defineComponent({
     /** 铺开 collection 时空态中的文案；未写时取 translations.empty（缺省走英文语言包）。 */
     'empty'?: () => VNode[]
   }>,
+  // 把机器的四个回调转成 Vue 事件，value 变化另补 update:value 供 v-model；再建机器并提供上下文；渲染时有默认插槽交给作者，否则按 collection 铺标准结构
   setup(props, { slots, emit }) {
     const notifyValue: MentionProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -138,6 +139,7 @@ export const XhMentionRoot = defineComponent({
 /** 标题；必须是原生 label，getLabelProps 的 for 恒指向输入框。 */
 export const XhMentionLabel = defineComponent({
   name: 'XhMentionLabel',
+  // 标题：登记自己已渲染，再渲染成原生 label
   setup(_, { slots }) {
     const ctx = useMentionContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -156,6 +158,7 @@ export const XhMentionInput = defineComponent({
      */
     as: { type: String as PropType<MentionInputHost>, default: 'input' },
   },
+  // 输入框：把字段的说明、校验与标签接进来，再并上 connect 的输入属性，并记下节点供定位与光标读取
   setup(props) {
     // 字段的说明与校验状态要落在真控件上，不能停在封装根的 div 上
     const fieldWiring = useFieldStateWiring()
@@ -178,6 +181,7 @@ export const XhMentionPositioner = defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 positioner 上
   inheritAttrs: false,
+  // 定位层：搬到 portal 落点，并给候选列表挂自绘滚动条
   setup(props, { slots, attrs }) {
     const ctx = useMentionContext()
     // 候选列表的自绘条：与 content 同级、绝对定位不占布局，壳是这层已经 fixed 的 positioner，条子走浮层 4px 档
@@ -194,6 +198,7 @@ export const XhMentionPositioner = defineComponent({
 
 export const XhMentionContent = defineComponent({
   name: 'XhMentionContent',
+  // 候选面板：并上 content 属性，收起跟着退场闸门走
   setup(_, { slots }) {
     const ctx = useMentionContext()
     return () => h('div', {
@@ -210,6 +215,7 @@ export const XhMentionContent = defineComponent({
 /** 没有任何候选时显示的空态；与候选面板同级。 */
 export const XhMentionEmpty = defineComponent({
   name: 'XhMentionEmpty',
+  // 空态：渲染 empty 属性，与候选面板同级
   setup(_, { slots }) {
     const ctx = useMentionContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.())
@@ -219,6 +225,7 @@ export const XhMentionEmpty = defineComponent({
 /** 候选仍在获取时显示的在途占位；与候选面板同级。 */
 export const XhMentionLoading = defineComponent({
   name: 'XhMentionLoading',
+  // 在途占位：渲染 loading 属性，与候选面板同级
   setup(_, { slots }) {
     const ctx = useMentionContext()
     return () => h('div', ctx.api.value.getLoadingProps(), slots.default?.())
@@ -232,6 +239,7 @@ export const XhMentionItem = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 候选条目：提供条目上下文，进出与改 value 时通知机器重算候选条数，渲染为 option
   setup(props, { slots }) {
     const ctx = useMentionContext()
     const item = computed<MentionItemProps>(() => ({ value: props.value, disabled: props.disabled }))
@@ -247,6 +255,7 @@ export const XhMentionItem = defineComponent({
 
 export const XhMentionItemText = defineComponent({
   name: 'XhMentionItemText',
+  // 条目文字：读屏读它作为这条候选的名字
   setup(_, { slots }) {
     const ctx = useMentionContext()
     const { item } = useMentionItemContext()
@@ -257,6 +266,7 @@ export const XhMentionItemText = defineComponent({
 /** 条目行首的作者内容（图标、色块、头像），对读屏隐藏 */
 export const XhMentionItemPrefix = defineComponent({
   name: 'XhMentionItemPrefix',
+  // 条目行首：作者内容，对读屏隐藏
   setup(_, { slots }) {
     const ctx = useMentionContext()
     const { item } = useMentionItemContext()
@@ -267,6 +277,7 @@ export const XhMentionItemPrefix = defineComponent({
 /** 条目行尾的作者内容（计数、徽标） */
 export const XhMentionItemSuffix = defineComponent({
   name: 'XhMentionItemSuffix',
+  // 条目行尾：作者内容
   setup(_, { slots }) {
     const ctx = useMentionContext()
     const { item } = useMentionItemContext()
@@ -277,6 +288,7 @@ export const XhMentionItemSuffix = defineComponent({
 /** 条目的第 2 行副文本，跨文字槽、走 muted 档 */
 export const XhMentionItemDescription = defineComponent({
   name: 'XhMentionItemDescription',
+  // 条目副文本：第 2 行，走 muted 档
   setup(_, { slots }) {
     const ctx = useMentionContext()
     const { item } = useMentionItemContext()
@@ -303,6 +315,7 @@ const MENTION_PARTS = {
 const MentionTextarea = defineComponent({
   name: 'XhMentionTextarea',
   inheritAttrs: false,
+  // 把作者的属性透传给 XhMentionInput，并固定成 textarea
   setup(_, { attrs }) {
     return () => h(XhMentionInput, { ...attrs, as: 'textarea' })
   },
@@ -326,6 +339,7 @@ function renderDefaultStructure(api: MentionApi, options: { label?: string, mult
   const parts = options.multiline ? { ...MENTION_PARTS, input: MentionTextarea } : MENTION_PARTS
   return renderStructure(nodes, parts, (node) => {
     const meta = node.data as MentionNodeMeta
+    // 按槽名取作者给的内容；没写 item 时用候选自己的 label 当文字
     switch (node.slot?.name) {
       case 'label':
         return authored.label?.()

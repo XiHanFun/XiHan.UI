@@ -50,6 +50,7 @@ export class XhSeparatorElement extends XhElement {
   declare dashed?: boolean
   declare align?: string
 
+  /** 把分隔属性写到作者节点上：先根，再所有线，最后文字 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectSeparator({
@@ -61,6 +62,7 @@ export class XhSeparatorElement extends XhElement {
     }, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者写了根节点才接线
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
@@ -69,6 +71,7 @@ export class XhSeparatorElement extends XhElement {
       this.spreader.spread(line, api.getLineProps())
 
     const content = this.getPart('content')
+    // 作者写了分节文字节点才接线
     if (content)
       this.spreader.spread(content, api.getContentProps())
   }

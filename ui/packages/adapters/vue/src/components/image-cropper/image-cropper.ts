@@ -80,6 +80,7 @@ export const XhImageCropperRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ImageCropperRootSlotProps) => VNode[]
   }>,
+  // 先把各变更事件转成 Vue 事件（带 update:xxx 双向绑定），再接入原生 fieldset 的禁用，起机器并提供上下文，最后渲染根节点
   setup(props, { slots, emit }) {
     const onValueChange: ImageCropperProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -129,6 +130,7 @@ export const XhImageCropperRoot = defineComponent({
 
 export const XhImageCropperViewport = defineComponent({
   name: 'XhImageCropperViewport',
+  // 取上下文，渲染视口
   setup(_, { slots }) {
     const ctx = useImageCropperContext()
     // 视口节点交给机器，矩形在指针事件里现量
@@ -141,6 +143,7 @@ export const XhImageCropperViewport = defineComponent({
 
 export const XhImageCropperImage = defineComponent({
   name: 'XhImageCropperImage',
+  // 取上下文，渲染原生 img
   setup() {
     const ctx = useImageCropperContext()
     // 用原生 img：自然尺寸与 load 事件都归它，出图也从它取像素。src 与 alt 由根上的同名 prop 写进来
@@ -153,6 +156,7 @@ export const XhImageCropperImage = defineComponent({
 
 export const XhImageCropperCropArea = defineComponent({
   name: 'XhImageCropperCropArea',
+  // 取上下文，渲染裁切框
   setup(_, { slots }) {
     const ctx = useImageCropperContext()
     return () => h('div', ctx.api.value.getCropAreaProps(), slots.default?.())
@@ -165,6 +169,7 @@ export const XhImageCropperCropHandle = defineComponent({
     /** 该把手拖动的方位，必填。 */
     position: { type: String as PropType<ImageCropperHandlePosition>, required: true },
   },
+  // 取上下文，按 position 渲染某个方位的把手
   setup(props, { slots }) {
     const ctx = useImageCropperContext()
     // 用原生 button：它天然可聚焦、天然在 Tab 序列里
@@ -178,6 +183,7 @@ export const XhImageCropperCropHandle = defineComponent({
 
 export const XhImageCropperGrid = defineComponent({
   name: 'XhImageCropperGrid',
+  // 取上下文，渲染构图参考线
   setup(_, { slots }) {
     const ctx = useImageCropperContext()
     return () => h('div', ctx.api.value.getGridProps(), slots.default?.())
@@ -186,6 +192,7 @@ export const XhImageCropperGrid = defineComponent({
 
 export const XhImageCropperZoomSlider = defineComponent({
   name: 'XhImageCropperZoomSlider',
+  // 取上下文，渲染缩放滑块
   setup() {
     const ctx = useImageCropperContext()
     // 用原生 range：拇指拖动、方向键步进与读屏播报都归它
@@ -195,6 +202,7 @@ export const XhImageCropperZoomSlider = defineComponent({
 
 export const XhImageCropperRotateSlider = defineComponent({
   name: 'XhImageCropperRotateSlider',
+  // 取上下文，渲染旋转滑块
   setup() {
     const ctx = useImageCropperContext()
     return () => h('input', ctx.api.value.getRotateSliderProps())
@@ -207,6 +215,7 @@ export const XhImageCropperFlipTrigger = defineComponent({
     /** 这颗按钮翻哪条轴，必填。 */
     axis: { type: String as PropType<ImageCropperFlipAxis>, required: true },
   },
+  // 取上下文，按 axis 渲染某条轴的翻转按钮
   setup(props, { slots }) {
     const ctx = useImageCropperContext()
     return () => h(
@@ -219,6 +228,7 @@ export const XhImageCropperFlipTrigger = defineComponent({
 
 export const XhImageCropperHiddenInput = defineComponent({
   name: 'XhImageCropperHiddenInput',
+  // 取上下文，渲染随表单提交的隐藏输入
   setup() {
     const ctx = useImageCropperContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

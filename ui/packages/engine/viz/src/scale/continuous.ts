@@ -67,18 +67,24 @@ interface TickBehaviour {
 
 const IDENTITY: Transform = { forward: x => x, inverse: y => y }
 
+/** 数组的第一个元素。 */
 function first(values: readonly number[]): number {
   return values[0] as number
 }
 
+/** 数组的最后一个元素。 */
 function last(values: readonly number[]): number {
   return values[values.length - 1] as number
 }
 
+/** 定义域与值域至少要两个值，且全是有限数。 */
 function checkNumbers(name: string, values: readonly number[]): void {
+  // 少于两个值
   if (values.length < 2)
     throw invalidArgument(`${name} 至少要有两个值`, { [name]: values })
+  // 逐个检查
   for (const value of values) {
+    // 不是有限数
     if (!Number.isFinite(value))
       throw invalidArgument(`${name} 必须全是有限数`, { [name]: values })
   }
@@ -86,10 +92,13 @@ function checkNumbers(name: string, values: readonly number[]): void {
 
 /** 严格单调方向：1 递增，−1 递减；两端相等的两元素表返回 0；不单调返回 NaN。 */
 function direction(values: readonly number[]): number {
+  // 只有两个元素且相等：没有方向
   if (values.length === 2 && first(values) === last(values))
     return 0
   const sign = Math.sign(last(values) - first(values))
+  // 逐段检查：每一段的方向都要与首末方向一致且不为 0，否则不单调
   for (let i = 1; i < values.length; i++) {
+    // 方向不一致，或相邻两值相等
     if (Math.sign((values[i] as number) - (values[i - 1] as number)) !== sign || sign === 0)
       return Number.NaN
   }
@@ -100,8 +109,10 @@ function direction(values: readonly number[]): number {
 function segment(sorted: readonly number[], t: number): number {
   let low = 1
   let high = sorted.length - 1
+  // 二分查找第一个大于 t 的位置
   while (low < high) {
     const mid = (low + high) >>> 1
+    // 中点不大于 t：t 在右半
     if ((sorted[mid] as number) <= t)
       low = mid + 1
     else
@@ -115,6 +126,7 @@ function ascendingPairs(xs: readonly number[], ys: readonly number[]): [number[]
   return last(xs) >= first(xs) ? [xs.slice(), ys.slice()] : [xs.slice().reverse(), ys.slice().reverse()]
 }
 
+/** 在分段线性表（xs → ys）上取 x 对应的值；这一段两端 x 相同（退化）时取两端 y 的中点。 */
 function interpolateSegment(xs: readonly number[], ys: readonly number[], x: number): number {
   const i = segment(xs, x)
   const x0 = xs[i] as number
@@ -134,14 +146,17 @@ interface ContinuousConfig {
   readonly round: boolean
 }
 
+/** 建连续比例尺：值先经 transform 变到线性空间，再在分段线性表上插值映射。 */
 function createContinuous(config: ContinuousConfig): ContinuousScale {
   const { kind, transform, behaviour, clamp, round } = config
   const domain = Object.freeze(config.domain.slice())
   const range = Object.freeze(config.range.slice())
   checkNumbers('domain', domain)
   checkNumbers('range', range)
+  // 定义域与值域的分段点要一一对应
   if (domain.length !== range.length)
     throw invalidArgument('domain 与 range 的长度必须相同', { domain, range })
+  // 定义域必须严格单调
   if (Number.isNaN(direction(domain)))
     throw invalidArgument('domain 必须严格单调', { domain })
 
@@ -150,8 +165,11 @@ function createContinuous(config: ContinuousConfig): ContinuousScale {
   const [forwardDomain, forwardRange] = ascendingPairs(domain.map(transform.forward), range)
 
   let inverseTables: [number[], number[]] | undefined
+  // 反查表懒建：第一次反查时才要求值域严格单调
   const inverseTablesOf = (): [number[], number[]] => {
+    // 还没建过
     if (!inverseTables) {
+      // 值域不严格单调：没法反查
       if (!(Math.abs(direction(range)) === 1))
         throw invalidArgument('range 不严格单调，无法反查', { range })
       inverseTables = ascendingPairs(range, domain.map(transform.forward))
@@ -164,16 +182,21 @@ function createContinuous(config: ContinuousConfig): ContinuousScale {
     domain,
     range,
     clamp,
+    // 值映射到像素；缺失值（null、NaN 等）没有映射
     map(value: number): number | undefined {
+      // 缺失值
       if (!isPresent(value))
         return undefined
       const x = clamp ? Math.min(high, Math.max(low, value)) : value
       const y = interpolateSegment(forwardDomain, forwardRange, transform.forward(x))
+      // 变换后不是数（如对数遇到非正数）：没有映射
       if (Number.isNaN(y))
         return undefined
       return round ? Math.round(y) : y
     },
+    // 像素反查回值
     invert(pixel: number): number {
+      // 像素必须是有限数
       if (!Number.isFinite(pixel))
         throw invalidArgument('反查的像素必须是有限数', { pixel })
       const [pixels, values] = inverseTablesOf()
@@ -191,6 +214,7 @@ function createContinuous(config: ContinuousConfig): ContinuousScale {
 const LINEAR_TICKS: TickBehaviour = {
   ticks: (domain, count) => linearTicks(first(domain), last(domain), count),
   tickFormat: (domain, count, locale, spec) => stepFormat(tickStep(first(domain), last(domain), count), locale, spec),
+  // 只动两端，分段的中间点不变
   nice(domain, count) {
     const [a, b] = niceExtent(first(domain), last(domain), count)
     return [a, ...domain.slice(1, -1), b]
@@ -210,9 +234,12 @@ export function scaleLinear(options: ContinuousScaleOptions = {}): ContinuousSca
   })
 }
 
+/** 幂变换：负数按符号对称处理，即 −(−x)^e。 */
 function powTransform(exponent: number): Transform {
+  // 指数必须是正的有限数
   if (!(exponent > 0) || !Number.isFinite(exponent))
     throw invalidArgument('幂比例尺的指数必须是正的有限数', { exponent })
+  // 指数为 1：就是线性
   if (exponent === 1)
     return IDENTITY
   return {
@@ -252,6 +279,7 @@ function power(base: number, exponent: number): number {
   return Number.isInteger(exponent) && exponent < 0 ? 1 / base ** -exponent : base ** exponent
 }
 
+/** 对数变换：定义域全为负时（negative）取 −log(−x)。 */
 function logTransform(base: number, negative: boolean): Transform {
   const log = base === 10 ? Math.log10 : base === 2 ? Math.log2 : (x: number) => Math.log(x) / Math.log(base)
   return negative
@@ -262,8 +290,10 @@ function logTransform(base: number, negative: boolean): Transform {
 /** 不大于 x 的最大整数 p，使 base^p ≤ x（x > 0）；校正对数的浮点误差。 */
 function floorExponent(x: number, base: number): number {
   let p = Math.floor(Math.log(x) / Math.log(base))
+  // 浮点对数可能略小：再往上试一格
   if (power(base, p + 1) <= x)
     p++
+  // 或略大：往下退一格
   if (power(base, p) > x)
     p--
   return p
@@ -272,8 +302,10 @@ function floorExponent(x: number, base: number): number {
 /** 不小于 x 的最小整数 p，使 base^p ≥ x（x > 0）。 */
 function ceilExponent(x: number, base: number): number {
   let p = Math.ceil(Math.log(x) / Math.log(base))
+  // 略大：退一格
   if (power(base, p - 1) >= x)
     p--
+  // 略小：进一格
   if (power(base, p) < x)
     p++
   return p
@@ -288,32 +320,42 @@ function positiveLogTicks(u: number, v: number, count: number, base: number): nu
     // 跨度不足 3 个数量级时补 2、5 倍刻度；刻度过多先去掉 2 倍，再去掉 5 倍
     for (const multipliers of [[1, 2, 5], [1, 5], [1]]) {
       const out: number[] = []
+      // 逐个数量级取 1、2、5 倍作候选刻度
       for (let p = i; p <= j; p++) {
+        // 各个倍数
         for (const m of multipliers) {
           const t = p < 0 ? m / 10 ** -p : m * 10 ** p
+          // 只留落在 [u, v] 内的
           if (t >= u && t <= v)
             out.push(t)
         }
       }
+      // 刻度不足两个：改用线性刻度
       if (out.length < 2)
         return linearTicks(u, v, count)
+      // 数量够用、或已是最稀的一档：采用
       if (out.length <= Math.max(count, 2) || multipliers.length === 1)
         return out
     }
   }
   const every = Math.max(1, Math.ceil((j - i) / Math.max(1, count)))
   const out: number[] = []
+  // 数量级太多：隔 every 个数量级取一个
   for (let p = Math.ceil(i / every) * every; p <= j; p += every) {
     const t = power(base, p)
+    // 只留落在 [u, v] 内的
     if (t >= u && t <= v)
       out.push(t)
   }
   return out.length < 2 ? linearTicks(u, v, count) : out
 }
 
+/** 对数比例尺的刻度行为：负定义域按绝对值求刻度再取负。 */
 function logBehaviour(base: number): TickBehaviour {
   return {
+    // 生成对数刻度
     ticks(domain, count) {
+      // 数量不是正数：没有刻度
       if (!(count > 0))
         return []
       const a = first(domain)
@@ -321,11 +363,13 @@ function logBehaviour(base: number): TickBehaviour {
       const negative = a < 0
       const [u, v] = negative ? [Math.min(-a, -b), Math.max(-a, -b)] : [Math.min(a, b), Math.max(a, b)]
       let out = positiveLogTicks(u, v, count, base)
+      // 负定义域：刻度取负并反序，保持与定义域同向
       if (negative)
         out = out.map(t => -t).reverse()
       return b < a ? out.reverse() : out
     },
     tickFormat: (_domain, _count, locale, spec) => createNumberFormat(locale, { precision: { type: 'significant', digits: 12 }, ...spec }),
+    // 定义域两端向外取整到底数的整幂
     nice(domain) {
       const a = first(domain)
       const b = last(domain)
@@ -337,9 +381,11 @@ function logBehaviour(base: number): TickBehaviour {
   }
 }
 
+/** 对数定义域必须同号且不含 0；返回是否全为负。 */
 function checkLogDomain(domain: readonly number[]): boolean {
   const positive = domain.every(x => x > 0)
   const negative = domain.every(x => x < 0)
+  // 含 0 或正负混杂
   if (!positive && !negative)
     throw new VizError('XH_VIZ_LOG_DOMAIN', '对数比例尺的定义域必须同号且不含 0', { domain })
   return negative
@@ -348,6 +394,7 @@ function checkLogDomain(domain: readonly number[]): boolean {
 /** 对数比例尺。定义域含 0 或跨越正负时抛 `XH_VIZ_LOG_DOMAIN`。 */
 export function scaleLog(options: LogScaleOptions = {}): ContinuousScale {
   const base = options.base ?? 10
+  // 底数必须大于 0、不为 1、且是有限数
   if (!(base > 0) || base === 1 || !Number.isFinite(base))
     throw invalidArgument('对数底数必须是大于 0 且不为 1 的有限数', { base })
   const domain = options.domain ?? [1, 10]
@@ -363,7 +410,9 @@ export function scaleLog(options: LogScaleOptions = {}): ContinuousScale {
   })
 }
 
+/** 对称对数变换：constant 是线性段与对数段的过渡尺度。 */
 function symlogTransform(constant: number): Transform {
+  // 常数必须是正的有限数
   if (!(constant > 0) || !Number.isFinite(constant))
     throw invalidArgument('symlog 的常数必须是正的有限数', { constant })
   return {
@@ -385,7 +434,9 @@ export function scaleSymlog(options: SymlogScaleOptions = {}): ContinuousScale {
   })
 }
 
+/** 色阶位置的变换与刻度行为，按变换名选。 */
 function positionParts(transform: PositionTransform, domain: readonly number[]): Pick<ContinuousConfig, 'transform' | 'behaviour'> {
+  // 按变换名选
   switch (transform) {
     case 'linear':
       return { transform: IDENTITY, behaviour: LINEAR_TICKS }
@@ -403,6 +454,7 @@ function positionParts(transform: PositionTransform, domain: readonly number[]):
 /** 顺序色阶位置：定义域 [小, 大] → t ∈ [0, 1]，始终钳制。 */
 export function scaleSequential(options: SequentialScaleOptions = {}): PositionScale {
   const domain = options.domain ?? [0, 1]
+  // 顺序色阶只要两个端点
   if (domain.length !== 2)
     throw invalidArgument('顺序色阶的定义域必须是 [小, 大] 两个值', { domain })
   return createContinuous({
@@ -418,6 +470,7 @@ export function scaleSequential(options: SequentialScaleOptions = {}): PositionS
 /** 发散色阶位置：定义域 [低, 中点, 高] → t ∈ [0, 1]，中点落在 0.5，两臂各自线性，始终钳制。 */
 export function scaleDiverging(options: DivergingScaleOptions = {}): PositionScale {
   const domain = options.domain ?? [-1, 0, 1]
+  // 发散色阶要低、中点、高三个值
   if (domain.length !== 3)
     throw invalidArgument('发散色阶的定义域必须是 [低, 中点, 高] 三个值', { domain })
   return createContinuous({

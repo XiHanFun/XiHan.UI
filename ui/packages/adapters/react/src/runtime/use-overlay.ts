@@ -73,6 +73,7 @@ export function useOverlay(options: UseOverlayOptions): OverlayWiring {
   const scrollRoot = useLatest(xhConfig.scrollRoot)
 
   const parts = useMemo(() => {
+    // 没有 document（服务端）：没有运行时配置可建
     if (typeof document === 'undefined')
       return null
     const config: RuntimeConfig = createRuntimeConfig({
@@ -85,6 +86,7 @@ export function useOverlay(options: UseOverlayOptions): OverlayWiring {
   }, [scope, idGenerator])
 
   const onCreate = useCallback((service: Service<MachineSchema>): (() => void) => {
+    // 服务端没有 parts：不接线，清理也是空操作
     if (!parts)
       return () => {}
     const { config } = parts
@@ -109,6 +111,7 @@ export function useOverlay(options: UseOverlayOptions): OverlayWiring {
     latest.current.refs?.(service, config)
     return () => {
       gate.dispose()
+      // 只清自己登记的闸门：StrictMode 重建时新闸门可能已经顶上
       if (parts.gate === gate)
         parts.gate = null
     }
@@ -119,10 +122,12 @@ export function useOverlay(options: UseOverlayOptions): OverlayWiring {
   useIsomorphicLayoutEffect(() => {
     const open = latest.current.isOpen()
     const gate = parts?.gate
+    // 没有闸门（服务端）：可见与否直接跟展开态
     if (!gate) {
       setRendered(open)
       return
     }
+    // 展开：先让 presence 回到在场，再开始探测退场动画
     if (open)
       gate.presence.update(true)
     gate.track((latest.current.exitNode ?? latest.current.node)(), ...latest.current.additionalExitNodes?.() ?? [])

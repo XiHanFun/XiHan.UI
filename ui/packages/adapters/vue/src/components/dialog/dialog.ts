@@ -85,6 +85,8 @@ export const XhDialogRoot = /* @__PURE__ */ defineComponent({
     /** 整段页脚：写了它，取消与确定两颗钮不再代铺。 */
     footer?: () => VNode[]
   }>,
+  // 把开合变化接成 open-change 与 update:open 事件，建机器并向后代提供上下文；
+  // 写了默认插槽交给作者，否则按标准结构铺触发钮、标题、说明、正文与页脚
   setup(props, { slots, emit }) {
     const notify: DialogProps['onOpenChange'] = (details) => {
       emit('open-change', details)
@@ -119,6 +121,7 @@ export const XhDialogTrigger = /* @__PURE__ */ defineComponent({
     /** 借用作者的子节点作为触发器，不再渲染自己的包裹元素；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 触发钮：属性与作者的直通属性合并；asChild 时合到作者的唯一子节点上，否则渲染 button
   setup(props, { slots, attrs }) {
     const ctx = useDialogContext()
     return () => {
@@ -127,6 +130,7 @@ export const XhDialogTrigger = /* @__PURE__ */ defineComponent({
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
       if (props.asChild) {
         const merged = mergeIntoChild(children, part, 'dialog')
+        // 没能合到作者的节点上：退回渲染自己的 button
         if (merged)
           return merged
       }
@@ -143,6 +147,7 @@ export const XhDialogContent = /* @__PURE__ */ defineComponent({
   },
   // 根是 Teleport，Vue 不会把直通属性合上去，作者写的 class 与 style 得自己接住落到 content 上
   inheritAttrs: false,
+  // 浮层内容：没打开过、或退场播完且要卸载时不渲染；否则搬到 portal 落点，模态时带遮罩
   setup(props, { slots, attrs }) {
     const ctx = useDialogContext()
     return () => {
@@ -174,6 +179,7 @@ export const XhDialogContent = /* @__PURE__ */ defineComponent({
 
 export const XhDialogHeader = /* @__PURE__ */ defineComponent({
   name: 'XhDialogHeader',
+  // 标题栏：可拖动时它是拖动区
   setup(_, { slots }) {
     const ctx = useDialogContext()
     return () => h('header', ctx.api.value.getHeaderProps(), slots.default?.())
@@ -183,6 +189,7 @@ export const XhDialogHeader = /* @__PURE__ */ defineComponent({
 /** 拖动把手：键盘挪动面板的入口；放在 XhDialogHeader 里时铺满标题栏。 */
 export const XhDialogDragTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhDialogDragTrigger',
+  // 拖动把手：渲染成 button
   setup(_, { slots }) {
     const ctx = useDialogContext()
     return () => h('button', ctx.api.value.getDragTriggerProps(), slots.default?.())
@@ -192,6 +199,7 @@ export const XhDialogDragTrigger = /* @__PURE__ */ defineComponent({
 /** 语气徽记：未提供内容时由皮肤按节点上的 data-tone 绘制兜底字形，放入节点即整个替换。 */
 export const XhDialogIndicator = /* @__PURE__ */ defineComponent({
   name: 'XhDialogIndicator',
+  // 语气徽记：纯装饰的 span
   setup(_, { slots }) {
     const ctx = useDialogContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -200,6 +208,7 @@ export const XhDialogIndicator = /* @__PURE__ */ defineComponent({
 
 export const XhDialogTitle = /* @__PURE__ */ defineComponent({
   name: 'XhDialogTitle',
+  // 标题：登记在场，内容面板的 aria-labelledby 才会引用它
   setup(_, { slots }) {
     const ctx = useDialogContext()
     useTitleDescriptionPart(ctx.presence, 'title')
@@ -209,6 +218,7 @@ export const XhDialogTitle = /* @__PURE__ */ defineComponent({
 
 export const XhDialogDescription = /* @__PURE__ */ defineComponent({
   name: 'XhDialogDescription',
+  // 说明：登记在场，读不出一句话的说明不进描述链
   setup(_, { slots }) {
     const ctx = useDialogContext()
     // 读不出一句话的说明不进描述链
@@ -219,6 +229,7 @@ export const XhDialogDescription = /* @__PURE__ */ defineComponent({
 
 export const XhDialogBody = /* @__PURE__ */ defineComponent({
   name: 'XhDialogBody',
+  // 正文：面板里唯一会滚动的一段
   setup(_, { slots }) {
     const ctx = useDialogContext()
     return () => h('div', ctx.api.value.getBodyProps(), slots.default?.())
@@ -227,6 +238,7 @@ export const XhDialogBody = /* @__PURE__ */ defineComponent({
 
 export const XhDialogFooter = /* @__PURE__ */ defineComponent({
   name: 'XhDialogFooter',
+  // 页脚：放确定、取消等动作按钮
   setup(_, { slots }) {
     const ctx = useDialogContext()
     return () => h('footer', ctx.api.value.getFooterProps(), slots.default?.())
@@ -236,6 +248,7 @@ export const XhDialogFooter = /* @__PURE__ */ defineComponent({
 /** 确定钮：页脚的主动作；点了发 confirm，异步确认挂起时转圈。 */
 export const XhDialogConfirmTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhDialogConfirmTrigger',
+  // 确定钮
   setup(_, { slots }) {
     const ctx = useDialogContext()
     return () => h('button', ctx.api.value.getConfirmTriggerProps(), slots.default?.())
@@ -245,6 +258,7 @@ export const XhDialogConfirmTrigger = /* @__PURE__ */ defineComponent({
 /** 取消钮：页脚的次要出口；点了发 cancel-press 并收起。 */
 export const XhDialogCancelTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhDialogCancelTrigger',
+  // 取消钮
   setup(_, { slots }) {
     const ctx = useDialogContext()
     return () => h('button', ctx.api.value.getCancelTriggerProps(), slots.default?.())
@@ -253,6 +267,7 @@ export const XhDialogCancelTrigger = /* @__PURE__ */ defineComponent({
 
 export const XhDialogCloseTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhDialogCloseTrigger',
+  // 关闭钮：面板角落的叉，点了收起面板
   setup(_, { slots }) {
     const ctx = useDialogContext()
     return () => h('button', ctx.api.value.getCloseTriggerProps(), slots.default?.())

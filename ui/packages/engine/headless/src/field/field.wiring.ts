@@ -56,6 +56,7 @@ export function fieldGroupAttrs(wiring: FieldControlWiring): Record<string, stri
  * 控件自己的描述链缺省或为 undefined 时只剩字段的；字段没有描述链时原样返回。
  */
 export function withFieldDescription(props: Record<string, unknown>, describedBy: string | undefined): Record<string, unknown> {
+  // 字段没有描述链：原样返回
   if (!describedBy)
     return props
   const own = props['aria-describedby']
@@ -69,6 +70,7 @@ export function withFieldDescription(props: Record<string, unknown>, describedBy
  * 没有字段标签时原样返回。
  */
 export function withFieldLabel(props: Record<string, unknown>, labelId: string | undefined): Record<string, unknown> {
+  // 字段没有标签：原样返回
   if (!labelId)
     return props
   const own = props['aria-labelledby']

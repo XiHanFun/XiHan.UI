@@ -83,6 +83,7 @@ export interface XhPopconfirmRootProps extends RootElementProps {
   children?: SlotChildren<PopconfirmRootSlotProps>
 }
 
+/** 气泡确认的根：把属性与回调交给 usePopconfirm 建机器，只从全局配置取按钮文案；作者给了 children 就由作者排布，没给则铺标准结构。 */
 export function XhPopconfirmRoot({
   open,
   defaultOpen,
@@ -156,6 +157,7 @@ export function XhPopconfirmRoot({
 XhPopconfirmRoot.xhEvents = ['open-change', 'confirm-error', 'cancel-press', 'exit-complete'] as const
 
 export interface XhPopconfirmTriggerProps extends ComponentPropsWithRef<'button'>, AsChildProps {}
+/** 触发器：接 ref 登记为锚点并合并触发器属性；asChild 时借用作者的子节点，否则渲染自己的 button。 */
 export function XhPopconfirmTrigger({ children, asChild, ...rest }: XhPopconfirmTriggerProps): ReactNode {
   const ctx = usePopconfirmContext()
   const props = mergePartProps(
@@ -194,6 +196,7 @@ export function XhPopconfirmPositioner({ children, container, ...rest }: XhPopco
 }
 
 export interface XhPopconfirmContentProps extends ComponentPropsWithRef<'div'> {}
+/** 内容面：接 ref；收起时 hidden 与内联 display 要等退场闸门放行才落，内容按挂载策略决定渲不渲染。 */
 export function XhPopconfirmContent({ children, ...rest }: XhPopconfirmContentProps): ReactNode {
   const ctx = usePopconfirmContext()
   return (
@@ -216,6 +219,7 @@ export function XhPopconfirmContent({ children, ...rest }: XhPopconfirmContentPr
 }
 
 export interface XhPopconfirmTitleProps extends ComponentPropsWithRef<'h2'> {}
+/** 标题：渲染时登记「标题在场」，content 的 aria-labelledby 才会指向它。 */
 export function XhPopconfirmTitle({ children, ...rest }: XhPopconfirmTitleProps): ReactNode {
   const ctx = usePopconfirmContext()
   useTitleDescriptionPart(ctx.presence, 'title')
@@ -223,6 +227,7 @@ export function XhPopconfirmTitle({ children, ...rest }: XhPopconfirmTitleProps)
 }
 
 export interface XhPopconfirmDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 说明：读得出一句话时才进描述链，aria-describedby 才会指向它。 */
 export function XhPopconfirmDescription({ children, ...rest }: XhPopconfirmDescriptionProps): ReactNode {
   const ctx = usePopconfirmContext()
   // 读不出一句话的说明不进描述链
@@ -231,18 +236,21 @@ export function XhPopconfirmDescription({ children, ...rest }: XhPopconfirmDescr
 }
 
 export interface XhPopconfirmConfirmTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 确认按钮：属性来自 connect，点击走确认闸门（回调返回异步结果时挂起，兑现后才收起）。 */
 export function XhPopconfirmConfirmTrigger({ children, ...rest }: XhPopconfirmConfirmTriggerProps): ReactNode {
   const ctx = usePopconfirmContext()
   return <button {...mergeReactProps(ctx.api.getConfirmTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhPopconfirmCancelTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 取消按钮：点击发取消回调并请求收起。 */
 export function XhPopconfirmCancelTrigger({ children, ...rest }: XhPopconfirmCancelTriggerProps): ReactNode {
   const ctx = usePopconfirmContext()
   return <button {...mergeReactProps(ctx.api.getCancelTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhPopconfirmArrowProps extends ComponentPropsWithRef<'div'> {}
+/** 箭头：落点由定位引擎的结果给出。 */
 export function XhPopconfirmArrow({ children, ...rest }: XhPopconfirmArrowProps): ReactNode {
   const ctx = usePopconfirmContext()
   return <div {...mergeReactProps(ctx.api.getArrowProps(), rest)}>{children}</div>

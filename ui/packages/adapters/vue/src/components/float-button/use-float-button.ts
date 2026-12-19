@@ -45,6 +45,7 @@ export function useFloatButton(
   }), scope)
 
   let config: RuntimeConfig | null = null
+  // 有 DOM 才建配置并登记层；服务端渲染不建
   if (typeof document !== 'undefined') {
     config = createRuntimeConfig({ scope, idGenerator: idGen })
     const registerLayer = (

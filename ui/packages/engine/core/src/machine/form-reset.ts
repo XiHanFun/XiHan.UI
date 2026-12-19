@@ -30,6 +30,7 @@ export function resetDeclaredValue<T extends MachineSchema>(
   defaultProp: keyof Slice<T, 'props'> & string,
 ): boolean {
   const { prop, context } = params
+  // 宿主没声明默认值、却自己持有受控值：不动，也不当作做过重置
   if (prop(defaultProp) === undefined && prop(valueProp) !== undefined)
     return false
   context.reset(key)

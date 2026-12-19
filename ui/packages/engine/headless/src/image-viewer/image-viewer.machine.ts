@@ -33,6 +33,7 @@ export const IMAGE_VIEWER_IDENTITY: ImageViewerTransform = {
   y: 0,
 }
 
+/** 图集张数；不是数组按 0 张。 */
 export function imageViewerCount(items: readonly ImageViewerItem[] | undefined): number {
   return Array.isArray(items) ? items.length : 0
 }
@@ -44,9 +45,11 @@ export function clampImageViewerIndex(index: number | undefined, count: number):
 
 /** 前后翻页的落点；loop 时回绕，否则停在两端。 */
 export function stepImageViewerIndex(index: number, delta: number, count: number, loop: boolean): number {
+  // 没有图：下标恒为 0
   if (count <= 0)
     return 0
   const next = index + delta
+  // 循环翻页：首尾相接，负数也回绕到末尾
   if (loop)
     return ((next % count) + count) % count
   return Math.min(Math.max(next, 0), count - 1)
@@ -70,10 +73,12 @@ function partEl(refs: RefsFacade<ImageViewerSchema>, part: 'image' | 'viewport')
 function panLimits(refs: RefsFacade<ImageViewerSchema>, t: ImageViewerTransform): { x: number, y: number } | null {
   const image = partEl(refs, 'image')
   const viewport = partEl(refs, 'viewport')
+  // 图片或视口节点还没挂上：量不出范围
   if (!image || !viewport)
     return null
   const w = image.offsetWidth * Math.abs(t.scale)
   const h = image.offsetHeight * Math.abs(t.scale)
+  // 节点尺寸为 0（还没布局）：量不出范围
   if (!w || !h || !viewport.clientWidth || !viewport.clientHeight)
     return null
   const rad = (t.rotate * Math.PI) / 180
@@ -89,6 +94,7 @@ function panLimits(refs: RefsFacade<ImageViewerSchema>, t: ImageViewerTransform)
 /** 把平移收进范围；量不到范围时原样返回。 */
 function clampPan(refs: RefsFacade<ImageViewerSchema>, t: ImageViewerTransform): ImageViewerTransform {
   const limits = panLimits(refs, t)
+  // 量不出范围：不收，原样返回
   if (!limits)
     return t
   const x = Math.min(Math.max(t.x, -limits.x), limits.x)
@@ -99,6 +105,7 @@ function clampPan(refs: RefsFacade<ImageViewerSchema>, t: ImageViewerTransform):
 /** 跟手时越出范围的那段按橡皮筋衰减。 */
 function resistPan(refs: RefsFacade<ImageViewerSchema>, t: ImageViewerTransform): ImageViewerTransform {
   const limits = panLimits(refs, t)
+  // 量不出范围：不衰减，原样返回
   if (!limits)
     return t
   return { ...t, x: rubberClamp(t.x, -limits.x, limits.x, PAN_STRETCH), y: rubberClamp(t.y, -limits.y, limits.y, PAN_STRETCH) }
@@ -128,43 +135,52 @@ function settlePan(refs: RefsFacade<ImageViewerSchema>, context: ContextFacade<I
   const image = partEl(refs, 'image')
   const t = context.get('transform')
   const limits = panLimits(refs, t)
+  // 图节点或范围缺一：量不出，不落定
   if (!image || !limits)
     return
   // 两轴当前各自的那支弹簧：滑到边界交给回弹时换成回弹那支，stopInertia 停的是换过之后的
   const inertia: { x: SpringValue | null, y: SpringValue | null } = { x: null, y: null }
+  // 单条轴的落定：返回这条轴的动画，没有要动的就返回 null
   const axis = (key: 'x' | 'y'): Promise<unknown> | null => {
     const at = t[key]
     const limit = limits[key]
     const speed = velocity[key]
     const write = (value: number): void => context.set('transform', { ...context.get('transform'), [key]: value })
+    // 起一支弹簧，并登记为这条轴当前的惯性，供被打断时停掉
     const spring = (physics: SpringPresetName | SpringPhysical, from: number, onUpdate: (value: number) => void): SpringValue => {
       const value = createSpringValue({ spring: physics, value: from, target: image, onUpdate })
       inertia[key] = value
       return value
     }
+    // 已越出范围：用硬弹簧收回边界
     if (Math.abs(at) > limit + 0.5)
       return spring('stiff', at, write).to(Math.sign(at) * limit, { velocity: 0 })
     const landing = projectRelease(at, speed, INERTIA_SECONDS)
     const bound = Math.min(Math.max(landing, -limit), limit)
+    // 落点与当前位置几乎重合且几乎没有速度：不起动画，只把位置吸附进范围
     if (Math.abs(bound - at) < 0.5 && Math.abs(speed) < 5) {
       if (bound !== at)
         write(bound)
       return null
     }
+    // 落点在范围内：顺着松手速度惯性滑行，停在落点
     if (bound === landing)
       return spring(glideSpring(INERTIA_SECONDS), at, write).to(landing, { velocity: speed })
     // 越出的那段按橡皮筋衰减：弹簧在未衰减的坐标里走，写出前再衰减
     const bounce = (contact: number): Promise<unknown> =>
       spring('stiff', bound, value => write(rubberClamp(value, -limit, limit, PAN_STRETCH))).to(bound, { velocity: contact })
     const direction = Math.sign(speed)
+    // 已在边界上且速度还朝外：直接以松手速度回弹
     if ((at - bound) * direction >= 0)
       return bounce(speed)
     // 滑到边界时的速度恰是被截掉那段投影 ÷ 投影时间（滑行位移按 e^(−t / τ) 衰减，速度与剩余位移成正比）。
     // 越过边界的那一帧不写滑行的值，写边界、从边界以这个速度起回弹：回弹只比理想时刻晚不到一帧，越界量与帧间隔无关
     let bounced: Promise<unknown> | null = null
     const glide = spring(glideSpring(INERTIA_SECONDS), at, (value) => {
+      // 已经交给回弹：滑行弹簧不再写值
       if (bounced)
         return
+      // 还没碰到边界：照常写滑行的值
       if ((value - bound) * direction < 0) {
         write(value)
         return
@@ -177,12 +193,14 @@ function settlePan(refs: RefsFacade<ImageViewerSchema>, context: ContextFacade<I
   }
   const x = axis('x')
   const y = axis('y')
+  // 两轴都没有要动的：不进滑行态
   if (!x && !y)
     return
   refs.set('inertia', inertia)
   context.set('settling', true)
   // 两轴都落定（或被新的按下、缩放打断）才撤下；打断时 stopInertia 已经收过尾
   void Promise.all([x, y]).then(() => {
+    // 只认当前这一批弹簧：已被新一轮落定或打断换掉的不收尾
     if (refs.get('inertia') === inertia) {
       refs.set('inertia', null)
       context.set('settling', false)
@@ -190,12 +208,14 @@ function settlePan(refs: RefsFacade<ImageViewerSchema>, context: ContextFacade<I
   })
 }
 
+/** 缩放倍率夹进 [min, max]；不是有限数按 1 倍。 */
 function clampScale(scale: number, min: number, max: number): number {
   if (!Number.isFinite(scale))
     return 1
   return Math.min(Math.max(scale, min), max)
 }
 
+/** 两个变换逐项相等；b 缺席算不等。 */
 function sameTransform(a: ImageViewerTransform, b: ImageViewerTransform | undefined): boolean {
   return !!b && a.scale === b.scale && a.rotate === b.rotate && a.flipX === b.flipX && a.flipY === b.flipY && a.x === b.x && a.y === b.y
 }
@@ -211,10 +231,12 @@ function pressedPartInert(
   index: number,
   part: ImageViewerPressedPart,
 ): boolean {
+  // 缩放钮：到了放大 / 缩小的端点就是原生禁用
   if (part === 'zoom-in-trigger')
     return transform.scale >= (prop('maxScale') ?? IMAGE_VIEWER_MAX_SCALE)
   if (part === 'zoom-out-trigger')
     return transform.scale <= (prop('minScale') ?? IMAGE_VIEWER_MIN_SCALE)
+  // 其余按钮（除翻页钮外）没有禁用态
   if (part !== 'prev-trigger' && part !== 'next-trigger')
     return false
   const count = imageViewerCount(prop('collection'))
@@ -257,6 +279,7 @@ export const imageViewerMachine = createMachine({
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // 退出期间模态资源不能跟着逻辑状态立即拆：Presence 的所有视觉租约清空后才释放。
   effects: ['trackOverlay'],
+  // 三路监听：受控 open 写回；换图时弃掉变换并重置取图相位；按住途中按钮转禁用时松开按压
   watch: ({ track, prop, context, action }) => {
     // 受控时用户事件只发意图回调；宿主写回 open 后由这里派发 CONTROLLED.* 无条件回写
     track([() => prop('open')], () => action(['syncOpen']))
@@ -278,10 +301,12 @@ export const imageViewerMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // closed：看片层收起；只能打开，或预先换好下标
     closed: {
       // 第一次收起即撤首帧标记：之后的每一次打开都是用户操作带来的
       entry: ['clearOpenedAtMount'],
       on: {
+        // OPEN：受控时只发意图回调、由宿主写回 open；非受控才自己切到 open
         'OPEN': [
           { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
           { target: 'open', actions: ['invokeOnOpen'] },
@@ -291,6 +316,7 @@ export const imageViewerMachine = createMachine({
         'INDEX.SET': { actions: ['setIndex'] },
       },
     },
+    // open：看片层展开，缩放、旋转、翻转、翻页与触摸手势都在这一态处理
     open: {
       // 每次展开都从基准态看起
       entry: ['resetTransform', 'resetImageStatus'],
@@ -298,6 +324,7 @@ export const imageViewerMachine = createMachine({
       // 收起即松开：按住 Enter 关掉浮层，关闭钮随内容一起藏起，不会再来 keyup 或 blur
       exit: ['pointersEnd', 'releasePress'],
       on: {
+        // CLOSE：受控时只发意图回调；非受控才自己切到 closed
         'CLOSE': [
           { guard: 'isOpenControlled', actions: ['invokeOnClose'] },
           { target: 'closed', actions: ['invokeOnClose'] },
@@ -331,6 +358,7 @@ export const imageViewerMachine = createMachine({
     actions: {
       ...controlledOpenActions<ImageViewerSchema>({ reason: true }),
       clearOpenedAtMount,
+      // 记下正被按住的是哪颗按钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -343,6 +371,7 @@ export const imageViewerMachine = createMachine({
           context.set('pressed', null)
       },
       releasePress: ({ context }) => context.set('pressed', null),
+      // 按住的那颗按钮已转成原生禁用：替它松开
       releaseWhenInert: ({ context, prop }) => {
         const part = context.get('pressed')
         if (part != null && pressedPartInert(prop, context.get('transform'), context.get('index'), part))
@@ -354,16 +383,19 @@ export const imageViewerMachine = createMachine({
         if (e.type === 'INDEX.SET')
           context.set('index', clampImageViewerIndex(e.index, imageViewerCount(prop('collection'))))
       },
+      // 翻到下一张，循环时末张接回首张
       goNext: ({ context, prop }) => {
         const count = imageViewerCount(prop('collection'))
         const current = clampImageViewerIndex(context.get('index'), count)
         context.set('index', stepImageViewerIndex(current, 1, count, prop('loop') ?? true))
       },
+      // 翻到上一张，循环时首张接回末张
       goPrev: ({ context, prop }) => {
         const count = imageViewerCount(prop('collection'))
         const current = clampImageViewerIndex(context.get('index'), count)
         context.set('index', stepImageViewerIndex(current, -1, count, prop('loop') ?? true))
       },
+      // 按步长放大或缩小，夹进缩放范围；先停掉滑行中的惯性
       zoomBy: ({ context, prop, event, refs }) => {
         const e = event.current()
         if (e.type !== 'ZOOM.BY')
@@ -379,6 +411,7 @@ export const imageViewerMachine = createMachine({
         // 缩回 1 以内平移就没意义了，一并归位，免得图飘在视口外找不回来；放大缩小后平移收进新的范围
         context.set('transform', clampPan(refs, { ...t, scale, x: scale <= 1 ? 0 : t.x, y: scale <= 1 ? 0 : t.y }))
       },
+      // 直接设定缩放倍率，夹进缩放范围；先停掉滑行中的惯性
       zoomTo: ({ context, prop, event, refs }) => {
         const e = event.current()
         if (e.type !== 'ZOOM.SET')
@@ -401,6 +434,7 @@ export const imageViewerMachine = createMachine({
         const t = context.get('transform')
         context.set('transform', clampPan(refs, { ...t, rotate: t.rotate + e.delta }))
       },
+      // 翻转一条轴
       flip: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'FLIP')
@@ -421,6 +455,7 @@ export const imageViewerMachine = createMachine({
         if (e.type !== 'POINTERS.DOWN')
           return
         const session = refs.get('gesture')
+        // 手势会话还没建（浮层没打开）：忽略
         if (!session)
           return
         // 滑行或回弹途中按下：停在此刻的位置，从这里接着拖
@@ -442,7 +477,9 @@ export const imageViewerMachine = createMachine({
         const pinch = refs.get('pinchSession')
         const pan = refs.get('panSession')
 
+        // 两指及以上：缩放
         if (points.length >= 2) {
+          // 双指基准还没拍（刚从单指转来）：先重拍，下一拍再算
           if (!pinch) {
             rebase(context, refs, points)
             return
@@ -481,6 +518,7 @@ export const imageViewerMachine = createMachine({
         const glide = e.type === 'POINTERS.END' && panned && !e.canceled && e.velocity ? e.velocity : { x: 0, y: 0 }
         settlePan(refs, context, glide)
       },
+      // 平移到事件给的坐标
       panMove: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PAN.MOVE')
@@ -523,6 +561,7 @@ export const imageViewerMachine = createMachine({
         }
       },
 
+      // 展开期间登记层栈、挂 Esc 与点外消解、焦点陷阱与背景失活，退场播完才释放
       trackOverlay: ({ refs, prop, scope, send, flush, state, track }) => {
         const config = refs.get('config')
         const registerLayer = refs.get('registerLayer')
@@ -542,9 +581,11 @@ export const imageViewerMachine = createMachine({
             layer,
             // 逻辑关闭后的退场帧仍在层栈里，不能再次消解或重复发 close 意图。
             onEscapeKeyDown: (e) => {
+              // 已收起或作者不让 Esc 关闭：拦下这次消解
               if (state.get() !== 'open' || !(prop('closeOnEscape') ?? true))
                 e.preventDefault()
             },
+            // 点浮层外：同上，已收起或作者不让点外关闭就拦下
             onInteractOutside: (e) => {
               if (state.get() !== 'open' || !(prop('closeOnInteractOutside') ?? true))
                 e.preventDefault()
@@ -567,6 +608,7 @@ export const imageViewerMachine = createMachine({
           reactivateFocus = focus.reactivate
           returnFocusNow = focus.returnFocus
           defer(() => {
+            // 仍是本次建立的那份才清；已被重新获取换掉的不动
             if (reactivateFocus === focus.reactivate)
               reactivateFocus = undefined
             if (returnFocusNow === focus.returnFocus)
@@ -589,6 +631,7 @@ export const imageViewerMachine = createMachine({
           revealBackgroundNow = modalResources.reveal
           resyncModalNow = modalResources.sync
           defer(() => {
+            // 仍是本次建立的那份才清；已被重新获取换掉的不动
             if (revealBackgroundNow === modalResources.reveal)
               revealBackgroundNow = undefined
             if (resyncModalNow === modalResources.sync)
@@ -608,6 +651,7 @@ export const imageViewerMachine = createMachine({
               // 关闭时交接焦点：内容随即 inert，资源要留到退场播完，焦点不能跟着等。先撤下背景失活再归还，
               // 焦点不落进还对读屏藏着的背景（见 createModalLayerResources.reveal）
               returnFocus: () => {
+                // 有背景失活就先撤下再归还焦点，免得焦点落进还对读屏藏着的背景
                 if (revealBackgroundNow)
                   revealBackgroundNow(returnFocusNow)
                 else
@@ -641,6 +685,7 @@ function rebase(
   points: readonly TrackedPoint[],
 ): void {
   const t = context.get('transform')
+  // 两指及以上记双指几何，一指记平移起点
   if (points.length >= 2) {
     refs.set('panSession', null)
     refs.set('pinchSession', { start: pinchSnapshot(points[0]!, points[1]!), scale: t.scale, x: t.x, y: t.y })

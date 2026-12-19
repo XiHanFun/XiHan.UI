@@ -22,6 +22,7 @@ export interface CollapsibleContext {
   visible: Ref<boolean>
 }
 
+/** 建折叠面板：机器与 connect，再接退场闸门；返回 api、内容引用与是否仍需渲出（visible）。 */
 export function useCollapsible(
   props: CollapsibleSchema['props'],
   onOpenChange?: CollapsibleSchema['props']['onOpenChange'],
@@ -35,6 +36,7 @@ export function useCollapsible(
 
   // 服务端没有 DOM、也就没有退场：config 传 null 时闸门退化成「跟着展开态」
   let config: RuntimeConfig | null = null
+  // 浏览器里才建运行期配置；服务端不建
   if (typeof document !== 'undefined')
     config = createRuntimeConfig({ scope, idGenerator: idGen })
 

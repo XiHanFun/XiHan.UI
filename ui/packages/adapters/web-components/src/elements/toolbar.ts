@@ -98,6 +98,7 @@ export class XhToolbarElement extends XhPortalHostElement {
     createPortal: options => this.createAnchoredPortalController(options),
   })
 
+  /** 把元素上的属性收成机器 props；没写的保持 undefined，缺省交回 connect。 */
   private machineProps(): Partial<ToolbarSchema['props']> {
     return {
       orientation: this.orientation,
@@ -128,6 +129,7 @@ export class XhToolbarElement extends XhPortalHostElement {
       return
     }
     const focusedValue = context.get('focusedValue')
+    // 没有焦点锚点：无需上报
     if (focusedValue == null)
       return
     // data-value 只写在 item 上，分组与分隔线离场不会误判；
@@ -136,14 +138,17 @@ export class XhToolbarElement extends XhPortalHostElement {
       send({ type: 'TOOLBAR.BLUR' })
   }
 
+  /** 读条目节点上的声明：身份取 value 属性，禁用取作者声明的禁用，只放图标看 data-icon-only。 */
   private itemProps(el: HTMLElement): ToolbarItemProps {
     return { value: el.getAttribute('value') ?? '', disabled: this.declaredDisabled.read(el) ?? false, iconOnly: el.hasAttribute('data-icon-only') }
   }
 
+  /** 接线：根、分组、分隔线、条目依次打上 connect 的属性，最后接「更多」钮与它弹出的菜单。 */
   protected wire(): void {
     const api = connectToolbar(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者写了根节点才打属性
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
@@ -165,6 +170,7 @@ export class XhToolbarElement extends XhPortalHostElement {
     this.overflowMenu.wire(api.getOverflowTriggerProps())
   }
 
+  /** 断开时先收掉「更多」菜单的 Portal，再走基类清理，最后结清菜单的退场。 */
   override disconnectedCallback(): void {
     this.overflowMenu.disposePortal()
     super.disconnectedCallback()

@@ -61,6 +61,7 @@ export const XhTimeFieldRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: TimeFieldRootSlotProps) => VNode[]
   }>,
+  // 先把 value-change 同步成 update:value，再并入表单控件与全局配置建出机器；渲染时把当前状态交给默认插槽
   setup(props, { slots, emit }) {
     const onValueChange: TimeFieldProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -86,6 +87,7 @@ export const XhTimeFieldRoot = defineComponent({
 
 export const XhTimeFieldLabel = defineComponent({
   name: 'XhTimeFieldLabel',
+  // 标题部件：渲出来就登记，让各段的 aria-labelledby 指向它
   setup(_, { slots }) {
     const ctx = useTimeFieldContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
@@ -97,6 +99,7 @@ export const XhTimeFieldLabel = defineComponent({
 
 export const XhTimeFieldControl = defineComponent({
   name: 'XhTimeFieldControl',
+  // 视觉盒部件：段组与清空钮的容器
   setup(_, { slots }) {
     const ctx = useTimeFieldContext()
     return () => h('div', ctx.api.value.getControlProps(), slots.default?.())
@@ -105,6 +108,7 @@ export const XhTimeFieldControl = defineComponent({
 
 export const XhTimeFieldSegmentGroup = defineComponent({
   name: 'XhTimeFieldSegmentGroup',
+  // 段组部件：放时、分、秒等段与段间分隔符
   setup(_, { slots }) {
     const ctx = useTimeFieldContext()
     return () => h('div', ctx.api.value.getSegmentGroupProps(), slots.default?.())
@@ -117,6 +121,7 @@ export const XhTimeFieldSegment = defineComponent({
     // 段的身份由作者声明
     segment: { type: String as PropType<TimeSegmentType>, required: true },
   },
+  // 段部件：身份由 segment 属性声明，没有插槽就显示该段的文字
   setup(props, { slots }) {
     const ctx = useTimeFieldContext()
     // 有插槽用插槽，否则显示该段的文字，空段为占位串
@@ -130,6 +135,7 @@ export const XhTimeFieldSegment = defineComponent({
 
 export const XhTimeFieldClearTrigger = defineComponent({
   name: 'XhTimeFieldClearTrigger',
+  // 清空按钮部件：点击清值并通知 clear
   setup(_, { slots }) {
     const ctx = useTimeFieldContext()
     // 没写内容时由皮肤画兜底字形
@@ -139,6 +145,7 @@ export const XhTimeFieldClearTrigger = defineComponent({
 
 export const XhTimeFieldHiddenInput = defineComponent({
   name: 'XhTimeFieldHiddenInput',
+  // 表单影子输入：值只在机器里，这份隐藏输入只为原生表单提交服务
   setup() {
     const ctx = useTimeFieldContext()
     return () => h('input', ctx.api.value.getHiddenInputProps())

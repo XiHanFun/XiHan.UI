@@ -20,6 +20,7 @@ type MachineProps = ToolCallSchema['props']
 /** 默认插槽的载荷：开合、阶段与是否运行中，一句可播报的状态文本，以及运行时长。 */
 export type ToolCallRootSlotProps = Pick<ToolCallApi, 'open' | 'phase' | 'running' | 'disabled' | 'statusText' | 'durationMs' | 'setOpen'>
 
+/** 工具调用根：把 props 分成机器属性与视图属性，建机器与连接并下发给后代，渲染根节点并经默认插槽交出状态与命令。 */
 export const XhToolCallRoot = defineComponent({
   name: 'XhToolCallRoot',
   props: {
@@ -43,23 +44,30 @@ export const XhToolCallRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: ToolCallRootSlotProps) => VNode[]
   }>,
+  // 依次：接字段集禁用 → 合并全局配置 → 组机器属性与视图属性 → 建上下文并下发 → 渲染根节点
   setup(props, { slots, emit }) {
     useFieldsetDisabled()
     const configured = withXhConfig('tool-call', props)
     // 作者只写 phase，跑不跑由纯函数折出来交给机器
+    // 机器属性用 getter 现读 props，宿主改了 props，机器下一次读取就拿到新值
     const machineProps: MachineProps = {
+      // 阶段折算出的「是否在跑」
       get running() {
         return isToolCallRunning(props.phase ?? 'input-available')
       },
+      // 受控的开合值
       get open() {
         return props.open
       },
+      // 非受控的初始开合
       get defaultOpen() {
         return props.defaultOpen
       },
+      // 是否允许随阶段自动展开 / 收起
       get autoDisclosure() {
         return props.autoDisclosure
       },
+      // 整体禁用
       get disabled() {
         return props.disabled
       },
@@ -68,25 +76,33 @@ export const XhToolCallRoot = defineComponent({
         emit('update:open', details.open)
       },
     }
+    // 视图属性同样用 getter 现读
     const viewProps: ToolCallProps = {
+      // 当前阶段
       get phase() {
         return props.phase
       },
+      // 开始时刻，由宿主给
       get startTime() {
         return props.startTime
       },
+      // 结束时刻，由宿主给
       get endTime() {
         return props.endTime
       },
+      // 外观形态（含全局配置的缺省）
       get variant() {
         return configured.variant
       },
+      // 语气
       get tone() {
         return configured.tone
       },
+      // 尺寸档
       get size() {
         return configured.size
       },
+      // 文案覆盖
       get translations() {
         return configured.translations
       },
@@ -107,6 +123,7 @@ export const XhToolCallRoot = defineComponent({
 
 export const XhToolCallTrigger = defineComponent({
   name: 'XhToolCallTrigger',
+  // 开关按钮，点击与按压由 connect 的处理器接管
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     return () => h('button', ctx.api.value.getTriggerProps(), slots.default?.())
@@ -115,6 +132,7 @@ export const XhToolCallTrigger = defineComponent({
 
 export const XhToolCallIndicator = defineComponent({
   name: 'XhToolCallIndicator',
+  // 开合箭头，纯视觉
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     return () => h('span', ctx.api.value.getIndicatorProps(), slots.default?.())
@@ -123,6 +141,7 @@ export const XhToolCallIndicator = defineComponent({
 
 export const XhToolCallLabel = defineComponent({
   name: 'XhToolCallLabel',
+  // 工具名
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     return () => h('span', ctx.api.value.getLabelProps(), slots.default?.())
@@ -131,6 +150,7 @@ export const XhToolCallLabel = defineComponent({
 
 export const XhToolCallSummary = defineComponent({
   name: 'XhToolCallSummary',
+  // 参数摘要
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     // 一行参数摘要，收起时也看得见这次查的是什么
@@ -140,6 +160,7 @@ export const XhToolCallSummary = defineComponent({
 
 export const XhToolCallStatus = defineComponent({
   name: 'XhToolCallStatus',
+  // 状态 chip
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     // 不给内容时念阶段对应的那一句
@@ -153,6 +174,7 @@ export const XhToolCallStatus = defineComponent({
 
 export const XhToolCallDuration = defineComponent({
   name: 'XhToolCallDuration',
+  // 时长
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     // 时长文案由作者现场代入：模板串里的秒数是宿主的事，连接层不做插值
@@ -162,6 +184,7 @@ export const XhToolCallDuration = defineComponent({
 
 export const XhToolCallApproval = defineComponent({
   name: 'XhToolCallApproval',
+  // 审批区
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     // 常驻在开关与详情之间：审批闸门不该被折叠藏起来
@@ -171,6 +194,7 @@ export const XhToolCallApproval = defineComponent({
 
 export const XhToolCallContent = defineComponent({
   name: 'XhToolCallContent',
+  // 详情区：收起跟着退场闸门走，并登记节点供闸门读取退场动画
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     return () => h('div', {
@@ -186,6 +210,7 @@ export const XhToolCallContent = defineComponent({
 
 export const XhToolCallInput = defineComponent({
   name: 'XhToolCallInput',
+  // 入参区
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     return () => h('div', ctx.api.value.getInputProps(), slots.default?.())
@@ -194,6 +219,7 @@ export const XhToolCallInput = defineComponent({
 
 export const XhToolCallOutput = defineComponent({
   name: 'XhToolCallOutput',
+  // 结果区
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     return () => h('div', ctx.api.value.getOutputProps(), slots.default?.())
@@ -202,6 +228,7 @@ export const XhToolCallOutput = defineComponent({
 
 export const XhToolCallError = defineComponent({
   name: 'XhToolCallError',
+  // 错误区
   setup(_, { slots }) {
     const ctx = useToolCallContext()
     // 流被中止时未拿到结果的调用会被收尾成出错但拿不到原因，这一格要容忍空内容

@@ -41,10 +41,12 @@ const parts = transferAnatomy.build()
 /** 两侧各存一份的数据用这个形状。 */
 type BySide<V> = Record<TransferSide, V>
 
+/** 对两侧各算一份，返回 { source, target }。 */
 function bySide<V>(make: (side: TransferSide) => V): BySide<V> {
   return { source: make('source'), target: make('target') }
 }
 
+/** 把穿梭框机器连成各部件的属性：先在渲染期算好两侧的筛选、分页、勾选态，再按部件产出属性与事件处理器。 */
 export function connectTransfer<T extends PropTypes>(
   service: Service<TransferSchema>,
   normalize: NormalizeProps<T>,
@@ -125,10 +127,13 @@ export function connectTransfer<T extends PropTypes>(
 
   /** 往 to 侧搬此刻是否可行；blocked 缺省为禁用或只读，原生 disabled 传不算只因原生 fieldset 的那一份。 */
   const canMove = (to: TransferSide, blocked = disabled || readOnly): boolean => {
+    // 禁用或只读：不能搬
     if (blocked)
       return false
+    // 单向模式下不能从目标侧搬回源侧
     if (to === 'source' && oneWay)
       return false
+    // 其余情况看被搬出的那一侧（对面）有没有勾中的条目
     return checked[transferOppositeSide(to)].length > 0
   }
 
@@ -174,8 +179,10 @@ export function connectTransfer<T extends PropTypes>(
   /** 某一侧看得见的条目元素，按推导序（collection 原序）排列；文档序里混着 hidden 条目，不能用。 */
   const visibleEls = (list: HTMLElement, side: TransferSide): HTMLElement[] => {
     const byValue = new Map<string, HTMLElement>()
+    // 同一个 value 两侧各有一个节点，只认文档里先出现的那个
     for (const el of queryItems(list, transferItemQuery)) {
       const v = itemValue(el)
+      // 没有 value 标记的节点不算条目；重复的只取第一份
       if (v != null && !byValue.has(v))
         byValue.set(v, el)
     }
@@ -184,8 +191,10 @@ export function connectTransfer<T extends PropTypes>(
       .filter((el): el is HTMLElement => el != null)
   }
 
+  /** 把焦点落到某个条目元素并记下锚点；返回条目的值，元素没有值标记时返回 null。 */
   const focusValue = (side: TransferSide, el: HTMLElement | null): string | null => {
     const next = itemValue(el)
+    // 元素没有值标记：不是条目，不处理
     if (next == null)
       return null
     focusItem(el)
@@ -193,8 +202,10 @@ export function connectTransfer<T extends PropTypes>(
     return next
   }
 
+  /** 虚拟化一侧的焦点落点：先记锚点，再让 Virtualizer 把目标行滚进来并聚焦；没有目标时返回 null。 */
   const focusVirtualTarget = (side: TransferSide, target: { index: number, value: string } | null): string | null => {
     const virtualizer = virtualizers[side]
+    // 没有可落的目标，或这一侧并非虚拟化：不动
     if (!target || !virtualizer)
       return null
     send({ type: 'ITEM.FOCUS', side, value: target.value })
@@ -204,6 +215,7 @@ export function connectTransfer<T extends PropTypes>(
 
   /** 方向键落点。 */
   const focusBy = (list: HTMLElement, side: TransferSide, intent: NavIntent): string | null => {
+    // 虚拟化的一侧大多数条目不在 DOM 里，按数据算落点；否则在已渲染的可见条目里导航
     if (virtualizers[side]) {
       return focusVirtualTarget(side, virtualCollectionTarget(visible[side], anchor[side], intent, {
         value: item => item.value,
@@ -217,6 +229,7 @@ export function connectTransfer<T extends PropTypes>(
   /** 确认键：切换焦点当下所在的条目。 */
   const commit = (side: TransferSide): void => {
     const focused = focusedValue[side]
+    // 没有焦点条目、本侧改不了勾选、或该条目不可操作（禁用 / 被搜索藏起）：不切换
     if (focused == null || !editable[side] || !operable[side].includes(focused))
       return
     send({ type: 'ITEM.TOGGLE', value: focused })
@@ -226,6 +239,7 @@ export function connectTransfer<T extends PropTypes>(
   const moveTo = (from: HTMLElement, to: TransferSide): void => {
     const active = scope.getActiveElement()
     const holds = !!active && (active === from || from.contains(active))
+    // 焦点就在发起搬运的元素内（搬运按钮或本侧列表）：先转到目的侧列表，免得条目搬走后焦点掉回 body
     if (holds)
       listElOf(from, to)?.focus()
     send({ type: 'ITEMS.MOVE', to })
@@ -346,7 +360,9 @@ export function connectTransfer<T extends PropTypes>(
       'data-side': panel.side,
       // 关掉搜索时只隐去，不卸载作者节点
       'hidden': !searchable || undefined,
+      // 输入框内容变化：写回机器里本侧的搜索串
       'onInput': (event: Event) => {
+        // 控件已禁用：不接收输入
         if (disabled)
           return
         send({ type: 'SEARCH.SET', side: panel.side, query: (event.target as HTMLInputElement).value })
@@ -378,7 +394,10 @@ export function connectTransfer<T extends PropTypes>(
       'data-invalid': dataAttr(invalid),
       // 虚拟化时 list 只保留 Transfer 的定高职责，滚动与内边距交给内层 viewport。
       'data-xh-virtualized': dataAttr(virtualizers[panel.side] != null),
+      // 键盘全收口在列表上：Ctrl/Cmd+Shift+A 全选焦点所在组，Ctrl/Cmd+A 全选本侧，Ctrl/Cmd+空格与裸空格同义，
+      // 左右键搬运，上下 / Home / End 移动焦点（Shift 同时按着则扩选），Enter / 空格切换焦点条目的勾选
       'onKeyDown': (event: KeyboardEvent) => {
+        // 整体禁用：不处理任何按键
         if (disabled)
           return
         const list = event.currentTarget as HTMLElement
@@ -390,9 +409,11 @@ export function connectTransfer<T extends PropTypes>(
         if (command && !event.altKey && event.shiftKey && (key === 'a' || key === 'A')) {
           const focused = focusedValue[side]
           const group = focused == null ? undefined : index.get(focused)?.group
+          // 焦点条目不属于任何组，或本侧改不了勾选：放行给页面
           if (group == null || !editable[side])
             return
           event.preventDefault()
+          // 长按会连发 keydown：只响应第一下
           if (event.repeat)
             return
           send({ type: 'GROUP.TOGGLE_ALL', side, group })
@@ -400,6 +421,7 @@ export function connectTransfer<T extends PropTypes>(
         }
         // Ctrl/Cmd + A 全选本侧可操作条目，再按一次取消
         if (command && !event.altKey && (key === 'a' || key === 'A')) {
+          // 本侧改不了勾选：不拦这个键
           if (!editable[side])
             return
           event.preventDefault()
@@ -411,6 +433,7 @@ export function connectTransfer<T extends PropTypes>(
         }
         // Ctrl/Cmd + Space：与裸空格同义，切换焦点条目
         if (command && key === ' ') {
+          // 本侧改不了勾选：不拦这个键
           if (!editable[side])
             return
           event.preventDefault()
@@ -432,6 +455,7 @@ export function connectTransfer<T extends PropTypes>(
 
         // 按键名判而不走 navIntentFromKey 的事件重载：那个重载对任何修饰键都返回 null，会吞掉 Shift 扩选
         const intent = command || event.altKey ? null : navIntentFromKey(key, { axis: 'vertical' })
+        // 上下 / Home / End 移动焦点；Shift 同时按着则顺带扩选
         if (intent) {
           event.preventDefault()
           const next = focusBy(list, side, intent)
@@ -441,6 +465,7 @@ export function connectTransfer<T extends PropTypes>(
           return
         }
 
+        // Enter / 空格：切换焦点条目的勾选
         if (key === 'Enter' || key === ' ') {
           event.preventDefault()
           // 按住不放会连发 keydown，这是切换：重复执行会来回翻转
@@ -449,11 +474,13 @@ export function connectTransfer<T extends PropTypes>(
           commit(side)
         }
       },
+      // 焦点从列表外进来：转投给勾中的可停留条目，没有就给第一个可停留条目
       'onFocus': (event: FocusEvent) => {
         const list = event.currentTarget as HTMLElement
         // 只接管从本列表之外进来的焦点：组内 Shift+Tab 往外退时转投会把人困在列表里
         if (contains(list, event.relatedTarget as Node | null))
           return
+        // 虚拟化的一侧：按数据算落点，由 Virtualizer 渲染并聚焦
         if (virtualizers[panel.side]) {
           const selected = visible[panel.side].find(item => isChecked(item.value) && !isItemLocked(item.value))
           const target = selected
@@ -475,8 +502,10 @@ export function connectTransfer<T extends PropTypes>(
         // 落点条目自己的 onFocus 会把锚点接过去
         focusItem(hit ?? navigateItems(els, null, 'first'))
       },
+      // 焦点离开整个列表时，上报本侧失焦并清掉焦点锚点
       'onFocusOut': (event: FocusEvent) => {
         const list = event.currentTarget as HTMLElement
+        // 焦点只是在列表内部换条目：不算离开
         if (contains(list, event.relatedTarget as Node | null))
           return
         send({ type: 'LIST.BLUR', side: panel.side })
@@ -516,7 +545,9 @@ export function connectTransfer<T extends PropTypes>(
         'data-xh-check-mark': state,
         'data-xh-check-mark-profile': 'row',
         'data-disabled': dataAttr(off),
+        // 点击：全选或取消全选本侧可操作条目
         'onClick': () => {
+          // 没有可操作条目或本侧改不了勾选：无效
           if (off)
             return
           send({ type: 'SIDE.TOGGLE_ALL', side: panel.side })
@@ -604,7 +635,9 @@ export function connectTransfer<T extends PropTypes>(
             event.preventDefault()
           pressHandlers.onPointerDown(event)
         },
+        // 点击：切换这一组可操作条目的全选状态
         'onClick': () => {
+          // 本组没有可操作条目或本侧改不了勾选：无效
           if (off)
             return
           send({ type: 'GROUP.TOGGLE_ALL', side: group.side, group: group.value })
@@ -612,6 +645,7 @@ export function connectTransfer<T extends PropTypes>(
       })
     },
 
+    // 条目属性：身份、勾选与高亮状态、roving tabindex，以及点击与聚焦处理；不属于本侧或被搜索筛掉的那份只隐去
     getItemProps: (item) => {
       const shown = isShown(item)
       const locked = isItemLocked(item.value)
@@ -643,13 +677,16 @@ export function connectTransfer<T extends PropTypes>(
         'tabindex': shown && anchor[item.side] === item.value ? 0 : -1,
         // 不属于本侧、或被搜索筛掉的那一份只隐去，不卸载作者节点
         'hidden': !shown || undefined,
+        // 点击切换勾选，按住 Shift 点击做范围扩选
         'onClick': (event: MouseEvent) => {
+          // 条目隐去、禁用或本侧改不了勾选：点击无效
           if (!shown || locked || !editable[item.side])
             return
           send({ type: 'ITEM.TOGGLE', value: item.value, extend: event.shiftKey })
         },
         // 焦点是事实不是许可：禁用条目被点到也记锚点，方向键才知道从哪儿起步
         'onFocus': () => {
+          // 条目显形时才记焦点锚点（隐去的节点不可聚焦）
           if (shown)
             send({ type: 'ITEM.FOCUS', side: item.side, value: item.value })
         },
@@ -714,7 +751,9 @@ export function connectTransfer<T extends PropTypes>(
       'disabled': !canMove('target', nativeDisabled || readOnly) || undefined,
       'aria-controls': listId.target,
       'data-disabled': dataAttr(!canMove('target')),
+      // 点击：把本侧勾中的条目搬到目标侧
       'onClick': (event: MouseEvent) => {
+        // 没有可搬的条目，或被禁用 / 只读封死：无效
         if (!canMove('target'))
           return
         moveTo(event.currentTarget as HTMLElement, 'target')
@@ -736,7 +775,9 @@ export function connectTransfer<T extends PropTypes>(
       'disabled': !canMove('source', nativeDisabled || readOnly) || undefined,
       'aria-controls': listId.source,
       'data-disabled': dataAttr(!canMove('source')),
+      // 点击：把本侧勾中的条目搬回源侧
       'onClick': (event: MouseEvent) => {
+        // 没有可搬的条目，或单向 / 禁用 / 只读封死：无效
         if (!canMove('source'))
           return
         moveTo(event.currentTarget as HTMLElement, 'source')

@@ -39,6 +39,7 @@ const HREF_ALNUM = /[a-z0-9]/i
  */
 export function encodeHref(url: string): string {
   let out = ''
+  // 按 UTF-8 字节处理：ASCII 字母数字与安全字符原样保留，其余一律百分号编码
   for (const byte of new TextEncoder().encode(url)) {
     const ch = String.fromCharCode(byte)
     out += byte < 0x80 && (HREF_ALNUM.test(ch) || HREF_SAFE.has(ch))
@@ -85,21 +86,28 @@ function isControl(code: number): boolean {
  * 覆盖面必须不窄于 String.prototype.trim 的空白集合。
  */
 function isInvisible(code: number): boolean {
+  // 控制字符与普通空格
   if (isControl(code) || code === 0x20)
     return true
+  // 不换行空格、软连字符、Ogham 空格、中等数学空格
   if (code === 0xA0 || code === 0xAD || code === 0x1680 || code === 0x205F)
     return true
+  // 全角空格与字节序标记
   if (code === 0x3000 || code === 0xFEFF)
     return true
+  // 各种宽度的空格、零宽字符与方向标记
   if (code >= 0x2000 && code <= 0x200F)
     return true
+  // 行 / 段分隔符、方向控制符与窄不换行空格
   if (code >= 0x2028 && code <= 0x202F)
     return true
   return code >= 0x2060 && code <= 0x2064
 }
 
+/** 去掉所有控制字符，其余原样保留。 */
 function stripControl(input: string): string {
   let out = ''
+  // 逐个码点判断，保留非控制字符
   for (const ch of input) {
     if (!isControl(ch.codePointAt(0)!))
       out += ch
@@ -107,8 +115,10 @@ function stripControl(input: string): string {
   return out
 }
 
+/** 去掉控制字符、各类空白与零宽字符，其余原样保留。 */
 function stripInvisible(input: string): string {
   let out = ''
+  // 逐个码点判断，保留可见字符
   for (const ch of input) {
     if (!isInvisible(ch.codePointAt(0)!))
       out += ch
@@ -119,13 +129,16 @@ function stripInvisible(input: string): string {
 /** 把数字与具名字符引用还原成字面字符。 */
 function decodeCharRefs(input: string): string {
   return input.replace(CHAR_REF, (whole: string, body: string) => {
+    // 具名引用查表，查不到就保留原文；数字引用继续往下走
     if (body[0] !== '#')
       return NAMED_REFS[body.toLowerCase()] ?? whole
     const code = body[1] === 'x' || body[1] === 'X'
       ? Number.parseInt(body.slice(2), 16)
       : Number.parseInt(body.slice(1), 10)
+    // 码位不是数字或超出 Unicode 范围：保留原文
     if (!Number.isFinite(code) || code < 0 || code > 0x10FFFF)
       return whole
+    // 码位不能转成字符时会抛错：同样保留原文
     try {
       return String.fromCodePoint(code)
     }
@@ -137,8 +150,10 @@ function decodeCharRefs(input: string): string {
 
 /** 百分号解码，遇到非法序列返回原串。 */
 function decodePercent(input: string): string {
+  // 没有百分号就不用解码
   if (!input.includes('%'))
     return input
+  // 含非法序列时 decodeURIComponent 会抛错：返回原串
   try {
     return decodeURIComponent(input)
   }
@@ -150,8 +165,10 @@ function decodePercent(input: string): string {
 /** 反复解码并剥掉不可见字符，直到不再变化。 */
 function normalize(raw: string): string {
   let current = raw
+  // 最多解三轮，对付多层嵌套编码
   for (let round = 0; round < 3; round++) {
     const next = stripInvisible(decodeCharRefs(decodePercent(current)))
+    // 这一轮没有变化：已经解到底，提前结束
     if (next === current)
       break
     current = next
@@ -168,10 +185,13 @@ function normalize(raw: string): string {
  */
 export function safeUrl(raw: string): string | null {
   const out = stripInvisible(raw)
+  // 全是不可见字符的地址等于没有地址
   if (out === '')
     return null
+  // 原串和归一化后的串各验一遍，任何一个带非白名单协议都拒绝
   for (const candidate of [out, normalize(out)]) {
     const scheme = SCHEME.exec(candidate)
+    // 有协议且不在白名单里：拒绝
     if (scheme && !SAFE_SCHEMES.has(scheme[1]!.toLowerCase()))
       return null
   }

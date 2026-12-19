@@ -36,6 +36,7 @@ export const diffViewMachine = createMachine({
     track([context.dep('expandedValue')], () => action(['releaseWhenExpanded']))
   },
   states: {
+    // 唯一的状态：展开 / 折叠、按压、评论停靠点都只改 context，不换状态
     idle: {
       on: {
         // 受控命中 → 只发意图；非受控 → 自己写回并一并通知
@@ -43,6 +44,7 @@ export const diffViewMachine = createMachine({
           { guard: 'isExpandedControlled', actions: ['invokeExpandedChange'] },
           { actions: ['toggleGap'] },
         ],
+        // 与 GAP.EXPAND 同一套分流：受控只上报翻转后的集合，非受控自己改并通知
         'GAP.COLLAPSE': [
           { guard: 'isExpandedControlled', actions: ['invokeExpandedChange'] },
           { actions: ['toggleGap'] },
@@ -59,6 +61,7 @@ export const diffViewMachine = createMachine({
       isExpandedControlled: ({ prop }) => prop('expandedValue') !== undefined,
     },
     actions: {
+      // 按事件带的折叠格 id 翻转展开集合：已展开的移除，没展开的加入
       toggleGap: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'GAP.EXPAND' || e.type === 'GAP.COLLAPSE')
@@ -78,6 +81,7 @@ export const diffViewMachine = createMachine({
           return
         context.set('expandedValue', [...next])
       },
+      // 记下正被按住的折叠格
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -89,11 +93,13 @@ export const diffViewMachine = createMachine({
         if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
           context.set('pressedValue', null)
       },
+      // 被按住的那一格已经展开（按钮随之卸下，不会再来松开事件）：替它松开
       releaseWhenExpanded: ({ context }) => {
         const pressed = context.get('pressedValue')
         if (pressed !== null && context.get('expandedValue').includes(pressed))
           context.set('pressedValue', null)
       },
+      // 记下评论钮组当前的 Tab 停靠点
       setCommentFocus: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'COMMENT.FOCUS')

@@ -14,7 +14,9 @@ export function needsSampling(count: number, plotWidth: number): boolean {
   return count > plotWidth * 2
 }
 
+/** 个数必须是非负整数，否则报错。 */
 function checkCount(name: string, value: number): void {
+  // 不是非负整数
   if (!Number.isInteger(value) || value < 0)
     throw invalidArgument(`${name} 必须是非负整数`, { [name]: value })
 }
@@ -24,15 +26,18 @@ function runs<T>(points: readonly T[], x: Channel<T>, y: Channel<T>): Array<{ in
   const out: Array<{ indices: number[], gap?: number }> = []
   let current: number[] = []
   points.forEach((d, i) => {
+    // 两个通道都是有限数才算存在
     if (Number.isFinite(x(d, i)) && Number.isFinite(y(d, i))) {
       current.push(i)
       return
     }
+    // 遇到缺失点：把已累积的一段收起来，并把这个缺失点的下标记为断点
     if (current.length > 0) {
       out.push({ indices: current, gap: i })
       current = []
     }
   })
+  // 末尾还有一段
   if (current.length > 0)
     out.push({ indices: current })
   return out
@@ -47,8 +52,10 @@ function share(lengths: readonly number[], budget: number, min: number): number[
 /** 在一段连续存在的点上做 LTTB，返回选中的下标。 */
 function lttbRun<T>(points: readonly T[], indices: readonly number[], threshold: number, x: Channel<T>, y: Channel<T>): number[] {
   const n = indices.length
+  // 阈值不小于点数、或点太少：全部保留
   if (threshold >= n || n <= 2)
     return indices.slice()
+  // 阈值不超过 2：只留首尾
   if (threshold <= 2)
     return [indices[0] as number, indices[n - 1] as number]
   const X = (k: number): number => x(points[indices[k] as number] as T, indices[k] as number)
@@ -56,12 +63,14 @@ function lttbRun<T>(points: readonly T[], indices: readonly number[], threshold:
   const out = [indices[0] as number]
   const size = (n - 2) / (threshold - 2)
   let a = 0
+  // 中间的点分成 threshold − 2 个桶，逐桶选一个点；a 是上一个选中的点
   for (let b = 0; b < threshold - 2; b++) {
     // 下一个桶的平均点作第三个顶点
     const nextStart = Math.floor((b + 1) * size) + 1
     const nextEnd = Math.min(Math.floor((b + 2) * size) + 1, n)
     let avgX = 0
     let avgY = 0
+    // 求下一个桶里所有点的平均值
     for (let k = nextStart; k < nextEnd; k++) {
       avgX += X(k)
       avgY += Y(k)
@@ -76,8 +85,10 @@ function lttbRun<T>(points: readonly T[], indices: readonly number[], threshold:
     const ay = Y(a)
     let best = start
     let bestArea = -1
+    // 在当前桶里找三角形面积最大的点
     for (let k = start; k < end; k++) {
       const area = Math.abs((ax - avgX) * (Y(k) - ay) - (ax - X(k)) * (avgY - ay))
+      // 面积更大
       if (area > bestArea) {
         bestArea = area
         best = k
@@ -96,6 +107,7 @@ function lttbRun<T>(points: readonly T[], indices: readonly number[], threshold:
  */
 export function lttb<T>(points: readonly T[], threshold: number, x: Channel<T>, y: Channel<T>): T[] {
   checkCount('threshold', threshold)
+  // 阈值不小于点数：不用抽稀
   if (threshold >= points.length)
     return points.slice()
   const segments = runs(points, x, y)
@@ -103,6 +115,7 @@ export function lttb<T>(points: readonly T[], threshold: number, x: Channel<T>, 
   const picked: number[] = []
   segments.forEach((segment, i) => {
     picked.push(...lttbRun(points, segment.indices, quotas[i] as number, x, y))
+    // 这一段后面跟着缺失点：保留它作为断点
     if (segment.gap !== undefined)
       picked.push(segment.gap)
   })
@@ -115,6 +128,7 @@ export function lttb<T>(points: readonly T[], threshold: number, x: Channel<T>, 
  */
 export function minMax<T>(points: readonly T[], buckets: number, x: Channel<T>, y: Channel<T>): T[] {
   checkCount('buckets', buckets)
+  // 桶数 × 4 已经不少于点数：全部保留
   if (buckets * 4 >= points.length)
     return points.slice()
   const segments = runs(points, x, y)
@@ -124,21 +138,27 @@ export function minMax<T>(points: readonly T[], buckets: number, x: Channel<T>, 
     const { indices } = segment
     const count = Math.max(1, quotas[s] as number)
     const size = indices.length / count
+    // 每一段按下标均分成 count 个桶
     for (let b = 0; b < count; b++) {
       const start = Math.floor(b * size)
       const end = Math.max(start + 1, Math.floor((b + 1) * size))
       let low = start
       let high = start
+      // 找桶里的最小点与最大点
       for (let k = start; k < end; k++) {
         const value = y(points[indices[k] as number] as T, indices[k] as number)
+        // 比当前最小更小
         if (value < y(points[indices[low] as number] as T, indices[low] as number))
           low = k
+        // 比当前最大更大
         if (value > y(points[indices[high] as number] as T, indices[high] as number))
           high = k
       }
+      // 首、最小、最大、末去重后按原顺序保留
       for (const k of [...new Set([start, low, high, end - 1])].sort((p, q) => p - q))
         picked.push(indices[k] as number)
     }
+    // 这一段后面跟着缺失点：保留它作为断点
     if (segment.gap !== undefined)
       picked.push(segment.gap)
   })
@@ -151,6 +171,7 @@ export function average<T>(points: readonly T[], buckets: number, x: Channel<T>,
   const defined = points
     .map((d, i) => ({ x: x(d, i), y: y(d, i) }))
     .filter(p => Number.isFinite(p.x) && Number.isFinite(p.y))
+  // 桶数不少于有效点数：每个点自成一桶，原样返回
   if (buckets >= defined.length)
     return defined
   const size = defined.length / buckets

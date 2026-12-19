@@ -20,6 +20,7 @@ export interface FormatInputContext {
   translations: ComputedRef<FormatInputTranslations>
 }
 
+/** 建格式输入的机器与连接层，并登记标题在场与否，让根节点只在有标题时引用它。 */
 export function useFormatInput(
   props: FormatInputSchema['props'],
   onValueChange?: FormatInputSchema['props']['onValueChange'],

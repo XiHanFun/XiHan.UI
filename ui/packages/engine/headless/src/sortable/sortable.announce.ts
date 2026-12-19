@@ -35,6 +35,7 @@ export function sortableAnnouncement(kind: SortableAnnounceKind, input: Sortable
   const listPosition = list?.position ?? 1
   const listTotal = list?.total ?? 1
 
+  // 按播报类型取对应文案；作者没提供就用英文缺省
   switch (kind) {
     case 'picked':
       return (t?.picked ?? SORTABLE_EN_US.picked)(name, position, total)

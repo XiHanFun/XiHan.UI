@@ -47,6 +47,7 @@ export const XhLogRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: LogRootSlotProps) => VNode[]
   }>,
+  // 依次：把粘底变化转成组件事件、合并全局配置、建状态机并连接、提供上下文，渲染根 div 并把状态交给默认插槽
   setup(props, { slots, emit }) {
     const notify: LogSchema['props']['onStickChange'] = details => emit('stick-change', details)
     const ctx = useLog(withXhConfig('log', props) as LogProps, notify)
@@ -64,6 +65,7 @@ export const XhLogRoot = defineComponent({
 
 export const XhLogViewport = defineComponent({
   name: 'XhLogViewport',
+  // 取日志上下文，渲染滚动视口
   setup(_, { slots }) {
     const ctx = useLogContext()
     // 把视口节点交给机器，由粘底句柄监听滚动
@@ -76,6 +78,7 @@ export const XhLogViewport = defineComponent({
 
 export const XhLogContent = defineComponent({
   name: 'XhLogContent',
+  // 取日志上下文，渲染内容层
   setup(_, { slots }) {
     const ctx = useLogContext()
     // 把内容节点交给机器，由粘底句柄观察尺寸
@@ -92,6 +95,7 @@ export const XhLogSegment = defineComponent({
     /** parseAnsi 拆出的一段。 */
     segment: { type: Object as PropType<LogAnsiSegment>, required: true },
   },
+  // 取日志上下文，渲染一段着色文字；没写插槽就显示这段自己的文字
   setup(props, { slots }) {
     const ctx = useLogContext()
     return () => h('span', ctx.api.value.getSegmentProps(props.segment), slots.default?.() ?? props.segment.text)
@@ -105,6 +109,7 @@ export const XhLogLine = defineComponent({
     /** 带 ANSI 转义的一行原文：按 SGR 拆成着色的段；写了插槽时以插槽为准。 */
     ansi: { type: String },
   },
+  // 取日志上下文，渲染一行：插槽优先，其次按 ansi 原文拆段着色
   setup(props, { slots }) {
     const ctx = useLogContext()
     // 一行的文本与标注由作者写在插槽里，级别落成行上的 data-level
@@ -118,6 +123,7 @@ export const XhLogLine = defineComponent({
 
 export const XhLogScrollToEndTrigger = defineComponent({
   name: 'XhLogScrollToEndTrigger',
+  // 取日志上下文，渲染「回到底部」按钮
   setup(_, { slots }) {
     const ctx = useLogContext()
     // 收起时走 hidden 属性，节点不卸载；插槽留空则由皮肤画兜底字形
@@ -127,6 +133,7 @@ export const XhLogScrollToEndTrigger = defineComponent({
 
 export const XhLogLiveRegion = defineComponent({
   name: 'XhLogLiveRegion',
+  // 取日志上下文，渲染读屏播报区
   setup(_, { slots }) {
     const ctx = useLogContext()
     // 内容由宿主写入，念哪一句、什么时候念都归宿主定

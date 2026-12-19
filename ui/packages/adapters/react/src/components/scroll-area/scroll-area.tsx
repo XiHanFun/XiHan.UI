@@ -97,6 +97,7 @@ export function XhScrollAreaViewport({ children, ...rest }: XhScrollAreaViewport
 
 export interface XhScrollAreaContentProps extends ComponentPropsWithRef<'div'> {}
 
+/** 内容层：包住滚动内容，节点引用登记给机器量内容尺寸。 */
 export function XhScrollAreaContent({ children, ...rest }: XhScrollAreaContentProps): ReactNode {
   const ctx = useScrollAreaContext()
   return (
@@ -157,6 +158,7 @@ export function XhScrollAreaTrack({ children, ...rest }: XhScrollAreaTrackProps)
 
 export interface XhScrollAreaThumbProps extends ComponentPropsWithRef<'div'> {}
 
+/** 滑块：所在滚动条的方向取自上下文，属性来自 connect。 */
 export function XhScrollAreaThumb({ children, ...rest }: XhScrollAreaThumbProps): ReactNode {
   const ctx = useScrollAreaContext()
   const orientation = useScrollAreaScrollbarContext()

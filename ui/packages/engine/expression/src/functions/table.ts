@@ -55,6 +55,7 @@ const PARAM_NAME = /^[a-z][A-Za-z0-9]*$/
 /** 全部内置函数。 */
 export const BUILTIN_FUNCTIONS: readonly FunctionEntry[] = /* @__PURE__ */ LOGIC_FUNCTIONS.concat(MATH_FUNCTIONS, AGGREGATE_FUNCTIONS, TEXT_FUNCTIONS, DATE_FUNCTIONS)
 
+/** 把宿主登记的函数包成统一的表项：执行时给它冻结的上下文，宿主函数抛异常记为函数执行失败，返回值转成表达式值。 */
 function wrapDefinition(definition: FunctionDefinition): FunctionEntry {
   const { name, minArgs, maxArgs, call } = definition
   return Object.freeze({
@@ -62,6 +63,7 @@ function wrapDefinition(definition: FunctionDefinition): FunctionEntry {
     params: Object.freeze([...definition.params ?? []]),
     minArgs,
     maxArgs,
+    // 调用表项：宿主函数里的异常不外泄，统一转成故障
     invoke: (args: readonly ExprValue[], runtime: Runtime) => {
       const context: FunctionContext = Object.freeze({
         now: runtime.now,
@@ -69,6 +71,7 @@ function wrapDefinition(definition: FunctionDefinition): FunctionEntry {
         typeMismatch: (index: number) => typeMismatch(index, args[index] ?? null),
       })
       let result: unknown
+      // 宿主函数抛了异常
       try {
         result = call(args, context)
       }
@@ -80,23 +83,32 @@ function wrapDefinition(definition: FunctionDefinition): FunctionEntry {
   })
 }
 
+/** 校验宿主登记的函数定义：函数名、实参个数范围、参数键与 `call`，任一不合规抛 `TypeError`。 */
 function assertSignature(definition: FunctionDefinition): void {
   const { name, minArgs, maxArgs, call } = definition
+  // 函数名必须是大写字母开头的大写字母、数字、下划线
   if (typeof name !== 'string' || !FUNCTION_NAME.test(name))
     throw new TypeError(`函数名 ${String(name)} 必须是大写字母开头的 A-Z、0-9、_`)
+  // 最少实参数必须是非负整数
   if (!Number.isSafeInteger(minArgs) || minArgs < 0)
     throw new TypeError(`函数 ${name} 的 minArgs 必须是非负整数`)
+  // 最多实参数必须是 null（不限）或不小于最少的整数
   if (maxArgs !== null && (!Number.isSafeInteger(maxArgs) || maxArgs < minArgs))
     throw new TypeError(`函数 ${name} 的 maxArgs 必须是不小于 minArgs 的整数或 null`)
   const { params } = definition
+  // 参数键可省略；给了就要校验
   if (params !== undefined) {
+    // 必须是小写字母开头的英文键
     if (!Array.isArray(params) || params.some(param => typeof param !== 'string' || !PARAM_NAME.test(param)))
       throw new TypeError(`函数 ${name} 的 params 必须是小写字母开头的英文键`)
+    // 参数键不能重复
     if (new Set(params).size !== params.length)
       throw new TypeError(`函数 ${name} 的 params 有重复的键`)
+    // 参数键个数必须与实参个数范围对应
     if (params.length !== paramCount(minArgs, maxArgs))
       throw new TypeError(`函数 ${name} 的 params 应有 ${paramCount(minArgs, maxArgs)} 个`)
   }
+  // call 必须是函数
   if (typeof call !== 'function')
     throw new TypeError(`函数 ${name} 的 call 必须是函数`)
 }
@@ -109,21 +121,27 @@ export class FunctionTable {
   constructor(options: FunctionTableOptions = {}) {
     const entries = new Map<string, FunctionEntry>()
     const selection = options.builtins ?? 'all'
+    // 按名单启用内置函数：`'none'` 一个都不启用，`'all'` 全部，名单则只启用其中的
     if (selection !== 'none') {
       const wanted = selection === 'all' ? null : new Set(selection.map(name => name.toUpperCase()))
+      // 名单模式：先确认名单里每个名字都是真的内置函数
       if (wanted !== null) {
         for (const name of wanted) {
+          // 名单里有拼错或不存在的内置函数名
           if (!BUILTIN_FUNCTIONS.some(entry => entry.name === name))
             throw new TypeError(`没有名为 ${name} 的内置函数`)
         }
       }
       for (const entry of BUILTIN_FUNCTIONS) {
+        // 全部启用，或在名单里的才登记
         if (wanted === null || wanted.has(entry.name))
           entries.set(entry.name, entry)
       }
     }
+    // 再登记宿主函数：先校验签名，不得与已启用的函数重名
     for (const definition of options.functions ?? []) {
       assertSignature(definition)
+      // 与内置函数或先前登记的宿主函数重名
       if (entries.has(definition.name))
         throw new TypeError(`函数 ${definition.name} 重复登记`)
       entries.set(definition.name, wrapDefinition(definition))
@@ -149,6 +167,7 @@ export function resolveFunction(table: FunctionTable, name: string): FunctionEnt
   return TABLE_ENTRIES.get(table)!.get(asciiUpper(name))
 }
 
+/** 把 ASCII 小写字母转大写；不用 `toUpperCase`，避免非 ASCII 字符与区域设置带来的差异。 */
 function asciiUpper(text: string): string {
   return text.replace(/[a-z]/g, char => String.fromCharCode(char.charCodeAt(0) - 32))
 }

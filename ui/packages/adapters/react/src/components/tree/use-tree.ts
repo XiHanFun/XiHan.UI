@@ -23,6 +23,7 @@ export interface TreeContext {
   service: Service<TreeSchema>
 }
 
+/** 建树机器：标题是否在场经登记传给机器（决定 aria-labelledby），返回 connect 出的 api 与服务。 */
 export function useTree(props: TreeSchema['props']): TreeContext {
   const scope = useReactScope()
   // 连打检索缓冲存在机器的 refs 里，适配器不必注入 refs

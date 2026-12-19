@@ -51,6 +51,7 @@ function itemStructure(node: CheckboxGroupNodeMeta<unknown>, slotted: StructureS
       ? { key: 'text', tag: 'span', part: 'item-text', slot: { name: 'item', key: node.key }, data: node }
       : { key: 'text', tag: 'span', part: 'item-text', text: node.label },
   ]
+  // 有说明文字才铺说明行
   if (node.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: node.description })
   // 结构里一律用键：值可以是对象，拼不成节点的 key，也写不进 data-value；插槽数据 node 里照旧是原值
@@ -62,6 +63,7 @@ function itemStructure(node: CheckboxGroupNodeMeta<unknown>, slotted: StructureS
 export function checkboxGroupStructure(model: Pick<CheckboxGroupApi<PropTypes, unknown>, 'collection'>, options: CheckboxGroupStructureOptions = {}): CheckboxGroupNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: CheckboxGroupNode[] = []
+  // 标题：作者放了标题插槽就留成插槽格；否则有标题文字就直接铺文字；都没有就不铺标题
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

@@ -40,6 +40,7 @@ function spotlightClip(spotlight: TourSpotlightRect, boundary: TourBoundaryRect)
  */
 const INTERACTIVE = 'button, a[href], input, select, textarea, [role="button"], [contenteditable="true"]'
 
+/** 把引导机器的状态投影成 api：先算开合、步序夹取、锚定与进度等派生值，再产出各部件属性。 */
 export function connectTour<T extends PropTypes>(
   service: Service<TourSchema>,
   normalize: NormalizeProps<T>,
@@ -79,6 +80,7 @@ export function connectTour<T extends PropTypes>(
   // 空清单时序号写 0，避免念出第 1 步共 0 步
   const progressText = count > 0 ? progress(value + 1, count) : progress(0, 0)
 
+  // 命令式开合：已是目标状态就不发事件
   const setOpen = (next: boolean): void => {
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })
@@ -200,13 +202,17 @@ export function connectTour<T extends PropTypes>(
       'aria-hidden': !open || undefined,
       // 收起时留在 DOM 只隐藏，不卸载作者节点
       'hidden': !open || undefined,
+      // 气泡里的键盘：Enter 与空格走下一步，方向键不接管
       'onKeydown': (event: KeyboardEvent) => {
+        // 已收起：不响应
         if (!open)
           return
         // 方向键一概不接管，浮层里可能有可滚动的长文与作者自己的控件
         const target = event.target as HTMLElement | null
+        // 焦点在按钮、链接、输入框等交互元素上：按键归它们自己处理
         if (target?.closest(INTERACTIVE))
           return
+        // 只认 Enter 与空格，其余键放行
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
           send({ type: 'STEP.NEXT' })

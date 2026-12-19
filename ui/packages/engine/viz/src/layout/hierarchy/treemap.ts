@@ -23,6 +23,7 @@ export function treemapDice<T>(parent: HierarchyNode<T>, x0: number, y0: number,
   const nodes = parent.children ?? []
   const k = parent.value ? (x1 - x0) / parent.value : 0
   let x = x0
+  // 子节点自左到右排开，宽度按值的比例
   for (const node of nodes) {
     node.y0 = y0
     node.y1 = y1
@@ -37,6 +38,7 @@ export function treemapSlice<T>(parent: HierarchyNode<T>, x0: number, y0: number
   const nodes = parent.children ?? []
   const k = parent.value ? (y1 - y0) / parent.value : 0
   let y = y0
+  // 子节点自上到下排开，高度按值的比例
   for (const node of nodes) {
     node.x0 = x0
     node.x1 = x1
@@ -59,6 +61,7 @@ function layRow<T>(nodes: readonly HierarchyNode<T>[], value: number, dice: bool
 
 /** squarify：逐行往里加子节点，加一个会让这一行最差的宽高比变坏就换下一行。ratio 是目标宽高比。 */
 export function treemapSquarify(ratio = GOLDEN_RATIO): TreemapTile {
+  // 目标宽高比不能小于 1
   if (!(ratio >= 1))
     throw invalidArgument('squarify 的目标宽高比不能小于 1', { ratio })
   return <T>(parent: HierarchyNode<T>, x0: number, y0: number, x1: number, y1: number): void => {
@@ -67,11 +70,13 @@ export function treemapSquarify(ratio = GOLDEN_RATIO): TreemapTile {
     let i0 = 0
     let i1 = 0
     const n = nodes.length
+    // 逐行铺：每一轮挑出一行子节点，铺完后剩余空间留给下一行
     while (i0 < n) {
       const dx = x1 - x0
       const dy = y1 - y0
       // 找下一个非空的节点
       let sumValue = 0
+      // 跳过值为 0 的节点，找到这一行的第一个节点
       do sumValue = nodes[i1++]!.value ?? 0
       while (!sumValue && i1 < n)
       let minValue = sumValue
@@ -83,12 +88,15 @@ export function treemapSquarify(ratio = GOLDEN_RATIO): TreemapTile {
       for (; i1 < n; ++i1) {
         const nodeValue = nodes[i1]!.value ?? 0
         sumValue += nodeValue
+        // 记下这一行里的最小值
         if (nodeValue < minValue)
           minValue = nodeValue
+        // 记下这一行里的最大值
         if (nodeValue > maxValue)
           maxValue = nodeValue
         beta = sumValue * sumValue * alpha
         const newRatio = Math.max(maxValue / beta, beta / minValue)
+        // 再加这个节点会让最差宽高比变坏：不加它，这一行到此为止
         if (newRatio > minRatio) {
           sumValue -= nodeValue
           break
@@ -97,6 +105,7 @@ export function treemapSquarify(ratio = GOLDEN_RATIO): TreemapTile {
       }
       // 这一行沿短边铺开，剩下的空间留给下一行
       const row = nodes.slice(i0, i1)
+      // 矩形较高：这一行沿上边横着铺，占去顶部一条；否则沿左边竖着铺，占去左边一条
       if (dx < dy) {
         const y = value ? y0 + (dy * sumValue) / value : y1
         layRow(row, sumValue, true, x0, y0, x1, y)
@@ -117,12 +126,16 @@ export function treemapSquarify(ratio = GOLDEN_RATIO): TreemapTile {
 export function treemapBinary<T>(parent: HierarchyNode<T>, x0: number, y0: number, x1: number, y1: number): void {
   const nodes = parent.children ?? []
   const n = nodes.length
+  // 没有子节点
   if (n === 0)
     return
   const sums: number[] = [0]
+  // 前缀和：sums[i] 是前 i 个子节点的值之和
   for (let i = 0; i < n; i++)
     sums.push(sums[i]! + (nodes[i]!.value ?? 0))
+  // 把下标 [i, j) 的节点装进矩形 (a0, b0, a1, b1)，value 是它们的值之和
   const partition = (i: number, j: number, value: number, a0: number, b0: number, a1: number, b1: number): void => {
+    // 只剩一个节点：占满整个矩形
     if (i >= j - 1) {
       const node = nodes[i]!
       node.x0 = a0
@@ -135,16 +148,20 @@ export function treemapBinary<T>(parent: HierarchyNode<T>, x0: number, y0: numbe
     const valueTarget = value / 2 + valueOffset
     let k = i + 1
     let hi = j - 1
+    // 二分找第一个累计值不小于总值一半的分界
     while (k < hi) {
       const mid = (k + hi) >>> 1
+      // 累计值还没到一半：分界在右边
       if (sums[mid]! < valueTarget)
         k = mid + 1
       else hi = mid
     }
+    // 前一个分界比这个更接近一半：退回一格，但左半至少留一个节点
     if (valueTarget - sums[k - 1]! < sums[k]! - valueTarget && i + 1 < k)
       --k
     const valueLeft = sums[k]! - valueOffset
     const valueRight = value - valueLeft
+    // 矩形更宽：左右切开；否则上下切开
     if (a1 - a0 > b1 - b0) {
       const ak = value ? (a0 * valueRight + a1 * valueLeft) / value : a1
       partition(i, k, valueLeft, a0, b0, ak, b1)
@@ -161,6 +178,7 @@ export function treemapBinary<T>(parent: HierarchyNode<T>, x0: number, y0: numbe
 
 /** 铺法的名字换成铺法。 */
 export function treemapTile(name: TreemapTileName): TreemapTile {
+  // 按名字取对应的铺法
   switch (name) {
     case 'squarify':
       return treemapSquarify()
@@ -191,7 +209,9 @@ export interface TreemapOptions<T = unknown> {
   readonly round?: boolean
 }
 
+/** 把内边距规格（数或函数）统一成按节点取值的函数；负数与非数按 0。 */
 function paddingOf<T>(padding: TreemapPadding<T> | undefined): (node: HierarchyNode<T>) => number {
+  // 函数：逐节点取值，负数与非数按 0
   if (typeof padding === 'function')
     return node => Math.max(0, padding(node) || 0)
   const value = Math.max(0, padding ?? 0)
@@ -201,8 +221,10 @@ function paddingOf<T>(padding: TreemapPadding<T> | undefined): (node: HierarchyN
 /** 铺矩形树图：把 [0, w] × [0, h] 分给各节点，四边写回节点的 x0 / y0 / x1 / y1。 */
 export function treemap<T>(root: HierarchyNode<T>, options: TreemapOptions<T>): HierarchyNode<T> {
   const [dx, dy] = options.size
+  // 尺寸必须是非负数
   if (!(dx >= 0) || !(dy >= 0))
     throw invalidArgument('矩形树图的尺寸必须是非负数', { size: options.size })
+  // 必须先算出聚合值
   if (root.value == null)
     throw invalidArgument('铺矩形树图之前先 sum() 或 count() 算出聚合值', {})
   const tile = typeof options.tile === 'function' ? options.tile : treemapTile(options.tile ?? 'squarify')
@@ -220,8 +242,10 @@ export function treemap<T>(root: HierarchyNode<T>, options: TreemapOptions<T>): 
     let y0 = node.y0 + p
     let x1 = node.x1 - p
     let y1 = node.y1 - p
+    // 去掉内边距后宽度为负：收成一条线
     if (x1 < x0)
       x0 = x1 = (x0 + x1) / 2
+    // 高度同理
     if (y1 < y0)
       y0 = y1 = (y0 + y1) / 2
     node.x0 = x0
@@ -235,13 +259,16 @@ export function treemap<T>(root: HierarchyNode<T>, options: TreemapOptions<T>): 
       y0 += top(node) - p
       x1 -= outer(node) - p
       y1 -= outer(node) - p
+      // 子节点区域宽度为负：收成一条线
       if (x1 < x0)
         x0 = x1 = (x0 + x1) / 2
+      // 高度同理
       if (y1 < y0)
         y0 = y1 = (y0 + y1) / 2
       tile(node, x0, y0, x1, y1)
     }
   })
+  // 要求取整：四条边都取整
   if (options.round) {
     root.eachBefore((node) => {
       node.x0 = Math.round(node.x0)

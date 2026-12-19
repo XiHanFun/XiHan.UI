@@ -45,6 +45,7 @@ export interface XhMarkdownStreamRootProps extends RootElementProps {
   children?: SlotChildren<MarkdownStreamRootSlotProps>
 }
 
+/** 流式 Markdown 根：合并全局配置后建状态机，挂流式光标，并把块列表与播报文字交给 children。 */
 export function XhMarkdownStreamRoot({
   blocks,
   streaming,
@@ -108,8 +109,10 @@ export function XhMarkdownStreamContent({ children, renderCitation, renderMath, 
   // dangerouslySetInnerHTML 按对象身份比：每轮新建 { __html } 会让 React 每轮重铺 html，
   // 选区、作者挂进占位节点的角标都会被冲掉。内容没变就沿用上一轮那个对象
   const htmlProps = useRef(new Map<string, { __html: string }>())
+  // 内容没变就沿用同一个 { __html } 对象，避免 React 重铺 html
   const htmlProp = (key: string, html: string): { __html: string } => {
     const cached = htmlProps.current.get(key)
+    // 同一块的 html 没变：沿用上一轮的对象
     if (cached !== undefined && cached.__html === html)
       return cached
     const next = { __html: html }
@@ -118,7 +121,9 @@ export function XhMarkdownStreamContent({ children, renderCitation, renderMath, 
   }
   useIsomorphicLayoutEffect(() => {
     const live = new Set(api.blocks.map(block => block.key))
+    // 清掉已经不存在的块的缓存，免得无限增长
     for (const key of htmlProps.current.keys()) {
+      // 这一块还在列表里：保留
       if (!live.has(key))
         htmlProps.current.delete(key)
     }
@@ -132,6 +137,7 @@ export function XhMarkdownStreamContent({ children, renderCitation, renderMath, 
       : []
     // 由作者接管的占位节点先清掉降级内容，渲进来的节点是它唯一的内容
     for (const mount of next) {
+      // 这个占位节点还没清过：清掉降级内容，只留作者渲进来的
       if (!cleared.current.has(mount.element)) {
         mount.element.textContent = ''
         cleared.current.add(mount.element)
@@ -143,6 +149,7 @@ export function XhMarkdownStreamContent({ children, renderCitation, renderMath, 
     <div {...mergeReactProps(api.getContentProps(), { ref: host }, rest)}>
       {api.blocks.map((block, index) => {
         const attrs = api.getBlockProps({ block })
+        // 作者写了 children：每块交给作者渲染
         if (children !== undefined)
           return <div key={block.key} {...attrs}>{renderSlot(children, { block, index })}</div>
         const html = markdownBlockHtml(block)
@@ -163,6 +170,7 @@ export function XhMarkdownStreamContent({ children, renderCitation, renderMath, 
 }
 
 export interface XhMarkdownStreamLiveRegionProps extends ComponentPropsWithRef<'div'> {}
+/** 读屏播报区：内容缺省取当前播报文字。 */
 export function XhMarkdownStreamLiveRegion({ children, ...rest }: XhMarkdownStreamLiveRegionProps): ReactNode {
   const ctx = useMarkdownStreamContext()
   return (

@@ -25,8 +25,10 @@ export const useSelectGroupContext = groupCtx.use
 
 export const useSelectItemContext = itemCtx.use
 
+/** 读取所在标签代表的选中值；不在 XhSelectTag 里使用会直接报错 */
 export function useSelectTagContext(): unknown {
   const tag = useContext(TagCtx)
+  // 没有标签上下文：删除钮放错了位置，直接报错提示
   if (tag === undefined)
     throw new Error('[xh] XhSelectItemDeleteTrigger 要放在 XhSelectTag 里')
   return tag.value

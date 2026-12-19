@@ -45,26 +45,34 @@ function ownedBy(el: Element, root: HTMLElement): boolean {
  * 纵向合并格从起点行的内容盒上沿一直铺到最后一行的内容盒下沿。只用差值，root 自己滚动不影响结果。
  */
 export function measureTableLayout(root: HTMLElement, needs: TableLayoutNeeds): TableLayout {
+  // 列宽与行位都不需要：不量
   if (!needs.columns && !needs.rows)
     return TABLE_EMPTY_LAYOUT
   const rootTop = root.getBoundingClientRect().top
   const columnWidths: Record<string, number> = {}
+  // 需要列宽：取每个列头的边框盒宽
   if (needs.columns) {
     for (const el of root.querySelectorAll<HTMLElement>('[data-scope="table"][data-part="column-header"]')) {
+      // 不是本表自己的列头（比如嵌套表格里的），或是纵向合并的占位：跳过
       if (!ownedBy(el, root) || el.hasAttribute('data-covered'))
         continue
       const id = el.getAttribute('data-value')
+      // 同一列只取先出现的
       if (id && !(id in columnWidths))
         columnWidths[id] = roundTo(el.getBoundingClientRect().width, 2)
     }
   }
   const rowBoxes: Record<number, { top: number, bottom: number }> = {}
+  // 需要行位：按 aria-rowindex 记每一行内容盒的上下沿
   if (needs.rows) {
     const win = root.ownerDocument.defaultView
+    // 逐个带行号的行
     for (const el of root.querySelectorAll<HTMLElement>('[data-scope="table"][data-part="row"][aria-rowindex]')) {
+      // 不是本表自己的行：跳过
       if (!ownedBy(el, root))
         continue
       const index = Number(el.getAttribute('aria-rowindex'))
+      // aria-rowindex 不是数字：跳过
       if (!Number.isFinite(index))
         continue
       const rect = el.getBoundingClientRect()
@@ -79,16 +87,20 @@ export function measureTableLayout(root: HTMLElement, needs: TableLayoutNeeds): 
 
 /** 逐项比两份版面：值没变就不写 context，免得每一帧都重渲。 */
 export function sameTableLayout(a: TableLayout, b: TableLayout | undefined): boolean {
+  // 没有上一份：当作不同
   if (!b)
     return false
+  // 同一个对象：相同
   if (a === b)
     return true
   const aw = Object.keys(a.columnWidths)
   const bw = Object.keys(b.columnWidths)
+  // 列数或任一列宽不同
   if (aw.length !== bw.length || aw.some(key => a.columnWidths[key] !== b.columnWidths[key]))
     return false
   const ar = Object.keys(a.rowBoxes)
   const br = Object.keys(b.rowBoxes)
+  // 行数不同
   if (ar.length !== br.length)
     return false
   return ar.every((key) => {

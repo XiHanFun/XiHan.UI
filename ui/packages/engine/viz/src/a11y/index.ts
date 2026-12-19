@@ -58,9 +58,11 @@ function keyId(key: unknown): unknown {
 function unionKeys(series: readonly SeriesInput[]): unknown[] {
   const seen = new Set<unknown>()
   const keys: unknown[] = []
+  // 按系列的先后、点的先后扫描，保证键的次序就是首次出现的次序
   for (const s of series) {
     for (const point of s.points) {
       const id = keyId(point.key)
+      // 这个键之前已经收过：不重复收
       if (!seen.has(id)) {
         seen.add(id)
         keys.push(point.key)
@@ -79,14 +81,18 @@ export function buildSummaryModel(series: readonly SeriesInput[]): ChartSummaryM
     series: series.map((s) => {
       const present: KeyedValue[] = []
       s.points.forEach((point, index) => {
+        // 缺失值不参与最值与首末统计；index 记的是它在系列里的原位置
         if (isPresent(point.value))
           present.push({ key: point.key, value: point.value, index })
       })
       let min: KeyedValue | null = null
       let max: KeyedValue | null = null
+      // 在存在的点里找最小与最大；用严格比较，并列时留下先出现的那个
       for (const p of present) {
+        // 比当前最小还小才替换
         if (!min || p.value < min.value)
           min = p
+        // 比当前最大还大才替换
         if (!max || p.value > max.value)
           max = p
       }
@@ -141,13 +147,16 @@ export interface SeriesTableInput {
 export function buildTableModel(input: SeriesTableInput): TableModel {
   const { series, formatKey = String, formatValue = (v: number) => String(v), missingText } = input
   const ids = new Set<string>()
+  // 系列 id 要唯一，否则表头与数据对不上
   for (const s of series) {
+    // 这个 id 已经出现过：重复 id 直接报错
     if (ids.has(s.id))
       throw invalidArgument('系列 id 重复', { id: s.id })
     ids.add(s.id)
   }
   const lookup = series.map((s) => {
     const map = new Map<unknown, number | null | undefined>()
+    // 以键的身份编码建索引，后面按行查值；同一系列里键重复时，后出现的点覆盖前面的
     for (const point of s.points)
       map.set(keyId(point.key), point.value)
     return map
@@ -213,14 +222,18 @@ export interface Traversal {
 export function buildTraversal(scene: Scene): Traversal {
   const rows = new Map<string, TraversalItem[]>()
   const order = (item: TraversalItem): number => item.datum?.index ?? 0
+  // 逐个标记收进遍历序
   for (const { layer, mark } of sceneMarks(scene)) {
+    // 只收数据层里可聚焦、且没有在退场的标记；其余标记不进键盘遍历
     if (layer !== 'data' || mark.exiting || !mark.a11y?.focusable)
       continue
     const row = mark.datum?.seriesId ?? mark.key
     const list = rows.get(row) ?? []
     rows.set(row, list)
+    // 折线与面积是一个标记含多个点，不为每个点建元素，这里按点展开成遍历项
     if (mark.kind === 'line' || mark.kind === 'area') {
       mark.points.forEach((point, index) => {
+        // 数据断开的点（defined 为 false）没有可落焦的位置，跳过
         if (point.defined === false)
           return
         list.push({
@@ -251,17 +264,20 @@ export type NavTarget = 'next' | 'prev' | 'up' | 'down' | 'first' | 'last' | 'pa
  */
 export function navigate(traversal: Traversal, current: string | null, to: NavTarget, pageSize = 10): string | null {
   const rows = traversal.rows
+  // 没有任何遍历项：没处可去
   if (rows.length === 0)
     return null
   let r = -1
   let c = -1
   rows.forEach((row, ri) => {
     const ci = row.findIndex(item => item.id === current)
+    // 在各行里找当前项，记下它的行号 r 和行内位置 c
     if (ci >= 0) {
       r = ri
       c = ci
     }
   })
+  // 当前项不在遍历序里（或根本没有当前项）：落到第一行的第一项
   if (r < 0)
     return (rows[0] as readonly TraversalItem[])[0]?.id ?? null
   const row = rows[r] as readonly TraversalItem[]
@@ -269,6 +285,7 @@ export function navigate(traversal: Traversal, current: string | null, to: NavTa
     const target = rows[ri] as readonly TraversalItem[]
     return (target[Math.min(ci, target.length - 1)] as TraversalItem).id
   }
+  // 先 at 把目标位置算出来：行内位置越界时取该行最后一项，所以 up / down 跨行不会落空
   switch (to) {
     case 'next':
       return at(r, Math.min(row.length - 1, c + 1))

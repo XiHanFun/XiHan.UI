@@ -62,6 +62,7 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 export function fileUploadStructure(model: FileUploadStructureModel, options: FileUploadStructureOptions = {}): FileUploadStructureNode[] {
   const slotted = options.slotted ?? NOTHING_SLOTTED
   const nodes: FileUploadStructureNode[] = []
+  // 标题：作者写了标题插槽用插槽，否则给了 label 文字才铺，什么都没给就没有标题
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -92,6 +93,7 @@ export function fileUploadStructure(model: FileUploadStructureModel, options: Fi
       })),
     },
   )
+  // clearable 时才在列表之后铺清空钮
   if (options.clearable)
     nodes.push({ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' })
   return nodes

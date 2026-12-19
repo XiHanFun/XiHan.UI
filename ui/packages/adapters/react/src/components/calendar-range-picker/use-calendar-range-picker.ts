@@ -23,6 +23,7 @@ export interface CalendarRangePickerContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建立区间日历机器：宿主、网格与根节点引用交给机器，禁用跟随外层 fieldset；返回服务、api 与两个 DOM 引用。 */
 export function useCalendarRangePicker(props: CalendarRangePickerSchema['props']): CalendarRangePickerContext {
   const scope = useReactScope()
   const gridRef = useRef<HTMLElement | null>(null)

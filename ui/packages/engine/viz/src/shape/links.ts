@@ -32,11 +32,14 @@ const CURVES: Readonly<Record<LinkOptions['orientation'], Curve>> = {
 /** 连线生成器。 */
 export function link(options: LinkOptions): LinkGenerator {
   const curve = CURVES[options.orientation]
+  // 未知的连线方向
   if (!curve)
     throw invalidArgument('未知的连线方向', { orientation: options.orientation })
   function run(source: Point, target: Point): string
   function run(source: Point, target: Point, sink: PathSink): void
+  // 连线本体：有 sink 画进去，没有就返回路径字符串
   function run(source: Point, target: Point, sink?: PathSink): string | void {
+    // 画进给定的 sink
     if (sink) {
       curve.draw([source, target], sink, 'area-top')
       return

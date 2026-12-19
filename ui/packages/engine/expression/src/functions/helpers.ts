@@ -40,8 +40,10 @@ export function stringArg(args: readonly ExprValue[], index: number): string | F
 /** 取整数实参并限定范围；不是数字返回类型不符，不是整数或越界返回不合法实参。 */
 export function integerArg(args: readonly ExprValue[], index: number, min: number, max: number): number | Fault {
   const value = numberArg(args, index)
+  // 不是数字
   if (value instanceof Fault)
     return value
+  // 带小数：不合法
   if (!value.isInteger)
     return invalidArgument(index)
   const integer = value.toJs()
@@ -58,23 +60,31 @@ export function limitString(text: string, runtime: Runtime): string | Fault {
  * `visit` 的第二个参数是该值来自第几个实参。每个列表元素计一步，每层列表计一层深。
  */
 export function forEachLeaf(args: readonly ExprValue[], runtime: Runtime, visit: (value: Exclude<ExprValue, null | ExprList>, index: number) => Fault | undefined): Fault | undefined {
+  // 展开实参里的一个值：空值跳过、非列表交给 `visit`、列表递归逐元素展开（深度与步数都计预算）
   const walk = (value: ExprValue, index: number): Fault | undefined => {
+    // 空值跳过
     if (value === null)
       return undefined
+    // 不是列表：就是叶子，交给 visit
     if (!(value instanceof ExprList))
       return visit(value, index)
     const entered = runtime.enter()
+    // 嵌套深度超限
     if (entered)
       return entered
+    // 列表逐元素展开；无论成败离开时都要释放深度
     try {
+      // 每个元素计一步，步数用尽就停
       for (let position = 0; position < value.length; position += 1) {
         const charged = runtime.charge(1)
         if (charged)
           return charged
         const item = listItem(value, position)
+        // 取元素失败：上抛
         if (item instanceof Fault)
           return item
         const failed = walk(item, index)
+        // 子树里有失败：立即上抛
         if (failed)
           return failed
       }
@@ -84,6 +94,7 @@ export function forEachLeaf(args: readonly ExprValue[], runtime: Runtime, visit:
       runtime.leave()
     }
   }
+  // 按实参顺序逐个展开，遇到第一个失败就停
   for (let index = 0; index < args.length; index += 1) {
     const failed = walk(args[index]!, index)
     if (failed)

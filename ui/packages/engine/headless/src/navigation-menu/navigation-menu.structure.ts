@@ -44,8 +44,10 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 /** 一条链接：写着 href，指向当前页的写着 current。 */
 function link(node: NavigationMenuNodeMeta, key: string): NavigationMenuStructureNode {
   const attrs: Record<string, string> = {}
+  // 给了 href 才写
   if (node.href != null)
     attrs.href = node.href
+  // 指向当前页的链接带 current 标记
   if (node.current)
     attrs.current = ''
   return { key, tag: 'a', part: 'link', attrs, text: node.label }

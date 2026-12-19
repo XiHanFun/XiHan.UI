@@ -34,6 +34,7 @@ export interface CascaderContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 起 Cascader 的机器与浮层：准备各部件的 ref、定位引擎与层登记，返回给各部件共用的上下文。 */
 export function useCascader(
   props: CascaderSchema['props'],
   handlers: Pick<CascaderSchema['props'], 'onValueChange' | 'onOpenChange' | 'onBranchLoadStart' | 'onBranchLoad' | 'onBranchLoadError'> = {},
@@ -62,6 +63,7 @@ export function useCascader(
       branches: () => [triggerRef.value, positionerRef.value].filter(Boolean) as Element[],
       isModal: () => false,
     }),
+    // 机器不碰 DOM 引用，要用的元素都经 refs 现取
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

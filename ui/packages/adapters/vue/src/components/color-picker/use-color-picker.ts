@@ -59,6 +59,7 @@ export interface ColorPickerContext {
   portalTarget: ComputedRef<string | Element>
 }
 
+/** 建立取色器：主机器、两条颜色滑块与两组色板各一台机器，接上浮层，并算出 connect 的 api。 */
 export function useColorPicker(
   props: ColorPickerSchema['props'],
   handlers: Pick<ColorPickerSchema['props'], 'onValueChange' | 'onOpenChange' | 'onColorError' | 'onRecentColorsChange' | 'onClear'> = {},
@@ -116,6 +117,7 @@ export function useColorPicker(
       isModal: () => false,
       // 浮层不带遮罩，没有可点关闭的表面
     }),
+    // 机器建好后注入定位引擎与各节点的 getter：浮层、取色区与拇指的节点要到挂载后才有
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

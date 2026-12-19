@@ -36,6 +36,7 @@ export const logMachine = createMachine({
   // 粘底与回到底部按钮的进退场两路副作用全程挂载
   effects: ['trackStickToBottom', 'trackTriggerPresence', 'trackLiquid'],
   states: {
+    // 唯一状态：粘底与按压都不改变状态，只改 context
     idle: {
       on: {
         'STICK.CHANGE': { actions: ['setStickState'] },
@@ -52,11 +53,13 @@ export const logMachine = createMachine({
       canPress: ({ context }) => !context.get('atBottom'),
     },
     actions: {
+      // 记下「回到底部」按钮此刻是否已渲染
       setTriggerRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.RENDERED')
           context.set('triggerRendered', e.rendered)
       },
+      // 粘底句柄回报位置变化：记下是否在底、是否粘附，并转发给外部
       setStickState: ({ event, context, prop }) => {
         const e = event.current()
         if (e.type !== 'STICK.CHANGE')
@@ -97,10 +100,13 @@ export const logMachine = createMachine({
 
         // 接了虚拟滚动：滚动的是 Virtualizer 的视口，长高的是它的内容层
         const scrollEl = (): HTMLElement | null => prop('virtualizer')?.getViewportElement() ?? refs.get('getViewportEl')()
+        // 取内容层节点：接了虚拟滚动取它的内容层，否则取作者写的内容节点
         const contentEl = (): HTMLElement | null => {
           const virtualizer = prop('virtualizer')
+          // 没接虚拟滚动：取普通内容节点
           if (!virtualizer)
             return refs.get('getContentEl')()
+          // 接了虚拟滚动却没给内容层：粘底无从观察长高，直接报错
           if (!virtualizer.getContentElement)
             throw new Error('[xh] Log 接虚拟滚动时 virtualizer 必须提供 getContentElement：粘底要观察内容层的长高')
           return virtualizer.getContentElement()
@@ -108,9 +114,11 @@ export const logMachine = createMachine({
         track([() => prop('virtualizer')], () => handle?.retarget())
 
         flush(() => {
+          // 已经卸载：不再创建句柄
           if (disposed)
             return
           const config = refs.get('config')
+          // 没有运行时配置（无 DOM 环境）：不创建句柄
           if (!config)
             return
           handle = createStickToBottom({

@@ -132,6 +132,7 @@ export class XhListboxElement<V = string> extends XhElement {
   /** 条目的禁用声明：connect 每帧把 aria-disabled 写回条目，回读时跳过这些写回值，只认作者写的。 */
   private readonly declaredDisabled = createDisabledDeclarations()
 
+  /** 合并元素自身与外层 fieldset 的禁用、只读、无效声明。 */
   private controlState(): FormControlState {
     return this.resolveControlState({
       disabled: this.disabled,
@@ -148,6 +149,7 @@ export class XhListboxElement<V = string> extends XhElement {
   // 不需要 config/layer/定位引擎，故 controller 只带 props。
   private readonly ctrl = new MachineController<ListboxSchema>(this, listboxMachine, () => this.machineProps())
 
+  /** 虚拟列表下条目由虚拟器渲染，把当前渲染出的条目根节点交给基类一并当作部件。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.virtualizer?.getRenderedItemRoots() ?? []
   }
@@ -165,6 +167,7 @@ export class XhListboxElement<V = string> extends XhElement {
     props: () => ({ dir: this.direction }),
   })
 
+  /** 把元素上的 property 整理成状态机属性；值相关的几项先擦掉类型。 */
   private machineProps(): Partial<ListboxSchema['props']> {
     const control = this.controlState()
     // 值类型只给作者看：交给机器时擦回去，值边界在机器里把它们编成键
@@ -207,6 +210,7 @@ export class XhListboxElement<V = string> extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 没有焦点锚点：无焦点可报
     if (focusedValue == null)
       return
     // 锚点是键：与机器里编过的 collection 比
@@ -218,6 +222,7 @@ export class XhListboxElement<V = string> extends XhElement {
       send({ type: 'LIST.BLUR' })
   }
 
+  /** 读出作者在条目节点上写的 value 与禁用声明；给了 collection 时没写禁用就交给数据定夺。 */
   private itemProps(el: HTMLElement): ListboxItemProps {
     const value = el.getAttribute('value') ?? ''
     // 给了 collection 时，作者没写的禁用为 undefined，交给数据定夺
@@ -225,6 +230,7 @@ export class XhListboxElement<V = string> extends XhElement {
     return { value, disabled: this.collection ? declared : declared ?? false }
   }
 
+  /** 每次刷新：按状态机现状连接 api，把各部件的属性写到作者提供的节点上。 */
   protected wire(): void {
     const api = connectListbox(this.ctrl.service, wcNormalize)
 
@@ -235,9 +241,11 @@ export class XhListboxElement<V = string> extends XhElement {
     this.put('loading', api.getLoadingProps())
     this.put('load-more-trigger', api.getLoadMoreTriggerProps())
 
+    // 分组与分组标题可以有多个，各自带上分组的值
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }
       this.spreader.spread(el, api.getGroupProps(group))
+      // 只取本分组内的标题
       for (const label of this.partsIn(el, 'group-label'))
         this.spreader.spread(label, api.getGroupLabelProps(group))
     }

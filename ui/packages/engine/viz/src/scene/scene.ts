@@ -50,6 +50,7 @@ const CURVES: Readonly<Record<CurveName, Curve>> = {
 /** 按名字取曲线。 */
 export function curveOf(name: CurveName): Curve {
   const curve = CURVES[name]
+  // 没有这个名字的曲线
   if (!curve)
     throw invalidArgument('未知的曲线名', { name })
   return curve
@@ -65,33 +66,45 @@ export interface SceneEntry {
 /** 按层序与文档序展开全部标记（含分组里的子标记）。 */
 export function sceneMarks(scene: Scene): SceneEntry[] {
   const out: SceneEntry[] = []
+  // 递归展开：分组里的子标记坐标相对分组，累加偏移
   const walk = (marks: readonly Mark[], layer: SceneLayer, dx: number, dy: number): void => {
+    // 逐个标记
     for (const mark of marks) {
       out.push({ layer, mark, offset: [dx, dy] })
+      // 分组：继续展开子标记，偏移加上分组自身的位置
       if (mark.kind === 'group')
         walk(mark.children, layer, dx + (mark.x ?? 0), dy + (mark.y ?? 0))
     }
   }
+  // 按层序（back、data、front）逐层展开
   for (const layer of LAYERS)
     walk(scene.layers[layer], layer, 0, 0)
   return out
 }
 
+/** 校验标记的着色与不透明度是否在范围内。 */
 function checkMark(mark: Mark): void {
   const paint = mark.paint
+  // 色槽是 1–8
   if (paint?.slot !== undefined && !(Number.isInteger(paint.slot) && paint.slot >= 1 && paint.slot <= 8))
     throw invalidArgument('色槽必须是 1–8 的整数', { key: mark.key, slot: paint.slot })
+  // 纹理序号是 1–8
   if (paint?.pattern !== undefined && !(Number.isInteger(paint.pattern) && paint.pattern >= 1 && paint.pattern <= 8))
     throw invalidArgument('纹理序号必须是 1–8 的整数', { key: mark.key, pattern: paint.pattern })
+  // 色阶位置在 [0, 1]
   if (paint?.t !== undefined && !(paint.t >= 0 && paint.t <= 1))
     throw invalidArgument('色阶位置必须在 [0, 1] 内', { key: mark.key, t: paint.t })
+  // 不透明度在 [0, 1]
   if (mark.opacity !== undefined && !(mark.opacity >= 0 && mark.opacity <= 1))
     throw invalidArgument('不透明度必须在 [0, 1] 内', { key: mark.key, opacity: mark.opacity })
 }
 
+/** 深冻结：对象与它的全部子孙都冻结，场景一旦建成就不可改。 */
 function deepFreeze<T>(value: T): T {
+  // 是对象且还没冻结
   if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
     Object.freeze(value)
+    // 逐个子孙
     for (const child of Object.values(value))
       deepFreeze(child)
   }
@@ -107,6 +120,7 @@ export interface SceneInput {
 
 /** 构造场景：缺的层补成空表，校验键在整个场景内唯一与着色引用的取值，然后整体冻结。 */
 export function createScene(input: SceneInput): Scene {
+  // 版本必须是有限数
   if (!Number.isFinite(input.version))
     throw invalidArgument('场景版本必须是有限数', { version: input.version })
   const layers: SceneLayers = {
@@ -118,8 +132,10 @@ export function createScene(input: SceneInput): Scene {
     ? { version: input.version, layers, bounds: input.bounds }
     : { version: input.version, frame: input.frame, layers, bounds: input.bounds }
   const seen = new Map<string, SceneLayer>()
+  // 逐个标记检查：键要唯一
   for (const { layer, mark } of sceneMarks(scene)) {
     const first = seen.get(mark.key)
+    // 键重复：键在整个场景（跨层）内必须唯一
     if (first !== undefined)
       throw new VizError('XH_VIZ_DUPLICATE_KEY', '场景里有重复的标记键', { key: mark.key, first, duplicate: layer })
     seen.set(mark.key, layer)
@@ -137,13 +153,17 @@ export interface SceneDiff {
   readonly exit: readonly SceneEntry[]
 }
 
+/** 深比较两个值：对象逐键比较，NaN 视为相等。 */
 function sameValue(a: unknown, b: unknown): boolean {
+  // 同一个值
   if (a === b)
     return true
+  // 有一边不是对象：只有两边都是 NaN 才算相等
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null)
     return Number.isNaN(a) && Number.isNaN(b)
   const ka = Object.keys(a)
   const kb = Object.keys(b)
+  // 键的个数不同
   if (ka.length !== kb.length)
     return false
   return ka.every(key => sameValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
@@ -151,9 +171,12 @@ function sameValue(a: unknown, b: unknown): boolean {
 
 /** 顶层标记按键求差：进入、更新、退出。分组作为一个整体比较。 */
 export function diffScenes(previous: Scene, next: Scene): SceneDiff {
+  // 把场景顶层标记按键建索引
   const top = (scene: Scene): Map<string, SceneEntry> => {
     const map = new Map<string, SceneEntry>()
+    // 遍历各层
     for (const layer of LAYERS) {
+      // 各层的标记
       for (const mark of scene.layers[layer])
         map.set(mark.key, { layer, mark, offset: [0, 0] })
     }
@@ -164,14 +187,18 @@ export function diffScenes(previous: Scene, next: Scene): SceneDiff {
   const enter: SceneEntry[] = []
   const update: Array<{ layer: SceneLayer, from: Mark, to: Mark, changed: boolean }> = []
   const exit: SceneEntry[] = []
+  // 新场景里的标记：旧场景有就是更新（changed 标出内容是否变了），没有就是进入
   for (const [key, entry] of after) {
     const old = before.get(key)
+    // 旧场景里也有：更新
     if (old)
       update.push({ layer: entry.layer, from: old.mark, to: entry.mark, changed: !sameValue(old.mark, entry.mark) })
     else
       enter.push(entry)
   }
+  // 旧场景里有、新场景里没有的标记：退出
   for (const [key, entry] of before) {
+    // 新场景里没有
     if (!after.has(key))
       exit.push(entry)
   }
@@ -183,6 +210,7 @@ export type ShapeMark = RectMark | ArcMark | LineMark | AreaMark | SymbolMark
 
 /** 把 sink 平移 (dx, dy) 后再写入。 */
 function translated(sink: PathSink, dx: number, dy: number): PathSink {
+  // 不平移：原样用
   if (dx === 0 && dy === 0)
     return sink
   return {
@@ -197,7 +225,9 @@ function translated(sink: PathSink, dx: number, dy: number): PathSink {
   }
 }
 
+/** 把形状标记画到 sink：按 kind 分派到对应的形状函数。 */
 function drawMark(mark: ShapeMark, sink: PathSink): void {
+  // 按标记类型分派
   switch (mark.kind) {
     case 'rect':
       roundedBar({ x: mark.x, y: mark.y, width: mark.width, height: mark.height }, {
@@ -253,7 +283,9 @@ function drawMark(mark: ShapeMark, sink: PathSink): void {
 /** 形状标记的路径（绝对坐标，不含分组平移）。不传 sink 返回 SVG 路径字符串，传入 sink 时直接写入。 */
 export function markPath(mark: ShapeMark): string
 export function markPath(mark: ShapeMark, sink: PathSink): void
+/** 给了 sink 就画进去，不返回；没给就生成 SVG 路径字符串返回 */
 export function markPath(mark: ShapeMark, sink?: PathSink): string | void {
+  // 画进给定的 sink
   if (sink) {
     drawMark(mark, sink)
     return

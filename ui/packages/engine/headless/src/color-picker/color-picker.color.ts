@@ -23,6 +23,7 @@ export function colorPickerToChannel(raw: string | undefined): ColorPickerChanne
   return CHANNELS.find(channel => channel === raw) ?? 'hue'
 }
 
+/** 把作者写在输入框上的通道声明收成一条真实存在的通道；漏写或写错时退到 hex。 */
 export function colorPickerToInputChannel(raw: string | undefined): ColorPickerInputChannel {
   return INPUT_CHANNELS.find(channel => channel === raw) ?? 'hex'
 }
@@ -51,8 +52,10 @@ export function colorPickerWithArea(hsva: ColorHsva, axis: 'x' | 'y', next: numb
 /** 输入框里该显示的规范文本（用户没在这个框里打字时用它）。 */
 export function colorPickerInputText(hsva: ColorHsva, channel: ColorPickerInputChannel, alpha: boolean): string {
   const rgba = colorHsvaToRgba(hsva)
+  // 十六进制整串：开了透明度且不是全不透明时带透明度位
   if (channel === 'hex')
     return colorRgbaToHex(rgba, alpha && rgba.a < 1)
+  // 透明度按百分数显示
   if (channel === 'a')
     return String(Math.round(rgba.a * 100))
   return String(rgba[channel])
@@ -66,11 +69,14 @@ export function colorPickerApplyInput(
   alpha: boolean,
 ): ColorHsva | null {
   const raw = text.trim()
+  // 空串收不了，交调用方处理
   if (raw === '')
     return null
 
+  // 十六进制整串
   if (channel === 'hex') {
     const rgba = colorHexToRgba(raw)
+    // 不是合法颜色串
     if (!rgba)
       return null
     // 六位写法不带透明度，此时保留当前透明度
@@ -79,13 +85,17 @@ export function colorPickerApplyInput(
   }
 
   const n = Number(raw)
+  // 不是有限数字
   if (!Number.isFinite(n))
     return null
+  // 透明度按百分数收
   if (channel === 'a') {
+    // 超出 0 到 100 收不了
     if (n < 0 || n > 100)
       return null
     return colorWithChannel(hsva, 'alpha', n)
   }
+  // 红绿蓝分量：超出 0 到 255 收不了
   if (n < 0 || n > 255)
     return null
 

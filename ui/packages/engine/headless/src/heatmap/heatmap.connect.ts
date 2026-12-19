@@ -47,6 +47,7 @@ const CELL_ROW_ATTR = 'data-row'
  */
 function measureTip(cell: HTMLElement, rtl: boolean): HeatmapTipRect | null {
   const host = cell.closest<HTMLElement>(parts.root.selector)
+  // root 不在祖先链上（元素已脱离文档）：量不出落点
   if (!host)
     return null
   const hostRect = host.getBoundingClientRect()
@@ -69,11 +70,13 @@ function measureTip(cell: HTMLElement, rtl: boolean): HeatmapTipRect | null {
 /** 按身份在活 DOM 里找那一格：日期形态认 data-value，矩阵形态还要再比一次行身份。 */
 function findCell(container: HTMLElement, ref: HeatmapCellRef): HTMLElement | null {
   const items = queryItems(container, CELL_QUERY)
+  // 日期形态按日期找；否则是矩阵，要列身份与行身份都对上
   if (ref.date != null)
     return items.find(el => itemValue(el) === ref.date) ?? null
   return items.find(el => itemValue(el) === ref.column && el.getAttribute(CELL_ROW_ATTR) === ref.row) ?? null
 }
 
+/** 把机器状态与网格数据翻译成各部件的属性与事件：网格按形态现算，键盘、焦点与指针事件都经 send 回到机器。 */
 export function connectHeatmap<T extends PropTypes>(
   service: Service<HeatmapSchema>,
   normalize: NormalizeProps<T>,
@@ -81,6 +84,7 @@ export function connectHeatmap<T extends PropTypes>(
   const { context, prop, send, scope } = service
   // 分界值里有重复或不是有限数：剔掉并报一声，档数按剩下的算
   const declaredThresholds = prop('thresholds')
+  // 去重、剔掉非有限数之后条数对不上，说明作者写的分界值有问题：发一条诊断
   if (declaredThresholds && normalizeHeatmapThresholds(declaredThresholds).length !== declaredThresholds.length) {
     reportDiagnostic({
       code: DIAGNOSTIC_CODES.chartInvalidRange,
@@ -141,9 +145,11 @@ export function connectHeatmap<T extends PropTypes>(
    * 让它继续占着 tabindex=0 就等于没有任何一格认领 Tab 位，键盘再也进不来。
    */
   const anchorCell = ((): HeatmapCellRef | null => {
+    // 矩阵形态按行列两个坐标认锚点
     if (matrixGrid) {
       const row = focusedCell?.row
       const column = focusedCell?.column
+      // 上次聚焦的那一格还在网格里就沿用，否则落到第一格
       if (row != null && column != null && matrixGrid.cells.has(heatmapMatrixKey(row, column)))
         return { row, column }
       const first = matrixGrid.firstCell
@@ -151,6 +157,7 @@ export function connectHeatmap<T extends PropTypes>(
     }
     const cells = monthGrid?.cells ?? grid.cells
     const date = focusedCell?.date
+    // 日期形态同理：聚焦过的日期还在网格里就沿用，否则落到第一格
     if (date != null && cells.has(date))
       return { date }
     const first = monthGrid?.firstDate ?? grid.firstDate
@@ -179,17 +186,21 @@ export function connectHeatmap<T extends PropTypes>(
 
   /** 详情条摆上边还是下边：按活跃那一格在本组行里的位置定，不量像素。 */
   const tipPlacement = ((): 'block-start' | 'block-end' => {
+    // 没有活跃的格子：详情条缺省摆在下边
     if (activeRef == null)
       return 'block-end'
+    // 矩阵形态：按这一格的行序在全部行里的位置定
     if (matrixGrid) {
       const at = matrixGrid.cells.get(heatmapMatrixKey(activeRef.row ?? '', activeRef.column ?? ''))
       return heatmapTipPlacement(at?.rowIndex ?? 0, matrixGrid.rows.length)
     }
+    // 月历形态：按这一格的周序在所属月块里的位置定
     if (monthGrid) {
       const at = monthGrid.cells.get(activeRef.date ?? '')
       const block = monthBlockOf.get(monthGrid.rowOf.get(activeRef.date ?? '')?.month ?? '')
       return heatmapTipPlacement(at?.weekIndex ?? 0, block?.weeks.length ?? 0)
     }
+    // 日历形态：按星期几这一行在七行里的位置定
     const at = grid.cells.get(activeRef.date ?? '')
     return heatmapTipPlacement(at?.weekDay ?? 0, grid.rows.length)
   })()
@@ -206,6 +217,7 @@ export function connectHeatmap<T extends PropTypes>(
    * 样式乘上扫描的时长得到这一格开始填色的延迟，作者改了时长、系统开了减弱动效，延迟跟着缩放。
    */
   const revealAt = ((): ((cell: { date?: string, columnIndex?: number }) => number) => {
+    // 矩阵形态按列的先后扫描；只有一列时都从头开始
     if (matrixGrid) {
       const last = matrixGrid.columns.length - 1
       return cell => (last > 0 ? (cell.columnIndex ?? 0) / last : 0)
@@ -234,6 +246,7 @@ export function connectHeatmap<T extends PropTypes>(
 
   /** 一步走到哪一格；走不动给 null（焦点原地不动）。 */
   const navTarget = (from: HeatmapCellRef, intent: HeatmapNavIntent): HeatmapCellRef | null => {
+    // 矩阵形态用行列坐标走，其余形态用日期走
     if (matrixGrid) {
       const next = heatmapMatrixNavTarget(matrixGrid, { row: from.row ?? '', column: from.column ?? '' }, intent)
       return next == null ? null : { row: next.row, column: next.column }
@@ -246,6 +259,7 @@ export function connectHeatmap<T extends PropTypes>(
 
   /** 网格该报几行几列；一格都没有时两个总数一并不写。 */
   const counts = ((): { rows: number, columns: number } => {
+    // 矩阵形态
     if (matrixGrid) {
       const filled = matrixGrid.rows.length > 0 && matrixGrid.columns.length > 0
       // 表头行与行首那一列也算进总数，读屏报的行列号才对得上
@@ -253,6 +267,7 @@ export function connectHeatmap<T extends PropTypes>(
         ? { rows: matrixGrid.rows.length + 1, columns: matrixGrid.columns.length + 1 }
         : { rows: 0, columns: 0 }
     }
+    // 月历形态：行数是各月块的周行总数，列固定七列
     if (monthGrid)
       return { rows: monthGrid.weeks.length, columns: 7 }
     return grid.rows.length > 0 ? { rows: grid.rows.length, columns: grid.weekCount } : { rows: 0, columns: 0 }
@@ -260,6 +275,7 @@ export function connectHeatmap<T extends PropTypes>(
 
   /** 每格都挂的几个事件：指针进出与聚焦，几条路通向同一个详情。 */
   const cellHandlers = (ref: HeatmapCellRef): Record<string, (event: Event) => void> => {
+    // 指针进入或焦点落上：量出这一格相对 root 的落点，连同格子身份一起交给机器
     const open = (event: Event, type: 'CELL.ENTER' | 'CELL.FOCUS'): void => {
       const el = event.currentTarget as HTMLElement
       const rtl = (prop('dir') ?? readDirection(el)) === 'rtl'
@@ -346,6 +362,7 @@ export function connectHeatmap<T extends PropTypes>(
         if (event.key === 'Enter' && anchorCell != null
           && !hasCommandModifier(event)) {
           event.preventDefault()
+          // 按住不放时的重复 Enter 不重复触发按下
           if (!event.repeat)
             pressCell(anchorCell)
           return
@@ -363,14 +380,17 @@ export function connectHeatmap<T extends PropTypes>(
         // 键归网格管就先拦下：走到边界没处可去时也不该让页面跟着滚
         event.preventDefault()
         const next = navTarget(anchorCell, intent)
+        // 走不动（到了边界或起点不在网格里）：焦点原地不动
         if (next == null)
           return
         const target = findCell(container, next)
+        // 目标格还没挂到 DOM 上：不挪焦点
         if (!target)
           return
         focusItem(target)
         send({ type: 'CELL.FOCUS', cell: next, tip: measureTip(target, dir === 'rtl') })
       },
+      // 焦点落到网格容器自己身上时转投锚点那一格
       'onFocus': (event: FocusEvent) => {
         // 焦点落在网格自己身上（点了格子之间的空隙、或被程序聚焦）就转投给锚点那一格
         if (event.target !== event.currentTarget || anchorCell == null)
@@ -378,6 +398,7 @@ export function connectHeatmap<T extends PropTypes>(
         const container = event.currentTarget as HTMLElement
         focusItem(findCell(container, anchorCell))
       },
+      // 焦点离开整个网格：通知机器收起详情
       'onFocusOut': (event: FocusEvent) => {
         const container = event.currentTarget as HTMLElement
         // 网格内部换格子不算离场，详情要跟着焦点继续显示
@@ -396,9 +417,11 @@ export function connectHeatmap<T extends PropTypes>(
       'aria-label': monthBlockOf.get(block.value)?.long ?? block.value,
     }),
 
+    // 三种形态的行语义不同：矩阵有表头行与数据行，月历有周行与藏起来的星期名轴，日历有星期行与月份轴行
     getRowProps: (row) => {
       // 矩阵形态：不给行身份即表头行，它装着一排列名，是真正的一行
       if (matrixGrid) {
+        // 表头行：行号固定为 1，不带行身份
         if (row.row == null) {
           return normalize.element({
             ...parts.row.attrs,
@@ -418,6 +441,7 @@ export function connectHeatmap<T extends PropTypes>(
 
       // 月历形态：不给周序即块内那条星期名坐标轴，整条藏起来
       if (monthGrid) {
+        // 星期名坐标轴行：对读屏隐藏
         if (row.week == null) {
           return normalize.element({
             ...parts.row.attrs,
@@ -503,7 +527,9 @@ export function connectHeatmap<T extends PropTypes>(
       })
     },
 
+    // 一格的属性：身份、可及名字、行列号、Tab 位、着色，以及指针与焦点事件；矩阵形态按行列定位，其余形态按日期
     getCellProps: (cell) => {
+      // 矩阵形态：行身份与列身份合起来定位一格
       if (matrixGrid) {
         const row = cell.row ?? ''
         const column = cell.column ?? ''
@@ -590,6 +616,7 @@ export function connectHeatmap<T extends PropTypes>(
       'data-bound': label.bound,
     }),
 
+    // 按档位与侧别在对照条里找到这一格，色阶位置取自它；找不到就按 0 的位置
     getLegendItemProps: (item) => {
       const polarity = item.polarity ?? null
       const entry = legendItems.find(candidate => candidate.level === item.level && candidate.polarity === polarity)

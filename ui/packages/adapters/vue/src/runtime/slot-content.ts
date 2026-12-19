@@ -33,22 +33,29 @@ export function slotIsPlainText(nodes: readonly VNode[] | undefined): boolean {
   return paints(nodes) && textual(nodes)
 }
 
+/** 这批节点是否只有注释与文本（片段递归检查） */
 function textual(nodes: readonly VNode[] | undefined): boolean {
   return (nodes ?? []).every((node) => {
+    // 注释与文本节点算文本
     if (node.type === Comment || node.type === Text)
       return true
+    // 片段：没有子数组也算文本，有则递归检查
     if (node.type === Fragment)
       return !Array.isArray(node.children) || textual(node.children as VNode[])
     return false
   })
 }
 
+/** 这批节点里是否有真正会画出东西的：注释不算，空白文本不算，片段看其子节点 */
 function paints(nodes: readonly VNode[] | undefined): boolean {
   return nodes?.some((node) => {
+    // 注释不画
     if (node.type === Comment)
       return false
+    // 文本只在非空白时才画
     if (node.type === Text)
       return String(node.children ?? '').trim() !== ''
+    // 片段：看它的子节点
     if (node.type === Fragment)
       return Array.isArray(node.children) && slotPaints(node.children as VNode[])
     return true

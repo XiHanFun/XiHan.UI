@@ -41,6 +41,7 @@ export interface PasswordInputStructureOptions {
  */
 export function passwordInputStructure(model: Pick<PasswordInputApi, 'strength'>, options: PasswordInputStructureOptions = {}): PasswordInputNode[] {
   const nodes: PasswordInputNode[] = []
+  // 标题的来源：作者给了 label 插槽用插槽，否则给了 label 文字就铺文字，都没有就不画标题
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -55,6 +56,7 @@ export function passwordInputStructure(model: Pick<PasswordInputApi, 'strength'>
       { key: 'visibility-trigger', tag: 'button', part: 'visibility-trigger' },
     ],
   })
+  // 给了 strength 才铺强度条
   if (model.strength !== undefined)
     nodes.push({ key: 'strength-meter', tag: 'div', part: 'strength-meter' })
   return nodes

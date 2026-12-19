@@ -141,6 +141,7 @@ export interface XhNavigationMenuTriggerProps extends Omit<ComponentPropsWithRef
   /** 默认交给 connect 查询 collection，写死 false 会覆盖数据中的禁用。 */
   disabled?: boolean
 }
+/** 入口按钮：属性来自 connect，聚焦上报与指针进入改用原生监听挂上。 */
 export function XhNavigationMenuTrigger({ value, disabled, children, ...rest }: XhNavigationMenuTriggerProps): ReactNode {
   const ctx = useNavigationMenuContext()
   // 入口的聚焦上报与指针进入都不冒泡，改装成原生监听器
@@ -189,15 +190,19 @@ export function XhNavigationMenuContent({ value, children, ...rest }: XhNavigati
     config: ctx.config,
     isOpen: () => ctx.api.isOpen(value),
     contentRef,
+    // 面板的退场闸门换了句柄：把接入与离场同步登记进机器的 Presence 表
     onPresence: (next) => {
       const previous = presenceRef.current
       presenceRef.current = next
+      // 根机器没在运行：先只记下句柄，等被动阶段补报
       if (ctx.service.getStatus() !== 'Started')
         return
       if (next) {
+        // 新句柄到位：登记为已接入
         ctx.service.send({ type: 'PRESENCE.SET', value, presence: next, connected: true })
       }
       else if (previous) {
+        // 句柄被撤掉：用上一个句柄报告离场
         ctx.service.send({ type: 'PRESENCE.SET', value, presence: previous, connected: false })
       }
     },
@@ -205,10 +210,12 @@ export function XhNavigationMenuContent({ value, children, ...rest }: XhNavigati
   // 子级 layout effect 可能早于根机器启动；被动阶段补报一次，确保首帧 Presence 已入 Headless 表。
   useEffect(() => {
     const presence = presenceRef.current
+    // 没有句柄或根机器没在运行：没东西可补报
     if (!presence || ctx.service.getStatus() !== 'Started')
       return
     ctx.service.send({ type: 'PRESENCE.SET', value, presence, connected: true })
     return () => {
+      // 卸载或 value 变了：撤销这份登记；根机器已停时不必再报
       if (ctx.service.getStatus() === 'Started')
         ctx.service.send({ type: 'PRESENCE.SET', value, presence, connected: false })
     }

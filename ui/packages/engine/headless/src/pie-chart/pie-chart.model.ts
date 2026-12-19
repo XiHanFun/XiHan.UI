@@ -66,24 +66,31 @@ export function normalizePieSpec(
   maxSlices: number | undefined,
 ): PieSpec {
   const rows = data ?? []
+  // 没有数据或没指定名字 / 数值字段：空规格，不画扇区
   if (rows.length === 0 || !nameField || !valueField)
     return rows.length === 0 ? EMPTY_SPEC : { data: rows, names: [], values: [], slices: [], issues: [] }
   const issues: ChartSpecIssue[] = []
+  // 两个字段都得在数据里出现过
   for (const field of [nameField, valueField]) {
+    // 这一列在数据里找不到：记一条问题
     if (!rows.some(row => row != null && field in row))
       issues.push({ code: DIAGNOSTIC_CODES.chartUnknownField, message: `字段 ${field} 在数据里不存在`, detail: { field } })
   }
+  // 字段有问题：不画扇区
   if (issues.length > 0)
     return { data: rows, names: [], values: [], slices: [], issues }
 
   const values = rows.map(row => chartNumber(row[valueField]) ?? 0)
   const names = rows.map(row => String(row[nameField] ?? ''))
   const negative = values.findIndex(v => v < 0)
+  // 有负值：饼图画不了，不画扇区
   if (negative >= 0)
     return { data: rows, names, values, slices: [], issues: [{ code: DIAGNOSTIC_CODES.chartNegativeShare, message: '饼图的值不能为负', detail: { index: negative, value: values[negative] } }] }
 
   const seen = new Set<string>([PIE_OTHER_ID])
+  // 扇区名要唯一，「其他」的 id 也保留
   for (const name of names) {
+    // 名字重复：记一条问题，仍继续往下算
     if (seen.has(name))
       issues.push({ code: DIAGNOSTIC_CODES.chartDuplicateSeries, message: `扇区名 ${name} 重复`, detail: { name } })
     seen.add(name)
@@ -92,6 +99,7 @@ export function normalizePieSpec(
   const limit = Number.isFinite(maxSlices) && (maxSlices as number) >= 2 ? Math.floor(maxSlices as number) : PIE_MAX_SLICES
   const indexes = rows.map((_, i) => i)
   const fold = foldSmall(indexes, { value: i => values[i], maxSlices: limit })
+  // 保留的扇区比分类色槽还多：记一条问题，后面的扇区色会循环复用
   if (fold.kept.length > CHART_SLOT_COUNT) {
     issues.push({ code: DIAGNOSTIC_CODES.chartTooManySeries, message: `保留的扇区有 ${fold.kept.length} 个，分类色只有 ${CHART_SLOT_COUNT} 个`, detail: { count: fold.kept.length } })
   }
@@ -103,6 +111,7 @@ export function normalizePieSpec(
     other: false,
     rows: [i],
   }))
+  // 有被并掉的小扇区：末尾补一个「其他」
   if (fold.folded.length > 0)
     slices.push({ id: PIE_OTHER_ID, name: '', value: fold.otherValue, slot: null, other: true, rows: fold.folded })
   return { data: rows, names, values, slices, issues }
@@ -122,6 +131,7 @@ export function derivePie(spec: PieSpec, hidden: readonly string[], sort: PieSor
   const off = new Set(hidden)
   const shown = spec.slices.filter(s => !off.has(s.id) && s.value > 0)
   const kept = shown.filter(s => !s.other)
+  // 默认按数值从大到小排，同值按数据次序；按数据次序时不排
   if ((sort ?? 'descending') === 'descending')
     kept.sort((a, b) => b.value - a.value || a.rows[0]! - b.rows[0]!)
   const visible = [...kept, ...shown.filter(s => s.other)]
@@ -135,6 +145,7 @@ export interface PieFormats {
   readonly share: (share: number) => string
 }
 
+/** 数值与占比的格式化：数值用作者给的函数或格式规格，占比固定百分数一位小数。 */
 export function pieFormats(locale: string, format: NumberFormatSpec | ((value: number) => string) | undefined): PieFormats {
   const value = typeof format === 'function' ? format : createNumberFormat(locale, format ?? {})
   const share = createNumberFormat(locale, { style: 'percent', precision: { type: 'fixed', digits: 1 } })
@@ -198,11 +209,13 @@ export interface PieLayout {
   readonly font: FontSpec
 }
 
+/** 把极坐标（角度、半径）换算成以 (cx, cy) 为圆心的绘图区坐标。 */
 function point(cx: number, cy: number, angle: number, radius: number): PiePoint {
   const [x, y] = pointRadial(angle, radius)
   return { x: cx + x, y: cy + y }
 }
 
+/** 布局：先算标签列宽与半径，再定圆心、起止角与每个扇区的几何，最后排标签（外侧排两列，内侧写在扇区中线上）。 */
 export function layoutPie(
   derived: PieDerived,
   options: PieLayoutOptions,
@@ -225,8 +238,10 @@ export function layoutPie(
     const name = nameOf(s)
     const share = shareOf(s)
     const formatted = { value: formats.value(s.value), share: formats.share(share) }
+    // 作者给了函数：由它拼
     if (typeof content === 'function')
       return content({ id: s.id, name, value: s.value, share, formatted, other: s.other })
+    // 内建写法：名字、占比、数值或其组合
     switch (content) {
       case 'name': return name
       case 'share': return formatted.share
@@ -239,8 +254,10 @@ export function layoutPie(
   // 外侧标签的引导线：先沿半径伸出一段，再横着接到标签列
   const radialLeg = metrics.pointSize
   const flatLeg = metrics.pointSize + metrics.labelGap
+  // 标签列宽：最宽的一条标签文字，封顶为画布宽度的固定比例
   const maxLabel = Math.max(0, width * LABEL_WIDTH_SHARE)
   const labelWidth = Math.min(maxLabel, Math.max(0, ...derived.visible.map(s => measurer.measure(textOf(s, 'name-share'), font).width)))
+  // 按是否放外侧标签算饼的半径：外侧标签要在两侧给文字与引导线留位置，半环要在竖向留出底边。
   const radiusFor = (outside: boolean): number => {
     const side = outside ? labelWidth + radialLeg + flatLeg + metrics.labelGap : metrics.gap
     const vertical = outside ? lineHeight / 2 : metrics.gap
@@ -248,18 +265,22 @@ export function layoutPie(
       ? Math.min(width / 2 - side, height - vertical - (outside ? lineHeight / 2 : 0))
       : Math.min(width / 2 - side, height / 2 - vertical)
   }
+  // 先按作者要的标签位置算半径
   let outside = options.labels === 'outside' && derived.visible.length > 0
   let radius = radiusFor(outside)
+  // 外侧标签挤得半径太小：放弃外侧标签，让出空间给扇区
   if (outside && radius < MIN_RADIUS_WITH_LABELS) {
     outside = false
     radius = radiusFor(false)
   }
   radius = Math.max(0, radius)
+  // 内半径：饼图为 0，环图取外半径的固定比例；圆心居中，半环的圆心下移
   const inner = options.variant === 'pie' ? 0 : radius * DONUT_RATIO
   const cx = width / 2
   const cy = half ? (height + radius) / 2 : height / 2
   const [start, end] = half ? [-Math.PI / 2, Math.PI / 2] : [0, TAU]
 
+  // 各扇区的起止角：玫瑰图每个扇区等角、数值靠半径体现；普通饼图按数值占比分角，扇区间留一道间隙
   const n = derived.visible.length
   const padAngle = n > 1 && radius > 0 ? metrics.gap / radius : 0
   const max = Math.max(0, ...derived.visible.map(s => s.value))
@@ -269,6 +290,7 @@ export function layoutPie(
         return { startAngle: start + i * step, endAngle: start + (i + 1) * step, padAngle: Math.min(padAngle, step) }
       })
     : pie(derived.visible, { value: s => s.value, sort: 'none', startAngle: start, endAngle: end, padAngle })
+  // 每个扇区的几何：内外半径与锚点（提示框与焦点的落点），玫瑰图的外半径按数值开方取
   const slices: PieSliceGeometry[] = derived.visible.map((slice, i) => {
     const a = angles[i]!
     const outer = options.rose && max > 0 ? inner + (radius - inner) * Math.sqrt(slice.value / max) : radius
@@ -286,9 +308,11 @@ export function layoutPie(
   })
 
   const labels: PieLabelLayout[] = []
+  // 外侧标签：右半圈与左半圈各排一列
   if (outside) {
     const top = lineHeight / 2
     const bottom = half ? cy + lineHeight / 2 : height - lineHeight / 2
+    // 先右后左各排一列
     for (const right of [true, false]) {
       const column = slices
         .map((g) => {
@@ -298,6 +322,7 @@ export function layoutPie(
         })
         .filter(item => (Math.sin(item.mid) >= 0) === right)
       const x = right ? cx + radius + radialLeg + flatLeg : cx - radius - radialLeg - flatLeg
+      // 同一列里把标签在竖向上错开不重叠
       for (const item of settleColumn(column, top, bottom, lineHeight)) {
         const text = textOf(item.g.slice, 'name-share')
         // 函数返回空串的扇区不写：不画引导线，也不占标签列的位置
@@ -317,11 +342,13 @@ export function layoutPie(
     }
   }
   else if (options.labels === 'inside') {
+    // 内侧标签：写在环厚中线上
     for (const g of slices) {
       // 「其他」是中性灰，没有配对的前景色，不在它上面写字
       if (g.slice.other)
         continue
       const text = textOf(g.slice, 'share')
+      // 函数返回空串的扇区不写
       if (!text)
         continue
       const textWidth = measurer.measure(text, font).width
@@ -356,11 +383,13 @@ export function pieSliceKey(id: string): string {
   return `slice:${id}`
 }
 
+/** 把布局转成场景：每个扇区一个弧形标记（放在数据层），标签是文字标记、外侧标签另配一条引导线（放在前景层）。 */
 export function pieScene(layout: PieLayout, version: number): PieScene {
   const { cx, cy } = layout
   const data: Mark[] = []
   const front: Mark[] = []
   const geometry = new Map<string, PieSliceGeometry>()
+  // 每个扇区一个弧形标记，同时记下几何方便按扇区查
   for (const g of layout.slices) {
     const slice = g.slice
     geometry.set(slice.id, g)
@@ -384,6 +413,7 @@ export function pieScene(layout: PieLayout, version: number): PieScene {
     }
     data.push(mark)
   }
+  // 每个标签一个文字标记，有引导线的另加一条折线
   for (const label of layout.labels) {
     if (label.leader) {
       // 画成三点的折线而不是路径字符串：过渡里按端点插值，跟着标签一起滑
@@ -419,6 +449,7 @@ export function pieScene(layout: PieLayout, version: number): PieScene {
  */
 export function pieEntryScene(target: Scene): Scene {
   const arcs = target.layers.data.filter((mark): mark is ArcMark => mark.kind === 'arc')
+  // 没有扇区：空场景
   if (arcs.length === 0)
     return createScene({ version: 0, layers: {}, bounds: target.bounds })
   const origin = Math.min(...arcs.map(arc => arc.startAngle))
@@ -436,12 +467,15 @@ export function pieEntryScene(target: Scene): Scene {
 export function pieRevealAt(target: Scene): ReadonlyMap<string, number> {
   const arcs = target.layers.data.filter((mark): mark is ArcMark => mark.kind === 'arc')
   const at = new Map<string, number>()
+  // 没有扇区：没有可对的位置
   if (arcs.length === 0)
     return at
   const origin = Math.min(...arcs.map(arc => arc.startAngle))
   const span = Math.max(...arcs.map(arc => arc.endAngle)) - origin
+  // 算每个扇区的中线落在整圈扫过角度的哪个位置（0 到 1）
   for (const arc of arcs) {
     const id = arc.datum?.seriesId
+    // 没有数据引用的弧：跳过
     if (id == null)
       continue
     const position = span > 0 ? ((arc.startAngle + arc.endAngle) / 2 - origin) / span : 0
@@ -532,6 +566,7 @@ export function createPiePipeline(): PiePipeline {
   const a11yOf = memoizeLast(pieA11y)
   // 隐藏的扇区按内容记忆：受控时作者可能每次给一个新数组，内容没变不该重算
   const hiddenOf = memoizeLast((key: string): readonly string[] => JSON.parse(key) as string[])
+  // 一次管线：先归一规格，再按隐藏项与排序派生出可见扇区，算格式化与读屏用的摘要、数据表，最后在量过尺寸且规格合法时布局并生成场景；每一步都按入参记忆，没变就直接复用
   return (input) => {
     const spec = normalize(input.data, input.name, input.value, input.maxSlices)
     const derived = derive(spec, hiddenOf(JSON.stringify([...input.hiddenSeries].sort())), input.sort)

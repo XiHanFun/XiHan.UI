@@ -32,6 +32,7 @@ export const CALENDAR_FIXED_WEEKS = 6
  * 返回值直接喂给 @xihan-ui/core/date 的周运算：数字是 ISO 星期序（1 = 星期一 … 7 = 星期日），字符串是 locale。
  */
 export function calendarWeekStart(firstDayOfWeek: number | undefined, locale: string = CALENDAR_LOCALE): WeekStart {
+  // 没给周首日（或不是有限数）：交给 locale 决定
   if (firstDayOfWeek == null || !Number.isFinite(firstDayOfWeek))
     return locale
   const day = ((Math.floor(firstDayOfWeek) % CALENDAR_WEEK_LENGTH) + CALENDAR_WEEK_LENGTH) % CALENDAR_WEEK_LENGTH
@@ -138,8 +139,10 @@ export interface CalendarNavKeyEventLike {
 
 /** ISO 串 → 日期值对象；解析不了一律给 null（PlainDate.from 遇脏值会抛）。 */
 export function parseCalendarDate(value: string | null | undefined): PlainDate | null {
+  // 空值：没有日期可解析
   if (!value)
     return null
+  // 格式不合法：吞掉解析异常，按没有日期处理
   try {
     return PlainDate.from(value)
   }
@@ -164,10 +167,12 @@ export function buildMonthGrid(anchor: string, options: CalendarMonthGridOptions
 
   const weeks: CalendarDay[][] = []
   let cursor = startOfWeek(first, weekStart)
+  // 逐周逐日铺格子：游标从展示月首日所在周的周首日起，每格加一天
   for (let w = 0; w < weekCount; w++) {
     const row: CalendarDay[] = []
     for (let d = 0; d < CALENDAR_WEEK_LENGTH; d++) {
       const value = cursor.toString()
+      // 不在展示月内的是邻月补位格
       const outside = cursor.year !== first.year || cursor.month !== first.month
       row.push({
         key: value,
@@ -195,6 +200,7 @@ export function buildWeekDays(options: CalendarWeekDaysOptions): CalendarWeekDay
   const longFormatter = createDateFormatter(locale, { weekday: 'long' })
 
   const out: CalendarWeekDay[] = []
+  // 七天各取一次短名与全名：短名画表头，全名给读屏
   for (let i = 0; i < CALENDAR_WEEK_LENGTH; i++) {
     const date = start.add({ days: i })
     out.push({ value: i, label: shortFormatter.format(date), long: longFormatter.format(date) })
@@ -207,8 +213,10 @@ export function buildWeekDays(options: CalendarWeekDaysOptions): CalendarWeekDay
  * Ctrl/Meta/Alt 组合一律不接；Shift 只在翻页键上把「一个月」放大成「一年」。
  */
 export function calendarNavFromKey(event: CalendarNavKeyEventLike): CalendarNavIntent | null {
+  // Ctrl / Meta / Alt 组合键不是日历导航，留给浏览器
   if (hasCommandModifier(event))
     return null
+  // 方向键走天与周，Home / End 到周首尾，PageUp / PageDown 翻月（加 Shift 翻年）
   switch (event.key) {
     case 'ArrowLeft':
       return 'day.prev'
@@ -245,9 +253,11 @@ export function calendarNavTarget(
   weekStart: WeekStart = CALENDAR_LOCALE,
   view: CalendarView = 'day',
 ): string {
+  // 周 / 月 / 季度 / 年视图按格子走，单独一套算法
   if (view !== 'day')
     return periodNavTarget(anchor, intent, view)
   const date = PlainDate.from(anchor)
+  // 日视图：按意图加减天、周、月、年，周首尾按 weekStart 算
   switch (intent) {
     case 'day.prev':
       return date.subtract({ days: 1 }).toString()
@@ -308,6 +318,7 @@ export const CALENDAR_PERIOD_COLUMNS: Readonly<Record<Exclude<CalendarView, 'day
 export function calendarPeriodRows(periods: readonly CalendarPeriod[], view: Exclude<CalendarView, 'day'>): CalendarPeriod[][] {
   const columns = CALENDAR_PERIOD_COLUMNS[view]
   const rows: CalendarPeriod[][] = []
+  // 每 columns 个格切成一行
   for (let i = 0; i < periods.length; i += columns)
     rows.push(periods.slice(i, i + columns))
   return rows
@@ -315,6 +326,7 @@ export function calendarPeriodRows(periods: readonly CalendarPeriod[], view: Exc
 
 /** 一格跨多少个月：月一格一个月，季度三个月，年十二个月。 */
 export function calendarPeriodMonths(view: Exclude<CalendarView, 'day' | 'week'>): number {
+  // 季度三个月，年十二个月，其余（月）一个月
   if (view === 'quarter')
     return 3
   if (view === 'year')
@@ -324,6 +336,7 @@ export function calendarPeriodMonths(view: Exclude<CalendarView, 'day' | 'week'>
 
 /** 一页有多少格。 */
 function periodCellCount(view: Exclude<CalendarView, 'day'>): number {
+  // 周视图不按格定位，取 1
   if (view === 'week')
     return 1
   return view === 'year' ? CALENDAR_YEARS_PER_PAGE : 12 / calendarPeriodMonths(view)
@@ -335,8 +348,10 @@ function periodCellCount(view: Exclude<CalendarView, 'day'>): number {
  */
 export function calendarPeriodIndex(value: string, view: Exclude<CalendarView, 'day'>): number {
   const date = PlainDate.from(value)
+  // 周视图不按格序号定位，固定为 0
   if (view === 'week')
     return 0
+  // 年视图：这一年在所在十年里的第几格
   if (view === 'year')
     return date.year - calendarPeriodStart(date, 'year').year
   return Math.floor((date.month - 1) / calendarPeriodMonths(view))
@@ -351,6 +366,7 @@ export function calendarPeriodIndex(value: string, view: Exclude<CalendarView, '
  */
 function periodNavTarget(anchor: string, intent: CalendarNavIntent, view: Exclude<CalendarView, 'day'>): string {
   const date = PlainDate.from(anchor)
+  // 周视图：左右、上下都走一周，翻页键走一个月，Shift + 翻页键走一年，Home / End 原地不动
   if (view === 'week') {
     switch (intent) {
       case 'day.prev':
@@ -377,6 +393,7 @@ function periodNavTarget(anchor: string, intent: CalendarNavIntent, view: Exclud
   const page = calendarPageMonths(view)
   const step = (months: number): string => date.add({ months }).toString()
 
+  // 月 / 季度 / 年视图：左右一格，上下一行，Home / End 到本行两头，翻页一整页，Shift + 翻页十页
   switch (intent) {
     case 'day.prev':
       return step(-unit)
@@ -419,15 +436,18 @@ export function calendarPeriodOf(
   options: CalendarPeriodGridOptions = {},
 ): CalendarPeriod | null {
   const date = parseCalendarDate(value)
+  // 值解析不了，没有对应周期
   if (!date)
     return null
   const { locale = CALENDAR_LOCALE } = options
 
+  // 日：一天自成一格，起止同日
   if (granularity === 'day') {
     const iso = date.toString()
     return { key: iso, start: iso, end: iso, label: String(date.day), outside: false }
   }
 
+  // 周：按 ISO 周（周一起）取整周，key 形如 2026-W07，标签是起止月日
   if (granularity === 'week') {
     const start = startOfWeek(date, ISO_WEEK_START)
     const end = start.add({ days: CALENDAR_WEEK_LENGTH - 1 })
@@ -441,6 +461,7 @@ export function calendarPeriodOf(
     }
   }
 
+  // 年：一月一日到年末，key 与标签都是年份
   if (granularity === 'year') {
     const start = date.with({ month: 1, day: 1 })
     return {
@@ -456,6 +477,7 @@ export function calendarPeriodOf(
   const month = Math.floor((date.month - 1) / months) * months + 1
   const start = date.with({ month, day: 1 })
   const end = start.add({ months }).subtract({ days: 1 })
+  // 季度：key 形如 2026-Q1，标签 Q1；以下落到月粒度（key 形如 2026-02，标签为短月名）
   if (granularity === 'quarter') {
     const quarter = Math.floor((month - 1) / 3) + 1
     return {
@@ -486,8 +508,10 @@ export function calendarPeriodValue(
     .map(value => calendarPeriodOf(value, granularity, options))
     .filter((period): period is CalendarPeriod => period != null)
     .sort((a, b) => a.start.localeCompare(b.start))
+  // 一个值也解析不出：没有可查询的区间
   if (periods.length === 0)
     return null
+  // 单选只取最早一个，区间取最早两个；起点用第一段的 start，终点用最后一段的 end
   const selected = selectionMode === 'single' ? periods.slice(0, 1) : periods.slice(0, 2)
   return {
     granularity,
@@ -519,13 +543,16 @@ export function calendarHeadingPieces(anchor: PlainDate, locale = CALENDAR_LOCAL
   const order: ('year' | 'month')[] = []
   let year = ''
   let month = ''
+  // 在格式化片段里找年与月，各自连上紧跟的字面量，并记下两者出现的先后
   for (let i = 0; i < parts.length; i += 1) {
     const part = parts[i]!
+    // 只认年和月两种片段，分隔符等其余片段跳过
     if (part.type !== 'year' && part.type !== 'month')
       continue
     // 紧跟其后的字面量是这一截的单位（年 / 月 / 년 / г.）；两边的空白去掉
     const next = parts[i + 1]
     const text = `${part.value}${next?.type === 'literal' ? next.value : ''}`.trim()
+    // 按片段类型归到年或月
     if (part.type === 'year')
       year = text
     else
@@ -554,6 +581,7 @@ const VIEW_DEPTH: Readonly<Record<CalendarView, number>> = {
  * 而从日视图钻上去看年份、再点回某个月，那一下是导航不是选中。
  */
 export function calendarZoomIn(current: CalendarView, base: CalendarView): CalendarView | null {
+  // 当前这一层不比作者要挑的粒度更粗：点一格就是选中，不用再钻
   if (VIEW_DEPTH[current] >= VIEW_DEPTH[base])
     return null
   // 年 → 一年之内那一档：作者按季度挑就落季度，否则落月
@@ -571,10 +599,13 @@ export function calendarZoomIn(current: CalendarView, base: CalendarView): Calen
 export function calendarDrillAnchor(anchor: string, picked: string, next: CalendarView): string {
   const from = parseCalendarDate(anchor)
   const to = parseCalendarDate(picked)
+  // 有一个解析不了：直接用点中的那天
   if (!from || !to)
     return picked
+  // 钻到月 / 季度：年取点中的，月与日号沿用原落点
   if (next === 'month' || next === 'quarter')
     return to.with({ month: from.month, day: from.day }).toString()
+  // 钻到日 / 周：年月取点中的，日号沿用原落点
   if (next === 'day' || next === 'week')
     return to.with({ day: from.day }).toString()
   return picked
@@ -592,6 +623,7 @@ export interface CalendarPeriodGrid {
 
 /** 一个视图翻一页走多少个月：月与季度按年翻，年按十年翻。 */
 export function calendarPageMonths(view: CalendarView): number {
+  // 月 / 季度一页一年，年视图一页十年；日 / 周一页一个月
   if (view === 'month' || view === 'quarter')
     return 12
   if (view === 'year')
@@ -613,8 +645,10 @@ export function calendarWeekListedIn(weekStart: PlainDate, monthStart: PlainDate
 
 /** 面板跨度的起点：日/周归到当月，月/季度归到当年，年归到当个十年。 */
 export function calendarPeriodStart(anchor: PlainDate, view: CalendarView): PlainDate {
+  // 日 / 周归到当月月初
   if (view === 'day' || view === 'week')
     return startOfMonth(anchor)
+  // 年：归到所在十年的第一年一月一日；月 / 季度归到当年一月一日
   if (view === 'year') {
     const decade = Math.floor(anchor.year / CALENDAR_YEARS_PER_PAGE) * CALENDAR_YEARS_PER_PAGE
     return anchor.with({ year: decade, month: 1, day: 1 })
@@ -642,11 +676,13 @@ export function buildPeriodGrid(
   const start = calendarPeriodStart(base, view)
   const cells: CalendarPeriod[] = []
 
+  // 周视图：列出展示月内的每一周（含跨月的首尾周），标题用当月
   if (view === 'week') {
     const monthStart = startOfMonth(base)
     const monthEnd = monthStart.add({ months: 1 }).subtract({ days: 1 })
     let cursor = startOfWeek(monthStart, ISO_WEEK_START)
     const last = startOfWeek(monthEnd, ISO_WEEK_START)
+    // 从月初所在周起逐周前进，直到月末所在周
     while (PlainDate.compare(cursor, last) <= 0) {
       const period = calendarPeriodOf(cursor.toString(), 'week', options)!
       cells.push({
@@ -663,9 +699,11 @@ export function buildPeriodGrid(
     }
   }
 
+  // 月 / 季度视图：一年十二个月（季度每三个月取一格），标题是年份
   if (view === 'month' || view === 'quarter') {
     const step = view === 'quarter' ? 3 : 1
     const fmt = createDateFormatter(locale, { month: 'short' })
+    // 月视图步长 1，季度步长 3，每格取该段的起点
     for (let i = 0; i < 12; i += step) {
       const cell = start.add({ months: i })
       const period = calendarPeriodOf(cell.toString(), view, options)!
@@ -678,6 +716,7 @@ export function buildPeriodGrid(
     }
   }
 
+  // 年视图：前后各多带一格邻十年（outside 为真），中间是本十年的十年
   const yearFmt = createDateFormatter(locale, { year: 'numeric' })
   for (let i = -1; i <= CALENDAR_YEARS_PER_PAGE; i++) {
     const cell = start.add({ years: i })

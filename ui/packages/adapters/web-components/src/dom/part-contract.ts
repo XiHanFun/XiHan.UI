@@ -55,9 +55,11 @@ export function requiredPartPresent(
   parts: ReadonlyMap<string, readonly HTMLElement[]>,
   host: Element,
 ): boolean {
+  // 作者写了这个角色节点
   if (parts.has(part))
     return true
   const selector = contract.fulfilledBy?.[part]
+  // 契约登记了顶替元素，且宿主子树里有它：也算在场
   if (selector != null && host.querySelector(selector) != null)
     return true
   return heldInTemplate(part, parts)
@@ -65,6 +67,7 @@ export function requiredPartPresent(
 
 /** 部件直属的 `<template>`（LazyContent 认的那一格）里写着这个角色节点。按标签名认，跨 realm 的模板也算。 */
 function heldInTemplate(part: string, parts: ReadonlyMap<string, readonly HTMLElement[]>): boolean {
+  // 在某个部件直属的 <template> 里找：lazy-mount 的内容挂载判定到了才克隆进来
   for (const els of parts.values()) {
     for (const el of els) {
       for (const child of el.children) {
@@ -83,6 +86,7 @@ function heldInTemplate(part: string, parts: ReadonlyMap<string, readonly HTMLEl
 export function delegatedScopesOf(contract: PartContract): ReadonlyMap<string, ReadonlySet<string>> {
   const own = new Set(contract.anatomy.parts)
   const out = new Map<string, Set<string>>()
+  // 收成 角色名 → 允许的 scope 集合；与宿主解剖重名的角色名归宿主自己接线，跳过
   for (const delegate of contract.delegates ?? []) {
     for (const part of delegate.parts) {
       if (own.has(part))
@@ -111,11 +115,13 @@ export function validatePartContract(
   instanceId: string,
   generated = false,
 ): void {
+  // 诊断通道静默：不做扫描
   if (getDiagnostics().getLevel() === 'silent')
     return
 
   const scope = contract.anatomy.name
 
+  // 核必需部件（由元素按标准结构铺的不核）：缺了就报 error
   for (const part of generated ? [] : contract.meta.requiredParts) {
     if (requiredPartPresent(contract, part, parts, host))
       continue
@@ -132,10 +138,12 @@ export function validatePartContract(
   }
 
   const known = new Set<string>(contract.anatomy.parts)
+  // 已知的角色名 = 宿主解剖里的部件 + 各委派目标的部件
   for (const delegate of contract.delegates ?? []) {
     for (const part of delegate.parts)
       known.add(part)
   }
+  // 出现已知名字之外的角色节点：报 warn
   for (const part of parts.keys()) {
     if (known.has(part))
       continue
@@ -151,6 +159,7 @@ export function validatePartContract(
     })
   }
 
+  // 核标签：角色节点的标签不在允许范围内报 warn；嵌套的 xh-* 元素当部件时由它自己的契约去核
   for (const [part, allowed] of Object.entries(contract.tags ?? {})) {
     for (const el of parts.get(part) ?? []) {
       const tag = el.tagName.toLowerCase()
@@ -170,6 +179,7 @@ export function validatePartContract(
     }
   }
 
+  // 没有委派：不用核委派结果
   if (!contract.delegates?.length)
     return
   queueMicrotask(() => validateDelegatedParts(contract, parts, host, instanceId))
@@ -186,15 +196,20 @@ export function validateDelegatedParts(
   host: HTMLElement,
   instanceId: string,
 ): void {
+  // 宿主已离开文档，或诊断通道静默：不核
   if (!host.isConnected || getDiagnostics().getLevel() === 'silent')
     return
   const scope = contract.anatomy.name
+  // 逐个委派角色：接线后 data-scope 必须落在登记的 scope 里
   for (const [part, scopes] of delegatedScopesOf(contract)) {
     const expected = [...scopes]
+    // 逐个该角色的节点
     for (const el of parts.get(part) ?? []) {
+      // 已不在宿主里的跳过
       if (!host.contains(el))
         continue
       const wired = el.getAttribute('data-scope')
+      // 接线结果与登记一致：通过
       if (wired !== null && expected.includes(wired))
         continue
       const target = expected.map(s => `"${s}"`).join(' 或 ')

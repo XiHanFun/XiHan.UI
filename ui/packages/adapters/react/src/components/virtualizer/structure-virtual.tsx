@@ -16,8 +16,10 @@ import { useStructureVirtual } from './structure-slot'
 import { useVirtualizer } from './use-virtualizer'
 import { XhVirtualizerContent, XhVirtualizerItem, XhVirtualizerViewport } from './virtualizer'
 
+/** 标准结构里的虚拟化视口：用宿主给的槽建虚拟化机器，把窗口条目与桥回报给宿主，再渲染视口。 */
 export function StructureVirtualViewport({ children, ...rest }: XhVirtualizerViewportProps): ReactNode {
   const slot = useStructureVirtual()
+  // 没有槽：不是在开了 virtual 的标准结构里使用，属于用法错误
   if (!slot)
     throw new Error('[xh] StructureVirtualViewport 只在开了 virtual 的标准结构里使用')
   const view = useVirtualizer({
@@ -33,6 +35,7 @@ export function StructureVirtualViewport({ children, ...rest }: XhVirtualizerVie
   const items = view.api.virtualItems
   // 桥身份稳定，窗口只在区间变化时换新数组：只在这两样变了时回报，宿主的重渲不会反过来再触发一轮
   useIsomorphicLayoutEffect(() => publish({ bridge, items }), [publish, bridge, items])
+  // 卸载时撤销回报
   useIsomorphicLayoutEffect(() => () => publish(null), [publish])
   return (
     <VirtualizerProvider value={view}>

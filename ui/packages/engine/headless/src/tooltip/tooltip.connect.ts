@@ -17,6 +17,7 @@ import { TOOLTIP_DEFAULT_PLACEMENT } from './tooltip.machine'
 
 const parts = tooltipAnatomy.build()
 
+/** 把提示机器的状态投影成 api：先算开合、等待、委托与定位等派生值，再产出各部件属性；委托模式下 trigger 是装锚点的容器，监听冒泡事件。 */
 export function connectTooltip<T extends PropTypes>(
   service: Service<TooltipSchema>,
   normalize: NormalizeProps<T>,
@@ -51,6 +52,7 @@ export function connectTooltip<T extends PropTypes>(
   // 箭头落点：引擎没算（尚未落位）时缺席，皮肤退回居中
   const arrowAt = position?.arrow
 
+  // 命令式开合：已是目标状态就不发事件
   const setOpen = (next: boolean): void => {
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })
@@ -75,12 +77,14 @@ export function connectTooltip<T extends PropTypes>(
           // 进出锚点用冒泡的 over / out：指针在锚点里面的子节点之间挪动不算换锚点
           'onPointerover': (event: PointerEvent) => {
             const next = anchorAt(event)
+            // 还在同一个锚点上（只是在它的子节点间挪动）：不算换锚点
             if ((next?.el ?? null) === refs.get('hovered'))
               return
             refs.set('hovered', next?.el ?? null)
             refs.set('pressed', null)
             send(next ? { type: 'POINTER.ENTER', anchor: next } : { type: 'POINTER.LEAVE' })
           },
+          // 指针移出：真的离开了容器才收尾
           'onPointerout': (event: PointerEvent) => {
             if (!leftContainer(event))
               return
@@ -93,19 +97,24 @@ export function connectTooltip<T extends PropTypes>(
             refs.set('pressed', refs.get('hovered'))
             send({ type: 'POINTER.DOWN' })
           },
+          // 焦点落到锚点上：打开提示或换锚点；随按下而来的聚焦不算
           'onFocusin': (event: FocusEvent) => {
             const next = anchorAt(event)
+            // 这个锚点刚被按下：聚焦是按下带来的，不打开提示
             if (next && next.el === refs.get('pressed'))
               return
             send(next ? { type: 'FOCUS', anchor: next } : { type: 'BLUR' })
           },
+          // 焦点离开：真的离开了容器才算失焦
           'onFocusout': (event: FocusEvent) => {
             if (leftContainer(event))
               send({ type: 'BLUR' })
           },
+          // 任何按键都说明用户在用键盘，之后的聚焦按键盘聚焦处理
           'onKeydown': (event: KeyboardEvent) => {
             // 动了键盘，之后的聚焦都算键盘聚焦
             refs.set('pressed', null)
+            // 展开等待期：Escape 撤销等待；已展开的由层栈仲裁
             if (event.key === 'Escape' && pending)
               send({ type: 'ESCAPE' })
           },
@@ -137,12 +146,14 @@ export function connectTooltip<T extends PropTypes>(
             refs.set('pressed', event.currentTarget as Element)
             send({ type: 'POINTER.DOWN' })
           },
+          // 聚焦：被按下带来的聚焦不开提示
           'onFocus': () => {
             if (refs.get('pressed'))
               return
             send({ type: 'FOCUS' })
           },
           'onBlur': () => send({ type: 'BLUR' }),
+          // 键盘事件：清掉按下标记，等待期内 Escape 撤销展开
           'onKeydown': (event: KeyboardEvent) => {
             // 动了键盘，之后的聚焦都算键盘聚焦
             refs.set('pressed', null)

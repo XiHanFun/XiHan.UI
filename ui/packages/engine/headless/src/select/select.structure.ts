@@ -85,13 +85,16 @@ type SelectStructureModel = Pick<SelectApi<PropTypes, unknown>, 'collection' | '
 /** 一个条目：行首、文字、副文本、行尾、选中标记；带 slot 的格子的 data 是这一条的元信息。 */
 function itemStructure(node: SelectNodeMeta<unknown>, slotted: StructureSlotted): SelectNode {
   const children: SelectNode[] = []
+  // 作者提供了行首内容才铺 prefix 这一格
   if (slotted('item-prefix', node.key))
     children.push({ key: 'prefix', tag: 'span', part: 'item-prefix', slot: { name: 'item-prefix', key: node.key }, data: node })
   children.push(slotted('item', node.key)
     ? { key: 'text', tag: 'span', part: 'item-text', slot: { name: 'item', key: node.key }, data: node }
     : { key: 'text', tag: 'span', part: 'item-text', text: node.label })
+  // 数据里有副文本才铺第二行
   if (node.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: node.description })
+  // 作者提供了行尾内容才铺 suffix 这一格
   if (slotted('item-suffix', node.key))
     children.push({ key: 'suffix', tag: 'span', part: 'item-suffix', slot: { name: 'item-suffix', key: node.key }, data: node })
   children.push({ key: 'indicator', tag: 'span', part: 'item-indicator' })
@@ -132,6 +135,7 @@ export function selectStructure(model: SelectStructureModel, options: SelectStru
     ],
   }
   const nodes: SelectNode[] = [{ key: 'hidden-select', tag: 'select', part: 'hidden-select' }]
+  // 标题：作者给了插槽优先；否则有 label 文字就铺文字；都没有就不铺
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

@@ -26,6 +26,7 @@ export interface XiHanUIComponentResolver {
 
 const COMPONENT_NAME = /^Xh[A-Z]/
 
+/** 给自动导入插件用的解析器：Xh 开头的组件名从 @xihan-ui/vue 引入，其余名字不处理。 */
 export function XiHanUIResolver(): XiHanUIComponentResolver {
   return {
     type: 'component',

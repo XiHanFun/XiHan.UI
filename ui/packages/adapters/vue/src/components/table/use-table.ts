@@ -29,11 +29,13 @@ export type TableHandlers = Pick<
   'onSortChange' | 'onFilterValueChange' | 'onPageChange' | 'onPageSizeChange' | 'onSelectionChange' | 'onExpandedValueChange' | 'onColumnPreferenceChange' | 'onRowMove' | 'onAction'
 > & { virtualizer?: () => CollectionVirtualizer | undefined }
 
+/** 建表格机器并连上 Vue 作用域；返回响应式的连接层 api、服务、根节点引用与 caption 登记数。 */
 export function useTable(props: TableSchema['props'], handlers: TableHandlers): TableContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
   const captionCount = ref(0)
   const { virtualizer, ...callbacks } = handlers
+  // props 与事件回调每次都重新合成，保持响应式；captioned 由 caption 登记数推出
   const service = useMachine(
     tableMachine,
     () => ({ ...props, ...callbacks, ...(virtualizer ? { virtualizer: virtualizer() } : {}), captioned: captionCount.value > 0 }),

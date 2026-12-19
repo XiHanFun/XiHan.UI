@@ -137,6 +137,7 @@ export class XhTagGroupElement extends XhElement {
   /** 条目的禁用声明：connect 每帧把 aria-disabled 写回条目，回读时跳过这些写回值，只认作者写的。 */
   private readonly declaredDisabled = createDisabledDeclarations()
 
+  /** 汇总表单状态：把本元素的禁用、只读、无效、必填与外层表单环境给的状态合成一份。 */
   private controlState(): FormControlState {
     return this.resolveControlState({
       disabled: this.disabled,
@@ -158,6 +159,7 @@ export class XhTagGroupElement extends XhElement {
   // 不需要 config/layer/定位引擎，故 controller 只带 props。
   private readonly ctrl = new MachineController<TagGroupSchema>(this, tagGroupMachine, () => this.machineProps())
 
+  /** 把元素上的属性收成机器的 props：有没有 label 节点决定列表是否引用标题，回调接到各个 notify。 */
   private machineProps(): Partial<TagGroupSchema['props']> {
     const control = this.controlState()
     return {
@@ -198,6 +200,7 @@ export class XhTagGroupElement extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 当前没有焦点标签：无需上报
     if (focusedValue == null)
       return
     // data-value 只写在 item 上，标签内的文字与摘除钮离场不会误判；
@@ -216,6 +219,7 @@ export class XhTagGroupElement extends XhElement {
     return raw == null ? undefined : raw !== 'false'
   }
 
+  /** 读作者写在标签节点上的声明（value、禁用、可摘）；有 collection 时没写的禁用留空，交给数据定夺。 */
   private itemProps(el: HTMLElement): TagGroupItemProps {
     const value = el.getAttribute('value') ?? ''
     const deletable = this.declaredDeletable(el)
@@ -276,6 +280,7 @@ export class XhTagGroupElement extends XhElement {
     this.api()?.deleteItem(value)
   }
 
+  /** 把机器状态按部件铺到作者写的节点上：根、标题、列表、表单出口，以及每枚标签和它里面的格子、选中标记、文字与摘除钮。 */
   protected wire(): void {
     const api = connectTagGroup(this.ctrl.service, wcNormalize)
 

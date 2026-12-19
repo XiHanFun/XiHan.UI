@@ -47,6 +47,7 @@ function buildRows(model: DiffModel, contextLines: number | undefined, expanded:
   model.hunks.forEach((hunk, hunkIndex) => {
     const lines = hunk.lines
     let i = 0
+    // 逐行扫描 hunk：变更行（或不折叠时的上下文行）原样成行，连续的上下文行交给下面决定折不折
     while (i < lines.length) {
       if (lines[i]!.change !== 'context' || !fold) {
         rows.push({ kind: 'line', rowIndex: rows.length + 1, line: lines[i]! })
@@ -55,6 +56,7 @@ function buildRows(model: DiffModel, contextLines: number | undefined, expanded:
       }
       // 一段连续的上下文：两端各留 keep 行，中间够长才折
       const start = i
+      // 数出这一段连续上下文有多长
       while (i < lines.length && lines[i]!.change === 'context') i++
       const run = i - start
       const atHead = start === 0
@@ -63,14 +65,17 @@ function buildRows(model: DiffModel, contextLines: number | undefined, expanded:
       const head = atHead ? 0 : keep
       const tail = atTail ? 0 : keep
       const hidden = run - head - tail
+      // 能折起的行数不超过 1：折叠格比原行还占地方，不如全部原样展示
       if (hidden <= 1) {
         for (let j = start; j < i; j++)
           rows.push({ kind: 'line', rowIndex: rows.length + 1, line: lines[j]! })
         continue
       }
       const gapId = `${hunkIndex}:${start}`
+      // 段首保留的上下文行
       for (let j = start; j < start + head; j++)
         rows.push({ kind: 'line', rowIndex: rows.length + 1, line: lines[j]! })
+      // 这一格已被展开：被折起的行当场露出，否则只留一个折叠格占位
       if (expanded.includes(gapId)) {
         // 标出「是点开才露出来的」：皮肤据此给这几行播一次入场
         for (let j = start + head; j < i - tail; j++)
@@ -79,6 +84,7 @@ function buildRows(model: DiffModel, contextLines: number | undefined, expanded:
       else {
         rows.push({ kind: 'gap', rowIndex: rows.length + 1, gapId, hiddenCount: hidden })
       }
+      // 段尾保留的上下文行
       for (let j = i - tail; j < i; j++)
         rows.push({ kind: 'line', rowIndex: rows.length + 1, line: lines[j]! })
     }
@@ -97,21 +103,25 @@ function sliceSegments(
 ): readonly DiffViewSegment[] {
   const textLength = segments.reduce((n, segment) => n + segment.text.length, 0)
   const tokenLength = tokens?.reduce((n, token) => n + token.text.length, 0) ?? -1
+  // 没有着色记号，或记号总长与文本对不上：整行退回不着色
   if (!tokens || tokenLength !== textLength)
     return segments.map(segment => ({ text: segment.text, changed: segment.changed, tokens: NO_TOKENS }))
 
   const out: DiffViewSegment[] = []
   let index = 0
   let taken = 0
+  // 沿着记号流，按各片段的长度依次取料；一个记号跨过片段边界时被切开，各归各段
   for (const segment of segments) {
     const pieces: CodeToken[] = []
     let need = segment.text.length
+    // 取够这一段的长度；taken 记着当前记号已经用掉的字数
     while (need > 0 && index < tokens.length) {
       const token = tokens[index]!
       const take = Math.min(token.text.length - taken, need)
       pieces.push({ kind: token.kind, text: token.text.slice(taken, taken + take) })
       taken += take
       need -= take
+      // 当前记号用完了，换下一个
       if (taken >= token.text.length) {
         index++
         taken = 0
@@ -124,13 +134,17 @@ function sliceSegments(
 
 /** 这一行在这一侧有没有内容。unified 只有一列，恒有。 */
 function hasSide(line: DiffLine | undefined, side: DiffSide, split: boolean): boolean {
+  // 行不存在：这一侧自然没有内容
   if (!line)
     return false
+  // 单栏视图只有一列，恒有内容
   if (!split)
     return true
+  // 并排视图：旧侧没有新增行，新侧没有删除行
   return side === 'old' ? line.change !== 'added' : line.change !== 'removed'
 }
 
+/** 把差异视图的状态与模型投影成各部件属性和查询方法：先算出可见行序与各类派生量，再返回 api。 */
 export function connectDiffView<T extends PropTypes>(
   service: Service<DiffViewSchema>,
   normalize: NormalizeProps<T>,
@@ -171,6 +185,7 @@ export function connectDiffView<T extends PropTypes>(
   const hiddenCountOf = (gapId: string): number =>
     rows.find(row => row.kind === 'gap' && row.gapId === gapId)?.hiddenCount ?? 0
 
+  // 变更类型对应的读屏文字（新增 / 删除 / 未变）
   const labelOf = (change: DiffChange): string => {
     if (change === 'added')
       return translations.added
@@ -179,8 +194,10 @@ export function connectDiffView<T extends PropTypes>(
     return translations.unchanged
   }
 
+  // 这一格显示的行号：单栏取新行号（删除行只有旧号时取旧号），并排按所在侧取，空侧为 undefined
   const cellNumber = ({ rowIndex, side }: DiffViewCellProps): number | undefined => {
     const line = lineAt(rowIndex)
+    // 行不存在：没有行号
     if (!line)
       return undefined
     if (!split)
@@ -198,6 +215,7 @@ export function connectDiffView<T extends PropTypes>(
     return hasSide(line, side, split) ? line!.tokens ?? NO_TOKENS : NO_TOKENS
   }
 
+  // 这一格的词级片段（已按着色记号切好）；空侧或没算词级差异时返回空数组
   const cellSegments = ({ rowIndex, side }: DiffViewCellProps): readonly DiffViewSegment[] => {
     const line = lineAt(rowIndex)
     if (!hasSide(line, side, split) || !line!.segments?.length)
@@ -207,8 +225,10 @@ export function connectDiffView<T extends PropTypes>(
 
   // 行评论：单栏只有一列，删除行落旧侧、其余落新侧；并排按所在的那一侧
   const commentable = prop('commentable') === true
+  // 这一格对应的评论定位（侧 + 原文行号）；空侧或取不到行号时为 undefined
   const commentRefAt = ({ rowIndex, side }: DiffViewCellProps): DiffViewLineRef | undefined => {
     const line = lineAt(rowIndex)
+    // 这一侧没有内容：不可评论
     if (!hasSide(line, side, split))
       return undefined
     const onOld = split ? side === 'old' : line!.change === 'removed'
@@ -392,24 +412,30 @@ export function connectDiffView<T extends PropTypes>(
         'tabindex': key !== undefined && key === commentStop ? 0 : -1,
         // 空侧没有行可评论；适配器按 commentRefAt 本就不建，这里再兜一层
         'hidden': !commentable || ref === undefined || undefined,
+        // 点评论钮：记下这颗钮作为停靠点，并把这一行的侧、行号、变更类型与文本交给 onCommentRequest
         'onClick': () => {
           const line = lineAt(cell.rowIndex)
+          // 这一格没有可评论的行（空侧，或行已不在）：不上报
           if (ref === undefined || key === undefined || line === undefined)
             return
           send({ type: 'COMMENT.FOCUS', key })
           prop('onCommentRequest')?.({ side: ref.side, line: ref.line, change: line.change, text: line.text })
         },
+        // 上下方向键与 Home / End 在评论钮之间移动停靠点并聚焦，不循环
         'onKeyDown': (event: KeyboardEvent) => {
           const intent = navIntentFromKey(event, { axis: 'vertical' })
+          // 不是导航键，或这一格没有定位：放行给浏览器
           if (intent === null || key === undefined)
             return
           // 吞掉方向键：焦点在钮上时它们是组内导航，不该再滚动视口
           event.preventDefault()
           const body = (event.currentTarget as HTMLElement).closest<HTMLElement>(itemQuerySelector(BODY_QUERY))
           const target = navigateItems(queryItems(body, COMMENT_TRIGGER_QUERY), key, intent, { loop: false })
+          // 已在头 / 尾，没有下一颗：不动
           if (target === null)
             return
           const next = target.getAttribute(ITEM_VALUE_ATTR)
+          // 目标钮带着定位值才更新停靠点；焦点照常移过去
           if (next !== null)
             send({ type: 'COMMENT.FOCUS', key: next })
           focusItem(target)

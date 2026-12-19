@@ -36,6 +36,7 @@ export class OverlayScrollbarsController {
     private readonly host: ReactiveControllerHost & HTMLElement,
     private readonly options: OverlayScrollbarsControllerOptions,
   ) {
+    // 浏览器里先登记交互预取，用户有动作时再加载块
     if (typeof document !== 'undefined')
       chunk.prefetchOnInteraction(document)
   }
@@ -43,12 +44,15 @@ export class OverlayScrollbarsController {
   /** 宿主在自己的 wire() 末尾调用：实现到了就转给它，还没到且浮层已呈现就去取，到了排一轮更新。 */
   wire(): void {
     const loaded = chunk.get()
+    // 块已到手而本地实现还没建：建
     if (!this.impl && loaded)
       this.impl = new loaded.ScrollbarsController(this.host, this.options)
+    // 实现已建：交给它接线
     if (this.impl) {
       this.impl.wire()
       return
     }
+    // 实现还没到：浮层已呈现就去加载，到了请宿主重渲一轮
     if (this.options.present())
       void loadOverlayScrollbars().then(() => this.host.requestUpdate())
   }

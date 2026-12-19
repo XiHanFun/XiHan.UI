@@ -21,11 +21,14 @@ export interface CheckboxGroupLimits {
  * 非法值立即报错而不是悄悄夹取：夹取会让作者以为上限生效了，实际放行的是另一个数。
  */
 export function resolveCheckboxGroupLimits(min: number | undefined, max: number | undefined): CheckboxGroupLimits {
+  // 上下限逐个检查：给了就必须是非负整数
   for (const [name, n] of [['min', min], ['max', max]] as const) {
+    // 不是整数或为负：直接报错
     if (n !== undefined && (!Number.isInteger(n) || n < 0))
       throw new Error(`[xh] CheckboxGroup 的 ${name} 必须是非负整数，收到 ${String(n)}`)
   }
   const limits = { min: min ?? 0, max: max ?? Number.POSITIVE_INFINITY }
+  // 下限大于上限：矛盾，报错
   if (limits.min > limits.max)
     throw new Error(`[xh] CheckboxGroup 的 minSelected（${limits.min}）不能大于 maxSelected（${limits.max}）`)
   return limits
@@ -36,11 +39,13 @@ export function resolveCheckboxGroupLimits(min: number | undefined, max: number 
  * 只在用户意图上用；程序化写入原样落地。
  */
 export function clampCheckboxGroupValue(prev: readonly string[], next: string[], limits: CheckboxGroupLimits): string[] {
+  // 超过上限：保留原来已选的，新加的只补到上限为止
   if (next.length > limits.max) {
     const added = next.filter(v => !prev.includes(v))
     const kept = next.filter(v => prev.includes(v))
     return [...kept, ...added.slice(0, Math.max(0, limits.max - kept.length))]
   }
+  // 低于下限：把刚摘掉的项按原顺序补回来，补到下限
   if (next.length < limits.min) {
     const removed = prev.filter(v => !next.includes(v))
     return [...next, ...removed.slice(0, limits.min - next.length)]
@@ -58,9 +63,11 @@ export function toggleItemValue(list: readonly string[], value: string): string[
  * 清空时只摘掉这批值，保留其它已选项。
  */
 export function toggleAllValues(list: readonly string[], values: readonly string[]): string[] {
+  // 没有可操作的值：原样返回
   if (values.length === 0)
     return [...list]
   const all = values.every(v => list.includes(v))
+  // 这批值已经全在选中里：只摘掉这批；否则把缺的补上
   if (all)
     return list.filter(v => !values.includes(v))
   return [...list, ...values.filter(v => !list.includes(v))]
@@ -128,6 +135,7 @@ export const checkboxGroupMachine = createMachine({
       },
     },
     actions: {
+      // 按下：记下按住的部件与条目
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.START')
@@ -138,12 +146,15 @@ export const checkboxGroupMachine = createMachine({
       // 只收自己那一下：另一个部件或另一条条目的 keyup 不该把正按着的这个松开
       endPress: ({ context, event }) => {
         const e = event.current()
+        // 松开的不是正按着的部件或条目：忽略
         if (e.type !== 'PRESS.END' || context.get('pressedPart') !== e.part || context.get('pressedValue') !== (e.value ?? null))
           return
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
+      // 整组转入禁用或只读时松开按压态
       releaseWhenInert: ({ context, prop }) => {
+        // 仍可操作：不用管
         if (!prop('disabled') && !prop('readOnly'))
           return
         context.set('pressedPart', null)
@@ -151,11 +162,13 @@ export const checkboxGroupMachine = createMachine({
       },
       resetToDefault: params => void resetDeclaredValue(params, 'value', 'value', 'defaultValue'),
 
+      // 程序化写值：整组替换
       setValue: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET')
           context.set('value', [...e.value])
       },
+      // 翻转一个条目，并按上下限收住结果
       toggleItem: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEM.TOGGLE')
@@ -166,6 +179,7 @@ export const checkboxGroupMachine = createMachine({
         if (next.length !== prev.length)
           context.set('value', next)
       },
+      // 全选 / 全不选这一批可操作的条目，并按上下限收住结果
       toggleAll: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ALL.TOGGLE')
@@ -176,6 +190,7 @@ export const checkboxGroupMachine = createMachine({
         const full = prev.length >= limits.max
         const toggled = full ? prev.filter(v => !e.values.includes(v)) : toggleAllValues(prev, e.values)
         const next = clampCheckboxGroupValue(prev, toggled, limits)
+        // 结果与原选中完全一样才不写：避免多发一次通知
         if (next.length !== prev.length || next.some((v, i) => v !== prev[i]))
           context.set('value', next)
       },

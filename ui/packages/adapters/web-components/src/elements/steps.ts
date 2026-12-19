@@ -118,6 +118,7 @@ export class XhStepsElement extends XhElement {
   // steps 机器无副作用：不需要 config/layer/refs，controller 只带 props。
   private readonly ctrl = new MachineController<StepsSchema>(this, stepsMachine, () => this.machineProps())
 
+  /** 把元素上的属性整理成机器 props；布尔属性缺席保持 undefined，面板是否存在由作者写的 content 部件数决定。 */
   private machineProps(): Partial<StepsSchema['props']> {
     return {
       value: this.value,
@@ -167,6 +168,7 @@ export class XhStepsElement extends XhElement {
     if (getStatus() !== 'Started')
       return
     const focusedStep = context.get('focusedStep')
+    // 焦点不在任何一步上：没有要上报的
     if (focusedStep == null)
       return
     // data-value 由连接层写在 trigger 与 item 上，面板离场不会误判；
@@ -175,6 +177,7 @@ export class XhStepsElement extends XhElement {
       send({ type: 'LIST.BLUR' })
   }
 
+  /** 把 connect 的属性铺到 root、list 与各集合部件上，面板按当前步显隐。 */
   protected wire(): void {
     const api = connectSteps(this.ctrl.service, wcNormalize)
 
@@ -185,6 +188,7 @@ export class XhStepsElement extends XhElement {
     // wire 跑在事件之前（element-base 的 updated），因此按键那一刻 data-scope/data-part/data-value
     // 已经在 DOM 上，导航原语查得到本台步骤条的 trigger 集合。
     const putAll = (name: string, get: (item: StepsItemProps) => unknown): void => {
+      // 按节点自己报的身份（value）逐个铺属性
       for (const el of this.getParts(name))
         this.spreader.spread(el, get(this.itemProps(el)) as Record<string, unknown>)
     }

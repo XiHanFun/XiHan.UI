@@ -44,6 +44,7 @@ export interface DateRangePickerContext extends OverlayWiring {
   gridRef: RefObject<HTMLElement | null>
 }
 
+/** 建好日期范围选择器的四台机器（编排机、日历、起点段位、终点段位），接上浮层与表单重置，返回 connect 出的 api 与各节点引用。 */
 export function useDateRangePicker(props: DateRangePickerSchema['props']): DateRangePickerContext {
   const idGenerator = useReactIdGenerator()
   // 四台机器共用一份 scope，part id 里带组件名区分；两组段位不产出 id，同 scope 不会撞
@@ -72,6 +73,7 @@ export function useDateRangePicker(props: DateRangePickerSchema['props']): DateR
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 机器建好时注入定位引擎，并告诉它到哪里取锚点、浮层壳与内容节点
     refs: (service: Service<MachineSchema>) => {
       // 定位引擎由适配器注入，机器只经端口驱动；锚点取整个输入行
       service.refs.set('position', createDeferredPositionEngine())

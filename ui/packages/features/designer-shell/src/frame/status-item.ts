@@ -39,6 +39,7 @@ export function createStatusItem(doc: Document, options: DesignerStatusItemOptio
   const label = createAuthoredElement(doc, 'span', { 'data-scope': 'designer-frame', 'data-part': 'status-label' })
   const value = createAuthoredElement(doc, 'span', { 'data-scope': 'designer-frame', 'data-part': 'status-value' })
   let element: HTMLElement
+  // 给了 action 就做成可点的按钮，点击执行；否则只是展示用的文字
   if (options.action) {
     defineStatusElements()
     const action = options.action
@@ -49,6 +50,7 @@ export function createStatusItem(doc: Document, options: DesignerStatusItemOptio
   else {
     element = createAuthoredElement(doc, 'span', { 'data-scope': 'designer-frame', 'data-part': 'status-item' }, [label, value])
   }
+  // 刷新状态项：标签（没有就藏起）、值与语气
   const update = (state: DesignerStatusItemState): void => {
     setText(label, state.label ?? '')
     label.hidden = state.label === undefined

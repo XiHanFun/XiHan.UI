@@ -62,6 +62,7 @@ export function numberFilterConditions(tree: FilterGroup): Map<string, number> {
   const walk = (group: FilterGroup, path: FilterPath): void => {
     group.conditions.forEach((node, index) => {
       const at = [...path, index]
+      // 组递归下去；条件按文档序依次编号
       if (isFilterGroup(node))
         walk(node, at)
       else
@@ -72,10 +73,12 @@ export function numberFilterConditions(tree: FilterGroup): Map<string, number> {
   return numbers
 }
 
+/** 当前条件树；没有值时是空树。 */
 function treeOf(params: Pick<Params, 'context'>): FilterGroup {
   return params.context.get('value') ?? emptyFilter()
 }
 
+/** 当前可选字段，没配时为空。 */
 function fieldsOf(prop: PropFn<FilterBuilderSchema>): readonly FilterField[] {
   return prop('fields') ?? []
 }
@@ -84,6 +87,7 @@ function fieldsOf(prop: PropFn<FilterBuilderSchema>): readonly FilterField[] {
 function editCondition(params: Params, path: FilterPath, edit: (condition: FilterCondition) => FilterCondition): void {
   const tree = treeOf(params)
   const next = updateFilterNode(tree, path, node => (isFilterGroup(node) ? node : edit(node)))
+  // 没有改动（路径不是条件，或编辑结果相同）：不写，免得多发 onValueChange
   if (next !== tree)
     params.context.set('value', next)
 }
@@ -103,6 +107,7 @@ function focusLater(params: Params, focus: NonNullable<FilterBuilderSchema['cont
   params.flush(() => {
     const id = focus.target === 'condition' ? filterConditionDomId(params, focus.key) : filterAddTriggerDomId(params, focus.key)
     const element = params.scope.getById(id)
+    // 节点已不在（被删或树变了）：不落焦点，只通知完成
     if (element)
       focusFirst(focus.target === 'condition' ? getTabbables(element) : [element as HTMLElement])
     params.send({ type: 'FOCUS.DONE' })
@@ -160,6 +165,7 @@ export const filterBuilderMachine = createMachine({
         flush(() => {
           scope.getWin().queueMicrotask(() => {
             const root = scope.getById(scope.partId('filter-builder', 'root'))
+            // 已停机，或根节点还没挂上：不接动效
             if (disposed || !root)
               return
             stop = trackListMotion(root, {
@@ -180,6 +186,7 @@ export const filterBuilderMachine = createMachine({
     },
     actions: {
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 改组的逻辑（全部满足 / 任一满足）：根组与子组各走各的路径，值没变就不写
       setLogic: (params) => {
         const event = params.event.current()
         if (event.type !== 'LOGIC.SET')
@@ -191,12 +198,14 @@ export const filterBuilderMachine = createMachine({
         if (next !== tree)
           params.context.set('value', next)
       },
+      // 在组末尾加一个新条件，写播报并让焦点落到新行
       addCondition: (params) => {
         const event = params.event.current()
         if (event.type !== 'CONDITION.ADD')
           return
         const tree = treeOf(params)
         const group = filterNodeAt(tree, event.path)
+        // 路径不是组：忽略
         if (!group || !isFilterGroup(group))
           return
         const condition = createFilterCondition(fieldsOf(params.prop), params.prop('createId'))
@@ -206,12 +215,14 @@ export const filterBuilderMachine = createMachine({
         params.context.set('announcement', filterBuilderTranslations(params.prop).added(numberFilterConditions(next).get(key) ?? 0))
         focusLater(params, { key, target: 'condition' })
       },
+      // 在组末尾加一个带一个新条件的子组，写播报并让焦点落到新条件
       addGroup: (params) => {
         const event = params.event.current()
         if (event.type !== 'GROUP.ADD')
           return
         const tree = treeOf(params)
         const parent = filterNodeAt(tree, event.path)
+        // 路径不是组，或已到最大嵌套深度：不加
         if (!parent || !isFilterGroup(parent) || !canAddFilterGroup(tree, event.path, params.prop('maxDepth') ?? FILTER_BUILDER_MAX_DEPTH))
           return
         const createId = params.prop('createId')
@@ -223,6 +234,7 @@ export const filterBuilderMachine = createMachine({
         params.context.set('announcement', filterBuilderTranslations(params.prop).added(numberFilterConditions(next).get(key) ?? 0))
         focusLater(params, { key, target: 'condition' })
       },
+      // 删掉条件或子组（根组删不掉）：清掉它记着的输入与来源，写播报并安排焦点
       removeNode: (params) => {
         const event = params.event.current()
         if (event.type !== 'NODE.REMOVE' || event.path.length === 0)
@@ -252,22 +264,26 @@ export const filterBuilderMachine = createMachine({
           focusLater(params, { key: filterNodeKey(parent, parentPath), target: 'add' })
         }
       },
+      // 在同组内前后挪动一个节点；挪不动时不处理，条件被挪动时播报，焦点跟着节点走
       moveNode: (params) => {
         const event = params.event.current()
         if (event.type !== 'NODE.MOVE' || event.path.length === 0)
           return
         const tree = treeOf(params)
         const next = moveFilterNode(tree, event.path, event.delta)
+        // 挪不动（到头了，或 delta 为 0）
         if (next === tree)
           return
         const at = [...event.path.slice(0, -1), event.path[event.path.length - 1]! + event.delta]
         const node = filterNodeAt(next, at)!
         const key = filterNodeKey(node, at)
         params.context.set('value', next)
+        // 只有条件才播报，挪的是子组不播报
         if (!isFilterGroup(node))
           params.context.set('announcement', filterBuilderTranslations(params.prop).moved(numberFilterConditions(next).get(key) ?? 0))
         focusLater(params, { key, target: 'condition' })
       },
+      // 换条件的字段：先忘掉旧字段下的输入与来源，再按新字段调整运算符与操作数
       setField: (params) => {
         const event = params.event.current()
         if (event.type !== 'FIELD.SET')
@@ -277,18 +293,21 @@ export const filterBuilderMachine = createMachine({
           forget(params, filterNodeKey(node, event.path))
         editCondition(params, event.path, condition => changeFilterField(condition, event.field, fieldsOf(params.prop)))
       },
+      // 换运算符：清掉这个条件记着的原始数字文字，操作数随运算符换形
       setOperator: (params) => {
         const event = params.event.current()
         if (event.type !== 'OPERATOR.SET')
           return
         const fields = fieldsOf(params.prop)
         const node = filterNodeAt(treeOf(params), event.path)
+        // 目标是条件才清（组没有输入记录）
         if (node && !isFilterGroup(node)) {
           const key = filterNodeKey(node, event.path)
           params.context.set('inputs', Object.fromEntries(Object.entries(params.context.get('inputs')).filter(([name]) => !name.startsWith(`${key}#`))))
         }
         editCondition(params, event.path, condition => changeFilterOperator(condition, event.operator, fields.find(field => field.name === condition.field)))
       },
+      // 改条件的操作数
       setOperand: (params) => {
         const event = params.event.current()
         if (event.type === 'OPERAND.SET')
@@ -300,15 +319,18 @@ export const filterBuilderMachine = createMachine({
         if (event.type !== 'NUMBER.INPUT')
           return
         const node = filterNodeAt(treeOf(params), event.path)
+        // 路径不是条件：忽略
         if (!node || isFilterGroup(node))
           return
         const key = filterNodeKey(node, event.path)
         params.context.set('inputs', { ...params.context.get('inputs'), [`${key}#${event.index}`]: event.text })
         const text = event.text.trim()
         const number = text === '' ? null : Number(text)
+        // 读不成数字：只记了文字，不改操作数
         if (number !== null && Number.isNaN(number))
           return
         editCondition(params, event.path, (condition) => {
+          // 不是区间：整个操作数就是这个数
           if (filterOperandShape(condition.operator) !== 'range')
             return changeFilterOperand(condition, number ?? undefined)
           const bounds = Array.isArray(condition.value) ? condition.value.slice(0, 2) : []
@@ -317,6 +339,7 @@ export const filterBuilderMachine = createMachine({
           return changeFilterOperand(condition, range.every(item => item === null) ? undefined : range)
         })
       },
+      // 切换操作数来源（字面值 / 参数）：记下来源，清掉旧的输入文字与操作数
       setSource: (params) => {
         const event = params.event.current()
         if (event.type !== 'SOURCE.SET')
@@ -329,13 +352,16 @@ export const filterBuilderMachine = createMachine({
         params.context.set('inputs', Object.fromEntries(Object.entries(params.context.get('inputs')).filter(([name]) => !name.startsWith(`${key}#`))))
         editCondition(params, event.path, condition => changeFilterOperand(condition, undefined))
       },
+      // 开关忽略大小写：关掉时直接去掉这个字段，而不是写成 false
       setIgnoreCase: (params) => {
         const event = params.event.current()
         if (event.type !== 'IGNORE_CASE.SET')
           return
         editCondition(params, event.path, (condition) => {
+          // 打开：已经是 true 就不改
           if (event.value)
             return condition.ignoreCase ? condition : { ...condition, ignoreCase: true }
+          // 关闭：本来就没有这个字段就不改
           if (!('ignoreCase' in condition))
             return condition
           const { ignoreCase: _drop, ...rest } = condition

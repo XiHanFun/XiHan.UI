@@ -46,6 +46,7 @@ export interface ModalSurface<S extends DialogSchema | DrawerSchema, Api> extend
   presence: TitleDescriptionPresence
 }
 
+/** 对话框与抽屉共用的模态面板上下文：建浮层资源、确认挂起状态与机器，返回 connect 出的 api 与各节点引用。 */
 export function useModalSurface<S extends DialogSchema | DrawerSchema, Api>(options: ModalSurfaceOptions<S, Api>): ModalSurface<S, Api> {
   const { props, container } = options
   const idGenerator = useReactIdGenerator()
@@ -77,6 +78,7 @@ export function useModalSurface<S extends DialogSchema | DrawerSchema, Api>(opti
     surfaces: () => [backdropRef.current].filter(Boolean) as Element[],
     additionalExitNodes: () => [backdropRef.current],
     container,
+    // 机器建好时告诉它到哪里取内容节点；这类面板没有触发钮锚点，也没有额外的层内分支
     refs: (service) => {
       service.refs.set('getContentEl', () => contentRef.current)
       service.refs.set('getTriggerEl', () => null)
@@ -110,6 +112,7 @@ export function useModalSurface<S extends DialogSchema | DrawerSchema, Api>(opti
     onConfirmError: details => actionsRef.current?.onConfirmError?.(details),
     onCancelPress: () => { actionsRef.current?.onCancelPress?.() },
     pending,
+    // 确认挂起状态变化：同时写进 ref 与 state
     onPendingChange: (next) => {
       // ref 同步落位，props 记忆当场作废：机器下一次读 props 立刻看到拦截态
       pendingRef.current = next

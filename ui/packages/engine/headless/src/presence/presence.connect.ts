@@ -24,9 +24,12 @@ export function connectPresence<T extends PropTypes>(
   const unmountOnExit = props.unmountOnExit ?? true
   return {
     present,
+    // 内容挂不挂：可见时一定挂；还没在场过且开了 lazyMount 就不挂；退场后是否保留看 unmountOnExit
     isContentMounted: (visible, mountedOnce) => {
+      // 在场，或退场还没播完：内容必须在
       if (visible)
         return true
+      // 懒挂载且从没在场过：先不挂
       if (lazyMount && !mountedOnce)
         return false
       return !unmountOnExit

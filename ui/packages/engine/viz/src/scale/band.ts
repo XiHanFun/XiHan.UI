@@ -27,6 +27,7 @@ function indexKeys<K extends CategoryKey>(domain: readonly K[]): Map<K, number> 
   const index = new Map<K, number>()
   domain.forEach((key, i) => {
     const first = index.get(key)
+    // 键重复
     if (first !== undefined)
       throw new VizError('XH_VIZ_DUPLICATE_KEY', '类目定义域里有重复的键', { key, first, duplicate: i })
     index.set(key, i)
@@ -34,16 +35,20 @@ function indexKeys<K extends CategoryKey>(domain: readonly K[]): Map<K, number> 
   return index
 }
 
+/** 校验参数在 [0, max] 内，返回原值。 */
 function unit(name: string, value: number, max: number): number {
+  // 越界
   if (!(value >= 0 && value <= max))
     throw invalidArgument(`${name} 必须在 [0, ${max}] 内`, { [name]: value })
   return value
 }
 
+/** 建类目比例尺：band 每个类目占一个带；point 是带宽为 0 的点，落在步长的中间。 */
 function createBand<K extends CategoryKey>(kind: 'band' | 'point', options: BandScaleOptions<K>): BandScale<K> {
   const domain = Object.freeze((options.domain ?? []).slice())
   const range = Object.freeze((options.range ?? [0, 1]).slice()) as readonly [number, number]
   const [r0, r1] = range
+  // 值域必须是两个有限数
   if (range.length !== 2 || !Number.isFinite(r0) || !Number.isFinite(r1))
     throw invalidArgument('类目比例尺的值域必须是 [起点, 终点] 两个有限数', { range })
   const paddingInner = unit('paddingInner', options.paddingInner ?? 0, 1)
@@ -57,10 +62,12 @@ function createBand<K extends CategoryKey>(kind: 'band' | 'point', options: Band
   let start = reverse ? r1 : r0
   const stop = reverse ? r0 : r1
   let step = (stop - start) / Math.max(1, n - paddingInner + paddingOuter * 2)
+  // round 为 true 时步长取整，像素对齐
   if (round)
     step = Math.floor(step)
   start += (stop - start - step * (n - paddingInner)) * align
   let bandwidth = step * (1 - paddingInner)
+  // round 为 true 时起点与带宽也取整
   if (round) {
     start = Math.round(start)
     bandwidth = Math.round(bandwidth)
@@ -76,16 +83,20 @@ function createBand<K extends CategoryKey>(kind: 'band' | 'point', options: Band
     bandwidth: kind === 'point' ? 0 : bandwidth,
     step,
     index: key => index.get(key) ?? -1,
+    // 类目 → 带的起点像素；不在定义域里时为 undefined
     map(key: K): number | undefined {
       const i = index.get(key)
       return i === undefined ? undefined : start + step * slotOf(i) + offset
     },
+    // 像素 → 落在哪个类目的格子里；落在所有格子之外时为 undefined
     invert(pixel: number): K | undefined {
+      // 没有类目、步长不为正、或像素不是有限数：反查不出
       if (n === 0 || !(step > 0) || !Number.isFinite(pixel))
         return undefined
       // 格子以带中心为中点、宽一个 step
       const firstCenter = start + bandwidth / 2
       const slot = Math.floor((pixel - (firstCenter - step / 2)) / step)
+      // 像素落在所有格子之外
       if (slot < 0 || slot >= n)
         return undefined
       return domain[slotOf(slot)]
@@ -121,6 +132,7 @@ export interface OrdinalScaleOptions<K extends CategoryKey, R> {
 export function scaleOrdinal<K extends CategoryKey, R>(options: OrdinalScaleOptions<K, R>): OrdinalScale<K, R> {
   const domain = Object.freeze(options.domain.slice())
   const range = Object.freeze(options.range.slice())
+  // 值域比定义域短：不循环复用
   if (range.length < domain.length)
     throw invalidArgument('序数比例尺的值域比定义域短；不循环复用值', { domain, range })
   const index = indexKeys(domain)
@@ -128,6 +140,7 @@ export function scaleOrdinal<K extends CategoryKey, R>(options: OrdinalScaleOpti
     kind: 'ordinal',
     domain,
     range,
+    // 取这个键对应位置的值；不在定义域里时为 undefined
     map(key: K): R | undefined {
       const i = index.get(key)
       return i === undefined ? undefined : range[i]

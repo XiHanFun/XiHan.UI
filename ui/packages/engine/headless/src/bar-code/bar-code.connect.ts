@@ -27,15 +27,19 @@ const FORMATS: ReadonlySet<string> = new Set<string>(BAR_CODE_FORMATS)
  * checkBarCodeValue('ean13', '4006381333932') // { code: 'invalid-check-digit', expected: 1, actual: 2 }
  */
 export function checkBarCodeValue(format: BarCodeFormat, value: string, options: BarEncodeOptions = {}): BarCodeValueIssue | undefined {
+  // 不认识的码制
   if (!FORMATS.has(format))
     return { code: 'unknown-format' }
+  // 空内容不算错误
   if (value === '')
     return undefined
+  // 真编码一遍来检验；编码器抛的值错误转成问题描述返回
   try {
     barEncode(format, value, options)
     return undefined
   }
   catch (cause) {
+    // 不是内容问题的异常：原样抛出
     if (cause instanceof BarValueError)
       return cause.issue
     throw cause
@@ -95,7 +99,9 @@ function barRect(x: number, y: number, w: number, h: number): string {
 
 /** 这根条（模块区间 [at, at + w)）是否整根落在某段守卫区间里。 */
 function inGuard(symbol: BarSymbol, at: number, w: number): boolean {
+  // 逐段核对守卫区间
   for (const [start, end] of symbol.guards) {
+    // 整根条都落在这一段里才算
     if (at >= start && at + w <= end)
       return true
   }
@@ -153,13 +159,18 @@ export function connectBarCode<T extends PropTypes>(
     error = `不认识的码制「${String(format)}」，只认 ${[...FORMATS].join(' / ')}`
   }
   else {
+    // gs1 只对 code128 有意义：别的码制给了会被忽略，并告警
     if (props.gs1 === true && format !== 'code128')
       warnIgnored(format, 'gs1', 'code128')
+    // checksum 只对 code39 有意义
     if (props.checksum !== undefined && format !== 'code39')
       warnIgnored(format, 'checksum', 'code39')
+    // bearerBars 只对 itf14 有意义
     if (props.bearerBars !== undefined && format !== 'itf14')
       warnIgnored(format, 'bearerBars', 'itf14')
+    // 空内容不编码：保持 empty 态
     if (value !== '') {
+      // 编码失败不外抛：落 error 态并记下原因
       try {
         symbol = barEncode(format, value, { gs1: props.gs1, checksum: props.checksum })
         state = 'ready'
@@ -190,16 +201,20 @@ export function connectBarCode<T extends PropTypes>(
 
   let path = ''
   let text = EMPTY_TEXT
+  // 有符号才排几何：承载条、条与人读文字
   if (symbol) {
     const segments: string[] = []
     const top = bearerHeight
+    // itf14 的上下两根承载条，铺满整个宽度
     if (bearer) {
       segments.push(barRect(0, 0, pixelWidth, bearerHeight))
       segments.push(barRect(0, top + height, pixelWidth, bearerHeight))
     }
     let at = 0
+    // runs 是条空交替的宽度序列：逐段累加横向位置
     for (let i = 0; i < symbol.runs.length; i++) {
       const w = symbol.runs[i]!
+      // 偶数位是条，要画；奇数位是空，只推进位置
       if (i % 2 === 0) {
         const h = inGuard(symbol, at, w) ? height + GUARD_EXTENSION * barWidth : height
         segments.push(barRect((margin + at) * barWidth, top, w * barWidth, h))

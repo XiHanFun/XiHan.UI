@@ -67,19 +67,23 @@ function outlineTexts(own?: Partial<DesignerOutlineTranslations>): DesignerOutli
  * 适配器只给了 canMove、move 之一时抛 TypeError。
  */
 export function createOutlinePanel<Ctx>(adapter: DesignerOutlineAdapter<Ctx>, options: DesignerOutlinePanelOptions<Ctx> = {}): DesignerPanel<Ctx> {
+  // canMove 与 move 必须成对给出
   if ((adapter.canMove === undefined) !== (adapter.move === undefined))
     throw new TypeError('[xh] createOutlinePanel: adapter.canMove and adapter.move must be given together')
   const region: DesignerFrameRegion = {
     name: 'outline',
     position: 'start',
     ...options.region,
+    // 标题读的时候现取，跟着语言变
     get title() {
       return outlineTexts(options.translations?.()).title
     },
+    // 帮助同样读的时候现取
     get help() {
       return outlineTexts(options.translations?.()).help
     },
   }
+  // 为一个设计器建一份面板：造无头的页面结构元素，把选中、标出、删除、挪动转给适配器，返回随上下文刷新的 update 与撤掉时的 destroy
   const create = (context: Ctx): DesignerPanelInstance<Ctx> => {
     defineDesignerShellElement('xh-designer-outline', XhDesignerOutlineElement)
     const element = document.createElement('xh-designer-outline')
@@ -90,33 +94,39 @@ export function createOutlinePanel<Ctx>(adapter: DesignerOutlineAdapter<Ctx>, op
     let nodesKey: string | undefined
     let selectionKey: string | undefined
     let translationsKey: string | undefined
+    // 标出某一行：与上次相同不重复交给适配器
     const highlight = (id: string | null): void => {
       if (id === highlighted)
         return
       highlighted = id
       adapter.highlight(current, id)
     }
+    // 此刻能不能这样挪：适配器没给 canMove 就一律不能
     const allowMove = (move: DesignerOutlineMove): boolean => adapter.canMove?.(current, move) ?? false
     element.addEventListener('node-select', event => adapter.select(current, (event as DesignerOutlineEventMap['node-select']).detail.ids))
     element.addEventListener('node-highlight', event => highlight((event as DesignerOutlineEventMap['node-highlight']).detail.id))
     element.addEventListener('node-delete', event => adapter.remove(current, (event as DesignerOutlineEventMap['node-delete']).detail.ids))
     element.addEventListener('node-move', event => adapter.move?.(current, (event as DesignerOutlineEventMap['node-move']).detail))
+    // 刷新：记下最新上下文，文案、节点、选中变了才赋给元素；同步只读与能否拖动（只读或适配器不支持挪动就不能拖）
     const update = (next: Ctx): void => {
       current = next
       const own = options.translations?.()
       const nextTranslationsKey = JSON.stringify(own ?? null)
+      // 文案变了才重设
       if (nextTranslationsKey !== translationsKey) {
         translationsKey = nextTranslationsKey
         element.translations = own
       }
       const nodes = adapter.nodes(next)
       const nextNodesKey = JSON.stringify(nodes)
+      // 节点变了才重设
       if (nextNodesKey !== nodesKey) {
         nodesKey = nextNodesKey
         element.nodes = nodes
       }
       const selection = adapter.selection(next)
       const nextSelectionKey = JSON.stringify(selection)
+      // 选中变了才重设
       if (nextSelectionKey !== selectionKey) {
         selectionKey = nextSelectionKey
         element.selection = selection
@@ -129,6 +139,7 @@ export function createOutlinePanel<Ctx>(adapter: DesignerOutlineAdapter<Ctx>, op
     return {
       element,
       update,
+      // 面板撤掉时取消标出
       destroy: () => highlight(null),
     }
   }

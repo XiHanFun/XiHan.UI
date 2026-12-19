@@ -42,6 +42,7 @@ function itemStructure(meta: AnchorNodeMeta): AnchorNode {
  * 只铺一层：嵌套目录手写结构。没有条目时什么都不铺。
  */
 export function anchorStructure(model: Pick<AnchorApi, 'collection'>): AnchorNode[] {
+  // 没有目录数据：什么都不铺
   if (model.collection.length === 0)
     return []
   return [{

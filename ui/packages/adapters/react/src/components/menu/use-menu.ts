@@ -36,6 +36,7 @@ export interface MenuContext extends OverlayWiring {
   tree: MenuTreeNode
 }
 
+/** 建立一层菜单的运行环境：逻辑树节点、浮层层栈登记与 menu 机器服务；给了 treeParent 就把本层挂到父层的逻辑树下。 */
 function useMenuImpl(props: MenuSchema['props'], treeParent?: MenuTreeNode): MenuContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -44,6 +45,7 @@ function useMenuImpl(props: MenuSchema['props'], treeParent?: MenuTreeNode): Men
   const contentRef = useRef<HTMLElement | null>(null)
   const serviceRef = useRef<Service<MenuSchema> | null>(null)
   const latestProps = useLatest(props)
+  // 逻辑树节点：父子菜单间的选中上报与悬停区域汇总都经它，根层才对外通知 onItemSelect
   const tree = useMemo(() => createMenuTreeNode({
     getPositioner: () => positionerRef.current,
     isOpen: () => serviceRef.current?.state.get() === 'open',
@@ -76,6 +78,7 @@ function useMenuImpl(props: MenuSchema['props'], treeParent?: MenuTreeNode): Men
     isOpen: () => serviceRef.current?.state.get() === 'open',
     layer,
     node: () => contentRef.current,
+    // 机器创建时调用：把定位引擎与取各节点的函数交给机器
     refs: (service) => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())
@@ -86,6 +89,7 @@ function useMenuImpl(props: MenuSchema['props'], treeParent?: MenuTreeNode): Men
     },
   })
 
+  // 子菜单的选中改走逻辑树上报，根菜单照旧直接通知
   const service = useMachine(menuMachine, () => treeParent ? { ...props, onItemSelect: tree.select } : props, {
     fieldset: useFieldsetDisabled,
     host: triggerRef,

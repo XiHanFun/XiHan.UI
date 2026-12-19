@@ -50,14 +50,17 @@ function kernelOptions(p: MachineParams, onChange: () => void): VirtualizerKerne
  * 值没变就不写：内核每被问一次就产出一批新对象。
  */
 function publishSnapshot(p: MachineParams, kernel: VirtualizerKernel): void {
+  // 内核已被换掉或清空（停机后的残响回调）：忽略
   if (p.refs.get('getVirtualizer')() !== kernel)
     return
   const next = kernel.read()
+  // 快照有变化才写入
   if (!virtualizerSnapshotEqual(next, p.context.get('snapshot')))
     p.context.set('snapshot', next)
 
   const scrolling = p.state.get() === 'scrolling'
   const kernelScrolling = kernel.isScrolling()
+  // 内核的滚动态与机器状态不一致：送事件把状态拉齐
   if (kernelScrolling !== scrolling)
     p.send({ type: kernelScrolling ? 'SCROLL.START' : 'SCROLL.END' })
 }
@@ -122,9 +125,11 @@ export const virtualizerMachine = createMachine({
     )
   },
   states: {
+    // 没在滚：内核报告开始滚动就转入 scrolling
     idle: {
       on: { 'SCROLL.START': { target: 'scrolling' } },
     },
+    // 手在滚：内核报告停手（静默一小段时间后）就回到 idle
     scrolling: {
       on: { 'SCROLL.END': { target: 'idle' } },
     },
@@ -138,6 +143,7 @@ export const virtualizerMachine = createMachine({
        */
       syncOptions: (params) => {
         const kernel = params.refs.get('getVirtualizer')()
+        // 内核还没建起来（视口节点未就位或无 DOM）：不处理
         if (!kernel)
           return
         kernel.setOptions(kernelOptions(params, () => publishSnapshot(params, kernel)))
@@ -148,6 +154,7 @@ export const virtualizerMachine = createMachine({
       /** 整份作废重排：连实测尺寸一起丢，按当下的视口尺寸与估算值重来。 */
       remeasure: (params) => {
         const kernel = params.refs.get('getVirtualizer')()
+        // 内核还没建起来：不处理
         if (!kernel)
           return
         kernel.setOptions(kernelOptions(params, () => publishSnapshot(params, kernel)))
@@ -168,6 +175,7 @@ export const virtualizerMachine = createMachine({
         let kernel: VirtualizerKernel | null = null
 
         flush(() => {
+          // 等待期间已卸载：不建内核
           if (disposed)
             return
           const viewport = refs.get('getViewportEl')()
@@ -177,6 +185,7 @@ export const virtualizerMachine = createMachine({
 
           kernel = createVirtualizerKernel(
             kernelOptions(params, () => {
+              // 内核已被清掉：不发布
               if (kernel)
                 publishSnapshot(params, kernel)
             }),

@@ -28,8 +28,10 @@ export type NormalizeProps<T extends PropTypes = PropTypes> = {
 export function createNormalizer<T extends PropTypes>(transform: (props: Dict) => Dict): NormalizeProps<T> {
   const cache = new Map<string, (props: Dict) => unknown>()
   return new Proxy({} as NormalizeProps<T>, {
+    // 任何元素名都返回同一个转换函数，按名缓存
     get(_target, key: string) {
       let fn = cache.get(key)
+      // 第一次取这个元素名才创建
       if (!fn) {
         fn = (props: Dict) => transform(props)
         cache.set(key, fn)

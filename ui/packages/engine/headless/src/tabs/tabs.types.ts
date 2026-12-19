@@ -272,9 +272,9 @@ export interface TabsSchema extends MachineSchema {
     | { type: 'TRIGGER.FOCUS', value: string }
     | { type: 'TRIGGER.NAVIGATE', value: string }
     | { type: 'LIST.BLUR' }
-    /** 按在标签上：矩形快照与起点坐标由连接层测量后传入。此时只是按住，不视为拖动。 */
     /**
-     * 从专用的拖动把手开始：按下即拖动，不再等待激活距离。
+     * 按在标签上：矩形快照与起点坐标由连接层测量后传入。此时只是按住，移动够激活距离才算拖动。
+     * activate 表示从专用的拖动把手开始：按下即拖动，不再等待激活距离。
      * 把手是不占 Tab 位的独立可触区域，意图无歧义，触屏路径也只经它。
      */
     | { type: 'TAB_DRAG.START', value: string, rects: DragRect[], origin: number, activate?: boolean, source: HTMLElement | null }
@@ -398,16 +398,16 @@ export interface TabsApi<T extends PropTypes = PropTypes> {
   getOverflowTriggerProps: () => T['button']
   getContentProps: (props: TabsContentProps) => T['element']
   /**
-   * 拖动过程的读屏播报区。视觉隐藏，文本取自 announcement。
-   * 它必须在拖动开始之前就在 DOM 上：读屏不播报后插入的节点。
-   */
-  /**
    * 标签拖动把手。触屏路径唯一的入口，不占 Tab 位。
    *
    * 常驻即可：reorderable 关闭或该标签禁用时它声明 data-disabled、也不再让出滚动，
    * 渲染不会出错。按是否可拖动决定是否渲染，会使 DOM 结构随状态变化。
    */
   getTabDragTriggerProps: (props: TabsTriggerProps) => T['element']
+  /**
+   * 拖动过程的读屏播报区。视觉隐藏，文本取自 announcement。
+   * 它必须在拖动开始之前就在 DOM 上：读屏不播报后插入的节点。
+   */
   getLiveRegionProps: () => T['element']
 }
 

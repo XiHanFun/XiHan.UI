@@ -38,10 +38,13 @@ export function createEnvSignals(win: Window | undefined = globalThis.window): E
     systemContrast: () => (more?.matches ? 'more' : 'default'),
     systemMotion: () => (reducedMotion?.matches ? 'reduce' : 'default'),
     systemTransparency: () => (reducedTransparency?.matches ? 'reduce' : 'default'),
+    // 订阅四个系统偏好（深浅色、对比度、减弱动效、减弱透明）的变化，返回取消订阅的函数
     subscribe(fn) {
+      // 宿主没有媒体查询时对应项是 null，跳过
       for (const signal of signals)
         signal?.addEventListener('change', fn)
       return () => {
+        // 取消时对同样的几项逐个解除监听
         for (const signal of signals)
           signal?.removeEventListener('change', fn)
       }

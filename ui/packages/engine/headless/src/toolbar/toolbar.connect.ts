@@ -13,6 +13,7 @@ import { toolbarOverflowTrigger } from './toolbar.overflow'
 
 const parts = toolbarAnatomy.build()
 
+/** 把工具条机器的状态投影成 api：先算朝向、禁用与收纳等派生值，再产出根、分组、条目、分隔线与「更多」钮的属性。 */
 export function connectToolbar<T extends PropTypes>(
   service: Service<ToolbarSchema>,
   normalize: NormalizeProps<T>,
@@ -67,11 +68,13 @@ export function connectToolbar<T extends PropTypes>(
   /** 把焦点交给停靠点，锚点随之移过去。 */
   const land = (target: HTMLElement, trigger: HTMLElement | null): void => {
     focusItem(target)
+    // 落在「更多」钮上：锚点交给它；落在条目上：锚点换成该条目
     if (target === trigger) {
       send({ type: 'OVERFLOW_TRIGGER.FOCUS' })
       return
     }
     const next = itemValue(target)
+    // 取不到条目身份就不上报锚点
     if (next != null)
       send({ type: 'ITEM.FOCUS', value: next })
   }
@@ -79,10 +82,11 @@ export function connectToolbar<T extends PropTypes>(
   /**
    * 方向键落点：起点用锚点，终点用事件那一刻的活 DOM 算。
    * axis 取 orientation：另一轴的方向键放行给页面滚动与读屏。
-   * 返回 null 表示这个键不归导航管，此时绝不 preventDefault；带修饰键的组合一律返回 null。
+   * 不归导航管的键（带修饰键的组合都算）原样放行，绝不 preventDefault。
    */
   const navigate = (container: HTMLElement, event: KeyboardEvent): void => {
     const intent = navIntentFromKey(event, { axis: orientation, dir })
+    // 这个键不归导航管：放行给页面滚动与读屏，不拦截
     if (!intent)
       return
     event.preventDefault()
@@ -90,6 +94,7 @@ export function connectToolbar<T extends PropTypes>(
     const trigger = toolbarOverflowTrigger(container)
     // 禁用条目自动跳过，但它仍能当起点
     const next = stepIndex(list.length, anchorIndex(list, trigger), intent, { loop, skip: i => isItemDisabled(list[i]!) })
+    // 找得到落点才移动焦点；找不到（如全部禁用）就留在原处
     if (next >= 0)
       land(list[next]!, trigger)
   }
@@ -119,10 +124,12 @@ export function connectToolbar<T extends PropTypes>(
       // 键盘全在 root 上收口，条目只管声明自己。
       // 条目自己处理过的键（菜单触发器用上下键展开菜单）已经 preventDefault，工具条只认没人认领的方向键
       'onKeyDown': (event: KeyboardEvent) => {
+        // 整条禁用，或键已被条目自己处理（如菜单触发器展开菜单）：工具条不再接手
         if (toolbarDisabled || event.defaultPrevented)
           return
         navigate(event.currentTarget as HTMLElement, event)
       },
+      // 焦点从条外进来：转投给锚点条目，容器自己不占 Tab 位
       'onFocus': (event: FocusEvent) => {
         const container = event.currentTarget as HTMLElement
         // 只接管从条外进来的焦点：条内 Shift+Tab 往外退时转投会把人困在工具条里
@@ -135,8 +142,10 @@ export function connectToolbar<T extends PropTypes>(
         const anchored = list[anchorIndex(list, trigger)]
         focusItem(anchored && !isItemDisabled(anchored) ? anchored : navigateItems(list, null, 'first', { loop }))
       },
+      // 焦点离开整条工具条时清掉锚点
       'onFocusOut': (event: FocusEvent) => {
         const container = event.currentTarget as HTMLElement
+        // 焦点仍在条内（只是换了个条目）：不算离开
         if (contains(container, event.relatedTarget as Node | null))
           return
         send({ type: 'TOOLBAR.BLUR' })
@@ -218,10 +227,13 @@ export function connectToolbar<T extends PropTypes>(
       'hidden': overflowItems.length === 0 || undefined,
       'tabindex': overflowTriggerFocused ? 0 : -1,
       'onFocus': () => send({ type: 'OVERFLOW_TRIGGER.FOCUS' }),
+      // 竖排时「更多」钮是方向键走位的最后一站，在这里接住上下键
       'onKeyDown': (event: KeyboardEvent) => {
+        // 横排，或整条禁用：不接手
         if (orientation !== 'vertical' || toolbarDisabled)
           return
         const container = (event.currentTarget as HTMLElement).closest<HTMLElement>(parts.root.selector)
+        // 钮不在工具条里（找不到容器）就不走位
         if (container)
           navigate(container, event)
       },

@@ -32,6 +32,7 @@ export const emptyStateMachine = createMachine({
   states: { idle: {} },
   implementations: {
     actions: {
+      // 出现追踪放行：去掉 data-instant，之后的开幕才会播
       release: ({ context }) => context.set('instant', false),
     },
     effects: {
@@ -45,9 +46,11 @@ export const emptyStateMachine = createMachine({
         let stop: (() => void) | undefined
         flush(() => {
           queueMicrotask(() => {
+            // 已拆卸：不再追踪
             if (disposed)
               return
             const root = refs.get('getRootEl')()
+            // 没有根节点（无 DOM 的宿主）：不追踪，保持首帧直接呈现
             if (!root)
               return
             stop = trackAppearance(root, () => send({ type: 'APPEARANCE.RELEASE' }), { adopted: refs.get('adopted') })

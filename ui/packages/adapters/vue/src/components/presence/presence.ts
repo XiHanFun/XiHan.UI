@@ -29,6 +29,7 @@ export const XhPresence = defineComponent({
   emits: {
     'exit-complete': () => true,
   },
+  // 依次：并入全局配置并算出 connect 的属性；建退场闸门；记录是否变过、是否在场过；退场结束后发 exit-complete；渲染根节点与内容
   setup(props, { slots, emit }) {
     // 没有状态机，全局配置（组件级缺省）在这里并进来
     const configured = withXhConfig('presence', props)
@@ -50,12 +51,14 @@ export const XhPresence = defineComponent({
     const moved = ref(false)
     watch(() => api.value.present, (present) => {
       moved.value = true
+      // 进过场：此后 lazyMount 不再拦内容
       if (present)
         mountedOnce.value = true
     })
 
     // 退场播完、这一帧把内容撤下之后才通知：等渲染提交再发
     watch(visible, (now, before) => {
+      // 刚由可见变为不可见：退场已播完、内容已撤下，发 exit-complete
       if (before && !now)
         emit('exit-complete')
     }, { flush: 'post' })

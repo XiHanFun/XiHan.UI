@@ -215,6 +215,7 @@ export interface XhFormFieldGroupProps<TValues = FormValues, P extends FormField
   children?: SlotChildren<FormFieldGroupSlotProps<TValues, P>>
 }
 
+/** 字段容器：把字段路径与值端口经上下文交给后代，渲染带校验状态的容器，并向 children 暴露该字段的值、错误与写入方法。 */
 export function XhFormFieldGroup<TValues = FormValues, P extends FormFieldPath<TValues> = FormFieldPath<TValues>>({
   name: field,
   span,
@@ -254,6 +255,7 @@ export interface XhFormErrorSummaryProps extends Omit<ComponentPropsWithRef<'div
   children?: SlotChildren<FormErrorSummarySlotProps>
 }
 
+/** 错误摘要：提交失败后露面，children 拿到错误表、出错字段名与条数。 */
 export function XhFormErrorSummary({ children, ...rest }: XhFormErrorSummaryProps): ReactNode {
   const api = useFormContext().api
   return (
@@ -298,6 +300,7 @@ export function XhFormErrorSummaryItem<TValues = FormValues, P extends FormField
 
 export interface XhFormSubmitTriggerProps extends ComponentPropsWithRef<'button'> {}
 
+/** 提交按钮：渲染原生提交键，点击经 form 的提交事件进入机器。 */
 export function XhFormSubmitTrigger({ children, ...rest }: XhFormSubmitTriggerProps): ReactNode {
   const api = useFormContext().api
   return (
@@ -309,6 +312,7 @@ export function XhFormSubmitTrigger({ children, ...rest }: XhFormSubmitTriggerPr
 
 export interface XhFormResetTriggerProps extends ComponentPropsWithRef<'button'> {}
 
+/** 重置按钮：渲染原生重置键，点击经 form 的重置事件进入机器。 */
 export function XhFormResetTrigger({ children, ...rest }: XhFormResetTriggerProps): ReactNode {
   const api = useFormContext().api
   return (

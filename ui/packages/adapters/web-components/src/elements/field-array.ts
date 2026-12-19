@@ -144,6 +144,7 @@ export class XhFieldArrayElement extends XhElement {
     },
   )
 
+  /** 汇总机器要的 props：字段给的控件状态与宿主属性。 */
   private machineProps(): Partial<FieldArraySchema['props']> {
     const control = this.resolveControlState({
       disabled: this.disabled,
@@ -180,6 +181,7 @@ export class XhFieldArrayElement extends XhElement {
 
   /** 命令式入口共用的取法；状态机在进入文档（hostConnected）后才建立，未建立则抛错。 */
   private commands(): FieldArrayApi {
+    // 机器还没建立（元素没进文档）：抛错
     if (!this.ctrl.service)
       throw new Error('[xh] <xh-field-array> 还没进文档，命令式接口此时不可用')
     return connectFieldArray(this.ctrl.service, wcNormalize)
@@ -223,6 +225,7 @@ export class XhFieldArrayElement extends XhElement {
   /** 元素代填的文字：首次见到该节点时若已有内容则归作者，之后不再改写。 */
   private readonly ownsText = createOwnedText()
 
+  /** 把状态投到各部件上：先根、表格、表头与新增把手，再逐行接行内部件。 */
   protected wire(): void {
     const form = this.closest('xh-form') as FormHost | null
     this.ctrl.service.refs.set('form', form?.[FORM_SERVICE] ?? null)
@@ -234,6 +237,7 @@ export class XhFieldArrayElement extends XhElement {
     if (tableEl)
       this.spreader.spread(tableEl, this.withAuthoredName(tableEl, api.getTableProps()))
     this.put('header', api.getHeaderProps())
+    // 列头按 value 属性对应列配置；配置里给了 label 才由库填文字
     for (const el of this.getParts('column-header')) {
       const value = el.getAttribute('value') ?? ''
       this.spreader.spread(el, api.getColumnHeaderProps({ value }))
@@ -247,6 +251,7 @@ export class XhFieldArrayElement extends XhElement {
     this.getParts('item').forEach((el, position) => {
       const item: FieldArrayItemProps = { index: declaredIndex(el, position) }
       this.spreader.spread(el, api.getItemProps(item))
+      // 行内各部件按身份逐个接线：行号、内容、单元格、行尾区、删除、拖动、上移、下移
       for (const label of this.partsIn(el, 'item-label'))
         this.spreader.spread(label, api.getItemLabelProps(item))
       for (const content of this.partsIn(el, 'item-content'))
@@ -257,6 +262,7 @@ export class XhFieldArrayElement extends XhElement {
         this.spreader.spread(action, api.getItemActionProps(item))
       for (const trigger of this.partsIn(el, 'item-delete-trigger'))
         this.spreader.spread(trigger, api.getItemDeleteTriggerProps(item))
+      // 拖动把手：不换序时收起
       for (const trigger of this.partsIn(el, 'item-drag-trigger')) {
         this.spreader.spread(trigger, api.getItemDragTriggerProps(item))
         this.setPartHidden(trigger, !api.reorderable)

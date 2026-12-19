@@ -14,6 +14,7 @@ import { clipboardAnatomy } from './clipboard.anatomy'
 
 const parts = clipboardAnatomy.build()
 
+/** 剪贴板的 connect：算出状态、禁用与播报文字，再产出各部件的属性与事件。 */
 export function connectClipboard<T extends PropTypes>(
   service: Service<ClipboardSchema>,
   normalize: NormalizeProps<T>,

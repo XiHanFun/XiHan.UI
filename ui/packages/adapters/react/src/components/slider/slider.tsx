@@ -22,6 +22,7 @@ import { useSlider } from './use-slider'
 
 type SliderProps = SliderSchema['props']
 
+/** 空函数，给没有变更出口的影子输入占住 onChange。 */
 function noop(): void {}
 
 /** 函数式 children 的载荷：当前值、逐个滑块的状态、已选区间与拖动标记，以及整份改值与单个滑块改值。 */
@@ -85,6 +86,7 @@ export interface XhSliderRootProps extends RootElementProps {
   children?: SlotChildren<SliderRootSlotProps>
 }
 
+/** 滑块根：把表单控件属性交给机器，铺根节点；有 children 就当函数式插槽调用，否则铺标准结构。 */
 export function XhSliderRoot({
   label,
   ariaLabel,
@@ -115,6 +117,7 @@ export function XhSliderRoot({
   children,
   ...rest
 }: XhSliderRootProps): ReactNode {
+  // 先合并字段 / fieldset 带来的禁用等状态，再建机器
   const ctx = useSlider(useFormControlProps({
     ariaLabel,
     value,
@@ -172,6 +175,7 @@ XhSliderRoot.xhEvents = ['value-change', 'value-change-end'] as const
 
 export interface XhSliderLabelProps extends ComponentPropsWithRef<'label'> {}
 
+/** 标题：渲出来就向根登记，拇指的 aria-labelledby 才会指过来。 */
 export function XhSliderLabel({ children, ...rest }: XhSliderLabelProps): ReactNode {
   const ctx = useSliderContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
@@ -215,6 +219,7 @@ export function XhSliderTrack({ children, ...rest }: XhSliderTrackProps): ReactN
 
 export interface XhSliderRangeProps extends ComponentPropsWithRef<'div'> {}
 
+/** 已选区间：轨道上两端拇指之间（单拇指时是起点到拇指）的填充段。 */
 export function XhSliderRange({ children, ...rest }: XhSliderRangeProps): ReactNode {
   const ctx = useSliderContext()
   return (
@@ -252,6 +257,7 @@ export interface XhSliderThumbProps extends ComponentPropsWithRef<'div'> {
   index?: number | string
 }
 
+/** 拇指：index 指明它是第几个值，多拇指时必须逐个写明；字段的标题与说明接到它身上。 */
 export function XhSliderThumb({ index = 0, children, ...rest }: XhSliderThumbProps): ReactNode {
   const ctx = useSliderContext()
   const at = normalizeItemIndex(index)
@@ -321,8 +327,10 @@ const SLIDER_PARTS = {
 /** 刻度组自己按 marks 铺圆点与文案，铺结构时去掉这两格。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 没有 part 的节点不是部件：原样保留
     if (!('part' in node))
       return [node]
+    // 刻度的圆点与文案由刻度组自己铺：这里去掉
     if (node.part === 'tick' || node.part === 'tick-label')
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]

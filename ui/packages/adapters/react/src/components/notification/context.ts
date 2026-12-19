@@ -37,8 +37,10 @@ const itemCtx = createStrictContext<NotificationItemContext>('[xh] Notification 
 export const NotificationProvider = Ctx
 export const NotificationItemProvider = itemCtx.context
 
+/** 取通知队列的上下文；不在 XhNotificationRoot 里使用就报错。 */
 export function useNotificationContext(): NotificationContext {
   const ctx = useContext(Ctx)
+  // 上面没有根部件：用法错误，直接报错
   if (!ctx)
     throw new Error('[xh] XhNotification 的部件要放在 XhNotificationRoot 里')
   return ctx

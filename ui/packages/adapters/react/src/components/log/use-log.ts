@@ -49,6 +49,7 @@ export function useLog(
   const bound = useRef<[Element | null, Element | null]>([null, null])
   useEffect(() => {
     const next: [Element | null, Element | null] = [viewportRef.current, contentRef.current]
+    // 视口与内容节点都没换：粘底句柄不用重绑
     if (next[0] === bound.current[0] && next[1] === bound.current[1])
       return
     bound.current = next

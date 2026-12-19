@@ -12,6 +12,7 @@ const { createMachine } = setup<InfiniteScrollSchema>()
 
 /** 由两个开关算出该落在哪一段：关掉优先于取数中。 */
 export function resolveInfiniteScrollPhase(disabled: boolean | undefined, loading: boolean | undefined): InfiniteScrollPhase {
+  // 关掉优先于取数中
   if (disabled)
     return 'paused'
   return loading ? 'loading' : 'idle'
@@ -38,6 +39,7 @@ export const infiniteScrollMachine = createMachine({
     track([() => prop('disabled'), () => prop('loading')], () => action(['syncMode']))
   },
   on: {
+    // 宿主改了 disabled / loading：按 disabled → loading → idle 的优先级落到对应段
     'MODE.SYNC': [
       { guard: 'isPaused', target: 'paused' },
       { guard: 'isLoading', target: 'loading' },
@@ -48,6 +50,7 @@ export const infiniteScrollMachine = createMachine({
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
+    // idle：挂着哨兵观察器，哨兵进入可视区或点了按钮都只发取数意图
     idle: {
       effects: ['observeSentinel'],
       on: {
@@ -60,6 +63,7 @@ export const infiniteScrollMachine = createMachine({
     // 这两段都不挂观察器，哨兵进出可视区一律不响应。
     // 进段即松开：按住 Enter 把「取下一页」报出去、宿主随即写回 loading，按钮转原生 disabled 不会再来 keyup
     loading: { entry: ['releasePress'], effects: ['keepScrollPosition'] },
+    // paused：被关掉，不观察也不响应取数
     paused: { entry: ['releasePress'] },
   },
   implementations: {
@@ -84,6 +88,7 @@ export const infiniteScrollMachine = createMachine({
         let entry: Disposable | null = null
 
         flush(() => {
+          // 已离开 idle 或已卸载：不再建观察器
           if (disposed)
             return
           entry = createViewportEntry({
@@ -109,19 +114,24 @@ export const infiniteScrollMachine = createMachine({
        * 宿主往往在同一轮里写回 loading=false 并插入新内容，框架的 DOM 提交可能晚于状态转移，离开 loading 后再守两帧。
        */
       keepScrollPosition: ({ prop, refs, scope }) => {
+        // 只有从开头往前取数才需要保住视口
         if (prop('edge') !== 'start')
           return
         const doc = scope.getDoc()
         const win = scope.getWin()
         const target = refs.get('getTargetEl')() ?? (doc.scrollingElement as HTMLElement | null)
+        // 取不到滚动容器，或没有 MutationObserver：放弃补偿
         if (!target || typeof win.MutationObserver !== 'function')
           return
+        // 视口顶边离内容底部的距离：往前插内容时保持它不变
         let distance = target.scrollHeight - target.scrollTop
+        // 内容变了：把滚动量补到「离底部的距离不变」的位置，差不足 1px 就不动
         const restore = (): void => {
           const next = target.scrollHeight - distance
           if (Math.abs(next - target.scrollTop) >= 1)
             target.scrollTop = next
         }
+        // 用户自己滚动：重新记下离底部的距离
         const onScroll = (): void => {
           distance = target.scrollHeight - target.scrollTop
         }
@@ -135,6 +145,7 @@ export const infiniteScrollMachine = createMachine({
           scroller.removeEventListener('scroll', onScroll)
         }
         return () => {
+          // 没有 requestAnimationFrame：不再守帧，立即停止
           if (typeof win.requestAnimationFrame !== 'function') {
             stop()
             return

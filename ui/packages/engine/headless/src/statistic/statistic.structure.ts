@@ -53,16 +53,21 @@ function present(text: string | undefined): text is string {
 export function statisticStructure(options: StatisticStructureOptions = {}): StatisticNode[] {
   const slotted = (name: string): boolean => options.slotted?.(name) ?? false
   const nodes: StatisticNode[] = []
+  // 标签：写了 label 插槽用插槽，否则有文字才铺
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (present(options.label))
     nodes.push({ key: 'label', tag: 'span', part: 'label', text: options.label })
+  // 前缀只来自插槽
   if (slotted('prefix'))
     nodes.push({ key: 'prefix', tag: 'span', part: 'prefix', slot: { name: 'prefix' } })
+  // 数值：有格式化结果才铺
   if (options.valueText != null)
     nodes.push({ key: 'value', tag: 'span', part: 'value', text: options.valueText })
+  // 后缀只来自插槽
   if (slotted('suffix'))
     nodes.push({ key: 'suffix', tag: 'span', part: 'suffix', slot: { name: 'suffix' } })
+  // 涨跌：有比数文字就带文字；只给了方向则铺空部件，由皮肤按方向画箭头
   if (present(options.trendText))
     nodes.push({ key: 'trend', tag: 'span', part: 'trend', text: options.trendText })
   else if (options.trend != null)

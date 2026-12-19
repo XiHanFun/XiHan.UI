@@ -38,15 +38,19 @@ function splitLines(buffer: string, final = false): SplitResult {
   const lines: string[] = []
   let start = 0
   let i = 0
+  // 扫描缓冲，遇到行尾就切出一行
   while (i < buffer.length) {
     const ch = buffer[i]
+    // LF 行尾
     if (ch === '\n') {
       lines.push(buffer.slice(start, i))
       i += 1
       start = i
       continue
     }
+    // CR 行尾：可能是 CRLF 的前半
     if (ch === '\r') {
+      // CR 恰好在缓冲末尾且流还没结束：下一块数据可能以 \n 开头，先留在剩余里等
       if (i === buffer.length - 1 && !final)
         break
       lines.push(buffer.slice(start, i))
@@ -75,9 +79,11 @@ export async function* createSseReader(
 
   // 消费一批切好的行，产出其中完整的帧
   function* consume(lines: readonly string[]): Generator<RawFrame> {
+    // 空行结束一帧；注释行丢弃；其余按 字段:值 归入 data（多行拼接）、event 或 id
     for (const line of lines) {
       // 空行分帧，只有攒到过 data 字段才产出
       if (line === '') {
+        // 攒到过 data 才产出，只有 event / id 的空帧忽略
         if (dataLines.length > 0)
           yield { event: eventName, data: dataLines.join('\n'), id: eventId, receivedTime: now() }
         dataLines = []
@@ -96,6 +102,7 @@ export async function* createSseReader(
       // 冒号后至多去掉一个空格，其余属于载荷
       const value = raw.startsWith(' ') ? raw.slice(1) : raw
 
+      // data 行累加，event、id 取最后一次的值
       if (field === 'data')
         dataLines.push(value)
       else if (field === 'event')
@@ -106,7 +113,9 @@ export async function* createSseReader(
     }
   }
 
+  // 主循环：读一块字节、解码、切行、产出帧，读到流结束为止
   try {
+    // 每次读一块
     while (true) {
       const { done, value: chunk } = await reader.read()
       if (done) {

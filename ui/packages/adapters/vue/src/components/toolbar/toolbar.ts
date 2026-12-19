@@ -55,6 +55,7 @@ export const XhToolbarRoot = defineComponent({
 
 export const XhToolbarGroup = defineComponent({
   name: 'XhToolbarGroup',
+  // 渲染分组容器
   setup(_, { slots }) {
     const ctx = useToolbarContext()
     return () => h('div', ctx.api.value.getGroupProps(), slots.default?.())
@@ -63,6 +64,7 @@ export const XhToolbarGroup = defineComponent({
 
 export const XhToolbarSeparator = defineComponent({
   name: 'XhToolbarSeparator',
+  // 渲染分隔线
   setup() {
     const ctx = useToolbarContext()
     // 分隔线不渲染内容
@@ -80,16 +82,20 @@ export const XhToolbarItem = defineComponent({
     /** 条目渲染为哪个标签，默认 button；不自动补 type="button"，表单内需自行声明。 */
     as: { type: String, default: 'button' },
   },
+  // 条目：接条目属性与节点引用；value 变化时重报焦点锚点，卸载时上报失焦，最后按 as 渲染标签
   setup(props, { slots }) {
     const ctx = useToolbarContext()
     // 本条目持有焦点时，value 变更重报焦点条目，卸载时上报工具条失焦
     const itemEl = ref<HTMLElement | null>(null)
     watch(() => props.value, (next, prev) => {
+      // value 没变：不用重报
       if (next === prev)
         return
       const { service } = ctx
+      // 机器已停机：不再送事件
       if (service.getStatus() !== 'Started')
         return
+      // 只有本条目正持有焦点才按新值重报锚点
       if (itemEl.value && service.scope.getActiveElement() === itemEl.value)
         service.send({ type: 'ITEM.FOCUS', value: next })
     })
@@ -120,6 +126,7 @@ export const XhToolbarOverflowTrigger = defineComponent({
   name: 'XhToolbarOverflowTrigger',
   // 直通属性合到钮上，而不是落到菜单的根组件上
   inheritAttrs: false,
+  // 更多钮：作为 Menu 的触发器渲染，菜单内容由工具条机器现给，钮自己的属性与直通属性合并
   setup(_, { slots, attrs }) {
     const ctx = useToolbarContext()
     return () => h(XhMenuRoot, { ...toolbarOverflowMenuProps(ctx.service), triggerAsChild: true }, {

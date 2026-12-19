@@ -50,10 +50,12 @@ export interface ControlElement extends HTMLElement {
 
 export type ValueChange<T> = CustomEvent<{ value: T }>
 
+/** 取描述里的编辑方式，按种类收窄类型。 */
 export function controlOf<K extends PropertyControl['kind']>(context: FieldContext): Extract<PropertyControl, { kind: K }> {
   return context.descriptor.control as Extract<PropertyControl, { kind: K }>
 }
 
+/** 值换成框里的文字：没有值是空串，字符串原样，其余转成 JSON 文本。 */
 export function textOf(value: JsonValue | undefined): string {
   if (value === undefined || value === null)
     return ''
@@ -63,6 +65,7 @@ export function textOf(value: JsonValue | undefined): string {
 /** 取值不同时把占位换成「多个值」，否则用编辑方式自己的占位。 */
 export function placeholder(field: HTMLElement, context: FieldContext, own: string | undefined): void {
   const text = context.mixed ? context.translations.mixed : own
+  // 没有占位文字：撤掉属性；有且与现有不同才写
   if (text === undefined)
     field.removeAttribute('placeholder')
   else if (field.getAttribute('placeholder') !== text)

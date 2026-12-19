@@ -64,6 +64,7 @@ export function designerHistoryCommands<Ctx>(options: DesignerHistoryCommandsOpt
   return [
     {
       id: DESIGNER_HISTORY_COMMANDS.undo,
+      // 撤销的全名：有可撤销的说明就写「撤销：说明」，否则只写「撤销」
       label: (context) => {
         const label = history(context)?.undoLabel
         const t = options.translations(context)
@@ -74,15 +75,18 @@ export function designerHistoryCommands<Ctx>(options: DesignerHistoryCommandsOpt
       placement: ['toolbar'],
       shortcut: ['Mod', 'Z'],
       enabled: context => editable(context)?.canUndo ?? false,
+      // 执行撤销；真的撤销了才向读屏播报
       run: (context) => {
         const target = editable(context)
         const label = untitled(context, target?.undoLabel)
+        // 撤销没有成功（没有可撤销的，或被禁用）：不播报
         if (target?.undo())
           options.announce?.(context, options.historyTranslations(context).announceUndo(label))
       },
     },
     {
       id: DESIGNER_HISTORY_COMMANDS.redo,
+      // 重做的全名：有可重做的说明就写「重做：说明」，否则只写「重做」
       label: (context) => {
         const label = history(context)?.redoLabel
         const t = options.translations(context)
@@ -94,9 +98,11 @@ export function designerHistoryCommands<Ctx>(options: DesignerHistoryCommandsOpt
       shortcut: ['Mod', 'Shift', 'Z'],
       alternateShortcuts: [['Ctrl', 'Y']],
       enabled: context => editable(context)?.canRedo ?? false,
+      // 执行重做；真的重做了才向读屏播报
       run: (context) => {
         const target = editable(context)
         const label = untitled(context, target?.redoLabel)
+        // 重做没有成功：不播报
         if (target?.redo())
           options.announce?.(context, options.historyTranslations(context).announceRedo(label))
       },
@@ -112,6 +118,7 @@ export function designerHistoryCommands<Ctx>(options: DesignerHistoryCommandsOpt
         void options.confirm(context, { title: t.clearConfirmTitle, content: t.clearConfirmContent, okText: t.clearConfirmOk, tone: 'danger' }).then((ok) => {
           // 确认框开着的这段时间里状态可能变了：按确定那一刻重新判一次
           const target = editable(context)
+          // 没确认，或状态已变得不能清、已没有记录：不清
           if (!ok || target === undefined || target.entries.length === 0)
             return
           target.clear()

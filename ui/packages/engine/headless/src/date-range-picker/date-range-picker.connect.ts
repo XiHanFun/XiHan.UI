@@ -38,6 +38,7 @@ import {
 
 const parts = dateRangePickerAnatomy.build()
 
+/** 日期范围选择器的连接层：合并编排机与三台内嵌机器（日历、起点段位、终点段位）的状态，算出各部件属性与对外读数。 */
 export function connectDateRangePicker<T extends PropTypes>(
   services: DateRangePickerServices,
   normalize: NormalizeProps<T>,
@@ -140,10 +141,12 @@ export function connectDateRangePicker<T extends PropTypes>(
    * 这一端还没有日期时借另一端的日期，再没有用聚焦日。
    */
   const pickTime = (index: DateRangePickerEndIndex, unit: DatePickerTimeUnit, option: string): void => {
+    // 整个控件不可操作，或这一格不可选（界外、早于同日起点、被作者判为不可用）：不写值
     if (!interactive || timeItemDisabled(index, unit, option))
       return
     const next: [string, string] = [ends[0], ends[1]]
     next[index] = datePickerJoinDateTime(timeDateOf(index), timeModels[index].pick(unit, option), timeGranularity)
+    // 点的是不在编辑的那一端：先把编辑端切过去，再写值
     if (activeIndex !== index)
       send({ type: 'ACTIVE_INDEX.SET', activeIndex: index })
     send({ type: 'VALUE.SET', value: next, src: 'time' })
@@ -151,6 +154,7 @@ export function connectDateRangePicker<T extends PropTypes>(
 
   /** 改写当前编辑的一端；与现值相同时不发，免得每次聚焦都惊动一遍。 */
   const activate = (index: DateRangePickerEndIndex): void => {
+    // 已经是当前编辑端：不重复发事件
     if (activeIndex !== index)
       send({ type: 'ACTIVE_INDEX.SET', activeIndex: index })
   }
@@ -182,12 +186,14 @@ export function connectDateRangePicker<T extends PropTypes>(
     outOfRange: raw.outOfRange,
     segmentOf: raw.segmentOf,
 
+    // 段位属性：在分段输入给的属性上补换段处理，其余照搬
     getSegmentProps: (item) => {
       const base = raw.getSegmentProps(item) as Dict
       // 作者按下标还是按段名声明的都认，两条路的落点由分段输入自己算
       const type = raw.segmentOf(item)?.type
       const onKeyDown = base.onKeyDown as ((event: KeyboardEvent) => void) | undefined
       // 精度用不上的段：分段输入不挂处理器，这里也不补
+      // 这一段不存在或精度用不上（分段输入没挂键盘处理器）：原样输出
       if (type == null || onKeyDown == null)
         return normalize.element(base)
       // 值那一路仍归分段输入的处理器，敲满一段与水平方向键的换段由骨架包在它外面
@@ -257,7 +263,9 @@ export function connectDateRangePicker<T extends PropTypes>(
       'id': ids.label,
       // 段位是 div，不能用 <label for>；点标题落到首段由下面的 onClick 接管
       'data-disabled': dataAttr(disabled),
+      // 点标题：控件可用时把焦点送到首个段位
       'onClick': (event: MouseEvent) => {
+        // 禁用时点标题不聚焦
         if (!disabled)
           frame.focusFirstSegment(event.currentTarget as HTMLElement)
       },
@@ -370,6 +378,7 @@ export function connectDateRangePicker<T extends PropTypes>(
           pressed: pressed === 'clear',
           press: clearPress,
           label: label.clearTrigger,
+          // 点清空钮：清值、单独通知清空、再把焦点送回首段
           onClear: (event: MouseEvent) => {
             send({ type: 'VALUE.CLEAR' })
             // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
@@ -391,7 +400,6 @@ export function connectDateRangePicker<T extends PropTypes>(
       'data-size': prop('size'),
       'data-state': stateAttr,
       'data-placement': placement,
-      // 锚点被滚出可视区时引擎会置 hidden，样式据此收起浮层
       // 锚点被滚出可视区时引擎置 hidden，样式据此收起浮层
       'data-hidden': dataAttr(position?.hidden),
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
@@ -440,6 +448,7 @@ export function connectDateRangePicker<T extends PropTypes>(
       'onKeyDown': frame.presetGroupKeyDown,
     }),
 
+    // 快捷选项条目属性：禁用取整体禁用或该条自己禁用，选中态来自 presets 数据
     getPresetProps: ({ value: v }) => {
       const preset = presets.find(p => p.value === v)
       const presetDisabled = disabled || !!preset?.disabled
@@ -522,6 +531,7 @@ export function connectDateRangePicker<T extends PropTypes>(
       },
     }),
 
+    // 时间格属性：选中看这一端当前的时刻，禁用同 pickTime 那道门
     getTimeItemProps: ({ index, unit, value: option }) => {
       const selected = showTime && timeModels[index].selectedOf(unit) === option
       const itemDisabled = timeItemDisabled(index, unit, option)

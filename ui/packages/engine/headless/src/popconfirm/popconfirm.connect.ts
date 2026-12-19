@@ -45,6 +45,7 @@ export function connectPopconfirm<T extends PropTypes>(
   // 确认与取消都属于明确的按钮关闭，统一以 close-trigger 上报
   const gate = createConfirmGate(service, props, () => send({ type: 'CLOSE', src: 'close-trigger' }))
   const isPending = gate.isPending
+  // 程序化开合：与当前状态相同不发事件；确认事务未落定时不允许收起
   const setOpen = (next: boolean): void => {
     // 确认事务尚未落定时，程序调用与 trigger 都不能从侧门收起；取消和兑现有各自的显式出口。
     if (!next && gate.isLocked())
@@ -68,6 +69,7 @@ export function connectPopconfirm<T extends PropTypes>(
 
   return {
     open,
+    // 实时读取挂起状态，由确认闸门维护
     get pending() {
       return isPending()
     },
@@ -102,6 +104,7 @@ export function connectPopconfirm<T extends PropTypes>(
       'disabled': nativeDisabled || undefined,
       'data-disabled': dataAttr(disabled),
       ...press('trigger'),
+      // 点击触发器切换开合；禁用时不响应
       'onClick': () => {
         // 作者把这份 props 摊到非按钮节点上时原生 disabled 不生效，守卫得自己带
         if (!disabled)

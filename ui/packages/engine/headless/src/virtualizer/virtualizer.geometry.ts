@@ -91,6 +91,7 @@ export function resolveVirtualizerCount(count: number | undefined): number {
 export function resolveVirtualizerEstimate(
   estimateSize: number | ((index: number) => number) | undefined,
 ): (index: number) => number {
+  // 作者给的就是函数：原样使用
   if (typeof estimateSize === 'function')
     return estimateSize
   const fixed = typeof estimateSize === 'number' && Number.isFinite(estimateSize) ? estimateSize : 0
@@ -117,6 +118,7 @@ export function normalizeVirtualizerMetrics(metrics: VirtualizerMetrics): Virtua
  */
 function shortestLane(ends: readonly (number | null)[]): number {
   let best = 0
+  // 先挑还空着的道；都占上时挑末缘最小的，并列取道序小的
   for (let lane = 0; lane < ends.length; lane++) {
     const end = ends[lane]
     if (end == null)
@@ -147,6 +149,7 @@ export function measureVirtualizerItems(
   // 复用段的末尾就是各道当前的进度，从后往前扫，每道只认最靠后的那一条
   const laneEnds = Array.from<number | null>({ length: lanes }).fill(null)
   let seeded = 0
+  // 从复用段末尾往前找每道最靠后的一条，作为各道当前的末缘，各道都找到就停
   for (let i = items.length - 1; i >= 0 && seeded < lanes; i--) {
     const item = items[i]!
     if (item.lane < lanes && laneEnds[item.lane] == null) {
@@ -156,6 +159,7 @@ export function measureVirtualizerItems(
   }
 
   const origin = paddingStart + scrollMargin
+  // 从 from 起逐条排：放进最短的那道，起点接在该道末缘之后，尺寸取实测，没有就取估算
   for (let index = items.length; index < count; index++) {
     const lane = shortestLane(laneEnds)
     const laneEnd = laneEnds[lane]
@@ -180,16 +184,19 @@ export function virtualizerTotalSize(
   metrics: VirtualizerMetrics,
 ): number {
   const { paddingStart, paddingEnd, scrollMargin, lanes } = normalizeVirtualizerMetrics(metrics)
+  // 没有条目：总长只剩首尾内边距
   if (measurements.length === 0)
     return paddingStart + paddingEnd
 
   let end = 0
+  // 单列：最后一条的末缘就是总长
   if (lanes === 1) {
     end = measurements[measurements.length - 1]!.end
   }
   else {
     // 每道最靠后的那条才是该道的末缘，从后往前扫到各道都见过为止
     const seen = new Set<number>()
+    // 从后往前扫，每道只认最靠后的那条，取各道末缘的最大值
     for (let i = measurements.length - 1; i >= 0 && seen.size < lanes; i--) {
       const item = measurements[i]!
       if (seen.has(item.lane))
@@ -210,6 +217,7 @@ export function virtualizerTotalSize(
 function findLastStartAtOrBefore(measurements: readonly VirtualizerMeasurement[], offset: number): number {
   let low = 0
   let high = measurements.length - 1
+  // 二分：找最后一个 start 不超过 offset 的条目
   while (low <= high) {
     const middle = (low + high) >>> 1
     const start = measurements[middle]!.start
@@ -233,10 +241,12 @@ export function findVirtualizerRange(
   lanes: number,
 ): VirtualizerRange | null {
   const laneCount = resolveVirtualizerLanes(lanes)
+  // 没有条目，或视口尺寸未知（未布局 / 无 DOM）：没有可视区间
   if (measurements.length === 0 || !Number.isFinite(viewportSize) || viewportSize <= 0)
     return null
 
   const lastIndex = measurements.length - 1
+  // 条目不多于一行：全部都在窗口里
   if (measurements.length <= laneCount)
     return { startIndex: 0, endIndex: lastIndex }
 
@@ -245,6 +255,7 @@ export function findVirtualizerRange(
   let startIndex = findLastStartAtOrBefore(measurements, offset)
   let endIndex = startIndex
 
+  // 单列：从起点条目往后扫，直到条目末缘越过可视区下沿
   if (laneCount === 1) {
     while (endIndex < lastIndex && measurements[endIndex]!.end < limit)
       endIndex++
@@ -253,6 +264,7 @@ export function findVirtualizerRange(
 
   // 多列时同一下标附近的条目分散在各道上，得逐道确认都越过了边界才算扫完
   const laneEnds = Array.from<number>({ length: laneCount }).fill(0)
+  // 向后扫：直到每一道的末缘都越过可视区下沿，或扫到列表末尾
   while (endIndex < lastIndex && laneEnds.some(end => end < limit)) {
     const item = measurements[endIndex]!
     if (item.lane < laneCount)
@@ -261,6 +273,7 @@ export function findVirtualizerRange(
   }
 
   const laneStarts = Array.from<number>({ length: laneCount }).fill(limit)
+  // 向前扫：直到每一道都有条目的起点早于可视区上沿，或扫到列表开头
   while (startIndex >= 0 && laneStarts.some(start => start >= offset)) {
     const item = measurements[startIndex]!
     if (item.lane < laneCount)
@@ -304,6 +317,7 @@ export function virtualizerOffsetForItem(
   const max = Number.isFinite(maxScrollOffset) && maxScrollOffset > 0 ? maxScrollOffset : 0
 
   let resolved = align
+  // auto：目标下沿触到或越过可视区下沿就对齐末端，上沿在可视区上沿以上就对齐起点，整条已在可视区内则原地不动
   if (align === 'auto') {
     if (item.end >= offset + size)
       resolved = 'end'
@@ -314,6 +328,7 @@ export function virtualizerOffsetForItem(
   }
 
   let target = item.start
+  // 按对齐方式算目标滚动量：center 居中，end 对齐末端，其余对齐起点
   if (resolved === 'center')
     target = item.start + (item.size - size) / 2
   else if (resolved === 'end')

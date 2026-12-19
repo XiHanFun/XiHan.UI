@@ -60,8 +60,10 @@ const EMPTY_BOX: ScrollbarLayerBox = { x: 0, y: 0, width: 0, height: 0 }
  */
 export const SCROLLBAR_HOST_ATTR = 'data-xh-scrollbar'
 
+/** 给容器记一笔挂在它身上的滚动条数：大于 0 写回计数，减到 0 撤掉标记。 */
 function markHost(el: HTMLElement, delta: 1 | -1): void {
   const next = Number(el.getAttribute(SCROLLBAR_HOST_ATTR) ?? 0) + delta
+  // 还有滚动条挂着：写回新的计数；否则撤掉标记
   if (next > 0)
     el.setAttribute(SCROLLBAR_HOST_ATTR, String(next))
   else
@@ -74,8 +76,10 @@ function markHost(el: HTMLElement, delta: 1 | -1): void {
  * 直接喂给定时器会在 dev 下当场抛。
  */
 function resolveHideDelay(ms: number | undefined): number | null {
+  // 没给：用默认延时
   if (ms == null)
     return SCROLLBAR_HIDE_DELAY
+  // Infinity 等非有限值：永不收起，不排期
   if (!Number.isFinite(ms))
     return null
   return Math.max(0, ms)
@@ -94,10 +98,12 @@ function sameBox(a: ScrollbarLayerBox, b: ScrollbarLayerBox | undefined): boolea
 /** 量尺寸与写回滚动位置用到的参数子集。 */
 type MeasureParams = Pick<Params<ScrollbarSchema>, 'refs' | 'prop' | 'context'>
 
+/** 取这台机器管的轴与文字方向。 */
 function axisOf(p: Pick<Params<ScrollbarSchema>, 'prop'>): { axis: Orientation, dir: Direction | undefined } {
   return { axis: p.prop('orientation') ?? 'vertical', dir: p.prop('dir') }
 }
 
+/** 量一条轴：视口、内容、滚动量（换成从逻辑起始缘算起）与轨道长度。 */
 function measureAxis(
   scrollable: HTMLElement,
   track: HTMLElement | null,
@@ -121,6 +127,7 @@ function runMeasure(p: MeasureParams): void {
     return
   const { axis, dir } = axisOf(p)
   const next = measureAxis(scrollable, p.refs.get('getTrackEl')(), axis, dir)
+  // 量值没变就不写，免得触发无谓更新
   if (!sameMetrics(next, p.context.get('metrics')))
     p.context.set('metrics', next)
   // 贴在滚动层上的根节点按层在壳内的偏移盒定位：offset* 相对定位祖先的内边距盒，与绝对定位同一参照
@@ -131,6 +138,7 @@ function runMeasure(p: MeasureParams): void {
       width: scrollable.offsetWidth,
       height: scrollable.offsetHeight,
     }
+    // 偏移盒没变就不写
     if (!sameBox(box, p.context.get('layerBox')))
       p.context.set('layerBox', box)
   }
@@ -139,10 +147,12 @@ function runMeasure(p: MeasureParams): void {
 /** 写回滚动位置；RTL 横轴要翻回负数。 */
 function applyScroll(p: MeasureParams, offset: number): void {
   const scrollable = p.refs.get('getScrollableEl')()
+  // 容器还没挂上：无从滚动
   if (!scrollable)
     return
   const { axis, dir } = axisOf(p)
   const raw = toDomScroll(clamp(offset, 0, maxScrollOffset(p.context.get('metrics'))), { axis, dir })
+  // 竖轴写 scrollTop，横轴写 scrollLeft
   if (axis === 'vertical')
     scrollable.scrollTop = raw
   else
@@ -151,6 +161,7 @@ function applyScroll(p: MeasureParams, offset: number): void {
   runMeasure(p)
 }
 
+/** 滑块的最小长度：作者给了有限值就取（不小于 0），否则用默认。 */
 function minThumbOf(p: Pick<Params<ScrollbarSchema>, 'prop'>): number {
   const declared = p.prop('minThumbSize')
   return declared != null && Number.isFinite(declared) ? Math.max(0, declared) : SCROLL_MIN_THUMB_SIZE
@@ -159,16 +170,19 @@ function minThumbOf(p: Pick<Params<ScrollbarSchema>, 'prop'>): number {
 /** 判定"已经到头"的容差（px）：滚动量是小数，差不到一像素不算还能滚。 */
 const REACH_END_TOLERANCE = 1
 
+/** 通知回调带的明细：当前滚动量与最大滚动量。 */
 function detailsOf(p: MeasureParams): { offset: number, max: number } {
   const m = p.context.get('metrics')
   return { offset: m.scroll, max: maxScrollOffset(m) }
 }
 
 // 指针进出在四个状态里的分工不同，逐个声明。
+/** 收起或将收起时指针进入：这一档悬停露面就转 visible 并稍后重量轨道，否则只记账。 */
 const ENTER_SHOWS: Array<Transition<ScrollbarSchema>> = [
   { guard: 'showsOnHover', target: 'visible', actions: ['markPointerInside', 'measureSoon'] },
   { actions: ['markPointerInside'] },
 ]
+/** 收起或收起中收到滚动：这一档滚动露面就转 hiding 开始倒计时，否则只量、记滚动中并通知。 */
 const SCROLL_KEEPS_ALIVE: Array<Transition<ScrollbarSchema>> = [
   { guard: 'showsOnScroll', target: 'hiding', actions: ['measure', 'markScrolling', 'reportScroll'] },
   { actions: ['measure', 'markScrolling', 'reportScroll'] },
@@ -206,6 +220,7 @@ export const scrollbarMachine = createMachine({
     'SCROLL.TO': { actions: ['scrollToOffset'] },
   },
   states: {
+    // 收起：滚动条不显形。指针进入、滚动按档位决定是否露面，也可直接抓滑块进入拖动
     hidden: {
       on: {
         'POINTER.ENTER': ENTER_SHOWS,
@@ -215,14 +230,17 @@ export const scrollbarMachine = createMachine({
         'DRAG.START': { guard: 'canInteract', target: 'dragging', actions: ['startDrag'] },
       },
     },
+    // 显形：指针在场或常驻档会留着；指针离开（悬停档）或滚动停下后转 hiding 倒计时
     visible: {
       on: {
         'POINTER.ENTER': { actions: ['markPointerInside'] },
+        // 指针离开：悬停露面的档转 hiding 开始倒计时，其余档只记账
         'POINTER.LEAVE': [
           { guard: 'showsOnHover', target: 'hiding', actions: ['clearPointerInside'] },
           { actions: ['clearPointerInside'] },
         ],
         // 指针占着这块地方时滚动只记账，留在 visible：起了倒计时会当着指针的面收起
+        // 滚动：指针占着（或常驻档）就留在 visible，只量与通知；否则按档位进 hiding
         'SCROLL': [
           { guard: 'staysVisible', actions: ['measure', 'markScrolling', 'reportScroll'] },
           ...SCROLL_KEEPS_ALIVE,
@@ -230,6 +248,7 @@ export const scrollbarMachine = createMachine({
         'DRAG.START': { guard: 'canInteract', target: 'dragging', actions: ['startDrag'] },
       },
     },
+    // 收起倒计时：hideDelay 到点转 hidden；期间指针进入回 visible，滚动重新计时，抓滑块转 dragging
     hiding: {
       // 进这个态时滚动条可能是刚露出来的，轨道长度得等它真的布局完才量得到
       entry: ['measureSoon'],
@@ -239,6 +258,7 @@ export const scrollbarMachine = createMachine({
         'POINTER.ENTER': ENTER_SHOWS,
         'POINTER.LEAVE': { actions: ['clearPointerInside'] },
         // reenter 强制重挂计时器，把倒计时推倒重来
+        // 滚动：这一档滚动露面就重新倒计时，否则只量与通知
         'SCROLL': [
           { guard: 'showsOnScroll', target: 'hiding', reenter: true, actions: ['measure', 'markScrolling', 'reportScroll'] },
           { actions: ['measure', 'markScrolling', 'reportScroll'] },
@@ -246,6 +266,7 @@ export const scrollbarMachine = createMachine({
         'DRAG.START': { guard: 'canInteract', target: 'dragging', actions: ['startDrag'] },
       },
     },
+    // 拖动滑块：指针会话跟手，松手后按指针是否还在场回 visible 或进 hiding
     dragging: {
       effects: ['trackPointer'],
       on: {
@@ -267,8 +288,10 @@ export const scrollbarMachine = createMachine({
       showsOnHover: ({ prop }) => showsOnHover(prop('revealMode') ?? SCROLLBAR_DEFAULT_REVEAL_MODE),
       showsOnScroll: ({ prop }) => showsOnScroll(prop('revealMode') ?? SCROLLBAR_DEFAULT_REVEAL_MODE),
       canInteract: ({ prop }) => !prop('disabled'),
+      // 常驻档恒留；悬停档要指针还在场才留
       staysVisible: ({ prop, context }) => {
         const revealMode = prop('revealMode') ?? SCROLLBAR_DEFAULT_REVEAL_MODE
+        // auto / always 的显隐不看状态机：恒为真
         if (alwaysDecided(revealMode))
           return true
         return showsOnHover(revealMode) && context.get('pointerInside')
@@ -285,19 +308,23 @@ export const scrollbarMachine = createMachine({
 
       /** 一段滚动的起点：只有从「没在滚」翻成「在滚」那一下才通知。 */
       markScrolling: (params) => {
+        // 已经在滚：不重复通知
         if (params.context.get('scrolling'))
           return
         params.context.set('scrolling', true)
         params.prop('onScrollStart')?.(detailsOf(params))
       },
 
+      // 停手到时：结束这一段滚动并通知
       clearScrolling: (params) => {
+        // 本来就没在滚：不重复通知
         if (!params.context.get('scrolling'))
           return
         params.context.set('scrolling', false)
         params.prop('onScrollEnd')?.(detailsOf(params))
       },
 
+      // 按下滑块：现量尺寸，记下按下点与当时滚动量作为拖动基准，并通知拖动开始
       startDrag: (params) => {
         const e = params.event.current()
         if (e.type !== 'DRAG.START')
@@ -312,11 +339,13 @@ export const scrollbarMachine = createMachine({
         params.prop('onDragStart')?.(detailsOf(params))
       },
 
+      // 拖动中：指针相对按下点的位移换成滚动量写回容器
       dragScroll: (params) => {
         const e = params.event.current()
         if (e.type !== 'DRAG.MOVE')
           return
         const drag = params.context.get('drag')
+        // 没有进行中的拖动：忽略
         if (!drag)
           return
         const { axis, dir } = axisOf(params)
@@ -330,11 +359,13 @@ export const scrollbarMachine = createMachine({
         params.prop('onDragEnd')?.(detailsOf(params))
       },
 
+      // 点轨道：把滑块中心挪到落点
       scrollToTrackPoint: (params) => {
         const e = params.event.current()
         if (e.type !== 'TRACK.CLICK')
           return
         const track = params.refs.get('getTrackEl')()
+        // 轨道节点没挂上：无从换算
         if (!track)
           return
         runMeasure(params)
@@ -343,6 +374,7 @@ export const scrollbarMachine = createMachine({
         applyScroll(params, scrollFromTrackPoint(offset, params.context.get('metrics'), minThumbOf(params)))
       },
 
+      // 在当前滚动量上加一个增量（键盘与 scrollBy 走这里）
       stepScroll: (params) => {
         const e = params.event.current()
         if (e.type !== 'STEP')
@@ -358,16 +390,19 @@ export const scrollbarMachine = createMachine({
       reportScroll: (params) => {
         const metrics = params.context.get('metrics')
         const previous = params.context.get('reportedScroll')
+        // 滚动量没变：不通知
         if (metrics.scroll === previous)
           return
         params.context.set('reportedScroll', metrics.scroll)
         params.prop('onScrollChange')?.(detailsOf(params))
         const max = maxScrollOffset(metrics)
         const atEnd = (offset: number): boolean => max > REACH_END_TOLERANCE && offset >= max - REACH_END_TOLERANCE
+        // 刚跨过末端那一下才通知触底
         if (atEnd(metrics.scroll) && !atEnd(previous))
           params.prop('onReachEnd')?.(detailsOf(params))
       },
 
+      // 滚到指定位置，夹在 0 到最大滚动量之间
       scrollToOffset: (params) => {
         const e = params.event.current()
         if (e.type !== 'SCROLL.TO')
@@ -399,9 +434,11 @@ export const scrollbarMachine = createMachine({
         /** 此刻挂着指针监听的根节点；作者换了节点（条件渲染出另一条）就挪过去 */
         let attachedRoot: HTMLElement | null = null
 
+        // 对一眼滚动条根节点：记下它在不在，换了节点就把指针进出监听挪过去
         const syncRoot = (): void => {
           const next = refs.get('getRootEl')()
           context.set('rootMounted', next != null)
+          // 还是同一个节点：不动
           if (next === attachedRoot)
             return
           attachedRoot?.removeEventListener('pointerenter', onEnter)
@@ -411,24 +448,31 @@ export const scrollbarMachine = createMachine({
           attachedRoot = next
         }
 
+        // 对容器上的标记：自绘滚动条在场且生效才打标记，其余撤掉
         const syncMark = (): void => {
           // 交给原生滚动的、禁用的（恒不显形）都不藏原生滚动条，容器得留着滚动指示
           const native = context.get('coarse') && !prop('forceVisible')
           const want = !native && !prop('disabled') && attached ? attached : null
+          // 标记状态没变
           if (want === marked)
             return
+          // 先撤旧标记
           if (marked)
             markHost(marked, -1)
+          // 再打新标记
           if (want)
             markHost(want, 1)
           marked = want
         }
 
+        // 给容器挂上滚动、指针进出、尺寸与内容变化监听，返回拆除函数
         const attach = (scrollable: HTMLElement): (() => void) => {
           const win = scope.getWin()
           let idle: ReturnType<Window['setTimeout']> | undefined
+          // 每次滚动：通知机器，并重新计时「这一段滚动结束」
           const onScroll = (): void => {
             send({ type: 'SCROLL' })
+            // 上一段的结束计时还没到：先清掉重计
             if (idle !== undefined)
               win.clearTimeout(idle)
             // 成段判定不进状态机：它与显隐那四个状态正交，塞进去要给每个状态各写一条
@@ -450,10 +494,13 @@ export const scrollbarMachine = createMachine({
           // 贴在滚动层上时，层在壳内的位置还随并排的兄弟伸缩、增减而变：壳与每个兄弟的尺寸一变、
           // 兄弟一增减，都重量一次偏移盒（兄弟增减后把新来的也盯上）
           const parent = prop('anchor') === 'layer' ? scrollable.parentElement : null
+          // 让尺寸监听盯着壳与每个并排的元素兄弟；兄弟增减后会重新登记
           const watchSiblings = (): void => {
+            // 不是贴层锚定，或没有尺寸监听：不用盯
             if (!parent || !resize)
               return
             resize.observe(parent)
+            // 兄弟里排除滚动容器自己，只盯元素节点
             for (const sibling of parent.children) {
               if (sibling !== scrollable && sibling instanceof win.HTMLElement)
                 resize.observe(sibling)
@@ -476,6 +523,7 @@ export const scrollbarMachine = createMachine({
           let queued = false
           const mutate = typeof win.MutationObserver === 'function'
             ? new win.MutationObserver(() => {
+                // 这一拍里已经排了重量：合并
                 if (queued)
                   return
                 queued = true
@@ -488,6 +536,7 @@ export const scrollbarMachine = createMachine({
           mutate?.observe(scrollable, { childList: true, subtree: true, characterData: true })
 
           return () => {
+            // 结束计时还没到就清掉
             if (idle !== undefined)
               win.clearTimeout(idle)
             scrollable.removeEventListener('scroll', onScroll)
@@ -500,11 +549,14 @@ export const scrollbarMachine = createMachine({
         }
 
         /** 对一眼此刻的容器：同一个就不动；换了先拆旧的再挂新的；没有就投诊断。 */
+        // 对一眼容器与根节点：没变就只刷标记；换了先拆旧监听再挂新的；找不到就报诊断
         const sync = (): void => {
+          // 已销毁：不再处理
           if (disposed)
             return
           syncRoot()
           const next = refs.get('getScrollableEl')()
+          // 还是同一个容器
           if (next === attached) {
             syncMark()
             return
@@ -512,6 +564,7 @@ export const scrollbarMachine = createMachine({
           detach?.()
           detach = undefined
           attached = next
+          // 没有容器
           if (!next) {
             syncMark()
             context.set('scrollableId', null)
@@ -533,6 +586,7 @@ export const scrollbarMachine = createMachine({
           // 页面上几百条轴（关着的下拉、选择器里各有一条）同时挂载时，逐条「写标记—读尺寸」会把
           // 布局强制刷几百遍；排到微任务里，写全在读之前，整批只排一次布局，量的时机仍在同一拍
           queueMicrotask(() => {
+            // 排队期间容器没换也没销毁，才重量
             if (!disposed && attached === next)
               send({ type: 'MEASURE' })
           })
@@ -557,6 +611,7 @@ export const scrollbarMachine = createMachine({
           attachedRoot?.removeEventListener('pointerenter', onEnter)
           attachedRoot?.removeEventListener('pointerleave', onLeave)
           attachedRoot = null
+          // 拆除时撤掉容器上的标记
           if (marked)
             markHost(marked, -1)
           marked = null
@@ -567,8 +622,10 @@ export const scrollbarMachine = createMachine({
       trackPointerType: ({ scope, context }) =>
         watchCoarsePointer(scope.getWin(), coarse => context.set('coarse', coarse)) ?? undefined,
 
+      // 收起倒计时：延时到点发 after.hideDelay
       waitForHideDelay: ({ prop, send }) => {
         const delay = resolveHideDelay(prop('hideDelay'))
+        // 延时是非有限值：永不收起，不排期
         if (delay == null)
           return undefined
         return setTimeoutEffect(() => send({ type: 'after.hideDelay' }), delay)

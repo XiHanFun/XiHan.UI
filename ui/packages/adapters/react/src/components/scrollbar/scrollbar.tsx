@@ -55,6 +55,7 @@ export interface XhScrollbarRootProps extends Omit<ComponentPropsWithRef<'div'>,
   children?: SlotChildren<ScrollbarRootSlotProps>
 }
 
+/** 滚动条根：并入全局配置后建机器，经上下文下发，渲染根容器并把显隐与滚动状态交给插槽。 */
 export function XhScrollbarRoot({
   scrollable,
   controls,
@@ -150,6 +151,7 @@ export function XhScrollbarTrack({ children, ...rest }: XhScrollbarTrackProps): 
 
 export interface XhScrollbarThumbProps extends ComponentPropsWithRef<'div'> {}
 
+/** 滑块：属性来自 connect，拖动与点击逻辑在机器里。 */
 export function XhScrollbarThumb({ children, ...rest }: XhScrollbarThumbProps): ReactNode {
   const ctx = useScrollbarContext()
   return (

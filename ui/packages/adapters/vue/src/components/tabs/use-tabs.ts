@@ -21,6 +21,7 @@ export interface TabsContext {
   listRef: Ref<HTMLElement | null>
 }
 
+/** 创建标签页状态机，并返回响应式的 connect 接口、服务与标签带节点引用。 */
 export function useTabs(
   props: TabsSchema['props'],
   onValueChange?: TabsSchema['props']['onValueChange'],

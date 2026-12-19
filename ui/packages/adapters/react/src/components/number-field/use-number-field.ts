@@ -27,6 +27,7 @@ export interface NumberFieldContext {
   rootRef: RefObject<HTMLElement | null>
 }
 
+/** 建数字输入框的机器：接 scope、字段集禁用、表单重置，并把标题是否在场告诉机器；返回 connect 出的 api 与根节点引用。 */
 export function useNumberField(props: NumberFieldSchema['props']): NumberFieldContext {
   // connect 按 scope 派生 label 与 input 的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()

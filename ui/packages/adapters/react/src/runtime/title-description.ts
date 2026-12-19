@@ -41,6 +41,7 @@ export function useTitleDescriptionPart(presence: TitleDescriptionPresence, part
   const { register } = presence
   useIsomorphicLayoutEffect(() => {
     const next = present()
+    // 现在该在场而还没登记：登记；现在不该在场却还登记着：撤销
     if (next && !release.current) {
       release.current = register(part)
     }

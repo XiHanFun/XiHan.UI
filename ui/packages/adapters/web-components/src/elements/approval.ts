@@ -156,11 +156,13 @@ export class XhApprovalElement extends XhElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 断开时停掉说明节点的内容观察，再走基类的清理。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     super.disconnectedCallback()
   }
 
+  /** 每次更新后把 connect 算出的属性写回各部件，授权项有几条打几条。 */
   protected wire(): void {
     this.descriptionWatch.watch(this.getPart('description'))
     const api = connectApproval(this.ctrl.service, wcNormalize)
@@ -171,6 +173,7 @@ export class XhApprovalElement extends XhElement {
     this.put('group', api.getGroupProps())
     this.put('note', api.getNoteProps())
     const indicator = this.getPart('pending-indicator')
+    // 待决圆点是可选部件
     if (indicator) {
       const props = api.getPendingIndicatorProps()
       this.spreader.spread(indicator, props)
@@ -184,6 +187,7 @@ export class XhApprovalElement extends XhElement {
     this.put('deny-trigger', api.getDenyTriggerProps())
 
     const live = this.getPart('live-region')
+    // 播报区是可选部件：文字由 connect 算好，直接写进节点
     if (live) {
       this.spreader.spread(live, api.getLiveRegionProps())
       live.textContent = api.announcement
@@ -193,8 +197,10 @@ export class XhApprovalElement extends XhElement {
     for (const el of this.getParts('item')) {
       const scope = this.scopeOf(el)
       this.spreader.spread(el, api.getItemProps(scope))
+      // 授权项里的勾选图标逐个写属性
       for (const indicator of el.querySelectorAll<HTMLElement>('[data-xh-part="item-indicator"]'))
         this.spreader.spread(indicator, api.getItemIndicatorProps(scope))
+      // 授权项里的文字逐个写属性
       for (const label of el.querySelectorAll<HTMLElement>('[data-xh-part="item-text"]'))
         this.spreader.spread(label, api.getItemTextProps(scope))
     }

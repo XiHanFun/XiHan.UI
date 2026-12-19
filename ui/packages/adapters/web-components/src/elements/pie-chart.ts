@@ -148,6 +148,7 @@ export class XhPieChartElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的 property 汇成机器的 props。 */
   private machineProps(): Partial<PieChartSchema['props']> {
     return {
       data: this.data,
@@ -242,6 +243,7 @@ export class XhPieChartElement extends XhElement {
   #tooltipKey = ''
   readonly #a11y = new ChartA11yPainter()
 
+  /** 每轮更新把 connect 产出打到作者写的节点上：先打静态部件，再往图例、绘图区、中心、提示框、空态里生成内容，最后画读屏用的摘要与数据表。 */
   protected wire(): void {
     const api = connectPieChart(this.ctrl.service, wcNormalize)
     const root = this.put('root', api.getRootProps())
@@ -249,29 +251,36 @@ export class XhPieChartElement extends XhElement {
     this.put('viewport', api.getViewportProps())
 
     const legend = this.put('legend', api.getLegendProps())
+    // 作者写了图例节点才生成图例项
     if (legend)
       this.#paintLegend(legend, api)
 
     const plot = this.put('plot', api.getPlotProps())
+    // 作者写了绘图区节点才画扇区
     if (plot)
       this.#paintPlot(plot, [...api.scene.layers.data, ...api.scene.layers.front, ...api.overlay.over], api)
 
     const center = this.put('center', api.getCenterProps())
+    // 作者写了中心节点才写合计
     if (center)
       this.#paintCenter(center, api)
 
     const tooltip = this.put('tooltip', api.getTooltipProps())
+    // 作者写了提示框节点才写提示内容
     if (tooltip)
       this.#paintTooltip(tooltip, api)
 
     const empty = this.put('empty', api.getEmptyProps())
+    // 空态节点在场且作者没放内容：由元素写缺省文案
     if (empty && !hasAuthorContent(empty)) {
       const [own] = generatedChildren(empty)
       const span = own ?? empty.appendChild(createGeneratedElement(empty.ownerDocument, 'span'))
+      // 文案没变就不重写
       if (span.textContent !== api.emptyText)
         span.textContent = api.emptyText
     }
 
+    // 根节点在场才画读屏用的摘要与数据表
     if (root)
       this.#a11y.paint(root, api, this.spreader)
   }
@@ -287,11 +296,13 @@ export class XhPieChartElement extends XhElement {
     reconcile(parent, marks, this.#keys, mark => mark.key, (mark, reuse) => this.#paintMark(parent.ownerDocument, mark, reuse, api))
   }
 
+  /** 画一个标记：同标签的旧节点原地复用，否则新建 SVG 元素；分组递归画子标记，文字标记写文字。 */
   #paintMark(doc: Document, mark: ChartMark, reuse: Element | undefined, api: PieChartApi): Element {
     const tag = api.markTag(mark)
     const node = reuse?.localName === tag ? reuse : doc.createElementNS(SVG_NS, tag)
     node.setAttribute(GEN_ATTR, '')
     this.spreader.spread(node as HTMLElement, api.getMarkProps(mark))
+    // 分组：递归画子标记；文字标记：文字变了才写
     if (mark.kind === 'group')
       this.#paintMarks(node, mark.children, api)
     else if (mark.kind === 'text' && node.textContent !== mark.text)
@@ -309,6 +320,7 @@ export class XhPieChartElement extends XhElement {
       node.setAttribute(GEN_ATTR, '')
       this.spreader.spread(node as HTMLElement, api.getPatternProps(pattern))
       let line = generatedChildren(node)[0]
+      // 这格纹理还没有线条节点：建一条
       if (!line) {
         line = doc.createElementNS(SVG_NS, 'path')
         line.setAttribute(GEN_ATTR, '')
@@ -325,12 +337,14 @@ export class XhPieChartElement extends XhElement {
     const doc = legend.ownerDocument
     reconcile(legend, api.legendItems, this.#keys, item => item.id, (item, reuse) => {
       const button = reuse instanceof HTMLButtonElement ? reuse : createGeneratedElement(doc, 'button')
+      // 新建的按钮里补上色标与名字两个 span
       if (!reuse)
         button.append(doc.createElement('span'), doc.createElement('span'))
       const [swatch, label] = Array.from(button.children) as HTMLElement[]
       this.spreader.spread(button, api.getLegendItemProps(item))
       this.spreader.spread(swatch!, api.getLegendSwatchProps(item))
       this.spreader.spread(label!, api.getLegendLabelProps(item))
+      // 名字没变就不重写
       if (label!.textContent !== item.name)
         label!.textContent = item.name
       return button
@@ -339,9 +353,11 @@ export class XhPieChartElement extends XhElement {
 
   /** 环形中心留空时写合计：数值一行，说明文字一行。 */
   #paintCenter(center: HTMLElement, api: PieChartApi): void {
+    // 作者自己放了内容：不覆盖
     if (hasAuthorContent(center))
       return
     let [value, label] = generatedChildren(center) as HTMLElement[]
+    // 生成的合计两行还不齐：清掉残留重建
     if (!value || !label) {
       for (const node of generatedChildren(center)) node.remove()
       value = center.appendChild(createGeneratedElement(center.ownerDocument, 'span'))
@@ -349,22 +365,28 @@ export class XhPieChartElement extends XhElement {
     }
     this.spreader.spread(value, api.getCenterValueProps())
     this.spreader.spread(label, api.getCenterLabelProps())
+    // 数值没变就不重写
     if (value.textContent !== api.center.value)
       value.textContent = api.center.value
+    // 说明没变就不重写
     if (label.textContent !== api.center.label)
       label.textContent = api.center.label
   }
 
   /** 提示框留空时写缺省内容：头部是扇区名，下面是数值与占比。 */
   #paintTooltip(tooltip: HTMLElement, api: PieChartApi): void {
+    // 作者自己放了内容：不覆盖
     if (hasAuthorContent(tooltip))
       return
     const model = api.tooltip
     const key = model ? JSON.stringify([model.header, model.rows.map(row => [row.key, row.value, row.name, row.slot, row.other])]) : ''
+    // 内容与上次一致且有无内容的状态没变：不重画
     if (key === this.#tooltipKey && (generatedChildren(tooltip).length > 0) === (model != null))
       return
     this.#tooltipKey = key
+    // 清掉上次生成的内容再重画
     for (const node of generatedChildren(tooltip)) node.remove()
+    // 没有激活的扇区：提示框留空
     if (!model)
       return
     const doc = tooltip.ownerDocument

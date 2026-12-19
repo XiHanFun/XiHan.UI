@@ -57,6 +57,7 @@ function closedBy(hidden: boolean, state: string | null): boolean {
   return hidden || state === 'closed'
 }
 
+/** 子层此刻是不是收起态：hidden 与 data-state="closed" 任一成立即算。 */
 function isClosed(el: Element): boolean {
   return closedBy(el.hasAttribute('hidden'), el.getAttribute('data-state'))
 }
@@ -66,12 +67,14 @@ function rendered(el: Element | null): boolean {
   return !!el && el.getClientRects().length > 0
 }
 
+/** 把计算样式里的像素字符串转成数字，空值与非数字记 0。 */
 function px(value: string): number {
   return Number.parseFloat(value) || 0
 }
 
 /** 正在播的那一段脚本动画（不是 CSS 关键帧与过渡）此刻的进度，取曲线变换之后的值；没有在播的返回 1。 */
 function progressOf(animation: Animation | undefined): number {
+  // 没有在播的脚本动画：视为已走完，进度记 1
   if (!animation || animation.playState !== 'running')
     return 1
   const progress = animation.effect?.getComputedTiming().progress
@@ -110,12 +113,14 @@ function measure(el: HTMLElement, without: number): Box {
 /** 父级在没有这个子层时的高度：临时把它摘出排版量一次，再原样还回去。 */
 function parentWithout(el: HTMLElement): number {
   const parent = el.parentElement
+  // 子层已脱离父级：没有可量的父级，记 0
   if (!parent)
     return 0
   const display = el.style.getPropertyValue('display')
   const priority = el.style.getPropertyPriority('display')
   el.style.setProperty('display', 'none', 'important')
   const height = heightOf(parent)
+  // 还原内联 display：原来写过就按原值与优先级写回，没写过就撤掉临时加的 none
   if (display)
     el.style.setProperty('display', display, priority)
   else el.style.removeProperty('display')
@@ -147,8 +152,10 @@ function frame(box: Box, ratio: number, height = box.height * ratio): Keyframe {
  */
 export function expandIn(el: HTMLElement, from = 0): Animation | undefined {
   const box = measure(el, parentWithout(el))
+  // 量不到高度（没盒或高度为 0）：不播，返回 undefined，由宿主直接呈现
   if (box.height <= 0)
     return undefined
+  // 起始比例：从 from 占整高的几成接着长，最多到 1
   const ratio = Math.min(from / box.height, 1)
   animate(el, [frame(box, ratio, from), frame(box, 1)], {
     duration: readMotion(el).duration('expand'),
@@ -170,6 +177,7 @@ export function expandIn(el: HTMLElement, from = 0): Animation | undefined {
 export function trackDisclosureMotion(container: HTMLElement, options: TrackDisclosureMotionOptions): DisclosureMotion {
   const win = container.ownerDocument.defaultView
   const Observer = win?.MutationObserver
+  // 没有 Window 或 MutationObserver（无渲染环境）：不盯梢，返回空操作的控制柄
   if (!win || typeof Observer !== 'function')
     return { hold: () => {}, stop: () => {} }
   const { content } = options
@@ -179,24 +187,29 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
   const opening = new Map<HTMLElement, Animation>()
   let held = false
 
+  /** 展开一个子层：先接上同一父级里还没播完的收起替身，再起播展开，并登记这一段以便中途收起时取进度。 */
   function expand(el: HTMLElement): void {
     const parent = el.parentNode
     const ghost = parent ? ghosts.get(parent) : undefined
     let from = 0
+    // 同一父级上有收起替身在播：取它此刻的高度当起点，并立刻撤掉替身，免得新旧两份叠在一起
     if (ghost) {
       from = heightOf(ghost.el)
       ghost.dispose()
     }
     const animation = expandIn(el, from)
+    // 没有起播（量不到高度）：不登记
     if (!animation)
       return
     opening.set(el, animation)
     void animation.finished.catch(() => {}).then(() => {
+      // 播完（或被取消）后摘掉登记；期间若已被更新的一段顶替，就保留新的
       if (opening.get(el) === animation)
         opening.delete(el)
     })
   }
 
+  /** 收起一个子层：在原位放一个替身，从当前进度缩到 0 并淡出，播完移除。source 是已被藏起或卸下的原节点，parent 与 next 用来把替身放回原位置。 */
   function collapse(source: HTMLElement, parent: Node, next: Node | null): void {
     const progress = progressOf(opening.get(source))
     opening.get(source)?.cancel()
@@ -207,8 +220,10 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
     // 替身按展开着的样子摆：收起态的 hidden / data-state 与宿主内联写的 display: none（Web Components 自管可见性）
     // 会让它一帧都不占位
     el.removeAttribute('hidden')
+    // 收起态的 data-state 翻回 open，让替身按展开着的样子摆
     if (el.getAttribute('data-state') === 'closed')
       el.setAttribute('data-state', 'open')
+    // 宿主内联写的 display: none 也撤掉，否则替身不占位
     if (el.style.display === 'none')
       el.style.removeProperty('display')
     markGhost(el)
@@ -216,7 +231,9 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
     parent.insertBefore(el, next !== null && next.parentNode === parent ? next : null)
     // 克隆出来的节点重新得到盒，身上与子孙的露面淡入会从头播：替身是原样留在那儿的旧画面，直接落到终态
     for (const animation of el.getAnimations?.({ subtree: true }) ?? []) {
+      // 只处理 CSS 关键帧动画（有 animationName），过渡与脚本动画不动
       if ('animationName' in animation) {
+        // 直接跳到终态；无限循环的动画没有终点，finish 会抛错
         try {
           animation.finish()
         }
@@ -234,7 +251,9 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
     })
     const ghost: Ghost = {
       el,
+      // 撤掉替身：停掉收起补间、移出 DOM，并摘掉登记
       dispose: () => {
+        // 登记里记的仍是自己才摘，免得误摘同一父级上更新的那个替身
         if (ghosts.get(parent) === ghost)
           ghosts.delete(parent)
         handle.cancel()
@@ -253,15 +272,20 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
     const added = new Set<Node>()
     const removed: Array<{ el: HTMLElement, parent: Node, next: Node | null }> = []
     let carried = false
+    // 逐条读这一批变更，归成三类：翻了 hidden / data-state 的子层、新插进来的子层、被卸下的子层
     for (const record of records) {
+      // 属性变更：只关心子层自己的 hidden 与 data-state
       if (record.type === 'attributes') {
         const el = record.target as HTMLElement
+        // 不是子层，或在收起替身里面（替身自己的属性变化）：忽略
         if (!el.matches(content) || el.closest(`[${GHOST_ATTR}]`))
           continue
         const prev = before.get(el) ?? { hidden: el.hasAttribute('hidden'), state: el.getAttribute('data-state'), seen: new Set<string>(), fresh: false }
         const name = record.attributeName!
+        // 同一属性在这一批里第一次出现：它的旧值就是这一批之前的状态，后面的记录不再覆盖
         if (!prev.seen.has(name)) {
           prev.seen.add(name)
+          // hidden：旧值非 null 说明之前是藏着的
           if (name === 'hidden') {
             prev.hidden = record.oldValue !== null
           }
@@ -279,11 +303,13 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
       record.addedNodes.forEach((node) => {
         carried ||= touches(node)
         added.add(node)
+        // 新插进来的子层（收起替身不算）
         if (node.nodeType === 1 && !(node as Element).hasAttribute(GHOST_ATTR) && (node as Element).matches(content))
           inserted.add(node as HTMLElement)
       })
       record.removedNodes.forEach((node) => {
         carried ||= touches(node)
+        // 被卸下的子层：记下原父级与下一个兄弟，收起时好把替身放回原位
         if (node.nodeType === 1 && !(node as Element).hasAttribute(GHOST_ATTR) && (node as Element).matches(content))
           removed.push({ el: node as HTMLElement, parent: record.target, next: record.nextSibling })
       })
@@ -296,6 +322,7 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
 
     /** 自己或祖先是这一批插进来的。 */
     const arrivedWith = (el: Element): boolean => {
+      // 沿祖先链向上走到容器为止，只要有一个是这一批新插进来的，就算随祖先一起到来
       for (let node: Element | null = el; node && node !== container; node = node.parentElement) {
         if (added.has(node))
           return true
@@ -305,21 +332,26 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
 
     const opened: HTMLElement[] = []
     const closed: Array<{ el: HTMLElement, parent: Node, next: Node | null }> = []
+    // 逐个比较翻过属性的子层在这一批前后的开合
     for (const [el, prev] of before) {
+      // 已离开文档或容器、状态是刚初始化写上的、或随祖先一起插进来：不算开合，跳过
       if (!el.isConnected || !container.contains(el) || !el.parentNode || prev.fresh || arrivedWith(el))
         continue
       const was = closedBy(prev.hidden, prev.state)
       const now = isClosed(el)
+      // 之前收着现在露出算展开；之前露着现在收起算收起
       if (was && !now)
         opened.push(el)
       else if (!was && now)
         closed.push({ el, parent: el.parentNode, next: el.nextSibling })
     }
     const moved = new Set(removed.map(entry => entry.el))
+    // 新插进来的子层：露着、不是同批又被卸下（挪位置）、也不是随祖先插进来的，算展开
     for (const el of inserted) {
       if (!moved.has(el) && el.isConnected && container.contains(el) && !isClosed(el) && !(el.parentElement && arrivedWith(el.parentElement)))
         opened.push(el)
     }
+    // 被卸下的子层：确实离开了文档、原父级还在容器里、卸下前是露着的，算收起
     for (const entry of removed) {
       if (!inserted.has(entry.el) && !entry.el.isConnected && entry.parent.isConnected && container.contains(entry.parent) && !isClosed(entry.el))
         closed.push(entry)
@@ -329,12 +361,14 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
     const outerOpened = opened.filter(el => !opened.some(other => other !== el && other.contains(el)) && rendered(el.parentElement))
     const outerClosed = closed.filter(({ el, parent }) =>
       !closed.some(other => other.el !== el && other.el.contains(el)) && parent instanceof Element && rendered(parent))
+    // 没有要补间的最外层：这一批结束
     if (outerOpened.length + outerClosed.length === 0)
       return
     if (held || options.enabled?.() === false || outerOpened.length + outerClosed.length > BULK_CAP) {
       // 当场落定：在播的展开到位，同一父级上的旧替身撤掉
       for (const el of outerOpened) {
         const parent = el.parentNode
+        // 当场落定的展开：撤掉同一父级上的旧替身，免得盖在直接露出的内容上
         if (parent)
           ghosts.get(parent)?.dispose()
       }
@@ -344,8 +378,10 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
       }
       return
     }
+    // 先处理收起，再处理展开
     for (const { el, parent, next } of outerClosed)
       collapse(el, parent, next)
+    // 展开的最外层子层逐个起播
     for (const el of outerOpened)
       expand(el)
   })
@@ -353,6 +389,7 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
 
   let holdFrame = 0
   return {
+    /** 让接下来两帧内的变更当场落定；重复调用就重新计时。 */
     hold: () => {
       held = true
       win.cancelAnimationFrame(holdFrame)
@@ -364,11 +401,14 @@ export function trackDisclosureMotion(container: HTMLElement, options: TrackDisc
         })
       })
     },
+    /** 停止盯梢并收尾：断开观察，撤掉在播的替身，在播的展开当场到位。 */
     stop: () => {
       observer.disconnect()
       win.cancelAnimationFrame(holdFrame)
+      // 在播的替身立即移除
       for (const ghost of [...ghosts.values()])
         ghost.dispose()
+      // 在播的展开当场到位
       for (const animation of opening.values())
         animation.finish()
       opening.clear()

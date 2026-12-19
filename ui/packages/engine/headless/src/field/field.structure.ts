@@ -50,15 +50,18 @@ export interface FieldStructureOptions {
 export function fieldStructure(options: FieldStructureOptions = {}): StructureChild<(typeof FIELD_STRUCTURE_PARTS)[number]>[] {
   const slotted = (name: string): boolean => options.slotted?.(name) ?? false
   const nodes: StructureChild<(typeof FIELD_STRUCTURE_PARTS)[number]>[] = []
+  // 作者给了 label 插槽就用插槽；否则给了标题文字才铺标题
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
     nodes.push({ key: 'label', tag: 'label', part: 'label', text: options.label })
   nodes.push({ key: 'control', outlet: true, slot: { name: 'control' } })
+  // 作者给了说明插槽就用插槽；否则给了说明文字才铺说明
   if (slotted('description'))
     nodes.push({ key: 'description', tag: 'p', part: 'description', slot: { name: 'description' } })
   else if (options.description != null)
     nodes.push({ key: 'description', tag: 'p', part: 'description', text: options.description })
+  // 作者给了错误文案插槽就用插槽；否则给了文案才铺（空串铺空节点，由表单自取错误）
   if (slotted('error-text')) {
     nodes.push({ key: 'error-text', tag: 'p', part: 'error-text', slot: { name: 'error-text' } })
   }

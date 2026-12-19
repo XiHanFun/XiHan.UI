@@ -30,8 +30,10 @@ export function notificationPlacementOf(item: NotificationRecord, fallback: Noti
 
 /** 单条优先级：自己写了就听自己的，否则按语气派生。 */
 export function notificationPriorityOf(item: NotificationRecord): number {
+  // 作者显式给了有限的优先级：以它为准
   if (item.priority != null && Number.isFinite(item.priority))
     return item.priority
+  // 没写优先级就按语气派生：danger 为 2、warning 为 1，其余为 0
   if (item.tone === 'danger')
     return 2
   if (item.tone === 'warning')
@@ -54,6 +56,7 @@ export function notificationMergeTarget(
   item: NotificationRecord,
   dedupe: NotificationDedupe | undefined,
 ): NotificationRecord | undefined {
+  // 不按内容去重，或队列里已有同 id 的条目（那是就地改写）：没有可并入的对象
   if (dedupe !== 'content' || list.some(existing => existing.id === item.id))
     return undefined
   return list.find(existing => sameNotificationContent(existing, item))
@@ -74,10 +77,12 @@ export function visibleNotifications(
   fallback: NotificationPlacement,
 ): NotificationRecord[] {
   const limit = maxVisible ?? NOTIFICATION_PRESETS.card.maxVisible
+  // 不限上限：全部可见
   if (!Number.isFinite(limit) || limit <= 0)
     return [...list]
 
   const overflow = new Set<NotificationRecord>()
+  // 每个位置各自挤：超出上限的数量从非最新的条目里挑出局，先低优先级、同级先最旧
   for (const placement of NOTIFICATION_PLACEMENTS) {
     const group = list.filter(item => notificationPlacementOf(item, fallback) === placement)
     const drop = group.length - limit
@@ -122,6 +127,7 @@ export const notificationMachine = createMachine({
     'STACK.EXPAND': { actions: ['expandStack'] },
     'STACK.COLLAPSE': { actions: ['collapseStack'] },
   },
+  // 单一状态：队列逻辑全在 context 与 actions 里
   states: { idle: {} },
   implementations: {
     effects: {
@@ -137,6 +143,7 @@ export const notificationMachine = createMachine({
         flush(() => {
           queueMicrotask(() => {
             const root = refs.get('getRootEl')()
+            // 已卸载或没有根节点（无 DOM 宿主）：不接入到达追踪
             if (disposed || !root)
               return
             // 卡片自己带退场、播完收起后才被宿主移出队列：那时它已隐藏、不在排布里，不放替身，其余卡片从旧位置
@@ -167,6 +174,7 @@ export const notificationMachine = createMachine({
         flush(() => {
           queueMicrotask(() => {
             const root = refs.get('getRootEl')()
+            // 已卸载或没有根节点（无 DOM 宿主）：不接入叠摞测量
             if (disposed || !root)
               return
             stop = trackNotificationStacks(root, {
@@ -186,6 +194,7 @@ export const notificationMachine = createMachine({
       },
     },
     actions: {
+      // 入队一条：同 id 就地改写；同内容且开了去重则并成一条加计数；否则追加并按 maxVisible 挤掉多余的
       createItem: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'ITEMS.CREATE')
@@ -204,6 +213,7 @@ export const notificationMachine = createMachine({
         }
         // 说的是同一件事就并成一条并累加计数，位置不动：连发五次的同一句报错不该占五格
         const merge = notificationMergeTarget(list, e.item, prop('dedupe'))
+        // 并入已有那一条：计数加一，位置不动
         if (merge) {
           const next = list.map(item =>
             item === merge ? { ...item, count: (item.count ?? 1) + 1 } : item)
@@ -214,6 +224,7 @@ export const notificationMachine = createMachine({
         const fallback = prop('placement') ?? preset.placement
         context.set('items', visibleNotifications([...list, e.item], prop('maxVisible') ?? preset.maxVisible, fallback))
       },
+      // 按 id 就地改写一条，id 保持不变
       updateItem: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ITEMS.UPDATE')
@@ -227,6 +238,7 @@ export const notificationMachine = createMachine({
         next[at] = { ...list[at]!, ...e.patch, id: e.id }
         context.set('items', next)
       },
+      // 按 id 撤掉一条
       dismissItem: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'ITEMS.DISMISS')
@@ -237,23 +249,29 @@ export const notificationMachine = createMachine({
         if (next.length !== list.length)
           context.set('items', next)
       },
+      // 清空队列；已经是空的就不写
       dismissAllItems: ({ context }) => {
+        // 已经是空的：不写，免得白白触发 onItemsChange
         if (context.get('items').length)
           context.set('items', [])
       },
+      // 记下某个位置的一摞被展开
       expandStack: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'STACK.EXPAND')
           return
         const expanded = context.get('expanded')
+        // 已记过：不重复写
         if (!expanded.includes(e.placement))
           context.set('expanded', [...expanded, e.placement])
       },
+      // 撤销某个位置的展开记录
       collapseStack: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'STACK.COLLAPSE')
           return
         const expanded = context.get('expanded')
+        // 没记过：不重复写
         if (expanded.includes(e.placement))
           context.set('expanded', expanded.filter(placement => placement !== e.placement))
       },

@@ -128,11 +128,15 @@ const NONE: ReadonlyMap<string, number> = new Map()
 /** 场景里全部标记的 key，含分组里的。 */
 function keysOf(scene: Scene | null): Set<string> {
   const keys = new Set<string>()
+  // 没有场景：没有 key
   if (!scene)
     return keys
+  // 递归收集标记的 key，分组往它的子项里走
   const visit = (marks: readonly Mark[]): void => {
+    // 逐个标记登记 key
     for (const mark of marks) {
       keys.add(mark.key)
+      // 分组：往子项里找
       if (mark.kind === 'group')
         visit(mark.children)
     }
@@ -146,8 +150,11 @@ function keysOf(scene: Scene | null): Set<string> {
 /** 数据层里不是分组的标记有多少个。 */
 function dataMarkCount(scene: Scene): number {
   let count = 0
+  // 递归数标记：分组本身不算，数它的子项
   const visit = (marks: readonly Mark[]): void => {
+    // 逐个看标记
     for (const mark of marks) {
+      // 分组：往子项里数
       if (mark.kind === 'group')
         visit(mark.children)
       else
@@ -171,7 +178,9 @@ function drawsData(scene: Scene): boolean {
 function enteringKeys(base: Scene | null, target: Scene): ReadonlySet<string> {
   const before = keysOf(base)
   const entering = new Set<string>()
+  // 新场景里有、旧场景里没有的 key 就是入场的标记
   for (const key of keysOf(target)) {
+    // 旧场景里没有的就是入场的
     if (!before.has(key))
       entering.add(key)
   }
@@ -183,8 +192,10 @@ function inverseEasing(easing: EasingFunction, progress: number): number {
   const goal = Math.min(1, Math.max(0, progress))
   let lo = 0
   let hi = 1
+  // 缓动是单调的，二分 24 次足够逼近
   for (let i = 0; i < 24; i++) {
     const mid = (lo + hi) / 2
+    // 这一刻的进度还不到目标：目标时间在后半段，否则在前半段
     if (easing(mid) < goal)
       lo = mid
     else
@@ -195,8 +206,10 @@ function inverseEasing(easing: EasingFunction, progress: number): number {
 
 /** 两个数之间按进度插值；小数位取两端较多的一端，免得滚动中途冒出一长串小数。 */
 function between(from: number, to: number, t: number): number {
+  // 走完了，或起止相同：直接给终值，不插值
   if (t >= 1 || from === to)
     return to
+  // 一个数的小数位数；科学计数法写法按 0 位算
   const decimals = (n: number): number => {
     const text = String(n)
     const dot = text.indexOf('.')
@@ -209,6 +222,7 @@ function between(from: number, to: number, t: number): number {
 /** 起点里没有的数不滚、直接写终值：比如刚落得下的标签，它的标记并没有变。 */
 function interpolateNumbers(from: ChartNumbers, to: ChartNumbers, t: number): ChartNumbers {
   const out: Record<string, number> = {}
+  // 逐个数值插值
   for (const [name, value] of Object.entries(to)) {
     const start = from[name]
     out[name] = start == null ? value : between(start, value, t)
@@ -216,10 +230,12 @@ function interpolateNumbers(from: ChartNumbers, to: ChartNumbers, t: number): Ch
   return out
 }
 
+/** 把每个数都换成 0：入场时数值从 0 滚起。 */
 function zeros(numbers: ChartNumbers): ChartNumbers {
   return Object.fromEntries(Object.keys(numbers).map(name => [name, 0]))
 }
 
+/** 停掉在途的过渡并清掉当前帧。 */
 function halt(state: ChartTransitionState): void {
   state.run?.stop()
   state.setRun(null)
@@ -233,15 +249,18 @@ function halt(state: ChartTransitionState): void {
 export function syncChartTransition(state: ChartTransitionState, options: ChartTransitionOptions): void {
   const { target, shown, run } = state
   const next: ChartShown = { scene: target, size: state.size, metrics: state.metrics, measurerVersion: state.measurerVersion, extent: state.extent, numbers: state.numbers }
+  // 不要动画，或还没有目标场景：直接显示目标，并停掉在途的过渡
   if (!state.animated || target == null) {
     state.setShown(next)
     halt(state)
     return
   }
+  // 目标场景没变（已经是正在显示的那一个）：什么也不做
   if (shown != null && shown.scene === target)
     return
   state.setShown(next)
   const { plot, win } = state
+  // 没有绘图区节点，或没有逐帧调度能力：没法播，直接显示目标
   if (!plot || typeof win.requestAnimationFrame !== 'function') {
     halt(state)
     return
@@ -253,7 +272,9 @@ export function syncChartTransition(state: ChartTransitionState, options: ChartT
   // 只是框架一步到位地换了：从正在显示的那一帧补间过去，不跟尺寸与度量的变化混在一起
   const stepped = reshaped && reframed && state.extentStep
     && shown!.size === state.size && shown!.metrics === state.metrics && shown!.measurerVersion === state.measurerVersion
+  // 版面（尺寸、度量或框架）变了，且不是单纯的一步换框：不另起一轮动画
   if (reshaped && !stepped) {
+    // 没有在跑的过渡：直接显示新场景
     if (!run) {
       state.setFrame(null)
       return
@@ -317,6 +338,7 @@ export function syncChartTransition(state: ChartTransitionState, options: ChartT
   const reveal = entry && !reduced && options.revealAt
     ? (scene: Scene): ReadonlyMap<string, number> => {
         const times = new Map<string, number>()
+        // 每个标记的出现进度反推成时间比例
         for (const [key, at] of options.revealAt!(scene))
           times.set(key, inverseEasing(revealEasing, at))
         return times
@@ -350,12 +372,15 @@ export function syncChartTransition(state: ChartTransitionState, options: ChartT
 
 /** 推进一帧；几何走完后留到样式播完，再停下、显示新场景本身。 */
 export function advanceChartTransition(state: ChartTransitionState): void {
+  // 有在跑的过渡才推进
   if (state.run)
     step(state, state.run)
 }
 
+/** 推进一帧：保留期走完就停；几何到位后只写一次终态帧；否则按经过的时间插出场景与数值 */
 function step(state: ChartTransitionState, run: ChartTransitionRun): void {
   const elapsed = frameNow(state.win) - run.startedAt
+  // 几何与样式的保留期都走完了：停下，显示新场景本身
   if (elapsed >= run.hold) {
     halt(state)
     return

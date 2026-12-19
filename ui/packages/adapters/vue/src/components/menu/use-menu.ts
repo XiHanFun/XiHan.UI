@@ -33,6 +33,7 @@ export interface MenuContext {
   portalSource: ComputedRef<Ref<HTMLElement | null> | undefined>
 }
 
+/** 建立一层菜单的运行环境：逻辑树节点、menu 机器服务与浮层层栈登记；给了 treeParent 就把本层挂到父层的逻辑树下，卸载时注销。 */
 function useMenuImpl(
   props: MenuSchema['props'],
   onOpenChange?: MenuSchema['props']['onOpenChange'],
@@ -81,6 +82,7 @@ function useMenuImpl(
       // 悬停就展开的菜单（含子菜单）压在别的层上面不代表开在里面：只护着它开在其内容里的层
       opensOnHover: menuOpensOnHover(props),
     }),
+    // 机器创建时调用：把定位引擎与取各节点的函数交给机器
     refs: () => {
       // 定位引擎由适配器注入，机器只经端口驱动
       service.refs.set('position', createDeferredPositionEngine())

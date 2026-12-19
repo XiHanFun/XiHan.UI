@@ -41,13 +41,17 @@ const EMPTY_SPEC: FunnelSpec = Object.freeze({ data: [], stages: [], issues: [] 
 /** 规格归一：取阶段名与数值（缺失记 0），核字段、负值与重名。 */
 export function normalizeFunnelSpec(data: readonly ChartRow[] | undefined, nameField: string | undefined, valueField: string | undefined): FunnelSpec {
   const rows = data ?? []
+  // 没有数据：规格为空；没配字段名：保留原数据但没有阶段
   if (rows.length === 0 || !nameField || !valueField)
     return rows.length === 0 ? EMPTY_SPEC : { data: rows, stages: [], issues: [] }
   const issues: ChartSpecIssue[] = []
+  // 两个字段名各自核对
   for (const field of [nameField, valueField]) {
+    // 配的字段在所有行里都不存在：报未知字段
     if (!rows.some(row => row != null && field in row))
       issues.push({ code: DIAGNOSTIC_CODES.chartUnknownField, message: `字段 ${field} 在数据里不存在`, detail: { field } })
   }
+  // 字段有问题就不往下解析
   if (issues.length > 0)
     return { data: rows, stages: [], issues }
   const stages = rows.map((row, i): FunnelStageSpec => ({
@@ -57,9 +61,11 @@ export function normalizeFunnelSpec(data: readonly ChartRow[] | undefined, nameF
     row: i,
   }))
   const negative = stages.findIndex(s => s.value < 0)
+  // 漏斗的值不能为负：报告第一个负值，一个阶段也不画
   if (negative >= 0)
     return { data: rows, stages: [], issues: [{ code: DIAGNOSTIC_CODES.chartNegativeShare, message: '漏斗图的值不能为负', detail: { index: negative, value: stages[negative]!.value } }] }
   const seen = new Set<string>()
+  // 阶段名同时是阶段的身份，重名就分不清：报重复
   for (const s of stages) {
     if (seen.has(s.id))
       issues.push({ code: DIAGNOSTIC_CODES.chartDuplicateSeries, message: `阶段名 ${s.id} 重复`, detail: { name: s.id } })
@@ -114,6 +120,7 @@ export interface FunnelFormats {
   readonly rate: (rate: number) => string
 }
 
+/** 数值格式取作者给的（函数或描述），转化率固定按百分比、保留一位小数。 */
 export function funnelFormats(locale: string, format: NumberFormatSpec | ((value: number) => string) | undefined): FunnelFormats {
   return {
     value: typeof format === 'function' ? format : createNumberFormat(locale, format ?? {}),
@@ -181,6 +188,7 @@ export function funnelConversionText(stage: FunnelStage, conversion: FunnelConve
   return rate == null ? null : formats.rate(rate)
 }
 
+/** 把可见阶段排成几何：左侧留转化率栏，外侧标签留右栏，每个阶段占等高的一行，宽度按数值占最大值的比例。 */
 export function layoutFunnel(
   derived: FunnelDerived,
   options: FunnelLayoutOptions,
@@ -194,6 +202,7 @@ export function layoutFunnel(
   const font = metrics.font
   const n = derived.visible.length
   const maxText = Math.max(0, width * LABEL_WIDTH_SHARE)
+  // 量文字宽度，最宽不超过视口宽度的一定比例
   const measure = (text: string): number => Math.min(maxText, measurer.measure(text, font).width)
   // 转化率写在左侧一列、落在两个阶段的交界处；外侧标签跟在各自阶段的右边，右侧留出最长那条的宽度
   const conversionTexts = derived.visible.map(s => funnelConversionText(s, options.conversion, formats))
@@ -211,8 +220,10 @@ export function layoutFunnel(
   const rowHeight = n > 0 ? Math.max(0, (height - gap * (n - 1)) / n) : 0
   const widthOf = (value: number): number => (derived.max > 0 ? (span * value) / derived.max : 0)
   const center = (left + right) / 2
+  // 居中对齐时以中线为轴，起始对齐时从左缘起
   const edges = (w: number): [number, number] => (options.align === 'start' ? [left, left + w] : [center - w / 2, center + w / 2])
 
+  // 第一步：每个阶段的行位置与四个角
   const stages = derived.visible.map((stage, i): FunnelStageGeometry => {
     // 金字塔从下往上排：第一阶段在最下面
     const row = options.direction === 'up' ? n - 1 - i : i
@@ -232,6 +243,7 @@ export function layoutFunnel(
     }
   })
 
+  // 第二步：阶段标签放在阶段里还是外面
   const labels = stages.map((g, i): FunnelLabelLayout => {
     const text = labelTexts[i]!
     const textWidth = measurer.measure(text, font).width
@@ -245,9 +257,11 @@ export function layoutFunnel(
     return { id: g.stage.spec.id, text: ellipsize(text, Math.max(0, width - x), font, measurer), x, y: cy, anchor: 'start', inside: false }
   })
 
+  // 第三步：转化率放在相邻两个阶段的交界处，第一阶段没有
   const conversions: FunnelLabelLayout[] = []
   stages.forEach((g, i) => {
     const text = conversionTexts[i]
+    // 没有转化率文字，或是第一阶段：不放
     if (text == null || i === 0)
       return
     // 落在这一阶段与上一阶段的交界处：金字塔里上一阶段在下面
@@ -271,10 +285,12 @@ export function funnelStageKey(id: string): string {
   return `stage:${id}`
 }
 
+/** 把几何落成场景：阶段是闭合的四点折线（数据层），标签与转化率是文字（前景层）。 */
 export function funnelScene(layout: FunnelLayout, version: number): FunnelScene {
   const data: Mark[] = []
   const front: Mark[] = []
   const geometry = new Map<string, FunnelStageGeometry>()
+  // 每个阶段一个闭合折线标记，并记下几何供拾取与焦点环使用
   for (const g of layout.stages) {
     const id = g.stage.spec.id
     geometry.set(id, g)
@@ -292,6 +308,7 @@ export function funnelScene(layout: FunnelLayout, version: number): FunnelScene 
     }
     data.push(stage)
   }
+  // 标签与转化率文字放前景层，压在阶段之上
   for (const label of layout.labels) {
     const text: TextMark = { kind: 'text', key: `label:${label.id}`, part: 'stage-label', x: label.x, y: label.y, text: label.text, anchor: label.anchor, baseline: 'middle' }
     front.push(text)
@@ -307,6 +324,7 @@ export function funnelScene(layout: FunnelLayout, version: number): FunnelScene 
 /** 首次出现从哪一帧起跑：阶段都收成一条线（居中收到中线、对齐起始边收到左缘），横向展开；标签淡入。 */
 export function funnelEntryScene(target: Scene): Scene {
   const stages = target.layers.data.filter((mark): mark is LineMark => mark.kind === 'line')
+  // 没有阶段：入场起点就是空场景
   if (stages.length === 0)
     return createScene({ version: 0, layers: {}, bounds: target.bounds })
   const xs = stages.flatMap(s => s.points.map(p => p.x))

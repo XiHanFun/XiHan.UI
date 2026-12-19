@@ -44,6 +44,7 @@ export class XhPageHeaderElement extends XhElement {
   declare split?: boolean
   declare variant?: ControlVariant
 
+  /** 每轮更新把 connect 产出的各部件属性打到作者写的节点上。 */
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
     const api = connectPageHeader(this.configured('page-header', {

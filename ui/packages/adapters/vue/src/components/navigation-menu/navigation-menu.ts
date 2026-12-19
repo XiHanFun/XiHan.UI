@@ -53,6 +53,7 @@ export const XhNavigationMenuRoot = defineComponent({
     /** 带面板的条目展开后的面板内容。 */
     panel?: (node: NavigationMenuNodeMeta) => VNode[]
   }>,
+  // 依次：转发值变化事件、同步 fieldset 禁用、建立机器上下文并提供给子部件；渲染 nav 根节点
   setup(props, { slots, emit }) {
     const notify: NavigationMenuProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -78,6 +79,7 @@ export const XhNavigationMenuRoot = defineComponent({
 // 用 ul 而非 div：站点导航是一组并列的去处，读屏会念"列表，共 n 项"。
 export const XhNavigationMenuList = defineComponent({
   name: 'XhNavigationMenuList',
+  // 渲染 ul，节点交给上下文用于指示条量测
   setup(_, { slots }) {
     const ctx = useNavigationMenuContext()
     return () => h('ul', {
@@ -90,6 +92,7 @@ export const XhNavigationMenuList = defineComponent({
 /** 一项渲染为一个 li；面板 content 写在同一个 li 内、紧跟 trigger 之后 */
 export const XhNavigationMenuItem = defineComponent({
   name: 'XhNavigationMenuItem',
+  // 渲染 li
   setup(_, { slots }) {
     const ctx = useNavigationMenuContext()
     return () => h('li', ctx.api.value.getItemProps(), slots.default?.())
@@ -103,6 +106,7 @@ export const XhNavigationMenuTrigger = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 渲染入口按钮，禁用缺省时由 connect 回集合里查
   setup(props, { slots }) {
     const ctx = useNavigationMenuContext()
     return () => h(
@@ -121,6 +125,7 @@ export const XhNavigationMenuTriggerIndicator = defineComponent({
     value: { type: String, required: true },
     disabled: { type: Boolean, default: undefined },
   },
+  // 渲染入口里的展开方向标记
   setup(props, { slots }) {
     const ctx = useNavigationMenuContext()
     return () => h(
@@ -136,6 +141,7 @@ export const XhNavigationMenuContent = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 渲染面板：收起跟着退场闸门走，并把闸门句柄登记进机器的 Presence 表
   setup(props, { slots }) {
     const ctx = useNavigationMenuContext()
     // 一个面板一份退场闸门：它们各开各的、动画各跑各的，一份管不过来。
@@ -146,14 +152,18 @@ export const XhNavigationMenuContent = defineComponent({
       config: ctx.config,
       isOpen: () => ctx.api.value.isOpen(props.value),
       contentRef,
+      // 面板的退场闸门换了句柄：把接入与离场同步登记进机器的 Presence 表
       onPresence: (next) => {
         const previous = presence
         presence = next
+        // 根机器没在运行：先只记下句柄，等挂载后补报
         if (ctx.service.getStatus() !== 'Started')
           return
+        // 新句柄到位：登记为已接入
         if (next) {
           ctx.service.send({ type: 'PRESENCE.SET', value: props.value, presence: next, connected: true })
         }
+        // 句柄被撤掉：用上一个句柄报告离场
         else if (previous) {
           ctx.service.send({ type: 'PRESENCE.SET', value: props.value, presence: previous, connected: false })
         }
@@ -163,6 +173,7 @@ export const XhNavigationMenuContent = defineComponent({
     onMounted(() => {
       // 子组件 mounted 早于父级根机器启动，再让出一次提交队列才可安全送事件。
       void nextTick(() => {
+        // 有句柄且根机器已启动：补报接入
         if (presence && ctx.service.getStatus() === 'Started')
           ctx.service.send({ type: 'PRESENCE.SET', value: props.value, presence, connected: true })
       })
@@ -190,6 +201,7 @@ export const XhNavigationMenuBranchTrigger = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 渲染子级开关按钮
   setup(props, { slots }) {
     const ctx = useNavigationMenuContext()
     return () => h(
@@ -206,6 +218,7 @@ export const XhNavigationMenuBranchIndicator = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 渲染子级开关里的展开方向标记
   setup(props, { slots }) {
     const ctx = useNavigationMenuContext()
     return () => h(
@@ -222,6 +235,7 @@ export const XhNavigationMenuBranchContent = defineComponent({
   props: {
     value: { type: String, required: true },
   },
+  // 渲染子级容器，收着时带 hidden
   setup(props, { slots }) {
     const ctx = useNavigationMenuContext()
     return () => h(
@@ -242,6 +256,7 @@ export const XhNavigationMenuLink = defineComponent({
     /** 借用作者的子节点（如路由链接）作为链接，不再渲染自己的 `<a>`；子节点须恰好一个。 */
     asChild: Boolean,
   },
+  // 渲染链接：asChild 时把部件属性并进作者的子节点，否则渲染自己的 a
   setup(props, { slots, attrs }) {
     const ctx = useNavigationMenuContext()
     // 链接身份：按压通道按它记按住的那一条，按实例生成，作者不必提供
@@ -249,6 +264,7 @@ export const XhNavigationMenuLink = defineComponent({
     return () => {
       const part = mergePartProps(ctx.api.value.getLinkProps({ value, current: props.current }), attrs)
       const children = slots.default?.()
+      // 借用作者的子节点承载链接：部件属性合并进去，不再渲染 a
       if (props.asChild)
         return mergeIntoChild(children, part, 'navigation-menu', { applyAnatomy: true })
       return h('a', part, children)
@@ -259,6 +275,7 @@ export const XhNavigationMenuLink = defineComponent({
 /** 指示条容器，位置由状态机计算后写入内联样式；渲染为 li 以 list 为定位参照系 */
 export const XhNavigationMenuIndicator = defineComponent({
   name: 'XhNavigationMenuIndicator',
+  // 渲染指示条 li，位置由机器量测后写进内联样式
   setup() {
     const ctx = useNavigationMenuContext()
     return () => h('li', ctx.api.value.getIndicatorProps())
@@ -268,6 +285,7 @@ export const XhNavigationMenuIndicator = defineComponent({
 /** 可选的共享面板外壳，放在 root 内、list 之后 */
 export const XhNavigationMenuViewport = defineComponent({
   name: 'XhNavigationMenuViewport',
+  // 渲染共享面板外壳
   setup(_, { slots }) {
     const ctx = useNavigationMenuContext()
     return () => h('div', ctx.api.value.getViewportProps(), slots.default?.())

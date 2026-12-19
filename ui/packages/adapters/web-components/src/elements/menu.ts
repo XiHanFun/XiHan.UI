@@ -176,12 +176,16 @@ export class XhMenuElement extends XhPortalHostElement {
     return this.ctrl.service ? { ...connectMenu(this.ctrl.service, wcNormalize).radioValue } : {}
   }
 
+  /** 命令式写入勾选值；元素还没连接、机器没建好时忽略。 */
   setCheckboxValue(next: string[]): void {
+    // 机器已建好才写
     if (this.ctrl.service)
       connectMenu(this.ctrl.service, wcNormalize).setCheckboxValue(next)
   }
 
+  /** 命令式写入单选值；元素还没连接、机器没建好时忽略。 */
   setRadioValue(next: MenuRadioValue): void {
+    // 机器已建好才写
     if (this.ctrl.service)
       connectMenu(this.ctrl.service, wcNormalize).setRadioValue(next)
   }
@@ -287,6 +291,10 @@ export class XhMenuElement extends XhPortalHostElement {
   /** 条目的禁用声明：connect 每帧把 aria-disabled 写回条目，回读时跳过这些写回值，只认作者写的；没写为 undefined。 */
   private readonly declaredDisabled = createDisabledDeclarations()
 
+  /**
+   * 把元素属性汇总成机器的 props：布尔缺席即 undefined，缺省交回机器与 connect。
+   * defaultOpen 缺席按 false；fitAvailableHeight 没写时沿用父触发条目所在菜单的取值。
+   */
   private machineProps(): Partial<MenuSchema['props']> {
     return {
       collection: this.collection,
@@ -320,6 +328,7 @@ export class XhMenuElement extends XhPortalHostElement {
     }
   }
 
+  /** 把子菜单触发条目当作本菜单的一条 item 打属性，身份取 trigger 上的 value。 */
   private wireSubmenuChild(child: MenuSubmenuChild): void {
     const api = connectMenu(this.ctrl.service, wcNormalize)
     this.spreader.spread(child.trigger, api.getItemProps({
@@ -328,11 +337,14 @@ export class XhMenuElement extends XhPortalHostElement {
     }))
   }
 
+  /** 子菜单元素向父菜单登记：把子层逻辑树挂到本层下并立刻给触发条目接线；返回同步与释放的句柄。接线失败时回滚登记。 */
   private registerSubmenu(child: MenuSubmenuChild): MenuSubmenuRegistration {
+    // 同一个触发条目已经登记过：报错
     if (this.submenuBridges.has(child.trigger))
       throw new Error('[xh] 同一父菜单的同一子菜单 trigger 只能登记一次')
     const releaseTree = this.menuTree.registerChild(child.tree)
     this.submenuBridges.set(child.trigger, child)
+    // 接线失败：撤销登记再抛，不留半截状态
     try {
       this.wireSubmenuChild(child)
     }
@@ -343,7 +355,9 @@ export class XhMenuElement extends XhPortalHostElement {
     }
     this.requestUpdate()
     let active = true
+    // 校验这份登记还是当前有效的那一份
     const assertCurrent = (): void => {
+      // 句柄已释放，或同一个触发条目的登记已被别的子菜单取代：报错，免得旧句柄改动现状
       if (!active || this.submenuBridges.get(child.trigger) !== child)
         throw new Error('[xh] Menu 子菜单逻辑所有权已经释放')
     }
@@ -352,11 +366,14 @@ export class XhMenuElement extends XhPortalHostElement {
         assertCurrent()
         this.wireSubmenuChild(child)
       },
+      // 释放登记：摘掉逻辑树上的子节点；登记仍属于自己时再撤掉触发条目的属性并重绘
       dispose: () => {
+        // 已经释放过：不重复
         if (!active)
           return
         active = false
         releaseTree()
+        // 这个触发条目已被别的子菜单取代：不动它现在的接线
         if (this.submenuBridges.get(child.trigger) !== child)
           return
         this.submenuBridges.delete(child.trigger)
@@ -366,8 +383,10 @@ export class XhMenuElement extends XhPortalHostElement {
     }
   }
 
+  /** 同步本元素（子菜单形态）所属的父菜单与触发条目：换了就先注销旧登记再向新父菜单登记；trigger 为 null 表示断开。 */
   private syncParentTrigger(trigger: HTMLElement | null): void {
     const owner = this.submenu && trigger ? findMenuSubmenuOwner(this) : null
+    // 父菜单与触发条目都没变：不重复登记
     if (owner === this.parentTriggerOwner && trigger === this.parentTrigger)
       return
     this.parentRegistration?.dispose()
@@ -376,6 +395,7 @@ export class XhMenuElement extends XhPortalHostElement {
     this.parentTrigger = trigger
     // 上一层换了：子机器的 props 里有跟着上一层走的项，重铺一次
     this.requestUpdate()
+    // 找得到父菜单又有触发条目：作为它的一个子菜单登记
     if (owner && trigger) {
       this.parentRegistration = owner.registerSubmenu({
         trigger,
@@ -385,6 +405,7 @@ export class XhMenuElement extends XhPortalHostElement {
     }
   }
 
+  /** 被搬到 portal 落点的部件根，部件查询把它们也算进来。 */
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
   }
@@ -422,6 +443,7 @@ export class XhMenuElement extends XhPortalHostElement {
     if (getStatus() !== 'Started')
       return
     const focusedValue = context.get('focusedValue')
+    // 没有记着的焦点条目：无事可报
     if (focusedValue == null)
       return
     // data-value 只写在 item 上，separator 与 arrow 离场不会误判
@@ -429,6 +451,7 @@ export class XhMenuElement extends XhPortalHostElement {
       send({ type: 'ITEM.LOST' })
   }
 
+  /** 把机器的产出写到作者的节点上：触发器、定位层、内容、箭头、各条目与分组，最后处理内容的显隐、条目挂载与 portal。 */
   protected wire(): void {
     const api = connectMenu(this.ctrl.service, wcNormalize)
 
@@ -451,6 +474,7 @@ export class XhMenuElement extends XhPortalHostElement {
     this.put('content', withoutHidden(api.getContentProps()))
     this.put('arrow', api.getArrowProps())
 
+    // 从条目节点读出声明：value、kind、关闭策略与禁用，collection 里有的以数据为准
     const itemDeclaration = (el: HTMLElement): MenuAnyItemProps => {
       const value = el.getAttribute('value') ?? ''
       const meta = api.collection.find(node => node.value === value)
@@ -458,6 +482,7 @@ export class XhMenuElement extends XhPortalHostElement {
       const closeAttr = el.getAttribute('close-on-select')
       const closeOnSelect = meta?.closeOnSelect ?? (closeAttr == null ? undefined : closeAttr !== 'false')
       const disabled = this.collection ? this.declaredDisabled.read(el) : this.declaredDisabled.read(el) ?? false
+      // 单选条目还要认所属分组：数据里的 group 优先，否则取外层 group 节点的 value
       if (kind === 'radio') {
         const group = meta?.group ?? el.closest<HTMLElement>('[data-xh-part="group"]')?.getAttribute('value') ?? ''
         return { value, disabled, closeOnSelect, kind, group }
@@ -487,12 +512,15 @@ export class XhMenuElement extends XhPortalHostElement {
     // 子菜单形态的触发条目也是一条：它里面的图标与文字部件归本机器，身份就是这一条
     const ownerItem = (el: HTMLElement): MenuAnyItemProps => {
       const owner = this.getParts('item').find(item => item.contains(el))
+      // 子部件落在某个条目里：身份取该条目的声明
       if (owner)
         return itemDeclaration(owner)
+      // 落在子菜单触发条目里：身份是这一条
       if (triggerEl?.contains(el))
         return { value: this.value ?? triggerEl.getAttribute('value') ?? '', kind: 'item', disabled: this.disabled }
       return { value: '', kind: 'item' }
     }
+    // 条目内的各子部件（图标、文字、对号、说明、快捷键、行尾）按所属条目的声明打属性
     for (const el of this.getParts('item-icon'))
       this.spreader.spread(el, api.getItemIconProps(ownerItem(el)))
     for (const el of this.getParts('item-text'))
@@ -516,6 +544,7 @@ export class XhMenuElement extends XhPortalHostElement {
       const isRadio = el.getAttribute('kind') === 'radio'
         || api.collection.some(node => node.kind === 'radio' && node.group === group.value)
       this.spreader.spread(el, (isRadio ? api.getRadioGroupProps(group) : api.getGroupProps(group)))
+      // 分组里的标题格用同一份组标识
       for (const label of this.partsIn(el, 'group-label'))
         this.spreader.spread(label, api.getGroupLabelProps(group))
     }
@@ -538,6 +567,7 @@ export class XhMenuElement extends XhPortalHostElement {
     this.portal.sync(visible)
   }
 
+  /** 元素断开：先摘掉子菜单登记与 portal，再结清退场；已收起的内容立刻藏起。 */
   override disconnectedCallback(): void {
     setMenuSubmenuOwner(this, null)
     this.syncParentTrigger(null)
@@ -545,6 +575,7 @@ export class XhMenuElement extends XhPortalHostElement {
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
+    // 已经收起（可能正在退场）：立刻把 content 藏起来；仍展开的不动
     if (this.ctrl.service.state.get() !== 'open')
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层由展开态的效应自己入栈出栈，断开时机器停机会一并撤掉，这里无需再管

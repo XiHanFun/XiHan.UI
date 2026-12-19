@@ -35,10 +35,12 @@ export function arrangeCommands<Ctx>(
 ): string[][] {
   const custom = layout?.[placement]
   const groups = (custom ?? defaults).map(group => [...group])
+  // 排列里引用了没登记的命令：直接报错，不静默丢掉
   for (const id of groups.flat()) {
     if (!commands.has(id))
       throw new TypeError(`[xh] 命令排列 ${placement} 里的 ${id} 不是登记过的命令`)
   }
+  // 宿主没自己写排列时，再把 placement 声明了这个位置的命令追加成一组
   if (custom === undefined) {
     const listed = new Set(groups.flat())
     groups.push([...commands.values()].filter(command => command.placement?.includes(placement) && !listed.has(command.id)).map(command => command.id))
@@ -151,6 +153,7 @@ interface CommandButton {
   texts: { readonly label: string, readonly short: string, readonly icon: boolean }
 }
 
+/** 建一颗命令按钮：图标 + 文字，value 存命令 id，点击时据此找到命令 */
 function createCommandButton(doc: Document, id: string): CommandButton {
   const icon = createAuthoredElement(doc, 'xh-icon', { 'data-scope': 'designer-commands', 'data-part': 'icon' }) as CommandButton['icon']
   const label = createAuthoredElement(doc, 'span', { 'data-scope': 'designer-commands', 'data-part': 'label' })
@@ -170,6 +173,7 @@ function paintText(button: CommandButton, display: CommandToolbarDisplay): void 
 
 /** 开发期核对短文字在不在名字里（不分大小写）：不在就报一条告警，一条命令只报一次。 */
 function checkShortLabel(id: string, label: string, short: string, warned: Set<string>): void {
+  // 这条命令已经报过，或短文字确实包含在名字里：不报
   if (warned.has(id) || label.toLowerCase().includes(short.toLowerCase()))
     return
   warned.add(id)
@@ -218,6 +222,7 @@ export function commandMenuData<Ctx>(entries: readonly DesignerCommandMenuEntry[
   const checkboxValue: string[] = []
   const radioValue: Record<string, string> = {}
   let separate = false
+  // 遍历菜单项：分隔线只记「下一项前要画线」的标记（菜单开头不画），字符串项是命令 id，对象项自带条目数据
   for (const entry of entries) {
     if (isCommandMenuSeparator(entry)) {
       separate = collection.length > 0
@@ -227,8 +232,10 @@ export function commandMenuData<Ctx>(entries: readonly DesignerCommandMenuEntry[
     separate = false
     if (typeof entry === 'string') {
       const command = commands.get(entry)
+      // 命令 id 没登记：直接报错
       if (!command)
         throw new TypeError(`[xh] 菜单命令里的 ${entry} 不是登记过的命令`)
+      // 此刻不可见的命令不进菜单
       if (!commandVisible(command, context))
         continue
       const value = `${prefix}${MENU_COMMAND_PREFIX}${entry}`
@@ -241,6 +248,7 @@ export function commandMenuData<Ctx>(entries: readonly DesignerCommandMenuEntry[
         ...(command.tone ? { tone: command.tone } : {}),
         ...(command.checked ? { kind: 'checkbox' as const } : {}),
       })
+      // 开关式命令此刻是勾选状态，就记进复选的勾选值
       if (command.checked?.(context))
         checkboxValue.push(value)
       continue
@@ -254,17 +262,20 @@ export function commandMenuData<Ctx>(entries: readonly DesignerCommandMenuEntry[
       ...(entry.icon ? { icon: entry.icon } : {}),
       ...(entry.tone ? { tone: entry.tone } : {}),
     }
+    // 带 group 的勾选条目是单选：同组互斥、选中即收起，并记下该组当前选中的那一项
     if (entry.checked !== undefined && entry.group !== undefined) {
       collection.push({ ...node, kind: 'radio', group: entry.group, closeOnSelect: true })
       if (entry.checked)
         radioValue[entry.group] = value
     }
     else if (entry.checked !== undefined) {
+      // 没有 group 的勾选条目是复选，菜单不收起
       collection.push({ ...node, kind: 'checkbox' })
       if (entry.checked)
         checkboxValue.push(value)
     }
     else {
+      // 普通条目
       collection.push(node)
     }
   }
@@ -283,6 +294,7 @@ export function visibleGroups<Ctx>(groups: readonly (readonly string[])[], comma
 
 /** 弹层与菜单在按钮的哪一侧：横排在下方，竖排在行首一侧（从左往右写时是左边）。 */
 function popupSide(orientation: CommandToolbarOrientation, rtl: boolean): 'bottom' | 'left' | 'right' {
+  // 横排：弹层在按钮下方；竖排：在行首一侧（从右往左写时在右边）
   if (orientation === 'horizontal')
     return 'bottom'
   return rtl ? 'right' : 'left'
@@ -341,6 +353,7 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
   /** 按钮被收进「更多」或放回来时，开着的弹层与菜单跟着换锚点。 */
   const watchAnchor = (button: HTMLButtonElement, host: PopoverHost | MenuHost): MutationObserver | undefined => {
     const Observer = doc.defaultView?.MutationObserver
+    // 环境没有 MutationObserver：不跟随锚点变化
     if (!Observer)
       return undefined
     const observer = new Observer(() => {
@@ -350,6 +363,7 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     return observer
   }
 
+  // 弹层宿主懒建：第一次开面板时才建，之后复用
   const ensurePopover = (): { readonly host: PopoverHost, readonly content: HTMLElement } => {
     if (popover)
       return popover
@@ -358,6 +372,7 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     host.anchor = null
     host.open = false
     host.addEventListener('open-change', (event) => {
+      // 弹层自己收起（点外面、Esc 等）时，同步关掉本地记录的打开状态
       if (!(event as CustomEvent<{ open: boolean }>).detail.open)
         close()
     })
@@ -375,6 +390,7 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     host.translations = { content: commandLabel(command, context) }
   }
 
+  // 菜单宿主懒建：第一次开菜单命令时才建，之后复用
   const ensureMenu = (): MenuHost => {
     if (menu)
       return menu
@@ -382,13 +398,17 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     host.anchor = null
     host.open = false
     host.addEventListener('open-change', (event) => {
+      // 菜单自己收起时，同步关掉本地记录的打开状态
       if (!(event as CustomEvent<{ open: boolean }>).detail.open)
         close()
     })
+    // 菜单里选了某一项：命令项执行那条命令，条目项交给当前菜单命令的 select；菜单仍开着（复选）就按新状态重铺
     const choose = (value: string): void => {
       const command = popup?.kind === 'menu' && current ? current.commands.get(popup.id) : undefined
+      // 当前开着的不是菜单命令，或命令已不在、还没有上下文：忽略
       if (!command || !current)
         return
+      // 值带命令前缀的是菜单里嵌的命令，带条目前缀的是菜单命令自己的条目
       if (value.startsWith(MENU_COMMAND_PREFIX))
         runCommand(current.commands, value.slice(MENU_COMMAND_PREFIX.length), current.context)
       else if (value.startsWith(MENU_ITEM_PREFIX))
@@ -403,6 +423,7 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     host.addEventListener('checkbox-value-change', (event) => {
       const next = new Set((event as CustomEvent<{ value: string[] }>).detail.value)
       const before = new Set(host.checkboxValue ?? [])
+      // 新旧勾选比出变化的那几项，逐个当作选中处理
       for (const value of [...next].filter(item => !before.has(item)).concat([...before].filter(item => !next.has(item))))
         choose(value)
     })
@@ -411,12 +432,15 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     return menu
   }
 
+  // 关掉当前弹层或菜单：停止盯锚点；面板类还要销毁实例并移出 DOM，菜单类只需收起
   function close(): void {
     const open = popup
+    // 没有开着的弹层
     if (!open)
       return
     popup = undefined
     open.observer?.disconnect()
+    // 面板命令：收起宿主、销毁面板实例
     if (open.kind === 'panel' && popover) {
       popover.host.open = false
       open.instance.destroy?.()
@@ -427,16 +451,20 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     }
   }
 
+  // 打开某条命令的面板或菜单，返回是否处于打开：已经开着同一条直接返回 true；按钮或命令不存在、命令没有面板也没有菜单、此刻不可用时返回 false；会先关掉别的再开
   function open(id: string): boolean {
+    // 这一条已经开着
     if (popup?.id === id)
       return true
     const button = items.get(id)
     const command = current?.commands.get(id)
+    // 按钮或命令不存在、命令既不是面板也不是菜单，或此刻不可用
     if (!button || !command || !current || (command.panel === undefined && command.menu === undefined) || !commandEnabled(command, current.context))
       return false
     close()
     const { commands, context } = current
     const placement: OverlayPlacement = `${side()}-start`
+    // 面板命令：造面板实例放进共享弹层，锚在按钮上；菜单命令：铺好条目后锚在按钮上
     if (command.panel) {
       const { host, content } = ensurePopover()
       const instance = command.panel(context)
@@ -459,11 +487,13 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
   }
 
   /** 点一颗按钮：弹层与菜单命令开合，其余直接执行。 */
+  // 按钮不存在、被禁用，或还没收到过 update：忽略点击
   const activate = (id: string): void => {
     const item = items.get(id)?.item
     if (!item || item.disabled || !current)
       return
     const command = current.commands.get(id)
+    // 弹层或菜单命令：点开着的那条是收起，点另一条是换过去；其余命令直接执行
     if (command?.panel !== undefined || command?.menu !== undefined) {
       // 点开着的那一条是收起，点别的弹层或菜单命令是换过去
       if (popup?.id === id)
@@ -474,20 +504,25 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     }
     runCommand(current.commands, id, current.context)
   }
+  // 点击统一在根上接，找到点中的命令按钮再激活
   root.addEventListener('click', (event) => {
     const item = (event.target as Element | null)?.closest<HTMLButtonElement>(ITEM_SELECTOR)
     if (item)
       activate(item.value)
   })
+  // 被收进「更多」的命令（对应按钮被隐藏的）
   const overflowed = (): { id: string, label: string, disabled: boolean }[] =>
     [...items].filter(([, button]) => button.item.hidden).map(([id, button]) => ({ id, label: button.item.getAttribute('aria-label') ?? id, disabled: button.item.disabled }))
+  // 溢出列表放在外部时：按钮的 hidden 变了，收起的集合变了才派发 overflow-change，好让调用方重排自己的列表
   if (external) {
     // 收起的条目变了就告诉调用方，好让它重排自己列出这些条目的地方
     let key = ''
     const Observer = doc.defaultView?.MutationObserver
+    // 环境支持 MutationObserver 才监听
     if (Observer) {
       new Observer(() => {
         const next = overflowed().map(item => item.id).join(' ')
+        // 收起的集合没变，不重复通知
         if (next === key)
           return
         key = next
@@ -499,7 +534,9 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     element,
     toolbar,
     display: () => display,
+    // 切换显示方式（图标 / 文字等）：改属性并让每颗按钮按新方式重绘文字
     setDisplay(next) {
+      // 没变化不重做
       if (next === display)
         return
       display = next
@@ -512,10 +549,12 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
     opened: () => popup?.id,
     overflowed,
     activate,
+    // 每次设计器状态变化时调用：记下最新命令表与上下文；排列变了才重建按钮；再刷新名字、各按钮状态与图标；最后处理开着的弹层
     update(all, commands, context, label) {
       current = { commands, context }
       const groups = visibleGroups(all, commands, context)
       const key = JSON.stringify(groups)
+      // 排列没变就复用现有按钮，保住焦点与弹层锚点；变了才重建
       if (key !== layoutKey) {
         layoutKey = key
         // 按钮要重铺：开着的弹层或菜单锚着的那颗按钮会被换掉，先关掉
@@ -523,6 +562,7 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
         items.clear()
         const children: HTMLElement[] = []
         groups.forEach((group, index) => {
+          // 组与组之间插一条分隔
           if (index > 0)
             children.push(createAuthoredElement(doc, 'div', { 'data-xh-part': 'separator' }))
           children.push(createAuthoredElement(doc, 'div', { 'data-xh-part': 'group' }, group.map((id) => {
@@ -535,19 +575,23 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
         children.push(overflowTrigger)
         root.replaceChildren(...children)
       }
+      // 名字变了才写
       if (root.getAttribute('aria-label') !== label)
         root.setAttribute('aria-label', label)
       // 竖排时提示在行首一侧弹出，不盖住下一颗按钮
       if (orientation === 'vertical') {
         const placement = side()
+        // 竖排时提示往行首一侧弹，不盖住下一颗按钮
         if (element.getAttribute('placement') !== placement)
           element.setAttribute('placement', placement)
       }
       const icons: Record<string, IconRecord> = {}
+      // 逐颗按钮按命令此刻的状态刷新：文字、名字、快捷键、勾选、可用、图标
       for (const [id, button] of items) {
         const command = commands.get(id)!
         const text = commandLabel(command, context)
         const short = commandShortLabel(command, context)
+        // 只在开发期核对 shortLabel 有没有包含在名字里
         if (command.shortLabel !== undefined && isDev())
           checkShortLabel(id, text, short, warnedShort)
         button.texts = { label: text, short, icon: command.icon !== undefined }
@@ -561,26 +605,33 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
           'data-icon': command.icon !== undefined,
         })
         const disabled = !commandEnabled(command, context)
+        // 状态变了才写，减少无谓的 DOM 改动
         if (button.item.disabled !== disabled)
           button.item.disabled = disabled
+        // 图标变了才写
         if (button.icon.icon !== command.icon)
           button.icon.icon = command.icon
+        // 记下带图标的命令，一并交给工具栏登记
         if (command.icon)
           icons[id] = command.icon
       }
+      // 图标集合变了才更新
       if (!sameIcons(toolbar.itemIcons, icons))
         toolbar.itemIcons = icons
       // 开着的弹层或菜单：命令不在了或此刻不可用就关掉，否则按新状态刷新
       if (popup) {
         const command = commands.get(popup.id)
         const button = items.get(popup.id)
+        // 命令没了、按钮没了或此刻不可用：关掉弹层
         if (!command || !button || !commandEnabled(command, context)) {
           close()
         }
+        // 面板仍然有效：刷新它的名字，并让面板实例按新上下文更新
         else if (popup.kind === 'panel') {
           popover?.content.setAttribute('aria-label', commandLabel(command, context))
           popup.instance.update?.(context)
         }
+        // 菜单仍然有效：按新状态重铺条目
         else if (menu) {
           paintMenu(menu, command, commands, context)
         }
@@ -607,21 +658,27 @@ export function renderCommandMenu<Ctx>(
   const platform = options.platform ?? 'other'
   const children: HTMLElement[] = []
   visibleGroups(groups, commands, context).forEach((group, index) => {
+    // 组与组之间插一条分隔线
     if (index > 0)
       children.push(createAuthoredElement(doc, 'div', { 'data-xh-part': 'separator' }))
+    // 遍历组内命令：每个必须是登记过、且有 run 的命令
     for (const id of group) {
       const command = commands.get(id)
+      // 没登记的命令 id：报错
       if (!command)
         throw new TypeError(`[xh] 菜单里的 ${id} 不是登记过的命令`)
+      // 弹层或菜单命令没有 run，菜单里放不了
       if (!command.run)
         throw new TypeError(`[xh] 菜单里的 ${id} 是没有 run 的弹层或菜单命令，只能放在工具栏上`)
       const parts: HTMLElement[] = []
+      // 有图标就在文字前放图标
       if (command.icon !== undefined) {
         const glyph = createAuthoredElement(doc, 'xh-icon') as HTMLElement & { icon?: IconRecord }
         glyph.icon = command.icon
         parts.push(createAuthoredElement(doc, 'span', { 'data-xh-part': 'item-icon' }, [glyph]))
       }
       parts.push(createAuthoredElement(doc, 'span', { 'data-xh-part': 'item-text' }, [commandLabel(command, context)]))
+      // 有快捷键就在行尾放快捷键提示
       if (command.shortcut !== undefined)
         parts.push(createAuthoredElement(doc, 'span', { 'data-xh-part': 'item-shortcut' }, [formatShortcut(command.shortcut, platform)]))
       children.push(createAuthoredElement(doc, 'div', {

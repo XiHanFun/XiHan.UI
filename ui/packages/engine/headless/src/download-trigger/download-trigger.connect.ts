@@ -13,6 +13,7 @@ import { resolveDownloadFileName } from './download-trigger.machine'
 
 const parts = downloadTriggerAnatomy.build()
 
+/** 把下载触发器的状态投影成按钮属性；点击、键盘激活与 download() 都只递意图，守卫在机器里。 */
 export function connectDownloadTrigger<T extends PropTypes>(
   service: Service<DownloadTriggerSchema>,
   normalize: NormalizeProps<T>,
@@ -68,7 +69,9 @@ export function connectDownloadTrigger<T extends PropTypes>(
       'data-xh-action-variant': variant,
       'data-xh-ink-surface': dataAttr(variant === 'solid'),
       'data-pressed': dataAttr(context.get('pressed')),
+      // 点击：发下载意图
       'onClick': () => {
+        // 禁用时不发意图；机器里还有同一道守卫，取数在途的重复点击也由机器丢弃
         if (!disabled)
           send({ type: 'DOWNLOAD.TRIGGER' })
       },

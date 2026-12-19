@@ -20,6 +20,7 @@ export function useFieldsetDisabled(host: RefObject<Element | null> | undefined)
   const [fenced, setFenced] = useState(false)
   useIsomorphicLayoutEffect(() => {
     const node = host?.current
+    // 没交节点（或节点还没挂上）：不判定，保持不禁用
     if (!node)
       return
     setFenced(isInDisabledFieldset(node))

@@ -21,6 +21,7 @@ export interface GridListContext {
   service: Service<GridListSchema>
 }
 
+/** 登记标题是否在场，建机器（接上原生 fieldset 的禁用），返回 api 与登记函数。 */
 export function useGridList(props: GridListSchema['props']): GridListContext {
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(gridListMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled })

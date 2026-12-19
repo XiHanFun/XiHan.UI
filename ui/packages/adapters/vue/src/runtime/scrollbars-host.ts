@@ -20,6 +20,7 @@ export const XhOverlayScrollbars = /* @__PURE__ */ defineComponent({
     /** 宿主交给 useOverlayScrollbars 的选项，原样转给 useScrollbars；滚动层与 props 本来就是取值器，逐帧现读。 */
     options: { type: Object as PropType<ScrollbarsOptions>, required: true },
   },
+  // setup：转给 useScrollbars 建各条轴，暴露 measure，渲染各条滚动条
   setup(props, { expose }) {
     const bars = useScrollbars(props.options)
     expose({ measure: bars.measure })

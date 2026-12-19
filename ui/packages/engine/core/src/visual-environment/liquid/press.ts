@@ -22,8 +22,10 @@ const SHIFT = 0.5
  */
 export function pullOf(dx: number, dy: number, radius: number): { x: number, y: number } {
   const distance = Math.hypot(dx, dy)
+  // 没有位移或半径无效：不拉扯
   if (distance === 0 || radius <= 0)
     return { x: 0, y: 0 }
+  // 把手指离中心的距离经橡皮筋曲线压缩，方向不变
   const reach = rubberBand(distance, radius)
   return { x: (dx / distance) * reach, y: (dy / distance) * reach }
 }
@@ -34,11 +36,16 @@ export function pullOf(dx: number, dy: number, radius: number): { x: number, y: 
  */
 export function deformTransform(pull: { x: number, y: number }, radius: number, squash: number): string | null {
   const reach = Math.hypot(pull.x, pull.y)
+  // 向量太小（不足 0.05px）或半径无效：不形变
   if (radius <= 0 || reach < 0.05)
     return null
+  // amount 是拉扯程度，0 到 1，满幅时拉到半径那么远
   const amount = Math.min(1, reach / radius)
+  // along 是沿指向的拉伸倍数，越拉越长
   const along = 1 + amount * STRETCH
+  // across 是垂直方向的压扁倍数，越拉越小，但不低于 squash
   const across = Math.max(squash, 1 - amount * (1 - squash))
+  // angle 是指向的角度；变换从右往左生效：先转回水平、再沿水平缩放、再转到指向，最后整体朝指向平移 SHIFT 倍的拉扯量
   const angle = Math.atan2(pull.y, pull.x)
   const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits
   return `translate(${round(pull.x * SHIFT, 2)}px, ${round(pull.y * SHIFT, 2)}px) rotate(${round(angle, 4)}rad) `

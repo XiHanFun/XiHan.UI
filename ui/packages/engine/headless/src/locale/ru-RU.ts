@@ -77,8 +77,10 @@ const COLOR_UNIT = { hue: '°', saturation: '%', brightness: '%', alpha: '%', re
 function plural(count: number, one: string, few: string, many: string): string {
   const mod10 = count % 10
   const mod100 = count % 100
+  // 单数形：1、21、31…
   if (mod10 === 1 && mod100 !== 11)
     return one
+  // 少数形：2–4、22–24…
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
     return few
   return many
@@ -184,14 +186,18 @@ const translations = {
     zoomEndLabel: 'Конец окна',
     aggregatedCaption: ({ caption, rows, ranges }) => `${caption} (строк: ${rows}, диапазонов: ${ranges})`,
     annotationSummary: items => items.map(item => `${item.label}${item.series ? ` (${item.series})` : ''}: ${item.value}.`).join(' '),
+    // 直角坐标图的读屏摘要：先报系列数与范围，再逐系列报最低与最高
     summary: (model) => {
+      // 一个数据点都没有：只报无数据
       if (!model.range || model.series.every(s => s.count === 0))
         return NO_DATA
       const { first, last, count } = model.range
       const head = `${model.seriesCount} ${plural(model.seriesCount, 'ряд', 'ряда', 'рядов')}, ${count} ${plural(count, 'точка', 'точки', 'точек')}, диапазон: ${first} – ${last}.`
       const lines = model.series.flatMap((s) => {
+        // 这个系列没有数值：跳过不报
         if (!s.min || !s.max)
           return []
+        // 最低与最高是同一点（只有一个点）：只报一次
         if (s.min.key === s.max.key && s.min.value === s.max.value)
           return `${s.name}: ${s.max.value} (${s.max.key}).`
         return `${s.name}: минимум ${s.min.value} (${s.min.key}), максимум ${s.max.value} (${s.max.key}).`
@@ -394,16 +400,21 @@ const translations = {
     valueLabel: 'Значение',
     previousLabel: 'От предыдущего',
     firstLabel: 'От первого',
+    // 漏斗图的读屏摘要：阶段数与首末值，再补整体转化率和流失最多的一步
     summary: (model) => {
+      // 没有阶段：只报无数据
       if (model.stageCount === 0 || !model.first || !model.last)
         return NO_DATA
+      // 只有一个阶段：没有转化可言，报它自己就够
       if (model.stageCount === 1)
         return `1 этап: ${model.first.name} ${model.first.value}.`
       const parts = [
         `${model.stageCount} ${plural(model.stageCount, 'этап', 'этапа', 'этапов')}. Первый: ${model.first.name} (${model.first.value}), последний: ${model.last.name} (${model.last.value}).`,
       ]
+      // 算得出整体转化率才报
       if (model.overall)
         parts.push(`Общая конверсия: ${model.overall}.`)
+      // 有流失才指出流失最多的一步
       if (model.steepest)
         parts.push(`Наибольшее падение: ${model.steepest.from} – ${model.steepest.to}, осталось ${model.steepest.rate}.`)
       return parts.join(' ')
@@ -411,8 +422,10 @@ const translations = {
   },
   'graph-chart': {
     ...chart,
+    // 节点的读屏名称：所属系列、数值（有才报）、连线条数
     datumLabel: (details) => {
       const parts = [details.seriesName]
+      // 节点带数值才报数值
       if (details.formatted.value)
         parts.push(details.formatted.value)
       parts.push(`связей: ${details.formatted.links ?? '0'}`)
@@ -425,7 +438,9 @@ const translations = {
     linksLabel: 'Связи',
     incomingLabel: 'Входящие',
     outgoingLabel: 'Исходящие',
+    // 关系图的读屏摘要：节点与连线总数，再报连线最多的节点
     summary: (model) => {
+      // 没有节点：只报无数据
       if (model.nodeCount === 0)
         return NO_DATA
       const head = `${model.nodeCount} ${plural(model.nodeCount, 'узел', 'узла', 'узлов')}, ${model.linkCount} ${plural(model.linkCount, 'связь', 'связи', 'связей')}.`
@@ -459,7 +474,9 @@ const translations = {
     levelLabel: level => `Уровень ${level}`,
     parentShareLabel: 'Доля от группы',
     rootShareLabel: 'Доля от итога',
+    // 层级图的读屏摘要：当前层的项数与合计，再报最大的一项
     summary: (model) => {
+      // 当前层没有子项：只报无数据
       if (model.childCount === 0)
         return NO_DATA
       const head = `${model.root}: ${model.childCount} ${plural(model.childCount, 'элемент', 'элемента', 'элементов')}, итого ${model.total}.`
@@ -564,12 +581,15 @@ const translations = {
     nameLabel: 'Название',
     valueLabel: 'Значение',
     shareLabel: 'Доля',
+    // 饼图的读屏摘要：扇区数与合计，再报最大和最小的扇区
     summary: (model) => {
       const first = model.slices[0]
       const last = model.slices.at(-1)
+      // 没有扇区：只报无数据
       if (model.sliceCount === 0 || !first || !last)
         return NO_DATA
       const head = `${model.sliceCount} ${plural(model.sliceCount, 'сектор', 'сектора', 'секторов')}, итого ${model.total}.`
+      // 只有一个扇区：不分最大最小
       if (model.sliceCount === 1)
         return `${head} ${first.name}: ${first.share}.`
       return `${head} Наибольший: ${first.name} ${first.share}. Наименьший: ${last.name} ${last.share}.`
@@ -588,9 +608,12 @@ const translations = {
     next: 'Следующий вопрос',
     progress: (current, total) => `Вопрос ${current} из ${total}`,
     submitted: 'Ответы отправлены',
+    // 题目下方的选择数量提示，按上下限换说法
     selectionRange: (min, max) => {
+      // 没设上限：只说至少选几项
       if (max === undefined)
         return `Выберите не менее ${min} ${plural(min, 'варианта', 'вариантов', 'вариантов')}`
+      // 上下限相同：要求恰好这么多项
       if (min === max)
         return `Выберите ${min} ${plural(min, 'вариант', 'варианта', 'вариантов')}`
       return min > 1
@@ -601,11 +624,14 @@ const translations = {
   'radar-chart': {
     ...chart,
     nameLabel: 'Название',
+    // 雷达图的读屏摘要：系列与指标数，再逐系列报最高和最低的指标
     summary: (model) => {
+      // 没有系列：只报无数据
       if (model.seriesCount === 0)
         return NO_DATA
       const head = `${model.seriesCount} ${plural(model.seriesCount, 'ряд', 'ряда', 'рядов')}, ${model.indicatorCount} ${plural(model.indicatorCount, 'показатель', 'показателя', 'показателей')}.`
       const parts = model.series.map((s) => {
+        // 这个系列一个数值都没有
         if (!s.highest)
           return `${s.name}: нет значений.`
         return s.lowest
@@ -631,7 +657,9 @@ const translations = {
     valueLabel: 'Объём',
     inflowLabel: 'Приток:',
     outflowLabel: 'Отток:',
+    // 桑基图的读屏摘要：节点与流的条数、合计，再报最大的一条流
     summary: (model) => {
+      // 没有流：只报无数据
       if (model.linkCount === 0)
         return NO_DATA
       const head = `${model.nodeCount} ${plural(model.nodeCount, 'узел', 'узла', 'узлов')}, ${model.linkCount} ${plural(model.linkCount, 'поток', 'потока', 'потоков')}, итого ${model.total}.`
@@ -664,9 +692,12 @@ const translations = {
       `Элемент «${name}» помещён в список «${listName}» (список ${listPosition}), позиция ${position}.`,
   },
   'sparkline': {
+    // 迷你图的读屏摘要：胜负图报各有几次，其余报范围、参考值与末值走向
     summary: (model) => {
+      // 没有数据点：只报无数据
       if (model.count === 0)
         return NO_DATA
+      // 胜负图：报胜、负次数，有平局再加上平
       if (model.variant === 'win-loss') {
         const parts = [
           `${model.wins} ${plural(model.wins, 'победа', 'победы', 'побед')}`,
@@ -677,12 +708,15 @@ const translations = {
         return `${model.count} ${plural(model.count, 'результат', 'результата', 'результатов')}: ${parts.join(', ')}.`
       }
       const reference = model.reference == null ? '' : ` Опорное значение: ${model.reference}.`
+      // 只有一个点：没有范围和走向可报
       if (model.count === 1)
         return `1 точка: ${model.last}.${reference}`
       const range = model.min === model.max ? `все значения равны ${model.max}` : `значения от ${model.min} до ${model.max}`
       const head = `${model.count} ${plural(model.count, 'точка', 'точки', 'точек')}, ${range}.${reference}`
+      // 首末相同：说明持平
       if (model.direction === 'flat')
         return `${head} Последнее значение: ${model.last}, без изменений относительно первого.`
+      // 算不出变化量：只报末值
       if (model.change == null)
         return `${head} Последнее значение: ${model.last}.`
       return `${head} Последнее значение: ${model.last}, ${model.direction === 'up' ? 'рост' : 'снижение'} на ${model.change} относительно первого.`

@@ -28,6 +28,7 @@ export interface MenuSubmenuOwner {
 
 const owners = new WeakMap<Element, MenuSubmenuOwner>()
 
+/** 登记（或撤销）元素所属的菜单宿主。 */
 export function setMenuSubmenuOwner(element: Element, owner: MenuSubmenuOwner | null): void {
   if (owner)
     owners.set(element, owner)
@@ -37,6 +38,7 @@ export function setMenuSubmenuOwner(element: Element, owner: MenuSubmenuOwner | 
 
 /** 沿真实祖先或 Portal 壳找最近逻辑菜单宿主，不按标签名猜测。 */
 export function findMenuSubmenuOwner(element: Element): MenuSubmenuOwner | null {
+  // 沿祖先往上找最近登记过的
   for (let node = element.parentElement; node; node = node.parentElement) {
     const owner = owners.get(node)
     if (owner)

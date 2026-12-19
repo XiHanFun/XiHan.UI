@@ -20,6 +20,7 @@ export const XhInputGroupRoot = defineComponent({
     variant: String as PropType<ControlVariant>,
     size: { type: String as PropType<Size> },
   },
+  // 先套组件级缺省，再算连接层 api（随 props 重算），提供上下文，渲染根节点与插槽
   setup(props, { slots }) {
     // withXhConfig 只能在 setup 期调，连接层在渲染期读这份代理
     const configured = withXhConfig('input-group', props)
@@ -32,6 +33,7 @@ export const XhInputGroupRoot = defineComponent({
 
 export const XhInputGroupItem = defineComponent({
   name: 'XhInputGroupItem',
+  // 取上下文，渲染一段前缀或后缀
   setup(_, { slots }) {
     const ctx = useInputGroupContext()
     // 前后缀文本由作者写进插槽

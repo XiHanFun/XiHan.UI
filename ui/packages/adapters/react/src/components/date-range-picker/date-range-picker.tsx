@@ -55,6 +55,7 @@ import { useDateRangePicker } from './use-date-range-picker'
 
 type DateRangePickerProps = DateRangePickerSchema['props']
 
+/** 空函数：给只读的影子输入补一个永不触发的 onChange。 */
 function noop(): void {}
 
 /**
@@ -363,6 +364,7 @@ export function XhDateRangePickerLabel({ children, ...rest }: XhDateRangePickerL
 }
 
 export interface XhDateRangePickerControlProps extends ComponentPropsWithRef<'div'> {}
+/** 输入行整体：同时是浮层的定位锚点，把节点登记到上下文供定位与层内交互判断使用。 */
 export function XhDateRangePickerControl({ children, ...rest }: XhDateRangePickerControlProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return (
@@ -421,6 +423,7 @@ export function XhDateRangePickerSegment({ index, segment, children, ...rest }: 
 }
 
 export interface XhDateRangePickerRangeSeparatorProps extends ComponentPropsWithRef<'span'> {}
+/** 起止两组段位之间的分隔符，不写内容时显示 "-"。 */
 export function XhDateRangePickerRangeSeparator({ children, ...rest }: XhDateRangePickerRangeSeparatorProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return (
@@ -431,12 +434,14 @@ export function XhDateRangePickerRangeSeparator({ children, ...rest }: XhDateRan
 }
 
 export interface XhDateRangePickerClearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 清空钮：点击清掉区间两端。 */
 export function XhDateRangePickerClearTrigger({ children, ...rest }: XhDateRangePickerClearTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <button {...mergeReactProps(ctx.api.getClearTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhDateRangePickerTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 触发钮：展开或收起日历浮层，并把字段的描述链与标签并进它的名字链。 */
 export function XhDateRangePickerTrigger({ children, ...rest }: XhDateRangePickerTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   // 放进字段时字段的说明与错误文案接到触发钮上；按钮不收 aria-required / aria-readonly，只取描述链，
@@ -488,6 +493,7 @@ export function XhDateRangePickerPositioner({ children, container, ...rest }: Xh
 }
 
 export interface XhDateRangePickerContentProps extends ComponentPropsWithRef<'div'> {}
+/** 浮层内容：登记节点，收起态等退场播完才隐藏，面板是否挂载交给 headless 判断。 */
 export function XhDateRangePickerContent({ children, ...rest }: XhDateRangePickerContentProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return (
@@ -531,6 +537,7 @@ export interface XhDateRangePickerPresetGroupProps extends Omit<ComponentPropsWi
   /** 自行铺设条目；未写时按 presets 数据自动铺设，两者产出的 DOM 一致。 */
   children?: SlotChildren<DateRangePickerPresetsSlotProps>
 }
+/** 快捷选项列：自己滚动，贴两轴滚动条；不写 children 时按 presets 数据铺条目，作者写了有内容的 children 就以作者为准。 */
 export function XhDateRangePickerPresetGroup({ children, ...rest }: XhDateRangePickerPresetGroupProps): ReactNode {
   const ctx = useDateRangePickerContext()
   const api = ctx.api
@@ -614,6 +621,7 @@ export function XhDateRangePickerTimeColumn({ unit, children, ...rest }: XhDateR
   })
   useEffect(() => bars.measure())
   const column = api.timeColumnGroups[index].columns.find(item => item.unit === unit)
+  // 这一单位不在当前精度里（如没开秒）：整列不渲染
   if (!column)
     return null
   return (
@@ -677,6 +685,7 @@ export function XhDateRangePickerTimePanel(_props: XhDateRangePickerTimePanelPro
 }
 
 export interface XhDateRangePickerConfirmTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 确认钮：showTime 下挑完日期与时刻后由它收起浮层。 */
 export function XhDateRangePickerConfirmTrigger({ children, ...rest }: XhDateRangePickerConfirmTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <button {...mergeReactProps(ctx.api.getConfirmTriggerProps(), rest)}>{children}</button>
@@ -693,30 +702,35 @@ export function XhDateRangePickerFooter({ children, ...rest }: XhDateRangePicker
 }
 
 export interface XhDateRangePickerHeaderProps extends ComponentPropsWithRef<'div'> {}
+/** 日历头部：翻页钮与标题所在的一行。 */
 export function XhDateRangePickerHeader({ children, ...rest }: XhDateRangePickerHeaderProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <div {...mergeReactProps(ctx.api.calendar.getHeaderProps(), rest)}>{children}</div>
 }
 
 export interface XhDateRangePickerPrevYearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 上一年按钮。 */
 export function XhDateRangePickerPrevYearTrigger({ children, ...rest }: XhDateRangePickerPrevYearTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <button {...mergeReactProps(ctx.api.calendar.getPrevYearTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhDateRangePickerPrevTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 上一页按钮（按当前层级翻一页）。 */
 export function XhDateRangePickerPrevTrigger({ children, ...rest }: XhDateRangePickerPrevTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <button {...mergeReactProps(ctx.api.calendar.getPrevTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhDateRangePickerNextTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 下一页按钮（按当前层级翻一页）。 */
 export function XhDateRangePickerNextTrigger({ children, ...rest }: XhDateRangePickerNextTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <button {...mergeReactProps(ctx.api.calendar.getNextTriggerProps(), rest)}>{children}</button>
 }
 
 export interface XhDateRangePickerNextYearTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 下一年按钮。 */
 export function XhDateRangePickerNextYearTrigger({ children, ...rest }: XhDateRangePickerNextYearTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <button {...mergeReactProps(ctx.api.calendar.getNextYearTriggerProps(), rest)}>{children}</button>
@@ -758,6 +772,7 @@ export interface XhDateRangePickerHeadingMonthTriggerProps extends ComponentProp
   /** 属于第几个面板；未写时跟随所在的日历。 */
   index?: number | string
 }
+/** 标题里月份那一截的按钮：点了切到月视图；不写 children 时显示本面板的月份文字。 */
 export function XhDateRangePickerHeadingMonthTrigger({ index, children, ...rest }: XhDateRangePickerHeadingMonthTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   const panel = usePanelIndex(index)
@@ -773,6 +788,7 @@ export interface XhDateRangePickerGridProps extends ComponentPropsWithRef<'div'>
   /** 属于第几个面板；未写时跟随所在的日历。 */
   index?: number | string
 }
+/** 日期网格：只有第 0 张面板的网格登记为键盘落点，鼠标移出网格时清掉区间预览。 */
 export function XhDateRangePickerGrid({ index, children, ...rest }: XhDateRangePickerGridProps): ReactNode {
   const ctx = useDateRangePickerContext()
   const panel = usePanelIndex(index)
@@ -797,12 +813,14 @@ export function XhDateRangePickerGrid({ index, children, ...rest }: XhDateRangeP
 }
 
 export interface XhDateRangePickerGridHeadProps extends ComponentPropsWithRef<'div'> {}
+/** 网格表头行：放星期名。 */
 export function XhDateRangePickerGridHead({ children, ...rest }: XhDateRangePickerGridHeadProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <div {...mergeReactProps(ctx.api.calendar.getGridHeadProps(), rest)}>{children}</div>
 }
 
 export interface XhDateRangePickerGridBodyProps extends ComponentPropsWithRef<'div'> {}
+/** 网格主体：放各周的行。 */
 export function XhDateRangePickerGridBody({ children, ...rest }: XhDateRangePickerGridBodyProps): ReactNode {
   const ctx = useDateRangePickerContext()
   return <div {...mergeReactProps(ctx.api.calendar.getGridBodyProps(), rest)}>{children}</div>
@@ -834,6 +852,7 @@ export interface XhDateRangePickerWeekDayProps extends Omit<ComponentPropsWithRe
   /** 列序 0-6，兼收字符串。 */
   value: number | string
 }
+/** 星期名：value 是列序 0-6，不写 children 时显示该列的星期文字。 */
 export function XhDateRangePickerWeekDay({ value, children, ...rest }: XhDateRangePickerWeekDayProps): ReactNode {
   const ctx = useDateRangePickerContext()
   const cal = ctx.api.calendar
@@ -867,6 +886,7 @@ export function XhDateRangePickerCell({ value, index, children, ...rest }: XhDat
 }
 
 export interface XhDateRangePickerCellTriggerProps extends ComponentPropsWithRef<'div'> {}
+/** 日期格里的可点击层：键盘聚焦与指针进入会上报给日历，用来预览与高亮区间。 */
 export function XhDateRangePickerCellTrigger({ children, ...rest }: XhDateRangePickerCellTriggerProps): ReactNode {
   const ctx = useDateRangePickerContext()
   const cell = useDateRangePickerCellContext()
@@ -886,6 +906,7 @@ export interface XhDateRangePickerHiddenInputProps extends Omit<ComponentPropsWi
   /** 写在分段容器外面时用它指明属于哪一端；写在容器内时不必提供，跟随容器。 */
   index?: number | string
 }
+/** 隐藏的表单输入：index 指明属于起点还是终点；写在分段容器里可省略，跟着容器走。 */
 export function XhDateRangePickerHiddenInput({ index, ...rest }: XhDateRangePickerHiddenInputProps): ReactNode {
   const ctx = useDateRangePickerContext()
   const group = useDateRangePickerSegmentGroupContext()

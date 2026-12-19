@@ -30,7 +30,9 @@ export interface XhKbdProps extends Omit<ComponentPropsWithRef<'kbd'>, 'children
   onHotkey?: KbdProps['onHotkey']
 }
 
+/** 快捷键键帽：按组合渲染一串键帽；注册时在 target 上监听 keydown，命中后触发 onHotkey。 */
 export function XhKbd({ keys, platform, variant, register, target, preventDefault, disabled, translations, onHotkey, ...rest }: XhKbdProps): ReactNode {
+  // 平台缺省时由 hook 探测，决定修饰键显示成 ⌘ 还是 Ctrl
   const resolvedPlatform = useKbdPlatform(platform)
   // 没有状态机：作者写的禁用原生 <fieldset> 由这里认，按禁用处理（快捷键随之不再生效）
   const hostRef = useRef<HTMLElement | null>(null)
@@ -53,8 +55,10 @@ export function XhKbd({ keys, platform, variant, register, target, preventDefaul
     bound.current?.removeEventListener('keydown', onKeyDown)
     bound.current = null
   }, [onKeyDown])
+  // 每次渲染后核对监听目标：目标没变就沿用，变了就摘掉旧的、挂到新的
   useIsomorphicLayoutEffect(() => {
     const next = latest.current.api.resolveTarget(typeof document === 'undefined' ? null : document)
+    // 目标没变（或仍为 null）：监听已就位，不重复挂
     if (next === bound.current)
       return
     stop()

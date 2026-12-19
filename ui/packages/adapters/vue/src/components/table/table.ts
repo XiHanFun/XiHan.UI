@@ -62,11 +62,14 @@ function levelOf(raw: number | string | undefined): number | undefined {
 /** 本行持有焦点时，value 变更重新报告焦点行，卸载时上报表体失焦 */
 function reportRowFocus(ctx: TableContext, el: Ref<HTMLElement | null>, value: () => string): void {
   watch(value, (next, prev) => {
+    // 行 id 没变：没有要补报的
     if (next === prev)
       return
     const { service } = ctx
+    // 机器已经停机（整表正在卸载）：不再送事件
     if (service.getStatus() !== 'Started')
       return
+    // 本行此刻正持有焦点才重报，让焦点锚点跟上新的行 id
     if (el.value && service.scope.getActiveElement() === el.value)
       service.send({ type: 'ROW.FOCUS', value: next })
   })
@@ -196,10 +199,10 @@ const XhTableRootImpl = /* @__PURE__ */ defineComponent({
     checkedStrategy: { type: String as PropType<CascadeStrategy> },
     /** 需要哪几列前缀列（序号 / 多选 / 展开），按给定顺序插入最前面并占用列号。 */
     prefixColumns: { type: Array as PropType<TableColumnKind[]> },
-    /** 当前页码与每页条数：只用于计算序号，不参与切片。 */
     /** 列偏好：给定即受控。持久化归使用者，库只负责把它算进生效列。 */
     columnPreference: { type: Object as PropType<TableColumnPreference> },
     defaultColumnPreference: { type: Object as PropType<TableColumnPreference> },
+    /** 当前页码与每页条数：只用于计算序号，不参与切片。 */
     page: { type: Number },
     pageSize: { type: Number },
     expandedValue: { type: Array as PropType<string[]> },
@@ -270,7 +273,9 @@ const XhTableRootImpl = /* @__PURE__ */ defineComponent({
   // Fragment 根接不住自动透传：Vue 只在单个元素根上做这件事。
   // 作者写在 XhTableRoot 上的 class / aria-* / 监听器都要自己合到 root 那个 div 上
   inheritAttrs: false,
+  // setup 按顺序做四件事：把变更回调转成事件；按需建虚拟化登记位；建机器并提供上下文；返回渲染函数（工具条 → 表格根 → 分页 → 播报区）
   setup(props, { slots, emit, attrs }) {
+    // 每个变更回调同时发 *-change（带 { value }）与 update:*（裸值，供 v-model）
     const onColumnPreferenceChange: TableProps['onColumnPreferenceChange'] = (details) => {
       emit('column-preference-change', details)
       emit('update:columnPreference', details.value)
@@ -327,6 +332,7 @@ const XhTableRootImpl = /* @__PURE__ */ defineComponent({
     const virtual: StructureVirtualSlot | undefined = virtualView
       ? { count: () => tableVisibleDataRowCount(ctx.service), estimateSize: () => props.estimateSize ?? TABLE_VIRTUAL_ESTIMATE, scrollContainer: 'ancestor', estimateFromMeasured: true, view: virtualView }
       : undefined
+    // 开了 virtual 才把登记位交给后代，Virtualizer 视口挂上来时在这里登记
     if (virtual)
       provideStructureVirtual(virtual)
     return () => h(Fragment, [
@@ -434,6 +440,7 @@ export const XhTableRoot = XhTableRootImpl as unknown as XhTableRootComponent
  */
 export const XhTableToolbar = /* @__PURE__ */ defineComponent({
   name: 'XhTableToolbar',
+  // 取表格上下文，渲出工具条容器
   setup(_, { slots }) {
     const ctx = useTableContext()
     return () => h('div', ctx.api.value.getToolbarProps(), slots.default?.())
@@ -443,6 +450,7 @@ export const XhTableToolbar = /* @__PURE__ */ defineComponent({
 /** 列设置区：一列一行，渲染内容按 root 插槽载荷中的 columnSettings 决定。 */
 export const XhTableColumnList = /* @__PURE__ */ defineComponent({
   name: 'XhTableColumnList',
+  // 取表格上下文，渲出列设置区容器
   setup(_, { slots }) {
     const ctx = useTableContext()
     return () => h('div', ctx.api.value.getColumnListProps(), slots.default?.())
@@ -459,6 +467,7 @@ export const XhTableColumnVisibilityTrigger = /* @__PURE__ */ defineComponent({
     /** 列 id。写在列设置区中时必须提供；写在列标题中时可省略，跟随该列。 */
     value: { type: String },
   },
+  // 列 id 优先取自己的 value，缺省跟随所在列头；渲出显隐勾选框
   setup(props, { slots }) {
     const ctx = useTableContext()
     const inherited = useOptionalTableColumnContext()
@@ -475,6 +484,7 @@ export const XhTableColumnVisibilityTrigger = /* @__PURE__ */ defineComponent({
 
 export const XhTableCaption = /* @__PURE__ */ defineComponent({
   name: 'XhTableCaption',
+  // 登记标题在场后渲出标题容器；卸载时撤销登记
   setup(_, { slots }) {
     const ctx = useTableContext()
     // 渲出来就登记，在 setup 里同步做；根是 caption 的祖先，服务端直出时根先渲染，挂载后补上引用
@@ -488,6 +498,7 @@ export const XhTableCaption = /* @__PURE__ */ defineComponent({
 
 export const XhTableHeader = /* @__PURE__ */ defineComponent({
   name: 'XhTableHeader',
+  // 向后代声明自己在表头区，渲出表头容器
   setup(_, { slots }) {
     const ctx = useTableContext()
     provideTableSection('header')
@@ -497,6 +508,7 @@ export const XhTableHeader = /* @__PURE__ */ defineComponent({
 
 export const XhTableBody = /* @__PURE__ */ defineComponent({
   name: 'XhTableBody',
+  // 向后代声明自己在表体区，渲出表体容器
   setup(_, { slots }) {
     const ctx = useTableContext()
     provideTableSection('body')
@@ -507,6 +519,7 @@ export const XhTableBody = /* @__PURE__ */ defineComponent({
 
 export const XhTableFooter = /* @__PURE__ */ defineComponent({
   name: 'XhTableFooter',
+  // 向后代声明自己在表尾区，渲出表尾容器
   setup(_, { slots }) {
     const ctx = useTableContext()
     provideTableSection('footer')
@@ -522,10 +535,13 @@ export const XhTableRow = /* @__PURE__ */ defineComponent({
     /** 多级表头写明这是第几行表头、多行表尾写明这是第几行表尾（1 起算）；只有一行时省略。 */
     level: { type: [Number, String] as PropType<number | string> },
   },
+  // 按所在区段分两路：表头 / 表尾行只提供层号；表体行是数据行，提供行 id 并接上焦点上报
   setup(props, { slots }) {
     const ctx = useTableContext()
     const section = useTableSection()
+    // 表头行与表尾行：没有行 id，只把层号交给里面的格子
     if (section !== 'body') {
+      // 表头行的层号给列头，表尾行的层号给格子
       if (section === 'header')
         provideTableHeaderLevel(computed(() => levelOf(props.level)))
       else
@@ -558,6 +574,7 @@ export const XhTableColumnHeader = /* @__PURE__ */ defineComponent({
     /** 多级表头里这一格所在的表头行；省略时取所在表头行写明的层号。 */
     level: { type: [Number, String] as PropType<number | string> },
   },
+  // 层号缺省取所在表头行写明的层号；向后代提供列上下文后渲出列头格
   setup(props, { slots }) {
     const ctx = useTableContext()
     const headerLevel = useOptionalTableHeaderLevel()
@@ -578,6 +595,7 @@ export const XhTableColumnHeader = /* @__PURE__ */ defineComponent({
  */
 export const XhTableColumnLabel = /* @__PURE__ */ defineComponent({
   name: 'XhTableColumnLabel',
+  // 渲出列名容器
   setup(_, { slots }) {
     const ctx = useTableContext()
     return () => h('span', ctx.api.value.getColumnLabelProps(), slots.default?.())
@@ -592,6 +610,7 @@ export const XhTableCell = /* @__PURE__ */ defineComponent({
     /** 跨列数，从 value 所在列向后计算。 */
     colspan: { type: [String, Number] as PropType<string | number> },
   },
+  // 渲出单元格：表体里随所在行，表尾里按表尾行层号定位
   setup(props, { slots }) {
     const ctx = useTableContext()
     // 行上下文可选：脚注单元格不属于任何数据行，改按所在表尾行的层号定位
@@ -613,6 +632,7 @@ export const XhTableCell = /* @__PURE__ */ defineComponent({
 
 export const XhTableSelectAllTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhTableSelectAllTrigger',
+  // 渲出全选把手
   setup(_, { slots }) {
     const ctx = useTableContext()
     return () => h(
@@ -625,6 +645,7 @@ export const XhTableSelectAllTrigger = /* @__PURE__ */ defineComponent({
 
 export const XhTableRowSelectTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhTableRowSelectTrigger',
+  // 取所在行的 id，渲出行选择把手
   setup(_, { slots }) {
     const ctx = useTableContext()
     const { row } = useTableRowContext()
@@ -642,6 +663,7 @@ export const XhTableRowSelectTrigger = /* @__PURE__ */ defineComponent({
  */
 export const XhTableSortTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhTableSortTrigger',
+  // 取所在列头的列 id，渲出排序钮
   setup(_, { slots }) {
     const ctx = useTableContext()
     const { column } = useTableColumnContext()
@@ -656,6 +678,7 @@ export const XhTableSortTrigger = /* @__PURE__ */ defineComponent({
 /** 列宽把手。放在表头格中，只有 resizable 的列渲染它。 */
 export const XhTableColumnResizeTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhTableColumnResizeTrigger',
+  // 取所在列头的列 id，渲出列宽把手
   setup(_, { slots }) {
     const ctx = useTableContext()
     const { column } = useTableColumnContext()
@@ -670,6 +693,7 @@ export const XhTableColumnResizeTrigger = /* @__PURE__ */ defineComponent({
 /** 列拖拽把手。放在表头格中，只有可拖动的列渲染它。 */
 export const XhTableColumnDragTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhTableColumnDragTrigger',
+  // 取所在列头的列 id，渲出列拖拽把手
   setup(_, { slots }) {
     const ctx = useTableContext()
     const { column } = useTableColumnContext()
@@ -689,6 +713,7 @@ export const XhTableColumnDragTrigger = /* @__PURE__ */ defineComponent({
  */
 export const XhTableRowDragTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhTableRowDragTrigger',
+  // 取所在行的 id，渲出行拖拽把手
   setup(_, { slots }) {
     const ctx = useTableContext()
     const { row } = useTableRowContext()
@@ -702,6 +727,7 @@ export const XhTableRowDragTrigger = /* @__PURE__ */ defineComponent({
 
 export const XhTableExpandTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhTableExpandTrigger',
+  // 取所在行的 id，渲出展开把手
   setup(_, { slots }) {
     const ctx = useTableContext()
     const { row } = useTableRowContext()
@@ -719,6 +745,7 @@ export const XhTableExpandedRow = /* @__PURE__ */ defineComponent({
     /** 所属数据行的 id。 */
     value: { type: String, required: true },
   },
+  // 按所属数据行的 id 渲出详情行
   setup(props, { slots }) {
     const ctx = useTableContext()
     const row = computed<TableRowProps>(() => ({ value: props.value }))
@@ -733,6 +760,7 @@ export const XhTableExpandedRow = /* @__PURE__ */ defineComponent({
 
 export const XhTableEmpty = /* @__PURE__ */ defineComponent({
   name: 'XhTableEmpty',
+  // 渲出空态占位
   setup(_, { slots }) {
     const ctx = useTableContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.())
@@ -741,6 +769,7 @@ export const XhTableEmpty = /* @__PURE__ */ defineComponent({
 
 export const XhTableLoading = /* @__PURE__ */ defineComponent({
   name: 'XhTableLoading',
+  // 渲出加载占位
   setup(_, { slots }) {
     const ctx = useTableContext()
     return () => h('div', ctx.api.value.getLoadingProps(), slots.default?.())
@@ -749,6 +778,7 @@ export const XhTableLoading = /* @__PURE__ */ defineComponent({
 
 export const XhTableLoadMoreTrigger = /* @__PURE__ */ defineComponent({
   name: 'XhTableLoadMoreTrigger',
+  // 渲出「加载更多」触发钮
   setup(_, { slots }) {
     const ctx = useTableContext()
     // 取下一页的入口：摆在表尾，点了做什么归作者
@@ -802,6 +832,7 @@ interface TableStructureSlots {
 function renderDefaultStructure(api: TableApi, virtualItems: readonly StructureVirtualItem[] | undefined, slots: TableStructureSlots): VNode[] {
   const nodes = tableStructure(api, { virtualItems, slotted: name => (name === 'cell' || name === 'empty') && slots[name] != null })
   return renderStructure(nodes, TABLE_PARTS, (node) => {
+    // 按插槽名取作者写的内容：格子与空态由 cell / empty 插槽接管，其余交回默认渲染
     switch (node.slot?.name) {
       case 'cell':
         return slots.cell?.(node.data as TableCellSlotData)

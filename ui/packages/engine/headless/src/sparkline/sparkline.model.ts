@@ -43,11 +43,13 @@ export interface SparklineSpec {
 
 /** 横坐标：数值与日期取时间值，其余（类目名）返回 null。 */
 function toPosition(value: unknown): number | null {
+  // 日期取时间值
   if (value instanceof Date)
     return Number.isFinite(value.valueOf()) ? value.valueOf() : null
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
+/** 是不是对象行（数据项是对象而不是单个数）。 */
 function isRow(value: unknown): value is ChartRow {
   return value != null && typeof value === 'object'
 }
@@ -56,13 +58,17 @@ const EMPTY_SPEC: SparklineSpec = Object.freeze({ values: [], xs: null, keys: []
 
 /** 参考线的值：固定值原样，均值与中位数按有值的点算。 */
 function referenceValue(reference: SparklineReference | undefined, values: readonly (number | null)[]): number | null {
+  // 没写参考线
   if (reference == null)
     return null
+  // 固定值：原样
   if (typeof reference === 'number')
     return reference
   const defined = values.filter((v): v is number => v != null).sort((a, b) => a - b)
+  // 没有有值的点：算不出
   if (defined.length === 0)
     return null
+  // 均值；否则取中位数
   if (reference === 'mean')
     return defined.reduce((sum, v) => sum + v, 0) / defined.length
   const mid = defined.length >> 1
@@ -78,32 +84,41 @@ export function normalizeSparklineSpec(
   reference?: SparklineReference,
 ): SparklineSpec {
   const issues: ChartSpecIssue[] = []
+  // 参考线写法不对：记一条规格问题
   if (reference != null && reference !== 'mean' && reference !== 'median' && !(typeof reference === 'number' && Number.isFinite(reference)))
     issues.push({ code: DIAGNOSTIC_CODES.chartInvalidRange, message: '参考线要写成有限数，或 mean / median', detail: { reference } })
   let range: readonly [number, number] | null = null
+  // 写了参考带：要求是下界不大于上界的两个有限数
   if (band != null) {
     const [lo, hi] = band
+    // 参考带不合法：记问题；合法才采用
     if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo > hi)
       issues.push({ code: DIAGNOSTIC_CODES.chartInvalidRange, message: '参考带要写成 [下界, 上界]，两端都是有限数且下界不大于上界', detail: { band } })
     else
       range = [lo, hi]
   }
   const items = data ?? []
+  // 没有数据：空规格（带上已有的问题）
   if (items.length === 0)
     return issues.length === 0 ? EMPTY_SPEC : { ...EMPTY_SPEC, issues }
 
   const rows = items.some(isRow)
+  // 数据是对象数组：必须指明数值字段，且字段要真存在
   if (rows) {
+    // 没写 y：无法取值
     if (!y) {
       issues.push({ code: DIAGNOSTIC_CODES.chartUnknownField, message: '数据是对象数组时要用 y 指明数值字段', detail: { field: y } })
     }
     else {
+      // 逐个核对 x（有的话）与 y 字段是否出现在数据里
       for (const field of x ? [x, y] : [y]) {
+        // 没有任何一项带这个字段：字段名写错了
         if (!items.some(item => isRow(item) && field in item))
           issues.push({ code: DIAGNOSTIC_CODES.chartUnknownField, message: `字段 ${field} 在数据里不存在`, detail: { field } })
       }
     }
   }
+  // 有规格问题：不画，只带出问题
   if (issues.length > 0)
     return { ...EMPTY_SPEC, issues }
 
@@ -122,6 +137,7 @@ export function normalizeSparklineSpec(
   const keys = items.map((_, i) => {
     const raw = rawX?.[i]
     let key = raw instanceof Date ? String(raw.valueOf()) : raw == null ? String(i) : String(raw)
+    // 键重复（比如横坐标有相同值）：补上下标区分，保证每个点有唯一的键
     if (seen.has(key))
       key = `${key}#${i}`
     seen.add(key)
@@ -141,26 +157,34 @@ export type SparklineDataInput = readonly (number | null | undefined)[] | readon
  */
 export function sparklineMarkerIndexes(values: readonly (number | null)[], markers: SparklineMarkers): ReadonlyMap<number, SparklineMarkerKind> {
   const out = new Map<number, SparklineMarkerKind>()
+  // 不标
   if (markers === 'none')
     return out
   let last = -1
   let max = -1
   let min = -1
   values.forEach((v, i) => {
+    // 缺失的点不参与末点与最值的判断
     if (v == null)
       return
     last = i
+    // 严格更大才更新：并列时留先出现的最高点
     if (max < 0 || v > values[max]!)
       max = i
+    // 严格更小才更新：并列时留先出现的最低点
     if (min < 0 || v < values[min]!)
       min = i
   })
+  // 一个有值的点都没有：没有可标的
   if (last < 0)
     return out
   out.set(last, 'last')
+  // 只在要标最值且最高最低不相等时才标
   if (markers === 'extremes' && values[max] !== values[min]) {
+    // 最高点就是末点时不重复标
     if (!out.has(max))
       out.set(max, 'max')
+    // 最低点就是末点时不重复标
     if (!out.has(min))
       out.set(min, 'min')
   }
@@ -181,6 +205,7 @@ export interface SparklineScene {
   readonly markers: ReadonlyMap<number, SparklineMarkerKind>
 }
 
+/** 数据点的引用：系列固定，按下标指向。 */
 function refOf(index: number): { seriesId: string, index: number } {
   return { seriesId: SPARKLINE_SERIES, index }
 }
@@ -191,6 +216,7 @@ function barSlot(i: number, step: number, metrics: ChartMetrics): { x: number, w
   return { x: i * step + (step - width) / 2, width }
 }
 
+/** 把规格算成场景：盈亏形态画等高的正负柱，其余形态依次铺参考带、参考线，再画柱或折线 / 面积，最后加标记点。 */
 export function sparklineScene(spec: SparklineSpec, options: SparklineSceneOptions, size: ChartSize, metrics: ChartMetrics, version: number): SparklineScene {
   const { width, height } = size
   const { variant } = options
@@ -209,6 +235,7 @@ export function sparklineScene(spec: SparklineSpec, options: SparklineSceneOptio
     const step = n > 0 ? width / n : 0
     const half = Math.max(0, (height - metrics.gap) / 2)
     spec.values.forEach((v, i) => {
+      // 零与缺失不画
       if (v == null || v === 0)
         return
       const slot = barSlot(i, step, metrics)
@@ -252,6 +279,7 @@ export function sparklineScene(spec: SparklineSpec, options: SparklineSceneOptio
   const yScale = scaleLinear({ domain: [lo, hi], range: [height - inset, inset] })
   const yOf = (v: number): number => yScale.map(v) ?? 0
 
+  // 有参考带才画，压在最底层
   if (spec.band) {
     const top = yOf(spec.band[1])
     const band: RectMark = { kind: 'rect', key: 'band', part: 'band', x: 0, y: top, width, height: yOf(spec.band[0]) - top }
@@ -264,10 +292,12 @@ export function sparklineScene(spec: SparklineSpec, options: SparklineSceneOptio
     back.push({ kind: 'line', key: 'reference', part: 'reference-line', curve: 'linear', points: [{ key: 'start', x: 0, y }, { key: 'end', x: width, y }] })
   }
 
+  // 柱形：每个有值的点一根柱，从零线长出
   if (variant === 'bar') {
     const step = n > 0 ? width / n : 0
     const base = yOf(0)
     spec.values.forEach((v, i) => {
+      // 缺失的点不画柱
       if (v == null)
         return
       const slot = barSlot(i, step, metrics)
@@ -293,10 +323,12 @@ export function sparklineScene(spec: SparklineSpec, options: SparklineSceneOptio
   // 横向：有数值或日期横坐标时按间距，否则按次序等距；只有一个点时放在正中
   const span = width - inset * 2
   const xOf = ((): ((i: number) => number) => {
+    // 有数值或日期横坐标：按数值在横向上排开
     if (spec.xs) {
       const positions = spec.xs.filter((v): v is number => v != null)
       const x0 = Math.min(...positions)
       const x1 = Math.max(...positions)
+      // 横坐标全部相同：放在正中
       if (x0 === x1)
         return () => width / 2
       const xScale = scaleLinear({ domain: [x0, x1], range: [inset, width - inset] })
@@ -322,6 +354,7 @@ export function sparklineScene(spec: SparklineSpec, options: SparklineSceneOptio
   data.push(line)
 
   const dotSize = Math.PI * (metrics.pointSize / 2) ** 2
+  // 给每个要标的点放一个圆点，压在折线之上
   for (const [i, kind] of markers) {
     const p = points[i]!
     const dot: SymbolMark = { kind: 'symbol', key: `dot:${kind}`, part: 'dot', x: p.x, y: p.y, size: dotSize, symbol: 'circle', datum: refOf(i) }
@@ -336,8 +369,10 @@ export function sparklineScene(spec: SparklineSpec, options: SparklineSceneOptio
  */
 export function sparklineEntryScene(target: Scene): Scene {
   const seed = (marks: readonly Mark[]): Mark[] => marks.flatMap((mark): Mark[] => {
+    // 折线与标记点原样在场
     if (mark.kind === 'line' || mark.kind === 'symbol')
       return [mark]
+    // 面积、参考带与参考线在场但全透明，随描线淡入
     if (mark.kind === 'area' || mark.part === 'band' || mark.part === 'reference-line')
       return [{ ...mark, opacity: 0 }]
     return []
@@ -353,22 +388,28 @@ export function sparklineEntryScene(target: Scene): Scene {
 export function sparklineRevealAt(target: Scene): ReadonlyMap<string, number> {
   const at = new Map<string, number>()
   const line = target.layers.data.find((m): m is LineMark => m.kind === 'line')
+  // 没有折线：没有描线进程可言
   if (!line)
     return at
   const lengths: { x: number, y: number, length: number }[] = []
   let total = 0
   let last: { x: number, y: number } | null = null
+  // 逐点累计折线的长度，记下每个点处的累计长度
   for (const p of line.points) {
+    // 断开的点：不连线，从下一个点重新起算
     if (p.defined === false) {
       last = null
       continue
     }
+    // 与上一个有值的点连线，累计长度
     if (last)
       total += Math.hypot(p.x - last.x, p.y - last.y)
     lengths.push({ x: p.x, y: p.y, length: total })
     last = p
   }
+  // 对每个标记点，算它在折线上的位置占全长的比例
   for (const mark of target.layers.front) {
+    // 只认圆点标记
     if (mark.kind !== 'symbol')
       continue
     const hit = lengths.find(p => p.x === mark.x && p.y === mark.y)
@@ -384,6 +425,7 @@ export interface SparklineFormats {
   readonly change: (value: number) => string
 }
 
+/** 按语言环境给出数值格式化与涨跌百分比格式化；作者给了函数就直接用它。 */
 export function sparklineFormats(locale: string, format: NumberFormatSpec | ((value: number) => string) | undefined): SparklineFormats {
   const value = typeof format === 'function' ? format : createNumberFormat(locale, format ?? {})
   const change = createNumberFormat(locale, { style: 'percent', precision: { type: 'fixed', digits: 1 } })

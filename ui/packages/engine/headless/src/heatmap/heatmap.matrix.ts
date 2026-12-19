@@ -63,6 +63,7 @@ export function heatmapMatrixKey(row: string, column: string): string {
 export function buildHeatmapAxis(input: readonly HeatmapAxisInput[] | undefined): HeatmapAxisMeta[] {
   const out: HeatmapAxisMeta[] = []
   const seen = new Set<string>()
+  // 取每个条目的身份与文本（只写身份的以身份当文本）；身份不是字符串、为空串或已出现过的丢掉
   for (const item of input ?? []) {
     const value = typeof item === 'string' ? item : item.value
     if (typeof value !== 'string' || value === '' || seen.has(value))
@@ -77,6 +78,7 @@ export function buildHeatmapAxis(input: readonly HeatmapAxisInput[] | undefined)
 /** 把矩阵数据摊成「行列键 → 值」；同一格出现多次即累加。 */
 export function heatmapMatrixValuesOf(value: readonly HeatmapValue[] | undefined): Map<string, number> {
   const out = new Map<string, number>()
+  // 只收按行列写的数据：日期形态的条目与行列不是字符串的条目跳过
   for (const item of value ?? []) {
     if (isDateDatum(item))
       continue
@@ -99,6 +101,7 @@ export function buildHeatmapMatrixGrid(options: HeatmapGridOptions = {}): Heatma
   const values = heatmapMatrixValuesOf(options.value)
 
   const inGrid: number[] = []
+  // 轴上的每一格都计入标尺，没有数据的当 0；轴外的数据不进来
   for (const row of rows) {
     for (const column of columns)
       inGrid.push(values.get(heatmapMatrixKey(row.value, column.value)) ?? 0)
@@ -109,6 +112,7 @@ export function buildHeatmapMatrixGrid(options: HeatmapGridOptions = {}): Heatma
   let firstCell: HeatmapMatrixCellMeta | null = null
   let lastCell: HeatmapMatrixCellMeta | null = null
   let emptyCount = 0
+  // 按行优先逐格生成，首格与末格供 Home / End 使用
   for (const row of rows) {
     for (const column of columns) {
       const key = heatmapMatrixKey(row.value, column.value)
@@ -121,6 +125,7 @@ export function buildHeatmapMatrixGrid(options: HeatmapGridOptions = {}): Heatma
         rowIndex: row.index,
         columnIndex: column.index,
       }
+      // 计数为 0 的算空格
       if (count === 0)
         emptyCount += 1
       cells.set(key, meta)
@@ -156,12 +161,14 @@ export function heatmapMatrixStatsOf(options: HeatmapGridOptions, row: string, c
   const columns = buildHeatmapAxis(options.columns)
   const values = heatmapMatrixValuesOf(options.value)
   const inGrid: number[] = []
+  // 与建网格时同一口径：轴上每一格都计入标尺，没有数据的当 0
   for (const rowItem of rows) {
     for (const columnItem of columns)
       inGrid.push(values.get(heatmapMatrixKey(rowItem.value, columnItem.value)) ?? 0)
   }
   const scale = heatmapScaleOfValues(options, inGrid)
   const known = rows.some(item => item.value === row) && columns.some(item => item.value === column)
+  // 行或列不在轴上：不属于网格，给空档
   if (!known)
     return { count: 0, level: 0, levels: scale.levels, polarity: null, percent: 0 }
   const count = values.get(heatmapMatrixKey(row, column)) ?? 0

@@ -37,6 +37,7 @@ export function tableToolbarGetters<T extends PropTypes>(
       'data-size': prop('size'),
     }),
 
+    // 列显隐勾选框：勾着表示这一列显示；只剩最后一列显示时不可再藏
     getColumnVisibilityTriggerProps: (column) => {
       const def = settingDefs.get(column.value)
       const hidden = hiddenColumns.has(column.value)
@@ -67,12 +68,16 @@ export function tableToolbarGetters<T extends PropTypes>(
         'data-xh-check-mark': hidden ? 'unchecked' : 'checked',
         'data-xh-check-mark-profile': 'box',
         'data-disabled': dataAttr(!toggleable),
+        // 点击切换这一列的显隐
         'onClick': () => {
+          // 这一列不可切换：忽略
           if (toggleable)
             send({ type: 'COLUMN_PREF.PATCH', columnId: column.value, hidden: !hidden })
         },
+        // 先记按压态，再把 Enter / Space 当作一次点击
         'onKeyDown': (event: KeyboardEvent) => {
           pressing.onKeyDown(event)
+          // 不是确认键，或这一列不可切换：不处理
           if (!isCommitKey(event) || !toggleable)
             return
           // 作者写成 <button> 时按键会被再合成一次 click，拦下默认行为，否则同一次按键切两回

@@ -32,6 +32,7 @@ export const XhAffixRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: AffixRootSlotProps) => VNode[]
   }>,
+  // 先接好 affix-change 事件，起机器并提供上下文；渲染占位根时把根节点 ref 交给观察器量测
   setup(props, { slots, emit }) {
     const notify: AffixProps['onAffixChange'] = details => emit('affix-change', details)
     // 传响应式 props 对象本身而非快照，供机器每次读时重新展开
@@ -47,6 +48,7 @@ export const XhAffixRoot = defineComponent({
 /** 吸附时脱离常规流固定在可视区边缘，位置由状态机测量后写入内联样式。 */
 export const XhAffixContent = defineComponent({
   name: 'XhAffixContent',
+  // 吸附内容：属性来自 connect，吸住时的位置由内联样式给出
   setup(_, { slots }) {
     const ctx = useAffixContext()
     return () => h('div', ctx.api.value.getContentProps(), slots.default?.())

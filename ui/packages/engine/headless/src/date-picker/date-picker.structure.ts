@@ -74,6 +74,7 @@ export function datePickerStructure(model: DatePickerStructureModel, options: Da
   const clearTrigger: DatePickerNode[] = model.clearable ? [{ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' }] : []
   const multiple = model.multiple
   const nodes: DatePickerNode[] = []
+  // 作者占了 label 槽就留给作者；否则有标题文字就铺成文字节点
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
@@ -102,6 +103,7 @@ export function datePickerStructure(model: DatePickerStructureModel, options: Da
     : { key: 'segment-group', tag: 'div', part: 'segment-group', children: dateSegmentGroupChildren(model.field, 'date-field') }
 
   const content: DatePickerNode[] = []
+  // 有快捷选项才铺选项列
   if (model.presets.length > 0) {
     content.push({
       key: 'preset-group',
@@ -110,6 +112,7 @@ export function datePickerStructure(model: DatePickerStructureModel, options: Da
       children: model.presets.map((preset): DatePickerNode => ({ key: `preset:${preset.value}`, tag: 'div', part: 'preset', attrs: { value: preset.value }, text: preset.label })),
     })
   }
+  // 每个并排的日历面板各铺一份
   for (const panel of model.calendar.panels) {
     content.push({
       key: `calendar:${panel.index}`,
@@ -119,7 +122,9 @@ export function datePickerStructure(model: DatePickerStructureModel, options: Da
       children: calendarPanelStructure(model.calendar, panel, 'calendar-picker'),
     })
   }
+  // 带时间：再铺各时间列与底栏的确认钮
   if (model.showTime) {
+    // 每个时间单位一列，列里按可选值逐格铺
     for (const column of model.timeColumns) {
       content.push({
         key: `time-column:${column.unit}`,

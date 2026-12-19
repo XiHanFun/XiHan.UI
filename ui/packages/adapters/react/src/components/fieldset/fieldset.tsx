@@ -86,6 +86,7 @@ export function XhFieldsetLegend({ children, ...rest }: XhFieldsetLegendProps): 
 }
 
 export interface XhFieldsetDescriptionProps extends ComponentPropsWithRef<'p'> {}
+/** 说明部件：登记在场，读不出文字的说明不算。 */
 export function XhFieldsetDescription({ children, ...rest }: XhFieldsetDescriptionProps): ReactNode {
   const ctx = useFieldsetContext()
   const el = useRef<HTMLParagraphElement | null>(null)

@@ -54,6 +54,7 @@ export class XhAffixElement extends XhElement {
     { onBuilt: svc => this.injectRefs(svc) },
   )
 
+  /** 把元素上的属性整理成机器的 props。 */
   private machineProps(): Partial<AffixSchema['props']> {
     return {
       offsetTop: this.topOffset,
@@ -69,6 +70,7 @@ export class XhAffixElement extends XhElement {
     svc.refs.set('getTargetEl', () => this.target ?? null)
   }
 
+  /** 每次更新后把 connect 算出的属性写回占位根与内容部件。 */
   protected wire(): void {
     const api = connectAffix(this.ctrl.service, wcNormalize)
 

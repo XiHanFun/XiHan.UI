@@ -71,11 +71,13 @@ export function isRichAlign(value: unknown): value is RichTextAlign {
   return typeof value === 'string' && (RICH_TEXT_ALIGNS as readonly string[]).includes(value)
 }
 
+/** 把颜色通道写法换成 0 到 max 的数：带百分号的按比例折算；不是有限数的返回 undefined，越界的夹回范围。 */
 function channel(text: string, max: number): number | undefined {
   const value = text.endsWith('%') ? Number(text.slice(0, -1)) / 100 * max : Number(text)
   return Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : undefined
 }
 
+/** 把 0 到 255 的数写成两位大写十六进制。 */
 function hex2(value: number): string {
   return Math.round(value).toString(16).padStart(2, '0').toUpperCase()
 }
@@ -83,30 +85,39 @@ function hex2(value: number): string {
 /** CSS 颜色换成模型的颜色：认十六进制、`rgb()` / `rgba()` 与基本色名；认不出时返回 undefined。 */
 export function parseCssColor(text: string): string | undefined {
   const value = text.trim()
+  // 本来就是十六进制写法：原样返回
   if (HEX_COLOR.test(value))
     return value
   const named = NAMED_COLORS[value.toLowerCase()]
+  // 基本色名：查表
   if (named !== undefined)
     return named
   const rgb = RGB_COLOR.exec(value)
+  // 不是 rgb()/rgba() 函数写法
   if (rgb === null)
     return undefined
+  // 通道之间可以用逗号、空格或斜杠分隔
   const parts = (rgb[1] as string).trim().split(/\s*[,/]\s*|\s+/).filter(Boolean)
+  // 只认 3 个通道（RGB）或 4 个通道（带透明度）
   if (parts.length !== 3 && parts.length !== 4)
     return undefined
   const [r, g, b] = parts.slice(0, 3).map(part => channel(part, 255))
   const alpha = parts[3] === undefined ? 1 : channel(parts[3], 1)
+  // 任何一个通道写不合法就整体认不出
   if (r === undefined || g === undefined || b === undefined || alpha === undefined)
     return undefined
+  // 透明度小于 1 时在末尾追加两位十六进制的透明度
   return `#${hex2(r)}${hex2(g)}${hex2(b)}${alpha < 1 ? hex2(alpha * 255) : ''}`
 }
 
 /** CSS 字号换成 pt：只认 px 与 pt 两种绝对单位，结果落在字号范围外时返回 undefined。 */
 export function parseCssFontSize(text: string): number | undefined {
   const match = CSS_LENGTH.exec(text.trim())
+  // 不是 px 或 pt 的写法
   if (match === null)
     return undefined
   const value = Number(match[1])
+  // px 按 0.75 换算成 pt，保留两位小数
   const points = (match[2] as string).toLowerCase() === 'px' ? value * 0.75 : value
   const rounded = Math.round(points * 100) / 100
   return isRichFontSize(rounded) ? rounded : undefined
@@ -123,13 +134,16 @@ export interface MarkPlan {
 
 /** 按行内样式算出要包的标签与 CSS；不合法的值跳过。 */
 export function planMarks(marks: RichMarks | undefined): MarkPlan {
+  // 没有任何样式
   if (marks === undefined)
     return { tags: [], styles: [] }
   const tags: MarkPlan['tags'][number][] = []
+  // 上标与下标互斥，同时为真时上标优先
   if (marks.superscript === true)
     tags.push('sup')
   else if (marks.subscript === true)
     tags.push('sub')
+  // 加粗、斜体、下划线、删除线按固定的顺序加语义标签
   if (marks.bold === true)
     tags.push('strong')
   if (marks.italic === true)
@@ -139,6 +153,7 @@ export function planMarks(marks: RichMarks | undefined): MarkPlan {
   if (marks.lineThrough === true)
     tags.push('s')
   const styles: [string, string][] = []
+  // 颜色、背景色、字号、字体族必须合法才写成 style；字号单位是 pt
   if (isRichColor(marks.color))
     styles.push(['color', marks.color])
   if (isRichColor(marks.background))
@@ -147,6 +162,7 @@ export function planMarks(marks: RichMarks | undefined): MarkPlan {
     styles.push(['font-size', `${marks.fontSize}pt`])
   if (isRichFontFamily(marks.fontFamily))
     styles.push(['font-family', marks.fontFamily])
+  // 链接地址要先过安全判定，没过的不带链接
   const href = toSafeLinkHref(marks.link)
   return href === undefined ? { tags, styles } : { href, tags, styles }
 }

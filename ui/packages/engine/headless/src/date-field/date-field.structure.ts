@@ -53,6 +53,7 @@ const LITERAL_CACHE = new Map<string, LocaleLiterals>()
 /** 分隔符从 Intl 现问：把年月日时分秒整串格式化一遍，取相邻两段之间的那段文字。 */
 function localeLiterals(locale: string): LocaleLiterals {
   const cached = LITERAL_CACHE.get(locale)
+  // 这个 locale 问过了：直接用缓存
   if (cached)
     return cached
   const pairs = new Map<string, string>()
@@ -69,11 +70,13 @@ function localeLiterals(locale: string): LocaleLiterals {
       hourCycle: 'h23',
       timeZone: 'UTC',
     }).formatToParts(LITERAL_PROBE)
+    // 只看前后都有邻居的项：夹在两段之间的 literal 才是分隔符
     for (let i = 1; i + 1 < parts.length; i++) {
       const [before, literal, after] = [parts[i - 1]!, parts[i]!, parts[i + 1]!]
       if (literal.type !== 'literal')
         continue
       pairs.set(`${before.type}>${after.type}`, literal.value)
+      // 日期段之间的作为日期分隔符，时刻段之间的作为时刻分隔符
       if (DATE_PART_TYPES.has(before.type as DateSegmentType) && DATE_PART_TYPES.has(after.type as DateSegmentType))
         date = literal.value
       else if (TIME_PART_TYPES.has(before.type as DateSegmentType) && TIME_PART_TYPES.has(after.type as DateSegmentType))
@@ -91,10 +94,13 @@ function localeLiterals(locale: string): LocaleLiterals {
 /** 前后两段之间的分隔符：locale 里两段相邻就用它们之间那段文字，否则日期段之间用日期的、时刻段之间用时刻的，其余是空格。 */
 function literalBetween(literals: LocaleLiterals, before: DateSegmentType, after: DateSegmentType): string {
   const direct = literals.pairs.get(`${before}>${after}`)
+  // locale 里这两段直接相邻：用它们之间的那段文字
   if (direct !== undefined)
     return direct
+  // 两段都属于日期：用日期分隔符
   if (DATE_PART_TYPES.has(before) && DATE_PART_TYPES.has(after))
     return literals.date
+  // 两段都属于时刻：用时刻分隔符
   if (TIME_PART_TYPES.has(before) && TIME_PART_TYPES.has(after))
     return literals.time
   return ' '
@@ -112,6 +118,7 @@ export function dateSegmentGroupChildren(
   const group: StructureChild<'segment'>[] = []
   model.segments.forEach((segment, i) => {
     const previous = model.segments[i - 1]
+    // 不是第一段：前面先放它与上一段之间的分隔符
     if (previous)
       group.push({ key: `literal:${previous.type}`, literal: literalBetween(literals, previous.type, segment.type) })
     group.push({
@@ -134,6 +141,7 @@ export function dateFieldStructure(model: Pick<DateFieldApi, 'segments' | 'local
   const clearTrigger: DateFieldNode[] = model.clearable ? [{ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' }] : []
   const group: StructureChild<DateFieldStructurePart>[] = dateSegmentGroupChildren(model)
   const nodes: DateFieldNode[] = []
+  // 作者占了 label 槽：留给作者；否则有 label 文字就铺成文字节点
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

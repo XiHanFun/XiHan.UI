@@ -12,6 +12,7 @@ export interface ComposingLike {
   readonly keyCode?: number
 }
 
+/** 是否输入法组字过程中的事件：isComposing 为真，或键码是 229（部分浏览器组字时 keydown 的标记）。 */
 export function isComposingEvent(event: ComposingLike): boolean {
   return event.isComposing === true || event.keyCode === 229
 }

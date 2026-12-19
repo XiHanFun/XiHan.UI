@@ -24,15 +24,19 @@ interface ExitSample {
   easing: EasingFunction
 }
 
+/** 把 CSS 时间字符串（如 200ms、0.2s）转成毫秒，解析不出记 0。 */
 function parseTime(value: string | undefined): number {
   const text = (value ?? '').trim()
+  // 毫秒
   if (text.endsWith('ms'))
     return Number.parseFloat(text)
+  // 秒
   if (text.endsWith('s'))
     return Number.parseFloat(text) * 1000
   return Number.parseFloat(text) || 0
 }
 
+/** 取逗号列表的第 index 项，列表比下标短时循环取。 */
 function pick(list: string | undefined, index: number): string {
   const items = (list ?? '').split(',')
   return items[index % items.length] ?? ''
@@ -43,6 +47,7 @@ function splitTopLevel(list: string | undefined = ''): string[] {
   const out: string[] = []
   let depth = 0
   let start = 0
+  // 逐字符扫描，记括号深度，只在顶层逗号处切开
   for (let i = 0; i < list.length; i++) {
     const ch = list[i]
     if (ch === '(') {
@@ -61,12 +66,17 @@ function splitTopLevel(list: string | undefined = ''): string[] {
 }
 
 // 浏览器实际创建的有限 CSS 动画才持有退出租约；不根据声明时长猜测动画已经结束。
+/**
+ * 把节点上正在播的 CSS 退场动画接到 Presence：关闭前采样节点上有限时长的动画，每个动画占一份退出租约，播完才算退场结束。
+ * 退场中途重新打开时，按已流逝的时间算出此刻的透明度，交给进场关键帧当起点。返回解除函数。
+ */
 export function attachCssExit(
   node: HTMLElement,
   presence: PresenceHandle,
   opts: { win?: Window } = {},
 ): Cleanup {
   const win = opts.win ?? node.ownerDocument.defaultView
+  // 拿不到 Window，无从观察动画：报错
   if (!win)
     throw new Error('[xh] CSS 退出动画需要节点所属的 Window')
 
@@ -80,11 +90,13 @@ export function attachCssExit(
     let bestEnd = -1
     names.forEach((_name, index) => {
       const end = parseTime(pick(style.animationDelay, index)) + parseTime(pick(style.animationDuration, index))
+      // 取「延迟 + 时长」最大的一支
       if (end > bestEnd) {
         bestEnd = end
         best = index
       }
     })
+    // 一支都没有
     if (best < 0)
       return
     const effect = animations.find(animation => String((animation as CSSAnimation).animationName) === names[best])?.effect
@@ -102,7 +114,9 @@ export function attachCssExit(
     }
   }
 
+  // 关闭前采样：找出节点上有限时长的退场动画并领租约
   const sample = (): void => {
+    // 已解除
     if (disposed)
       return
     // 新一轮退场：上一轮打断时写下的起点作废，完整关闭后的下一次打开照常从 0 淡入
@@ -110,17 +124,21 @@ export function attachCssExit(
     exit = undefined
     const style = win.getComputedStyle(node)
     const name = style.animationName
+    // 没有动画，或节点不显示、内容不渲染：没有要等的退场
     if (!name || name === 'none' || style.display === 'none' || style.contentVisibility === 'hidden')
       return
+    // 宿主不支持 getAnimations：报错
     if (typeof node.getAnimations !== 'function')
       throw new Error('[xh] CSS 退出动画要求宿主支持 Element.getAnimations')
 
     const listed = name.split(',').map(value => value.trim())
     const names = new Set(listed)
     const animations = node.getAnimations().filter((animation) => {
+      // 只留名字对得上的 CSS 动画
       if (!('animationName' in animation) || !names.has(String(animation.animationName)))
         return false
       const effect = animation.effect
+      // 没有动画效果：不算
       if (!effect)
         return false
       const timing = effect.getComputedTiming()
@@ -130,17 +148,20 @@ export function attachCssExit(
         && animation.playState !== 'finished'
         && animation.playState !== 'idle'
     })
+    // 没有要等的动画：不领租约
     if (!animations.length)
       return
     record(style, listed, animations)
     const lease = presence.claimExit('css-animation')
     active = lease
+    // 租约已经结清（比如中途重开）：不用等
     if (lease.settled)
       return
     // finished 在正常结束时兑现、取消时拒绝；两种都代表该动画不再占用退出表面。
     // 绑定动画对象身份，重开后旧动画的迟到结果不会完成新一轮租约。
     void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
       win.queueMicrotask(() => {
+        // 已解除、租约已结清，或租约已换成新一轮的：忽略这次迟到的结果
         if (disposed || lease.settled || active !== lease)
           return
         active = undefined
@@ -155,6 +176,7 @@ export function attachCssExit(
   const reenter = (): void => {
     const sampleAtExit = exit
     exit = undefined
+    // 已解除、没有采样，或起始透明度为 0：不用给进场起点
     if (disposed || !sampleAtExit || !(sampleAtExit.from > 0))
       return
     const { at, from, to, delay, duration, easing } = sampleAtExit
@@ -171,6 +193,7 @@ export function attachCssExit(
     sample()
 
   return () => {
+    // 已解除：不重复处理
     if (disposed)
       return
     disposed = true

@@ -73,6 +73,7 @@ export function connectFloatButton<T extends PropTypes>(
   // 键盘 / 触屏按住期间的按压面；指针按住由 :active 表出，皮肤两者同一档
   const press = pressHandlers(service)
 
+  // 命令式开合：与当前状态一致时不发事件
   const setOpen = (next: boolean): void => {
     if (next !== open)
       send(next ? { type: 'OPEN' } : { type: 'CLOSE', src: 'programmatic' })
@@ -107,6 +108,7 @@ export function connectFloatButton<T extends PropTypes>(
       // 悬停展开：进出整个壳才算数，不是只进出触发器——指针得能走到展开的那一组上去
       ...(hover
         ? {
+            // 指针进入整个壳：展开（禁用时不展开）
             onPointerEnter: () => {
               if (!disabled)
                 send({ type: 'OPEN' })
@@ -155,6 +157,7 @@ export function connectFloatButton<T extends PropTypes>(
       'onKeyDown': press.onKeyDown,
       'onKeyUp': press.onKeyUp,
       'onBlur': press.onBlur,
+      // 按下：先记按压面，再按需发起拖动意图
       'onPointerDown': (event: PointerEvent) => {
         press.onPointerDown(event)
         // 只认主键；按下先不算拖动，移动过激活距离才接管，点按照常经 click 开合

@@ -19,8 +19,10 @@ type VueButtonApi = ReturnType<typeof connectButton<PropTypes>>
 
 const ButtonKey: InjectionKey<Ref<VueButtonApi>> = Symbol('XhButton')
 
+/** 子部件取按钮上下文；放在 XhButton 之外会抛错。 */
 function useButtonApi(): Ref<VueButtonApi> {
   const api = inject(ButtonKey, null)
+  // 没有上层按钮：用法错误，直接抛出
   if (!api)
     throw new Error('[xh] XhButton 的子部件必须放在 XhButton 里')
   return api
@@ -40,6 +42,7 @@ export const XhButton = defineComponent({
     /** 渲染为哪个标签，默认 button；写为 a 时作者自行提供 href。 */
     as: { type: String as PropType<ButtonProps['as']>, default: 'button' },
   },
+  // 合并按钮组的禁用与形态，建只管按压通道的机器，provide 给子部件，渲染成 as 指定的标签
   setup(props, { slots }) {
     // 外层按钮组禁用时整组一起禁用；段自己写了禁用的仍然禁用。
     // 组的 variant / tone / size 走同一条路下来，段自己写了的优先，组值再压过全局配置的 size
@@ -64,6 +67,7 @@ export const XhButton = defineComponent({
 
 export const XhButtonLabel = defineComponent({
   name: 'XhButtonLabel',
+  // 取上下文，渲染文字 span
   setup(_, { slots }) {
     const api = useButtonApi()
     return () => h('span', api.value.getLabelProps(), slots.default?.())
@@ -72,6 +76,7 @@ export const XhButtonLabel = defineComponent({
 
 export const XhButtonPrefix = defineComponent({
   name: 'XhButtonPrefix',
+  // 取上下文，渲染前缀 span
   setup(_, { slots }) {
     const api = useButtonApi()
     return () => h('span', api.value.getPrefixProps(), slots.default?.())
@@ -80,6 +85,7 @@ export const XhButtonPrefix = defineComponent({
 
 export const XhButtonSuffix = defineComponent({
   name: 'XhButtonSuffix',
+  // 取上下文，渲染后缀 span
   setup(_, { slots }) {
     const api = useButtonApi()
     return () => h('span', api.value.getSuffixProps(), slots.default?.())
@@ -89,6 +95,7 @@ export const XhButtonSuffix = defineComponent({
 /** 载入态的旋转标记；皮肤为它挂载旋转动画，作者只需放置位置。 */
 export const XhButtonIndicator = defineComponent({
   name: 'XhButtonIndicator',
+  // 取上下文，渲染在途指示 span
   setup(_, { slots }) {
     const api = useButtonApi()
     return () => h('span', api.value.getIndicatorProps(), slots.default?.())

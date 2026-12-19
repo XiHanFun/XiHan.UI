@@ -26,6 +26,7 @@ const EDGE_CURSOR: Record<ResizeEdge, string> = {
   se: 'nwse-resize',
 }
 
+/** 连接层：把机器状态投影成根与把手的属性，并把指针按下、键盘操作翻成机器事件。 */
 export function connectResizable<T extends PropTypes>(
   service: Service<ResizableSchema>,
   normalize: NormalizeProps<T>,
@@ -72,6 +73,7 @@ export function connectResizable<T extends PropTypes>(
       },
     }),
 
+    // 一条边的把手：禁用或不在开放边内就不可聚焦，也不响应指针与键盘
     getHandleProps: ({ edge }) => {
       const enabled = edgeEnabled(edge)
       const active = resizing && activeEdge === edge
@@ -91,6 +93,7 @@ export function connectResizable<T extends PropTypes>(
         'data-resizing': dataAttr(active),
         // 不关掉默认手势，触屏上手指一划就被系统收走（pointercancel）
         'style': { cursor: enabled ? EDGE_CURSOR[edge] : undefined, touchAction: enabled ? 'none' : undefined },
+        // 按下把手：开始一次拖动调整
         'onPointerDown': (event: PointerEvent) => {
           // 只认主键：右键要弹上下文菜单，中键是自动滚动
           if (!enabled || event.button !== 0)
@@ -99,15 +102,19 @@ export function connectResizable<T extends PropTypes>(
           event.preventDefault()
           send({ type: 'RESIZE.START', edge, point: { clientX: event.clientX, clientY: event.clientY } })
         },
+        // 键盘调整：Home / End 直达最小 / 最大，方向键按步长推一小段（Shift 用大步长）
         'onKeyDown': (event: KeyboardEvent) => {
+          // 这条边不可用：不响应
           if (!enabled)
             return
+          // Home 跳到最小、End 跳到最大
           if (event.key === 'Home' || event.key === 'End') {
             event.preventDefault()
             send({ type: 'RESIZE.TO_BOUND', edge, bound: event.key === 'Home' ? 'min' : 'max' })
             return
           }
           const move = nudgeFromKey(event.key, event.shiftKey ? largeStep : step)
+          // 不是方向键：交给浏览器
           if (!move)
             return
           event.preventDefault()
@@ -126,6 +133,7 @@ export function connectResizable<T extends PropTypes>(
  * 两处都翻会互相抵消。
  */
 function nudgeFromKey(key: string, step: number): { x: number, y: number } | null {
+  // 只认四个方向键，其余键不是调整手势
   switch (key) {
     case 'ArrowRight':
       return { x: step, y: 0 }

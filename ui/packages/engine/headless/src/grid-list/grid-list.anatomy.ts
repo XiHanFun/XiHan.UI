@@ -25,6 +25,7 @@ export const gridListRowQuery: ItemQuery = { scope: gridListAnatomy.name, part: 
 /** 列表动效认的条目：行。 */
 export const GRID_LIST_ROW_SELECTOR = parts.row.selector
 
+/** 行的文字：优先取 row-text 部件的文字，没有就取整行文字，去掉首尾空白（供连打检索用）。 */
 export function gridListRowText(row: HTMLElement): string {
   return (row.querySelector<HTMLElement>(parts['row-text'].selector)?.textContent ?? row.textContent ?? '').trim()
 }

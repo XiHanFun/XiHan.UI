@@ -23,8 +23,10 @@ export function cropToCanvas(
   rect: ImageCropperRect,
   options: CropToCanvasOptions = {},
 ): HTMLCanvasElement | null {
+  // 没有 document（服务端）：画不了
   if (typeof document === 'undefined')
     return null
+  // 裁切矩形为空或含 NaN：没有可画的内容
   if (!(rect.width > 0) || !(rect.height > 0))
     return null
 
@@ -42,11 +44,13 @@ export function cropToCanvas(
   canvas.width = canvasWidth
   canvas.height = canvasHeight
   const ctx = canvas.getContext('2d')
+  // 拿不到 2d 上下文：画不了
   if (!ctx)
     return null
 
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = options.quality ?? 'high'
+  // 给了底色就先铺满，旋转留下的四角与透明区会显出它
   if (options.background) {
     ctx.fillStyle = options.background
     ctx.fillRect(0, 0, canvasWidth, canvasHeight)
@@ -55,6 +59,7 @@ export function cropToCanvas(
   ctx.translate(canvasWidth / 2, canvasHeight / 2)
   ctx.rotate(radians)
   ctx.scale(options.flip?.horizontal ? -1 : 1, options.flip?.vertical ? -1 : 1)
+  // 圆形裁切：用椭圆把画面剪成内切圆（宽高不等时为椭圆）
   if (options.shape === 'round') {
     ctx.beginPath()
     ctx.ellipse(0, 0, width / 2, height / 2, 0, 0, Math.PI * 2)

@@ -39,14 +39,17 @@ export function filterTreeNodes<N extends SearchableTreeNode<N>>(
   match: TreeSearchMatch<N>,
 ): TreeSearchView<N> {
   const expanded: string[] = []
+  // 递归裁剪一层：命中的整枝保留，没命中的分支只留命中的子孙
   const walk = (list: readonly N[]): N[] => {
     const out: N[] = []
     for (const node of list) {
+      // 自己命中：整枝留下，不再看子孙
       if (match(node, query)) {
         out.push(node)
         continue
       }
       const children = node.children ? walk(node.children) : []
+      // 有子孙命中：只留命中的那几枝，并登记这个分支要展开
       if (children.length > 0) {
         // 换掉的只有 children，其余字段原样带着：节点的类型不变
         out.push({ ...node, children } as N)
@@ -65,6 +68,7 @@ export function resolveTreeSearch<N extends SearchableTreeNode<N>>(
   match: TreeSearchMatch<N>,
 ): TreeSearchView<N> | null {
   const query = inputValue.trim()
+  // 检索词是空的：不在搜索视图里
   if (query === '')
     return null
   return filterTreeNodes(nodes, query, match)

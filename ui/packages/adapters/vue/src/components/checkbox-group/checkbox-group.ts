@@ -78,6 +78,8 @@ const XhCheckboxGroupRootImpl = defineComponent({
     label?: () => VNode[]
     item?: (props: CheckboxGroupNodeMeta<unknown>) => VNode[]
   }>,
+  // setup：把 value-change 与 update:value 两路事件并成一个 onValueChange，
+  // 建机器并向后代提供上下文，接上表单字段的接线，最后返回渲染函数
   setup(props, { slots, emit }) {
     const notify: CheckboxGroupProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -140,6 +142,7 @@ export const XhCheckboxGroupRoot = XhCheckboxGroupRootImpl as unknown as XhCheck
 
 export const XhCheckboxGroupLabel = defineComponent({
   name: 'XhCheckboxGroupLabel',
+  // 组标题：渲出时向根登记，根才会把 aria-labelledby 指过来
   setup(_, { slots }) {
     const ctx = useCheckboxGroupContext()
     // 渲出来就登记，在 setup 里同步做：排在条目之前时首帧与服务端直出就带上名字
@@ -156,6 +159,7 @@ export const XhCheckboxGroupItem = defineComponent({
     // 缺省交给 connect 回 collection 里查，写死 false 会盖掉数据里的禁用
     disabled: { type: Boolean, default: undefined },
   },
+  // 条目：向后代提供当前条目，渲出行容器与表单影子，其余内容交给作者
   setup(props, { slots }) {
     const ctx = useCheckboxGroupContext()
     const item = computed<CheckboxGroupItemProps<unknown>>(() => ({ value: props.value, disabled: props.disabled }))
@@ -170,6 +174,7 @@ export const XhCheckboxGroupItem = defineComponent({
 
 export const XhCheckboxGroupIndicator = defineComponent({
   name: 'XhCheckboxGroupIndicator',
+  // 条目的方框：对读屏隐藏
   setup(_, { slots }) {
     const ctx = useCheckboxGroupContext()
     const { item } = useCheckboxGroupItemContext()
@@ -180,6 +185,7 @@ export const XhCheckboxGroupIndicator = defineComponent({
 
 export const XhCheckboxGroupItemText = defineComponent({
   name: 'XhCheckboxGroupItemText',
+  // 条目文案
   setup(_, { slots }) {
     const ctx = useCheckboxGroupContext()
     const { item } = useCheckboxGroupItemContext()
@@ -189,6 +195,7 @@ export const XhCheckboxGroupItemText = defineComponent({
 
 export const XhCheckboxGroupItemDescription = defineComponent({
   name: 'XhCheckboxGroupItemDescription',
+  // 条目说明行
   setup(_, { slots }) {
     const ctx = useCheckboxGroupContext()
     const { item } = useCheckboxGroupItemContext()
@@ -198,6 +205,7 @@ export const XhCheckboxGroupItemDescription = defineComponent({
 
 export const XhCheckboxGroupSelectAllTrigger = defineComponent({
   name: 'XhCheckboxGroupSelectAllTrigger',
+  // 全选格
   setup(_, { slots }) {
     const ctx = useCheckboxGroupContext()
     // 与条目同形的 role=checkbox 节点，渲染为 div，Space 由 connect 接管
@@ -214,10 +222,13 @@ const CHECKBOX_GROUP_PARTS = {
   'item-description': XhCheckboxGroupItemDescription,
 }
 
+/** 去掉结构里由条目自行装配的节点（表单影子），连同它的后代一起检查。 */
 function withoutSelfAssembled(nodes: readonly StructureChild[]): StructureChild[] {
   return nodes.flatMap((node): StructureChild[] => {
+    // 纯文本或插槽节点没有 part：原样保留
     if (!('part' in node))
       return [node]
+    // 表单影子由 XhCheckboxGroupItem 自己渲，铺结构时丢掉这一格
     if (node.part === 'hidden-input')
       return []
     return [node.children ? { ...node, children: withoutSelfAssembled(node.children) } : node]
@@ -236,6 +247,7 @@ interface CheckboxGroupStructureSlots {
 function renderDefaultStructure(api: CheckboxGroupApi<PropTypes, unknown>, label: string | undefined, content: CheckboxGroupStructureSlots): VNode[] {
   const nodes = checkboxGroupStructure(api, { label, slotted: name => content[name as keyof CheckboxGroupStructureSlots] != null })
   return renderStructure(withoutSelfAssembled(nodes), CHECKBOX_GROUP_PARTS, (node) => {
+    // 插槽节点按名字填内容：标题用 label 插槽，条目用 item 插槽或条目自带的文字，其余不填
     switch (node.slot?.name) {
       case 'label':
         return content.label?.()

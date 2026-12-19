@@ -47,6 +47,7 @@ export function useScrollLock(
 ): void {
   let handle: { dispose: () => void } | null = null
   let stopWatching: (() => void) | null = null
+  // 解锁：先清句柄再释放，保证只释放一次
   const release = (): void => {
     const current = handle
     handle = null
@@ -56,8 +57,10 @@ export function useScrollLock(
     stopWatching = watch(
       () => toValue(active),
       (on) => {
+        // 开关打开且还没持锁才加锁；immediate 让挂载时就按当前开关状态执行一次
         if (on && !handle)
           handle = acquireScrollLock({ config: toValue(config) })
+        // 开关关闭：解锁
         else if (!on)
           release()
       },
@@ -80,6 +83,7 @@ export interface UseHoverIntentOptions extends Omit<CoreHoverIntentOptions, 'tri
   getTriggerEl: () => HTMLElement | null
 }
 
+/** 在触发器上跟踪悬停意图：延时判定该打开还是该关闭，再交给 onOpenIntent / onCloseIntent；挂载后开始，触发器或时间参数变了就重绑，卸载时释放。 */
 export function useHoverIntent(options: MaybeRefOrGetter<UseHoverIntentOptions>): void {
   const readOptions = (): UseHoverIntentOptions => toValue(options)
   let stopTracking: (() => void) | null = null

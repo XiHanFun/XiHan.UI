@@ -75,6 +75,7 @@ export interface OverlayPositioningProps {
 /** 定位微调转成引擎参数：只带作者写了的那几项，没写的留给引擎缺省。 */
 export function overlayPositioningOptions(props: OverlayPositioningProps): Pick<PositionOptions, 'crossOffset' | 'flip' | 'boundary'> {
   const out: Pick<PositionOptions, 'crossOffset' | 'flip' | 'boundary'> = {}
+  // 只带作者写了的几项，没写的不进结果
   if (props.crossOffset)
     out.crossOffset = props.crossOffset
   if (props.flip !== undefined)
@@ -104,6 +105,7 @@ export interface OverlayAvailableSpaceLike {
   availableHeight?: number
 }
 
+/** 数值转成像素串；没有数值给空串（撤销声明）。 */
 function pixel(value: number | undefined): string {
   return value != null ? `${value}px` : ''
 }
@@ -135,6 +137,7 @@ export function overlayAvailableSpaceVars(
       ? pixel(available.availableWidth)
       : '',
   }
+  // 给了块轴下限才写高度变量
   if (heightFloor != null) {
     out[`${prefix}h`] = available?.availableHeight != null && available.availableHeight >= heightFloor
       ? pixel(available.availableHeight)

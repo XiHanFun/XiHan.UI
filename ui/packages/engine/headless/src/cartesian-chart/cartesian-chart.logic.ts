@@ -51,11 +51,14 @@ export const FULL_CARTESIAN_WINDOW: CartesianWindow = Object.freeze({ x: null, y
 /** 整条轴的比例：两个方向都是 0–1。 */
 export const FULL_CARTESIAN_RATIO: CartesianWindowRatio = Object.freeze({ x: FULL_WINDOW, y: FULL_WINDOW })
 
+/** 两个键是否相同：日期按时间戳比，其余按全等。 */
 function sameEnd(a: ChartKey, b: ChartKey): boolean {
   return a instanceof Date || b instanceof Date ? a.valueOf() === b.valueOf() : a === b
 }
 
+/** 两个键范围是否相同；都为空也算相同。 */
 function sameRange(a: readonly [ChartKey, ChartKey] | null | undefined, b: readonly [ChartKey, ChartKey] | null | undefined): boolean {
+  // 有一个为空：只有两个都为空才算相同
   if (a == null || b == null)
     return a == null && b == null
   return sameEnd(a[0], b[0]) && sameEnd(a[1], b[1])
@@ -68,6 +71,7 @@ export function sameWindow(a: CartesianWindow, b: CartesianWindow | undefined): 
 
 /** 两个刷选范围是否相同：都没有刷选也算相同。 */
 export function sameSelection(a: CartesianBrushSelection | null | undefined, b: CartesianBrushSelection | null | undefined): boolean {
+  // 有一个为空：只有两个都为空才算相同
   if (a == null || b == null)
     return a == null && b == null
   return sameWindow(a, b)
@@ -79,9 +83,11 @@ const translationsCache = new WeakMap<object, CartesianChartTranslations>()
 
 /** 合并作者给的文案；同一个覆盖对象只合并一次，管线的无障碍段才不会因为文案对象每次新建而重算。 */
 export function cartesianTranslations(overrides: Partial<CartesianChartTranslations> | undefined): CartesianChartTranslations {
+  // 没有覆盖文案：用缺省文案
   if (!overrides)
     return CARTESIAN_TRANSLATIONS
   let hit = translationsCache.get(overrides)
+  // 同一个覆盖对象只合并一次
   if (!hit) {
     hit = resolveChartTranslations(CARTESIAN_TRANSLATIONS, overrides)
     translationsCache.set(overrides, hit)
@@ -135,21 +141,25 @@ export function cartesianModelOf(source: CartesianModelSource): CartesianModel {
 
 /** 提示框汇报什么：缺省按系列推断，只有散点时 item（一个 x 上的点不成一列），否则 axis。 */
 export function cartesianTrigger(trigger: CartesianTrigger | undefined, model: CartesianModel): CartesianTrigger {
+  // 作者指定了就用作者的
   if (trigger)
     return trigger
   const { series } = model.spec
   return series.length > 0 && series.every(s => s.mark === 'scatter') ? 'item' : 'axis'
 }
 
+/** 按系列 id 取可见系列的派生值；隐藏的系列取不到。 */
 function seriesOf(model: CartesianModel, id: string): CartesianSeriesValues | undefined {
   return model.derived.visible.find(s => s.spec.id === id)
 }
 
 /** 数据引用在系列里的位置；引用失效（系列隐藏、行没有值、数据换了）时为 −1。 */
 export function cartesianPositionOf(model: CartesianModel, ref: ChartDatumRef | null): number {
+  // 没有引用
   if (!ref)
     return -1
   const columns = model.columns?.data
+  // 列式数据：交给列视图找位置
   if (columns)
     return columnsPositionOf(columns, columnsSeriesOf(columns, ref.seriesId), ref)
   return model.derived.keyOfRow.get(ref.seriesId)?.get(ref.index) ?? -1
@@ -164,6 +174,7 @@ function keyIndexAt(s: CartesianSeriesValues, position: number): number {
 export function cartesianKeyIndexOf(model: CartesianModel, ref: ChartDatumRef | null): number {
   // 列式数据：共用的有序自变量上的位置就是下标；散点自己的 x 不在上面
   const columns = model.columns?.data
+  // 列式数据：共用有序自变量上的位置就是键的下标；散点自己的 x 不在它上面，没有键下标
   if (columns) {
     const s = ref ? columnsSeriesOf(columns, ref.seriesId) : undefined
     return s && s.x === columns.key ? columnsPositionOf(columns, s, ref) : -1
@@ -176,6 +187,7 @@ export function cartesianKeyIndexOf(model: CartesianModel, ref: ChartDatumRef | 
 /** 数据引用的自变量（键）；引用失效时为 null。 */
 export function cartesianKeyOf(model: CartesianModel, ref: ChartDatumRef | null): ChartKey | null {
   const columns = model.columns?.data
+  // 列式数据：位置换成共用自变量上的键
   if (columns) {
     const s = ref ? columnsSeriesOf(columns, ref.seriesId) : undefined
     const p = columnsPositionOf(columns, s, ref)
@@ -188,9 +200,11 @@ export function cartesianKeyOf(model: CartesianModel, ref: ChartDatumRef | null)
 /** 数据在绘图区里的锚点；尚未测量或引用失效时为 null。 */
 export function cartesianAnchorOf(model: CartesianModel, ref: ChartDatumRef | null): { x: number, y: number } | null {
   const p = cartesianPositionOf(model, ref)
+  // 引用失效：没有锚点
   if (!ref || p < 0)
     return null
   const c = model.columns
+  // 列式数据：按列布局算锚点
   if (c) {
     const s = columnsSeriesOf(c.data, ref.seriesId)
     return c.layout && s ? columnsAnchorAt(c.data, c.layout, s, p) : null
@@ -206,11 +220,13 @@ function positionAtKey(s: CartesianSeriesValues, keyIndex: number): number {
 /** 某个系列在某个位置上的数据引用；没有值时为 null。 */
 export function cartesianRefAt(model: CartesianModel, seriesId: string, position: number): ChartDatumRef | null {
   const columns = model.columns?.data
+  // 列式数据：这一位有值才给引用，index 是整列里的行号
   if (columns) {
     const c = columnsSeriesOf(columns, seriesId)
     return c && position >= 0 && position < columns.length && Number.isFinite(c.y[position] as number) ? { seriesId, index: columns.start + position } : null
   }
   const s = seriesOf(model, seriesId)
+  // 系列已隐藏、位置越界，或这一位没有值
   if (!s || position < 0 || s.values[position] == null)
     return null
   return { seriesId, index: s.rows[position]! }
@@ -224,6 +240,7 @@ function markKeyAt(model: CartesianModel, s: CartesianSeriesValues, position: nu
 /** 标记与焦点代理写在 data-key 上的身份。 */
 export function cartesianMarkKey(model: CartesianModel, ref: ChartDatumRef): string | null {
   const columns = model.columns?.data
+  // 列式数据：交给列视图生成标记键
   if (columns) {
     const c = columnsSeriesOf(columns, ref.seriesId)
     const at = columnsPositionOf(columns, c, ref)
@@ -236,10 +253,13 @@ export function cartesianMarkKey(model: CartesianModel, ref: ChartDatumRef): str
 
 /** 第一个可见系列的第一个有值的数据：键盘首次进入时的落点。 */
 export function cartesianFirstRef(model: CartesianModel): ChartDatumRef | null {
+  // 列式数据：交给列视图
   if (model.columns)
     return columnsFirstRef(model.columns.data)
+  // 逐个可见系列，找第一个有值的位置
   for (const s of model.derived.visible) {
     const p = s.values.findIndex(v => v != null)
+    // 找到了就是落点
     if (p >= 0)
       return { seriesId: s.spec.id, index: s.rows[p]! }
   }
@@ -254,10 +274,12 @@ const firstVisible = new WeakMap<object, ChartDatumRef | null>()
  */
 function firstVisibleRef(model: CartesianModel): ChartDatumRef | null {
   const scene = model.scene
+  // 没放大（窗口盖满整条自变量轴）或还没测量：没有「窗口里的第一个」
   if (!scene || isFullWindow(scene.layout.window.x))
     return null
   const owner = model.columns?.layout ?? scene
   const hit = firstVisible.get(owner)
+  // 这份布局已经找过：用记下的结果（可能是 null）
   if (hit !== undefined)
     return hit
   const { plot } = scene.layout
@@ -267,24 +289,32 @@ function firstVisibleRef(model: CartesianModel): ChartDatumRef | null {
   const along = (a: { x: number, y: number }): number => (vertical ? a.x : a.y)
   let ref: ChartDatumRef | null = null
   const c = model.columns
+  // 列式数据：逐系列在露出的下标范围里找第一个锚点落进绘图区的行
   if (c?.layout) {
     const { data, layout } = c
+    // 逐个系列
     for (const s of data.visible) {
       const sorted = s.x === data.key
+      // 自变量有序的系列只从露出区间的起点往后扫
       for (let p = sorted ? Math.max(0, layout.from) : 0; p < data.length && !ref; p++) {
         const a = columnsAnchorAt(data, layout, s, p)
+        // 锚点落在绘图区里（容差半个像素）：就是它
         if (a && along(a) >= lo - 0.5 && along(a) <= hi + 0.5)
           ref = { seriesId: s.spec.id, index: data.start + p }
         else if (a && sorted && along(a) > hi)
+          // 有序时已越过绘图区的远端，后面的只会更靠外：不用再找
           break
       }
+      // 已找到：不再看其余系列
       if (ref)
         break
     }
   }
   else if (!c) {
+    // 对象数组：逐系列找第一个锚点落在绘图区里的位置
     for (const s of model.derived.visible) {
       const p = scene.anchors.get(s.spec.id)?.findIndex(a => a != null && along(a) >= lo - 0.5 && along(a) <= hi + 0.5) ?? -1
+      // 该位置有值才算
       if (p >= 0 && s.values[p] != null) {
         ref = { seriesId: s.spec.id, index: s.rows[p]! }
         break
@@ -300,6 +330,7 @@ export function cartesianAnchor(model: CartesianModel, focused: ChartDatumRef | 
   return cartesianPositionOf(model, focused) >= 0 ? focused : firstVisibleRef(model) ?? cartesianFirstRef(model)
 }
 
+/** 一个位置上的详情：键、数值与写成文字的值（区间、K 线、箱线各带自己的写法），散点带大小与按值着色的值。 */
 function detailsOf(model: CartesianModel, s: CartesianSeriesValues, position: number): ChartDatumDetails {
   const key = model.spec.keys[keyIndexAt(s, position)]!
   const value = s.values[position] ?? null
@@ -329,10 +360,12 @@ function detailsOf(model: CartesianModel, s: CartesianSeriesValues, position: nu
     const f = model.formats.value
     formatted.value = model.translations.boxLabel({ min: f(box.min), q1: f(box.q1), median: f(box.median), q3: f(box.q3), max: f(box.max) })
   }
+  // 气泡系列带大小
   if (size != null) {
     values.size = size
     formatted.size = model.formats.measure(size)
   }
+  // 按值着色的系列带着色值
   if (color != null) {
     values.color = color
     formatted.color = model.formats.measure(color)
@@ -357,17 +390,21 @@ function detailsOf(model: CartesianModel, s: CartesianSeriesValues, position: nu
  */
 export function cartesianDetails(model: CartesianModel, ref: ChartDatumRef, trigger: CartesianTrigger): ChartDatumDetails | null {
   const c = model.columns
+  // 列式数据：交给列视图
   if (c)
     return columnsDetails(c.data, c.layout, model.formats, model.translations, ref, trigger)
   const p = cartesianPositionOf(model, ref)
   const s = seriesOf(model, ref.seriesId)
+  // 引用已失效：没有详情
   if (p < 0 || !s)
     return null
   const own = detailsOf(model, s, p)
+  // item 模式只报这一个
   if (trigger === 'item')
     return own
   const j = keyIndexAt(s, p)
   const items = model.derived.visible.flatMap((v) => {
+    // 这个系列就是它自己
     if (v === s)
       return [own]
     const at = positionAtKey(v, j)
@@ -378,14 +415,18 @@ export function cartesianDetails(model: CartesianModel, ref: ChartDatumRef, trig
 
 /** 第一个在该键上有值的可见系列：联动（受控 activeKey）时的落点。 */
 function refAtKey(model: CartesianModel, key: ChartKey): ChartDatumRef | null {
+  // 列式数据：交给列视图
   if (model.columns)
     return columnsRefAtKey(model.columns.data, key)
   const id = cartesianKeyId(key)
   const j = id == null ? undefined : model.spec.keyIndex.get(id)
+  // 键不在自变量轴上
   if (j == null)
     return null
+  // 取第一个在这个键上有值的可见系列
   for (const s of model.derived.visible) {
     const ref = cartesianRefAt(model, s.spec.id, positionAtKey(s, j))
+    // 找到了就是它
     if (ref)
       return ref
   }
@@ -401,12 +442,16 @@ export interface CartesianActive {
 /** 激活的数据：指针压过键盘，二者都没有时退回受控的 activeKey；Escape 收起后都不取。 */
 export function cartesianActive(model: CartesianModel, context: Pick<ChartBaseContext, 'hover' | 'focused' | 'focusWithin' | 'dismissed' | 'activeKey'>): CartesianActive | null {
   const source = chartActiveSource(context)
+  // 指针悬停且悬停的数据仍存在：指针优先
   if (source === 'pointer' && context.hover && cartesianPositionOf(model, context.hover.ref) >= 0)
     return { ref: context.hover.ref, source }
+  // 键盘聚焦且仍存在：其次
   if (source === 'keyboard' && context.focused && cartesianPositionOf(model, context.focused) >= 0)
     return { ref: context.focused, source }
+  // 两者都没有、也没被 Escape 收起：落到受控的 activeKey（联动）
   if (source == null && !context.dismissed && context.activeKey != null) {
     const ref = refAtKey(model, context.activeKey)
+    // 该键上有数据才算
     if (ref)
       return { ref, source: 'linked' }
   }
@@ -418,17 +463,20 @@ export function cartesianActive(model: CartesianModel, context: Pick<ChartBaseCo
  * 换到散点系列时落在 x 最近的那个点上。
  */
 export function cartesianNavTarget(model: CartesianModel, from: ChartDatumRef, intent: ChartNavIntent): ChartDatumRef | null {
+  // 列式数据：交给列视图
   if (model.columns)
     return columnsNavTarget(model.columns.data, from, intent)
   const visible = model.derived.visible
   const at = visible.findIndex(s => s.spec.id === from.seriesId)
   const j = cartesianPositionOf(model, from)
+  // 起点所在的系列或位置已失效：不导航
   if (at < 0 || j < 0)
     return null
   const s = visible[at]!
   const present = s.values.map((v, k) => (v == null ? -1 : k)).filter(k => k >= 0)
   const pos = present.indexOf(j)
   const step = (target: number): ChartDatumRef | null => (target === j ? null : cartesianRefAt(model, s.spec.id, target))
+  // 按意图：沿自变量在有值的位置间走、翻页、到首尾，以及在同一个键上换系列
   switch (intent) {
     case 'next':
       return pos + 1 < present.length ? step(present[pos + 1]!) : null
@@ -446,9 +494,11 @@ export function cartesianNavTarget(model: CartesianModel, from: ChartDatumRef, i
     case 'series-prev': {
       const dir = intent === 'series-next' ? 1 : -1
       const key = keyIndexAt(s, j)
+      // 往前或往后找第一个在同一个键上有值的系列
       for (let k = at + dir; k >= 0 && k < visible.length; k += dir) {
         const other = visible[k]!
         const ref = cartesianRefAt(model, other.spec.id, other.keyAt ? nearestPosition(other, key) : key)
+        // 找到了就落到它
         if (ref)
           return ref
       }
@@ -465,6 +515,7 @@ function nearestPosition(s: CartesianSeriesValues, keyIndex: number): number {
   let distance = Number.POSITIVE_INFINITY
   s.keyAt!.forEach((k, p) => {
     const d = Math.abs(k - keyIndex)
+    // 只看有值的点，取 x 离这个键最近的
     if (s.values[p] != null && d < distance) {
       best = p
       distance = d
@@ -488,23 +539,29 @@ export function cartesianHitTest(
   pointerType: string,
 ): { ref: ChartDatumRef, key: ChartKey } | null {
   const c = model.columns
+  // 列式数据：交给列视图；还没有布局或栅格化时没有命中
   if (c)
     return c.layout && c.raster ? columnsHitTest(c.data, c.layout, c.raster, x, y, trigger, pointerType) : null
   const scene = model.scene
+  // 还没有场景
   if (!scene)
     return null
   const { plot } = scene.layout
   const vertical = model.spec.orientation === 'vertical'
+  // 指针在绘图区外：没有命中
   if (x < plot.x || x > plot.x + plot.width || y < plot.y || y > plot.y + plot.height)
     return null
+  // item 模式：用拾取器按标记命中，拾取器按场景建一次
   if (trigger === 'item') {
     let picker = pickerCache.get(scene)
+    // 首次建
     if (!picker) {
       picker = createPicker(scene.scene, { radius: scene.layout.metrics.hitMin / 2, coarseRadius: chartHitSize(scene.layout.metrics, 'touch') / 2, rectHit: 'mark', axis: vertical ? 'x' : 'y' })
       pickerCache.set(scene, picker)
     }
     const hit = picker.pick(x, y, { mode: 'item', pointerType })[0]
     const s = hit?.datum ? seriesOf(model, hit.datum.seriesId) : undefined
+    // 没命中，或命中的系列已不存在
     if (!hit || !s)
       return null
     // 折线命中的是线上的点：点的键就是 x 的身份；柱与散点命中的是标记本身
@@ -517,22 +574,27 @@ export function cartesianHitTest(
   let bestDistance = Number.POSITIVE_INFINITY
   scene.layout.keyCenters.forEach((center, j) => {
     const d = Math.abs(center - along)
+    // axis 模式：先在自变量方向找离指针最近的键
     if (Number.isFinite(d) && d < bestDistance) {
       best = j
       bestDistance = d
     }
   })
+  // 一个键都没找到
   if (best < 0)
     return null
   const across = vertical ? y : x
   let ref: ChartDatumRef | null = null
   let nearest = Number.POSITIVE_INFINITY
+  // 再在这个键上取锚点离指针最近的系列
   for (const s of model.derived.visible) {
     const p = positionAtKey(s, best)
     const anchor = p < 0 ? null : scene.anchors.get(s.spec.id)?.[p]
+    // 这个系列在该键上没有锚点（缺失值）
     if (!anchor)
       continue
     const d = Math.abs((vertical ? anchor.y : anchor.x) - across)
+    // 离指针更近的系列胜出
     if (d < nearest) {
       nearest = d
       ref = { seriesId: s.spec.id, index: s.rows[p]! }
@@ -560,6 +622,7 @@ export function cartesianOverlay(
     return c.layout && (active || focused) ? columnsOverlay(c.data, c.layout, active, trigger, focused) : EMPTY_OVERLAY
   }
   const scene = model.scene
+  // 没有场景，或没有要画的（无激活、无焦点、无刷选）
   if (!scene || (!active && !focused && !brush))
     return EMPTY_OVERLAY
   const { plot, metrics } = scene.layout
@@ -575,6 +638,7 @@ export function cartesianOverlay(
     under.push({ kind: 'rect', key: 'brush', part: 'brush', ...brush })
 
   const activeKey = active ? cartesianKeyIndexOf(model, active.ref) : -1
+  // axis 模式的准线：画在激活数据所在的键上
   if (activeKey >= 0 && trigger === 'axis') {
     const center = scene.layout.keyCenters[activeKey]!
     if (barOnly && scene.layout.bandwidth > 0) {
@@ -592,8 +656,11 @@ export function cartesianOverlay(
 
   // 激活的点：axis 模式每条折线在这个键上一个，item 模式只有命中的那一个
   const points = new Map<string, number>()
+  // 激活的点：axis 模式每条折线在这个键上一个，item 模式只有命中的折线
   if (activeKey >= 0 && active) {
+    // axis 模式：每条折线各一个
     if (trigger === 'axis') {
+      // 逐条折线
       for (const id of lineSeries)
         points.set(id, activeKey)
     }
@@ -603,11 +670,14 @@ export function cartesianOverlay(
   }
   // 折线的位置就是键的位置；散点的点本身可聚焦，不要焦点代理
   const focusKey = focused ? cartesianPositionOf(model, focused.ref) : -1
+  // 键盘聚焦的是折线上的点：也要画出来（它是焦点代理）
   if (focused && focusKey >= 0 && lineSeries.has(focused.ref.seriesId))
     points.set(focused.ref.seriesId, focusKey)
+  // 逐个点画成前景的小圆点
   for (const [id, j] of points) {
     const anchor = scene.anchors.get(id)?.[j]
     const s = model.derived.visible.find(v => v.spec.id === id)
+    // 没有锚点或系列已隐藏：不画
     if (!anchor || !s)
       continue
     const paint = { ...(s.spec.slot != null ? { slot: s.spec.slot } : {}), ...(s.spec.tone != null ? { tone: s.spec.tone } : {}) }
@@ -645,6 +715,7 @@ export function cartesianOverlay(
     else {
       // 散点的环按点本身的大小外扩：气泡大小不一
       const anchor = scene.anchors.get(focused.ref.seriesId)?.[focusKey]
+      // 有锚点才画环
       if (anchor) {
         const own = bar?.kind === 'symbol' ? Math.sqrt(bar.size / Math.PI) : metrics.pointSize / 2
         const r = own + inset
@@ -658,6 +729,7 @@ export function cartesianOverlay(
 /** 绘图区里的一块矩形（px）。 */
 interface PlotBox { readonly x: number, readonly y: number, readonly width: number, readonly height: number }
 
+/** 自变量是不是类目轴（band 或 point）。 */
 function isCategoryKeys(model: CartesianModel): boolean {
   return model.spec.keyScale === 'band' || model.spec.keyScale === 'point'
 }
@@ -674,11 +746,13 @@ function brushKeyPixels(model: CartesianModel, x: readonly [ChartKey, ChartKey])
     // 类目取首尾类目的整条带；窗外的类目夹到露出的那一段
     const a = keyIndexOfKey(model, x[0])
     const b = keyIndexOfKey(model, x[1])
+    // 起止类目有一个不在轴上：这个方向没有范围
     if (a < 0 || b < 0)
       return null
     const [first, last] = layout.keyRange
     const lo = Math.max(Math.min(a, b), first)
     const hi = Math.min(Math.max(a, b), last)
+    // 范围整个在露出的类目之外：没有范围
     if (lo > hi)
       return null
     const step = (layout.keyScale as { step?: number }).step ?? layout.bandwidth
@@ -698,6 +772,7 @@ function brushKeyPixels(model: CartesianModel, x: readonly [ChartKey, ChartKey])
  */
 export function cartesianBrushRect(model: CartesianModel, selection: CartesianBrushSelection | null): PlotBox | null {
   const scene = model.scene
+  // 没有场景、是列式数据、没有刷选范围，或两个方向都没刷：没有矩形
   if (!scene || model.columns || !selection || (selection.x == null && selection.y == null))
     return null
   const { plot, valueScale } = scene.layout
@@ -706,19 +781,24 @@ export function cartesianBrushRect(model: CartesianModel, selection: CartesianBr
   const valueSpan = vertical ? [plot.y, plot.y + plot.height] : [plot.x, plot.x + plot.width]
   let k: [number, number] = [keySpan[0]!, keySpan[1]!]
   let v: [number, number] = [valueSpan[0]!, valueSpan[1]!]
+  // 刷了自变量方向：取范围盖到的像素段，夹到绘图区
   if (selection.x) {
     const pixels = brushKeyPixels(model, selection.x)
+    // 算不出像素段：范围整个在窗外
     if (!pixels)
       return null
     k = [Math.max(k[0], pixels[0]), Math.min(k[1], pixels[1])]
   }
+  // 刷了数值方向：取范围盖到的像素段，夹到绘图区
   if (selection.y) {
     const a = valueScale.map(selection.y[0])
     const b = valueScale.map(selection.y[1])
+    // 算不出像素：不画
     if (a == null || b == null || !Number.isFinite(a) || !Number.isFinite(b))
       return null
     v = [Math.max(v[0], Math.min(a, b)), Math.min(v[1], Math.max(a, b))]
   }
+  // 夹完没有面积：范围整个在窗外
   if (k[1] <= k[0] || v[1] <= v[0])
     return null
   return vertical
@@ -736,6 +816,7 @@ export function cartesianBrushSelectionOf(
   dirs: { readonly x: boolean, readonly y: boolean },
 ): CartesianBrushSelection | null {
   const scene = model.scene
+  // 没有场景或是列式数据：不支持刷选
   if (!scene || model.columns)
     return null
   const { plot, keyScale, valueScale, keyCenters } = scene.layout
@@ -747,9 +828,12 @@ export function cartesianBrushSelectionOf(
   const [k0, k1] = vertical ? xs : ys
   const [v0, v1] = vertical ? ys : xs
   let x: CartesianBrushSelection['x'] = null
+  // 刷自变量方向：类目取中心落在框里的首尾类目，连续轴按比例尺反算
   if (dirs.x) {
+    // 类目轴
     if (isCategoryKeys(model)) {
       const inside = keyCenters.flatMap((c, j) => (Number.isFinite(c) && c >= k0 && c <= k1 ? [j] : []))
+      // 一个类目也没框到：没有范围
       if (inside.length === 0)
         return null
       x = [model.spec.keys[Math.min(...inside)]!, model.spec.keys[Math.max(...inside)]!]
@@ -761,6 +845,7 @@ export function cartesianBrushSelectionOf(
     }
   }
   let y: CartesianBrushSelection['y'] = null
+  // 刷数值方向：按比例尺反算
   if (dirs.y) {
     const ends = [valueScale.invert(v0), valueScale.invert(v1)].sort((a, b) => a - b)
     y = [ends[0]!, ends[1]!]
@@ -771,16 +856,20 @@ export function cartesianBrushSelectionOf(
 /** 落在刷选范围里的可见数据的引用：锚点落在框里即算，按图例次序、再按位置排。 */
 export function cartesianBrushedRefs(model: CartesianModel, selection: CartesianBrushSelection | null): ChartDatumRef[] {
   const scene = model.scene
+  // 没有场景、是列式数据或没有刷选范围：没有被刷到的数据
   if (!scene || model.columns || !selection || (selection.x == null && selection.y == null))
     return []
   const vertical = model.spec.orientation === 'vertical'
   const category = isCategoryKeys(model)
   // 自变量按值判（窗外的数据也算），数值按锚点的像素判（堆叠、区间、K 线都以画出来的那一点为准）
   let keyIn: (j: number) => boolean = () => true
+  // 自变量方向的判据：类目按序号区间，连续轴按键的值
   if (selection.x) {
+    // 类目轴
     if (category) {
       const a = keyIndexOfKey(model, selection.x[0])
       const b = keyIndexOfKey(model, selection.x[1])
+      // 起止类目有一个不在轴上：没有被刷到的数据
       if (a < 0 || b < 0)
         return []
       keyIn = j => j >= Math.min(a, b) && j <= Math.max(a, b)
@@ -795,9 +884,11 @@ export function cartesianBrushedRefs(model: CartesianModel, selection: Cartesian
     }
   }
   let valueIn: (at: { x: number, y: number }) => boolean = () => true
+  // 数值方向的判据：锚点的像素落在范围里（容差半个像素）
   if (selection.y) {
     const a = scene.layout.valueScale.map(selection.y[0])
     const b = scene.layout.valueScale.map(selection.y[1])
+    // 范围端点算不出像素：没有被刷到的数据
     if (a == null || b == null)
       return []
     const [lo, hi] = [Math.min(a, b), Math.max(a, b)]
@@ -807,10 +898,12 @@ export function cartesianBrushedRefs(model: CartesianModel, selection: Cartesian
     }
   }
   const out: ChartDatumRef[] = []
+  // 逐个可见系列、逐个位置：有值、有锚点，键与数值都落在范围里才算
   for (const s of model.derived.visible) {
     const anchors = scene.anchors.get(s.spec.id)
     s.values.forEach((value, p) => {
       const at = anchors?.[p]
+      // 有值、有锚点，且键与数值都在范围里
       if (value != null && at && keyIn(keyIndexAt(s, p)) && valueIn(at))
         out.push({ seriesId: s.spec.id, index: s.rows[p]! })
     })
@@ -837,8 +930,10 @@ const previews = new WeakMap<object, { extent: string, d: string | null }>()
  */
 export function cartesianZoomPreview(model: CartesianModel): string | null {
   const c = model.columns
+  // 列式数据：缩略线按列视图算，按数据仓缓存
   if (c) {
     const hit = previews.get(c.data)
+    // 已算过：用缓存
     if (hit)
       return hit.d
     const d = columnsZoomPreview(c.data)
@@ -846,10 +941,12 @@ export function cartesianZoomPreview(model: CartesianModel): string | null {
     return d
   }
   const layout = model.scene?.layout
+  // 还没有布局：没有缩略线
   if (!layout)
     return null
   const extent = String(layout.keyExtent)
   const cached = previews.get(model.derived)
+  // 同一批数据、同一个轴范围：用缓存
   if (cached && cached.extent === extent)
     return cached.d
   const keys = model.spec.keys
@@ -857,11 +954,14 @@ export function cartesianZoomPreview(model: CartesianModel): string | null {
   const values = s?.values ?? []
   const finite = values.filter((v): v is number => v != null && Number.isFinite(v))
   let d: string | null = null
+  // 至少两个键、两个有限值才有走势可画
   if (s && keys.length > 1 && finite.length > 1) {
     const lo = Math.min(...finite)
     const span = Math.max(...finite) - lo
     const kind = model.spec.keyScale === 'log' ? 'log' : 'linear'
+    // 键在整条轴上的位置 0–1
     const at = (j: number): number => {
+      // 没有轴范围：按序号均分
       if (!layout.keyExtent)
         return (j + 0.5) / keys.length
       const v = keys[j]!.valueOf() as number
@@ -875,12 +975,17 @@ export function cartesianZoomPreview(model: CartesianModel): string | null {
   return d
 }
 
+/** 在标记树里按键找标记，分组递归进去；找不到为 null。 */
 function findMark(marks: readonly Mark[], key: string): Mark | null {
+  // 逐个标记
   for (const mark of marks) {
+    // 键对上就是它
     if (mark.key === key)
       return mark
+    // 分组：递归找
     if (mark.kind === 'group') {
       const hit = findMark(mark.children, key)
+      // 子树里找到了
       if (hit)
         return hit
     }
@@ -891,8 +996,10 @@ function findMark(marks: readonly Mark[], key: string): Mark | null {
 /** 数值之外的量：气泡大小与按值着色的值，各带名字，依次写出。 */
 function extraMeasures(details: ChartDatumDetails, translations: CartesianChartTranslations): string[] {
   const out: string[] = []
+  // 带大小的数据补上大小的值
   if (details.formatted.size != null)
     out.push(`${translations.sizeLabel} ${details.formatted.size}`)
+  // 带着色值的数据补上颜色的值
   if (details.formatted.color != null)
     out.push(`${translations.colorLabel} ${details.formatted.color}`)
   return out
@@ -904,6 +1011,7 @@ function extraMeasures(details: ChartDatumDetails, translations: CartesianChartT
  */
 export function cartesianDatumLabel(details: ChartDatumDetails, translations: CartesianChartTranslations): string {
   const label = translations.datumLabel(details)
+  // 作者整条替换了 datumLabel：不再补，由作者自己取
   if (translations.datumLabel !== CARTESIAN_TRANSLATIONS.datumLabel)
     return label
   return [label, ...extraMeasures(details, translations)].join(', ')
@@ -914,9 +1022,11 @@ const colorDomains = new WeakMap<object, readonly [number, number] | null>()
 /** 按值着色的值域：全部可见的按值着色系列共用一把尺；没有按值着色为 null。 */
 export function cartesianColorDomain(model: CartesianModel): readonly [number, number] | null {
   const columns = model.columns?.data
+  // 对象数组：值域已由管线算好
   if (!columns)
     return model.domains.color
   let domain = colorDomains.get(columns)
+  // 首次算，按列视图缓存
   if (domain === undefined) {
     domain = columnsColorDomain(columns)
     colorDomains.set(columns, domain)
@@ -927,6 +1037,7 @@ export function cartesianColorDomain(model: CartesianModel): readonly [number, n
 /** 色阶图例：名字与两端的值；没有按值着色的系列时为 null。 */
 export function cartesianLegendScale(model: CartesianModel, translations: CartesianChartTranslations): CartesianLegendScale | null {
   const domain = cartesianColorDomain(model)
+  // 没有按值着色的系列：没有色阶
   if (!domain)
     return null
   return { name: translations.colorLabel, min: model.formats.measure(domain[0]), max: model.formats.measure(domain[1]) }
@@ -945,6 +1056,7 @@ export function cartesianTooltip(
     ? details.items ?? [details]
     : [...(details.items ?? [details])].sort((a, b) => {
         const [x, y] = [value(a), value(b)]
+        // 缺失值排在最后；两个都有值才比较，升序或降序
         if (x == null || y == null)
           return x == null ? (y == null ? 0 : 1) : -1
         return order === 'descending' ? y - x : x - y
@@ -978,6 +1090,7 @@ const nodeCounts = new WeakMap<object, number>()
 /** 数据层要逐个生成的节点数：分组不算，折线与面积各算一条路径。 */
 function dataNodeCount(marks: readonly Mark[]): number {
   let count = 0
+  // 分组递归进去，其余每个标记算一个节点
   for (const mark of marks)
     count += mark.kind === 'group' ? dataNodeCount(mark.children) : 1
   return count
@@ -991,9 +1104,11 @@ export function cartesianRenderer(renderer: CartesianRenderer | undefined, model
   if (renderer === 'svg' || renderer === 'canvas')
     return renderer
   const scene = model.scene
+  // 还没测量：先按 svg
   if (!scene)
     return 'svg'
   let count = nodeCounts.get(scene)
+  // 首次数：按场景缓存
   if (count === undefined) {
     count = dataNodeCount(scene.scene.layers.data)
     nodeCounts.set(scene, count)
@@ -1004,6 +1119,7 @@ export function cartesianRenderer(renderer: CartesianRenderer | undefined, model
 /** 没有可画的数据：规格合法、但每个可见系列都没有值。 */
 export function cartesianIsEmpty(model: CartesianModel): boolean {
   const columns = model.columns?.data
+  // 列式数据：每个可见系列都没有有限值才算空；对象数组：每个值都缺失才算空
   if (columns)
     return model.issues.length === 0 && columns.visible.every(s => s.extent.extent(0, columns.length) == null)
   return model.issues.length === 0 && model.derived.visible.every(s => s.values.every(v => v == null))
@@ -1031,11 +1147,14 @@ const probeGroups = new WeakMap<object, readonly Mark[]>()
  */
 export function cartesianProbeGroups(model: CartesianModel): readonly Mark[] {
   const scene = model.scene
+  // 还没有场景
   if (!scene)
     return []
+  // 列式数据：场景里的分组本来就只有探针
   if (model.columns)
     return scene.scene.layers.data
   let groups = probeGroups.get(scene)
+  // 首次建，按场景缓存
   if (!groups) {
     groups = scene.scene.layers.data.map(mark => (mark.kind === 'group' ? { ...mark, children: cartesianProbesOf(mark.children, mark.key) } : mark))
     probeGroups.set(scene, groups)
@@ -1064,18 +1183,23 @@ export interface CartesianKeyDomain {
 
 const keyDomains = new WeakMap<object, CartesianKeyDomain>()
 
+/** 自变量轴的概况（类目还是连续、个数、范围、末端键等），按数据缓存；窗口的缩放与跟随用它换算。 */
 export function cartesianKeyDomain(model: CartesianModel): CartesianKeyDomain {
   const owner = model.columns?.data ?? model.spec
   let domain = keyDomains.get(owner)
+  // 首次算，按数据缓存
   if (!domain) {
     const c = model.columns
     const { keys, keyScale } = model.spec
+    // 列式数据：范围取有序键列的首末，再并上各系列自己的自变量范围
     if (c) {
       const key = c.data.key
       const n = c.data.length
       let extent: [number, number] | null = key && n > 0 ? [key[0]!, key[n - 1]!] : null
+      // 逐个系列
       for (const s of c.data.visible) {
         const e = s.xExtent?.extent(0, n)
+        // 范围有值才并
         if (e)
           extent = extent ? [Math.min(extent[0], e.min), Math.max(extent[1], e.max)] : [e.min, e.max]
       }
@@ -1106,6 +1230,7 @@ export function cartesianKeyDomain(model: CartesianModel): CartesianKeyDomain {
         extent: numbers.length > 0 ? [Math.min(...numbers), Math.max(...numbers)] : null,
         last: null,
       }
+      // 类目轴的末端键是最后一个类目；连续轴的末端是范围上界（时间轴转成日期）
       if (indexed)
         domain = { ...domain, last: keys.at(-1) ?? null }
       else if (domain.extent)
@@ -1122,16 +1247,21 @@ export function cartesianKeyDomain(model: CartesianModel): CartesianKeyDomain {
  */
 export function cartesianProxyMark(model: CartesianModel, ref: ChartDatumRef): { mark: Mark, group: string } | null {
   const c = model.columns
+  // 列式数据：交给列视图
   if (c)
     return c.layout ? columnsProxyMark(c.data, c.layout, ref) : null
   const key = cartesianMarkKey(model, ref)
   const scene = model.scene
+  // 键找不到，或还没有场景
   if (key == null || !scene)
     return null
+  // 逐个系列分组里找这个键的标记
   for (const group of scene.scene.layers.data) {
+    // 不是系列分组
     if (group.kind !== 'group')
       continue
     const mark = group.children.find(child => child.key === key)
+    // 折线与面积是整条路径，不是逐点标记：不当替身
     if (mark && mark.kind !== 'line' && mark.kind !== 'area')
       return { mark, group: group.key }
   }
@@ -1143,6 +1273,7 @@ export function cartesianProxyMark(model: CartesianModel, ref: ChartDatumRef): {
  * 对上它的键即是。对不上时为 null。
  */
 export function cartesianRefOfMark(model: CartesianModel, key: string, focused: ChartDatumRef | null): ChartDatumRef | null {
+  // 列式数据：只有聚焦的那个数据有 SVG 替身，键对上它才算
   if (model.columns)
     return focused && cartesianMarkKey(model, focused) === key ? focused : null
   const info = model.scene?.info.get(key)
@@ -1150,6 +1281,7 @@ export function cartesianRefOfMark(model: CartesianModel, key: string, focused: 
   return s ? { seriesId: s.spec.id, index: s.rows[info!.position]! } : null
 }
 
+/** 键的数值：日期取时间戳。 */
 function keyValue(key: ChartKey): number {
   return key instanceof Date ? key.valueOf() : Number(key)
 }
@@ -1161,10 +1293,13 @@ function keyValue(key: ChartKey): number {
 export function cartesianWindowAtEnd(model: CartesianModel, window: CartesianWindow): boolean {
   const x = window.x
   const d = cartesianKeyDomain(model)
+  // 没放大（整条轴）或没有数据：当作在末端
   if (!x || d.count === 0)
     return true
+  // 类目轴：窗口右端的类目序号够到最后一个
   if (d.indexed)
     return Math.max(d.indexOf(x[0]), d.indexOf(x[1])) >= d.count - 1
+  // 没有数值范围：当作在末端
   if (!d.extent)
     return true
   const [first, last] = d.extent
@@ -1180,30 +1315,38 @@ export function cartesianWindowAtEnd(model: CartesianModel, window: CartesianWin
 export function cartesianFollowWindow(model: CartesianModel, window: CartesianWindow, reached?: ChartKey | null): CartesianWindow | null {
   const x = window.x
   const d = cartesianKeyDomain(model)
+  // 没放大或没有数据：不跟随
   if (!x || d.count === 0)
     return null
+  // 给了上一次的末键：只在窗口右端够到它时才跟
   if (reached !== undefined) {
+    // 上一次没有数据：不跟
     if (reached == null)
       return null
     const end = d.indexed
       ? Math.max(d.indexOf(x[0]), d.indexOf(x[1])) >= d.indexOf(reached)
       : Math.max(keyValue(x[0]), keyValue(x[1])) >= keyValue(reached)
+    // 窗口没贴着上次的末端：不因数据变了而跳
     if (!end)
       return null
   }
+  // 类目轴：保持窗口里的类目个数，右端移到最后一个类目
   if (d.indexed) {
     const a = d.indexOf(x[0])
     const b = d.indexOf(x[1])
     const last = d.count - 1
+    // 右端已在末端：不用动
     if (Math.max(a, b) >= last)
       return null
     return { ...window, x: [d.keyAt(Math.max(0, last - Math.abs(b - a))), d.keyAt(last)] }
   }
+  // 没有数值范围：不跟随
   if (!d.extent)
     return null
   const end = d.extent[1]
   const lo = Math.min(keyValue(x[0]), keyValue(x[1]))
   const hi = Math.max(keyValue(x[0]), keyValue(x[1]))
+  // 右端已在末端（或更远）：不用动
   if (hi >= end)
     return null
   const width = hi - lo

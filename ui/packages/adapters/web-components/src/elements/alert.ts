@@ -89,6 +89,7 @@ export class XhAlertElement extends XhElement {
     () => this.machineProps(),
   )
 
+  /** 把元素上的属性整理成机器的 props；标题与说明按作者写没写节点判断在场。 */
   private machineProps(): Partial<AlertSchema['props']> {
     return {
       tone: this.tone,
@@ -106,11 +107,13 @@ export class XhAlertElement extends XhElement {
   /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进描述链。 */
   private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
 
+  /** 断开时停掉说明节点的内容观察，再走基类的清理。 */
   override disconnectedCallback(): void {
     this.descriptionWatch.disconnect()
     super.disconnectedCallback()
   }
 
+  /** 每次更新后把 connect 算出的属性写回各部件，并按根的 hidden 收起整块提示。 */
   protected wire(): void {
     this.descriptionWatch.watch(this.getPart('description'))
     const api = connectAlert(this.ctrl.service, wcNormalize)

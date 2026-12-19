@@ -22,8 +22,10 @@ export function createStrictContext<T>(message: string): StrictContext<T> {
   const context = createContext<T | undefined>(undefined)
   return {
     context,
+    // 严格读取：读不到就抛错；useOptional 读不到则返回 undefined
     use: () => {
       const value = useContext(context)
+      // 上下文缺失：部件用在了对应 Root 之外
       if (value == null)
         throw new Error(message)
       return value

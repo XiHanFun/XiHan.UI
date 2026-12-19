@@ -19,18 +19,23 @@ type PropReader = <K extends keyof TimestampProps>(key: K) => TimestampProps[K]
  * 绝对型的文字不随时间变。固定间隔按作者给的，缺省按文字下一次会变的那一刻。
  */
 export function timestampNextRefresh(prop: PropReader, now: number): number | null {
+  // 不是相对型，或作者给了参照时刻：产出完全由入参决定，不刷新
   if (prop('display') !== 'relative' || prop('now') != null)
     return null
   const interval = prop('refreshInterval')
+  // 固定间隔不是正数：视为不刷新
   if (interval != null && (!Number.isFinite(interval) || interval <= 0))
     return null
   const timeZone = prop('timeZone')
+  // 时区认不出：无从算时刻
   if (!isTimestampTimeZone(timeZone))
     return null
   const date = toTimeDate(prop('value'), timeZone)
+  // 时刻认不出：不刷新
   if (!date)
     return null
   const adaptive = timestampRefreshDelay(date, new Date(now))
+  // 已超三十天的过去时刻不会再变：不刷新
   if (adaptive == null)
     return null
   return interval ?? adaptive
@@ -57,14 +62,17 @@ export const timestampMachine = createMachine({
     )
   },
   states: {
+    // 没有刷新计划；参数变了且算得出下一次刷新时进入 live
     idle: {
       on: {
         'REFRESH.SYNC': { guard: 'shouldRefresh', target: 'live', actions: ['syncNow'] },
       },
     },
+    // 挂着计时器，等文字下一次会变的那一刻
     live: {
       effects: ['trackRefresh'],
       on: {
+        // 参数变化：仍需要刷新就重入 live 重新定时，否则回到 idle
         'REFRESH.SYNC': [
           { guard: 'shouldRefresh', target: 'live', reenter: true, actions: ['syncNow'] },
           { target: 'idle' },
@@ -94,21 +102,25 @@ export const timestampMachine = createMachine({
         let pageVisible = doc.visibilityState !== 'hidden'
         let inView = true
 
+        // 撤掉待发的定时器
         const disarm = (): void => {
           if (timer !== undefined) {
             win.clearTimeout(timer)
             timer = undefined
           }
         }
+        // 没有在等、有下一次时刻、页面可见且在视口内，才挂定时器
         const arm = (): void => {
           if (timer === undefined && delay != null && pageVisible && inView)
             timer = win.setTimeout(() => send({ type: 'TICK' }), delay)
         }
 
         const stopVisibility = watchPageVisibility(doc, (visible) => {
+          // 可见性没变：忽略
           if (visible === pageVisible)
             return
           pageVisible = visible
+          // 隐藏时撤定时器；重新可见且还在视口内就发 TICK，补一次当前时刻并重新定时
           if (!visible)
             disarm()
           else if (inView)
@@ -119,9 +131,11 @@ export const timestampMachine = createMachine({
         const root = scope.getById(scope.partId('timestamp', 'root'))
         const stopView = root
           ? watchInView(win, root, (visible) => {
+              // 视口状态没变（含订阅后首次报告的当前状态）：忽略
               if (visible === inView)
                 return
               inView = visible
+              // 离开视口时撤定时器；回到视口且页面可见就发 TICK 补刷
               if (!visible)
                 disarm()
               else if (pageVisible)

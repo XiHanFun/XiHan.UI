@@ -66,6 +66,8 @@ export const XhFormatInputRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: FormatInputRootSlotProps) => VNode[]
   }>,
+  // 按顺序：把机器的值变化转成 emit（value-change 与 update:value），接原生 fieldset 禁用，建机器并提供给后代
+  // 再接字段的标题与说明，渲染根节点；有默认插槽交给它，否则渲染标准结构
   setup(props, { slots, emit }) {
     const notify: FormatInputProps['onValueChange'] = (details) => {
       emit('value-change', details)
@@ -105,6 +107,7 @@ export const XhFormatInputRoot = defineComponent({
 
 export const XhFormatInputLabel = defineComponent({
   name: 'XhFormatInputLabel',
+  // 标题：渲出来就登记，根节点的 aria-labelledby 只在它真在场时才指过来
   setup(_, { slots }) {
     const ctx = useFormatInputContext()
     // 渲出来就登记，在 setup 里同步做：首帧与服务端直出就带上名字
@@ -115,6 +118,7 @@ export const XhFormatInputLabel = defineComponent({
 
 export const XhFormatInputKind = defineComponent({
   name: 'XhFormatInputKind',
+  // 种类选择区
   setup(_, { slots }) {
     const ctx = useFormatInputContext()
     // 分段切换时是 fieldset（名字在 legend），下拉时是 div
@@ -124,6 +128,7 @@ export const XhFormatInputKind = defineComponent({
 
 export const XhFormatInputFieldGroup = defineComponent({
   name: 'XhFormatInputFieldGroup',
+  // 参数行的容器：当前种类没有参数行时自动隐藏
   setup(_, { slots }) {
     const ctx = useFormatInputContext()
     return () => h('div', ctx.api.value.getFieldGroupProps(), slots.default?.())
@@ -136,6 +141,7 @@ export const XhFormatInputItem = defineComponent({
     /** 参数名：decimals-mode、decimals、min-decimals、max-decimals、grouping、rounding、pattern、numeral-style。 */
     value: { type: String as PropType<FormatInputOption>, required: true },
   },
+  // 参数行：外包标签随参数而定，当前种类用不到这一行时隐藏
   setup(props, { slots }) {
     const ctx = useFormatInputContext()
     // 分段切换那一行是 fieldset、开关那一行是 label，其余是 div
@@ -149,6 +155,7 @@ export const XhFormatInputItemLabel = defineComponent({
     /** 名字所属的那一行：参数名，或 kind。 */
     value: { type: String as PropType<FormatInputOption | 'kind'>, required: true },
   },
+  // 参数行的名字
   setup(props, { slots }) {
     const ctx = useFormatInputContext()
     // 在 fieldset 里是 legend，其余是 span
@@ -158,6 +165,7 @@ export const XhFormatInputItemLabel = defineComponent({
 
 export const XhFormatInputPatternDescription = defineComponent({
   name: 'XhFormatInputPatternDescription',
+  // 日期模式下的占位符说明
   setup(_, { slots }) {
     const ctx = useFormatInputContext()
     return () => h('p', ctx.api.value.getPatternDescriptionProps(), slots.default?.())
@@ -166,6 +174,7 @@ export const XhFormatInputPatternDescription = defineComponent({
 
 export const XhFormatInputPreview = defineComponent({
   name: 'XhFormatInputPreview',
+  // 样例预览：缺省显示机器算好的样例文字
   setup(_, { slots }) {
     const ctx = useFormatInputContext()
     return () => h('div', ctx.api.value.getPreviewProps(), slots.default?.() ?? ctx.api.value.previewText)
@@ -174,6 +183,7 @@ export const XhFormatInputPreview = defineComponent({
 
 export const XhFormatInputErrorText = defineComponent({
   name: 'XhFormatInputErrorText',
+  // 草稿有问题时的错误文字：缺省显示机器给出的问题说明
   setup(_, { slots }) {
     const ctx = useFormatInputContext()
     return () => h('p', ctx.api.value.getErrorTextProps(), slots.default?.() ?? ctx.api.value.issueText)

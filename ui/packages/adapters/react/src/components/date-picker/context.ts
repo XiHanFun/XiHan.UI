@@ -27,6 +27,7 @@ export const useDatePickerContext = ctx.use
 
 export const useDatePickerCellContext = cellCtx.use
 
+/** 读取所在日历面板的序号；没写 index 的标题、网格与格子靠它跟随所在的日历。 */
 export function useDatePickerPanelContext(): number {
   return useContext(PanelCtx)
 }

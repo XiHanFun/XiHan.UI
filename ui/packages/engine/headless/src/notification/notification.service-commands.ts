@@ -68,14 +68,17 @@ export function notificationServiceCommands(
 
   return {
     create,
+    // 改写队列里的一条，再让宿主当场重绘
     update(id, options) {
       controller.update(id, options)
       afterCommand()
     },
+    // 撤掉一条，再让宿主当场重绘
     dismiss(id) {
       controller.dismiss(id)
       afterCommand()
     },
+    // 清空队列，再让宿主当场重绘
     dismissAll() {
       controller.dismissAll()
       afterCommand()
@@ -85,6 +88,7 @@ export function notificationServiceCommands(
     warning: sugar('warning'),
     danger: sugar('danger'),
     loading: (title, options = {}) => create({ ...options, loading: true, title }),
+    // 把 Promise 的三态映射成同一条通知：先是 loading，成功改写成 success，失败改写成 danger 并把原错误抛出去
     promise(input, options) {
       const { loading, success, error, onAction, ...record } = options
       const running = typeof input === 'function' ? input() : input

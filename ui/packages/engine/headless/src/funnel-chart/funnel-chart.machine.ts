@@ -31,7 +31,9 @@ export const funnelChartMachine = createMachine({
   // 建机器就核一遍规格：watch 只在依赖变化时跑，挂载那一刻的不合法组合得在这里报
   entry: ['reportIssues'],
   effects: ['trackViewport'],
+  // 监听依赖：这几处变了就重新通知激活阶段、核对规格、安排场景过渡
   watch: ({ track, context, action, prop, computed }) => {
+    // 依赖变了就触发动作：通知激活的阶段、核对规格、安排场景过渡
     // 激活的阶段由这几处合成，任一变都要重算；合成结果没变时 notifyActive 自己会闭嘴
     track([
       context.dep('hover'),
@@ -56,6 +58,7 @@ export const funnelChartMachine = createMachine({
   },
   on: chartBaseTransitions<FunnelChartSchema>(),
   states: {
+    // 只有这一个常驻状态：事件都由共享的图表事件表处理
     idle: {},
   },
   implementations: {
@@ -69,6 +72,7 @@ export const funnelChartMachine = createMachine({
           revealEasing: 'enter',
         },
       }),
+      // 按悬停、焦点与联动键合成当前激活的阶段，把它的明细报给宿主
       notifyActive: (params) => {
         const model = funnelModelOf(params)
         const active = funnelActive(model, {
@@ -82,6 +86,7 @@ export const funnelChartMachine = createMachine({
         const details = active == null || active.source === 'linked' ? null : funnelDetails(model, active.ref)
         notifyChartActive(params, details)
       },
+      // 把规格问题（字段不存在、值为负、阶段重名）报到诊断通道，图本身不画
       reportIssues: (params) => {
         const model = funnelModelOf(params)
         for (const issue of model.issues)

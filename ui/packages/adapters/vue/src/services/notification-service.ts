@@ -78,6 +78,7 @@ export interface NotificationService extends NotificationServiceCommands {
   dispose: () => void
 }
 
+/** 默认通知卡片：渲染标准结构，退场走完时通知服务移除这一条，点动作按钮时通知服务。 */
 function defaultCard(
   item: ResolvedNotification,
   translations: Partial<NotificationTranslations> | undefined,
@@ -97,6 +98,7 @@ function defaultCard(
     pauseOnPageIdle: item.pauseOnPageIdle,
     paused,
     translations,
+    // 状态走到 unmounted：退场已播完，通知服务把这一条移除
     onStatusChange: ({ id, status }: { id: string, status: string }) => {
       if (status === 'unmounted')
         onUnmounted(id)
@@ -113,13 +115,16 @@ function defaultCard(
   ])
 }
 
+/** 创建命令式通知服务：队列机器在宿主 setup 里当场启动，宿主应用挂在独立容器上渲染。 */
 export function createNotificationService(options: NotificationServiceOptions = {}): NotificationService {
+  // 服务只能在客户端建；服务端渲染阶段直接报错
   if (typeof document === 'undefined')
     throw new Error('[xh] createNotificationService 需要 document；SSR 里请等到客户端再创建')
 
   const { target, config, ...queueProps } = options
   const configSource = createServiceConfig(config)
   const holder = target ?? document.createElement('div')
+  // 没指定 target：自建容器挂到公共 Portal 根下
   if (!target)
     ensurePortalRoot(document).appendChild(holder)
 
@@ -133,6 +138,7 @@ export function createNotificationService(options: NotificationServiceOptions = 
 
   const Host = defineComponent({
     name: 'XhNotificationServiceHost',
+    // 宿主 setup：提供配置，队列机器当场启动并接上控制器端口，渲染函数按可见通知分组渲染卡片
     setup() {
       configSource.provide()
       // props 每帧现展开：文案是 getter 时才跟得上运行期切语言。
@@ -181,6 +187,7 @@ export function createNotificationService(options: NotificationServiceOptions = 
 
   const app: App = createApp(Host)
   const mounted = mountServiceHost(app, holder, 'notification')
+  // 宿主没挂起来：断开控制器端口，命令随即成为空操作
   if (!mounted)
     controller.attach(null)
 
@@ -189,10 +196,13 @@ export function createNotificationService(options: NotificationServiceOptions = 
     pauseAll: controller.pauseAll,
     resumeAll: controller.resumeAll,
     setConfig: next => configSource.set(next),
+    // 销毁：先卸载宿主，再释放控制器
     dispose: () => {
+      // 只有挂成功才卸载
       if (mounted)
         app.unmount()
       controller.dispose()
+      // 自建的容器才由本服务摘除；外部传入的 target 归调用方
       if (!target)
         holder.remove()
     },

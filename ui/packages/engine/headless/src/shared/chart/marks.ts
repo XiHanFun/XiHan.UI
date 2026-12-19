@@ -10,6 +10,7 @@ import { markPath } from '@xihan-ui/viz'
 
 /** 标记的路径数据：路径标记直接取 d，其余几何（矩形、弧、圆、连线）交给 viz 换成路径。 */
 export function chartMarkPath(mark: Mark): string {
+  // 路径标记自带路径串，直接用
   if (mark.kind === 'path')
     return mark.d
   return markPath(mark as ShapeMark)

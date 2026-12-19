@@ -93,12 +93,14 @@ export function timeRangePickerStructure(model: TimeRangePickerStructureModel, o
   // 关掉 clearable 就不铺清空钮
   const clearTrigger: TimeRangePickerNode[] = model.clearable ? [{ key: 'clear-trigger', tag: 'button', part: 'clear-trigger' }] : []
   const nodes: TimeRangePickerNode[] = []
+  // 作者给了 label 插槽就铺插槽；只给了文字就铺带文字的标题；都没给就不铺
   if (options.slotted?.('label'))
     nodes.push({ key: 'label', tag: 'label', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)
     nodes.push({ key: 'label', tag: 'label', part: 'label', text: options.label })
 
   const content: TimeRangePickerNode[] = []
+  // 有快捷选项时先铺快捷选项列
   if (model.presets.length > 0) {
     content.push({
       key: 'preset-group',

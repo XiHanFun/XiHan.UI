@@ -10,6 +10,7 @@ import { affixAnatomy } from './affix.anatomy'
 
 const parts = affixAnatomy.build()
 
+/** 吸附的连接层：按「吸住 / 释放」状态与量测结果，产出占位根的高度和内容的固定定位数值。 */
 export function connectAffix<T extends PropTypes>(
   service: Service<AffixSchema>,
   normalize: NormalizeProps<T>,

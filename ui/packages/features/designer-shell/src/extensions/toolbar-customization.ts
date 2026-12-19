@@ -18,9 +18,11 @@ export interface DesignerToolbarCustomization {
 /** 设置里存的工具栏定制（toolbar.layout）；没写或形状不对时为 undefined。 */
 export function toolbarCustomizationOf(settings: DesignerSettings | undefined): DesignerToolbarCustomization | undefined {
   const value = settings?.[DESIGNER_SETTING_KEYS.toolbarLayout]
+  // 存的不是对象：当作没有定制
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     return undefined
   const { groups, hidden } = value as { groups?: unknown, hidden?: unknown }
+  // groups 不是「字符串数组的数组」：形状不对，当作没有定制
   if (!Array.isArray(groups) || !groups.every(group => Array.isArray(group) && group.every(id => typeof id === 'string')))
     return undefined
   const kept = Array.isArray(hidden) ? hidden.filter((id): id is string => typeof id === 'string') : []
@@ -33,23 +35,28 @@ export function toolbarCustomizationOf(settings: DesignerSettings | undefined): 
  * 最近一条之前，整组都是新的就另起一组排在最后。没有定制时就是缺省排列。
  */
 export function mergeToolbarCustomization(arranged: readonly (readonly string[])[], customization: DesignerToolbarCustomization | undefined): string[][] {
+  // 没有定制：原样用缺省排列（复制一份）
   if (customization === undefined)
     return arranged.map(group => [...group])
   const known = new Set(arranged.flat())
   const placed = new Set<string>()
   const groups = customization.groups.map(group => group.filter((id) => {
+    // 缺省排列里没有的命令（已卸载的扩展）与重复出现的都丢掉
     if (!known.has(id) || placed.has(id))
       return false
     placed.add(id)
     return true
   }))
+  // 缺省里有、定制里没有的命令（后装的扩展）：补进定制，落点在缺省同组里最近的已放好命令旁
   for (const group of arranged) {
     group.forEach((id, index) => {
+      // 已经放好的命令不用补
       if (placed.has(id))
         return
       const before = group.slice(0, index).reverse().find(other => placed.has(other))
       const after = group.slice(index + 1).find(other => placed.has(other))
       const anchor = before ?? after
+      // 同组里一条已放好的都没有：这条自成一组，排在最后
       if (anchor === undefined) {
         groups.push([id])
       }

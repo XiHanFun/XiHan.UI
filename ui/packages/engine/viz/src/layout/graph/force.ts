@@ -87,6 +87,7 @@ export interface ForceSimulation {
 const INITIAL_RADIUS = 10
 const INITIAL_ANGLE = Math.PI * (3 - Math.sqrt(5))
 
+/** 把「数、函数或缺省」解析成每条连线一个数。 */
 function perLink(value: PerLink | undefined, fallback: (link: ForceLink, index: number) => number, links: readonly ForceLink[]): Float64Array {
   const out = new Float64Array(links.length)
   links.forEach((link, i) => {
@@ -95,8 +96,10 @@ function perLink(value: PerLink | undefined, fallback: (link: ForceLink, index: 
   return out
 }
 
+/** 把「数、函数或缺省」解析成每个节点一个数。 */
 function perNode(value: PerNode | undefined, fallback: number, n: number): Float64Array {
   const out = new Float64Array(n)
+  // 逐节点取值
   for (let i = 0; i < n; i++)
     out[i] = typeof value === 'function' ? value(i) : value ?? fallback
   return out
@@ -109,15 +112,19 @@ export function forceSimulation(
   options: ForceOptions = {},
   initial?: readonly { readonly x: number, readonly y: number }[],
 ): ForceSimulation {
+  // 节点数必须是非负整数
   if (!Number.isInteger(count) || count < 0)
     throw invalidArgument('节点数必须是非负整数', { count })
+  // 逐条检查连线端点
   for (const [index, link] of links.entries()) {
+    // 端点必须在节点范围内
     if (!(link.source >= 0 && link.source < count && link.target >= 0 && link.target < count))
       throw invalidArgument(`第 ${index} 条连线的端点越界`, { index, source: link.source, target: link.target })
   }
   const center = options.center === undefined ? [0, 0] as const : options.center
   const nodes: ForceNode[] = Array.from({ length: count }, (_, i) => {
     const given = initial?.[i]
+    // 给了初始位置就用它；没给的按螺旋排开
     if (given)
       return { x: given.x, y: given.y, vx: 0, vy: 0, fx: null, fy: null }
     const r = INITIAL_RADIUS * Math.sqrt(0.5 + i)
@@ -129,6 +136,7 @@ export function forceSimulation(
 
   // 连线：度数决定缺省强度与两端分摊的比例
   const degree = new Float64Array(count)
+  // 先数各节点的度数：缺省的连线强度与两端分摊比例要用
   for (const link of links) {
     degree[link.source]! += 1
     degree[link.target]! += 1
@@ -161,6 +169,7 @@ export function forceSimulation(
   let collideTree: FlatQuadtree | null = null
   const stack = new Int32Array(4 * 32 + 8)
 
+  // 连线力：像弹簧一样把两端往 linkDistance 拉近或推开，力按两端度数分摊
   const applyLinks = (): void => {
     links.forEach((link, i) => {
       const s = nodes[link.source]!
@@ -179,12 +188,15 @@ export function forceSimulation(
     })
   }
 
+  // 电荷力：电荷为负互相排斥，为正互相吸引；用四叉树把远处的一团节点近似成一个质点
   const applyCharge = (): void => {
+    // 取这一轮的节点坐标
     for (let i = 0; i < count; i++) {
       xs[i] = nodes[i]!.x
       ys[i] = nodes[i]!.y
     }
     const tree = chargeTree = buildFlatQuadtree(chargeTree, xs, ys, count)
+    // 没有节点
     if (tree.size === 0)
       return
     const { first, last, start, end, side, charge, cx, cy, order } = tree
@@ -194,7 +206,9 @@ export function forceSimulation(
       let weight = 0
       let wx = 0
       let wy = 0
+      // 叶子格：直接累计格内各节点的电荷与按强度加权的重心
       if (first[q]! < 0) {
+        // 逐个节点
         for (let k = start[q]!; k < end[q]!; k++) {
           const i = order[k]!
           const c = charges[i]!
@@ -206,6 +220,7 @@ export function forceSimulation(
         }
       }
       else {
+        // 内部格：汇总它的子格
         for (let c = first[q]!; c < last[q]!; c++) {
           const w = Math.abs(charge[c]!)
           sum += charge[c]!
@@ -225,6 +240,7 @@ export function forceSimulation(
       let ay = 0
       let top = 0
       stack[top++] = 0
+      // 沿四叉树遍历（显式栈）：累计所有电荷对这个节点的加速度
       while (top > 0) {
         const q = stack[--top]!
         let dx = cx[q]! - xi
@@ -233,15 +249,19 @@ export function forceSimulation(
         const w = side[q]!
         // 离得够远：整格当一个质点
         if (w * w / theta2 < l) {
+          // 在最大作用距离之内才起作用
           if (l < distanceMax2) {
+            // 两点正好在同一 x：用一点随机抖动错开，避免除零
             if (dx === 0) {
               dx = jiggle()
               l += dx * dx
             }
+            // y 同理
             if (dy === 0) {
               dy = jiggle()
               l += dy * dy
             }
+            // 离得太近时把距离抬到下限，免得力变得无限大
             if (l < distanceMin2)
               l = Math.sqrt(distanceMin2 * l)
             ax += (dx * charge[q]! * alpha) / l
@@ -250,26 +270,32 @@ export function forceSimulation(
           continue
         }
         if (first[q]! >= 0) {
+          // 格子太近，不能当质点：子格压栈，继续展开
           for (let c = first[q]!; c < last[q]!; c++) stack[top++] = c
           continue
         }
         for (let k = start[q]!; k < end[q]!; k++) {
           const j = order[k]!
+          // 叶子格里逐个节点：跳过自己
           if (j === i)
             continue
           dx = xs[j]! - xi
           dy = ys[j]! - yi
           l = dx * dx + dy * dy
+          // 超出最大作用距离
           if (l >= distanceMax2)
             continue
+          // 同 x 时抖动错开
           if (dx === 0) {
             dx = jiggle()
             l += dx * dx
           }
+          // 同 y 时抖动错开
           if (dy === 0) {
             dy = jiggle()
             l += dy * dy
           }
+          // 离得太近时把距离抬到下限
           if (l < distanceMin2)
             l = Math.sqrt(distanceMin2 * l)
           ax += (dx * charges[j]! * alpha) / l
@@ -281,6 +307,7 @@ export function forceSimulation(
     }
   }
 
+  // 碰撞力：把半径重叠的节点互相推开
   const applyCollide = (): void => {
     // 按下一步的位置判断重叠：速度已经加上了别的力
     for (let i = 0; i < count; i++) {
@@ -288,19 +315,25 @@ export function forceSimulation(
       ys[i] = nodes[i]!.y + nodes[i]!.vy
     }
     const tree = collideTree = buildFlatQuadtree(collideTree, xs, ys, count)
+    // 没有节点
     if (tree.size === 0)
       return
     const { first, last, start, end, side, x0, y0, radius, order } = tree
+    // 倒着扫（后序）：每一格记下它里面最大的半径
     for (let q = tree.size - 1; q >= 0; q--) {
       let r = 0
+      // 叶子格：取格内节点的最大半径
       if (first[q]! < 0) {
+        // 逐个节点取最大半径
         for (let k = start[q]!; k < end[q]!; k++) r = Math.max(r, radii![order[k]!]!)
       }
       else {
+        // 内部格：取子格的最大半径
         for (let c = first[q]!; c < last[q]!; c++) r = Math.max(r, radius[c]!)
       }
       radius[q] = r
     }
+    // 逐个节点遍历四叉树，只看可能相撞的格
     for (let i = 0; i < count; i++) {
       const node = nodes[i]!
       const ri = radii![i]!
@@ -308,6 +341,7 @@ export function forceSimulation(
       const y = ys[i]!
       let top = 0
       stack[top++] = 0
+      // 显式栈遍历
       while (top > 0) {
         const q = stack[--top]!
         const reach = ri + radius[q]!
@@ -315,6 +349,7 @@ export function forceSimulation(
         if (x + reach < x0[q]! || x - reach > x0[q]! + side[q]! || y + reach < y0[q]! || y - reach > y0[q]! + side[q]!)
           continue
         if (first[q]! >= 0) {
+          // 子格压栈继续展开
           for (let c = first[q]!; c < last[q]!; c++) stack[top++] = c
           continue
         }
@@ -329,12 +364,15 @@ export function forceSimulation(
           let dx = x - xs[j]!
           let dy = y - ys[j]!
           let l = dx * dx + dy * dy
+          // 没有重叠
           if (l >= r * r)
             continue
+          // 同 x 时抖动错开
           if (dx === 0) {
             dx = jiggle()
             l += dx * dx
           }
+          // 同 y 时抖动错开
           if (dy === 0) {
             dy = jiggle()
             l += dy * dy
@@ -354,44 +392,58 @@ export function forceSimulation(
     }
   }
 
+  // 定位力：把节点朝 x / y 方向的目标位置拉
   const applyPosition = (): void => {
+    // 逐节点
     for (let i = 0; i < count; i++) {
       const node = nodes[i]!
+      // 设了 x 方向的目标
       if (xTarget)
         node.vx += (xTarget[i]! - node.x) * xStrength![i]! * alpha
+      // 设了 y 方向的目标
       if (yTarget)
         node.vy += (yTarget[i]! - node.y) * yStrength![i]! * alpha
     }
   }
 
+  // 居中力：把全体节点的重心平移到 center
   const applyCenter = (): void => {
+    // 没设中心或没有节点
     if (!center || count === 0)
       return
     let sx = 0
     let sy = 0
+    // 求重心
     for (const node of nodes) {
       sx += node.x
       sy += node.y
     }
     sx = sx / count - center[0]
     sy = sy / count - center[1]
+    // 整体平移
     for (const node of nodes) {
       node.x -= sx
       node.y -= sy
     }
   }
 
+  // 推进一轮：α 向目标衰减，各种力改速度，速度衰减后移动位置；被固定的节点直接落在固定位置
   const step = (): void => {
     alpha += (alphaTarget - alpha) * alphaDecay
+    // 有连线才算连线力
     if (links.length > 0)
       applyLinks()
     applyCharge()
+    // 设了碰撞半径才算碰撞力
     if (radii)
       applyCollide()
+    // 设了 x / y 定位目标才算定位力
     if (xTarget || yTarget)
       applyPosition()
     applyCenter()
+    // 逐节点移动
     for (const node of nodes) {
+      // x 方向没固定：速度先衰减，再位移
       if (node.fx == null) {
         node.vx *= velocityKeep
         node.x += node.vx
@@ -400,6 +452,7 @@ export function forceSimulation(
         node.x = node.fx
         node.vx = 0
       }
+      // y 方向没固定：同上
       if (node.fy == null) {
         node.vy *= velocityKeep
         node.y += node.vy
@@ -414,13 +467,18 @@ export function forceSimulation(
   return {
     nodes,
     alpha: () => alpha,
+    // 推进 iterations 轮
     tick: (iterations = 1) => {
+      // 逐轮推进
       for (let k = 0; k < iterations; k++) step()
     },
+    // 一直推进到 α 降到 alphaMin 以下，或达到轮数上限
     run: () => {
       // α 按几何级数逼近目标：轮数有上限，目标高于 alphaMin 时也会停
       const limit = Math.ceil(Math.log(alphaMin) / Math.log(1 - alphaDecay)) + 1
+      // 逐轮推进
       for (let k = 0; k < limit; k++) {
+        // α 已经足够小：模拟冷却，停止
         if (alpha < alphaMin)
           break
         step()
@@ -432,15 +490,19 @@ export function forceSimulation(
     setAlphaTarget: (target) => {
       alphaTarget = target
     },
+    // 把节点固定在 (x, y)
     fix: (index, x, y) => {
       const node = nodes[index]
+      // 下标不存在：忽略
       if (!node)
         return
       node.fx = x
       node.fy = y
     },
+    // 取消固定，让节点重新受力
     release: (index) => {
       const node = nodes[index]
+      // 下标不存在：忽略
       if (!node)
         return
       node.fx = null

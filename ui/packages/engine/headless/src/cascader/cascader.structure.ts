@@ -78,6 +78,7 @@ const NOTHING_SLOTTED: StructureSlotted = () => false
 /** 一个条目：文字、有副文本时一行副文本、选中标记。 */
 function itemStructure(node: CascaderNodeMeta): CascaderNode {
   const children: CascaderNode[] = [{ key: 'text', tag: 'span', part: 'item-text', text: node.label }]
+  // 有说明才多一行副文本
   if (node.description != null)
     children.push({ key: 'description', tag: 'span', part: 'item-description', text: node.description })
   children.push({ key: 'indicator', tag: 'span', part: 'item-indicator' })
@@ -87,6 +88,7 @@ function itemStructure(node: CascaderNodeMeta): CascaderNode {
 /** 一列：本列的条目；这一列属于懒分支时末尾再铺在途、失败与重试三块，露哪一块归连接层。 */
 function columnStructure(model: CascaderStructureModel, column: CascaderColumn): CascaderNode {
   const children = column.items.map(itemStructure)
+  // 这一列属于懒分支：末尾再铺在途、失败与重试三块
   if (model.columnLoadState(column.level) != null) {
     const t = model.translations
     children.push(
@@ -130,6 +132,7 @@ export function cascaderStructure(model: CascaderStructureModel, options: Cascad
   const content: CascaderNode[] = []
   // lazyMount / unmountOnExit 判为不挂时 content 节点照旧在，只留空态与在途两个占位，各列与搜索框不铺
   const mounted = options.contentMounted !== false
+  // 浮层内容挂载且开了搜索：先铺搜索框与候选列表，候选每条是整条路径连缀成的一行
   if (mounted && options.searchable) {
     content.push(
       { key: 'input', tag: 'input', part: 'input' },
@@ -148,6 +151,7 @@ export function cascaderStructure(model: CascaderStructureModel, options: Cascad
   )
 
   const nodes: CascaderNode[] = []
+  // 标题有两种来源：作者给了 label 插槽就留个插槽格子，只给了文字就直接渲文字
   if (slotted('label'))
     nodes.push({ key: 'label', tag: 'span', part: 'label', slot: { name: 'label' } })
   else if (options.label != null)

@@ -30,6 +30,7 @@ const ARROW_DELTA: Record<string, { dx: number, dy: number } | undefined> = {
   ArrowUp: { dx: 0, dy: -1 },
 }
 
+/** 把面板机器的状态投影成对外 API：状态读数、命令，以及各角色节点的属性与事件。 */
 export function connectFloatingPanel<T extends PropTypes>(
   service: Service<FloatingPanelSchema>,
   normalize: NormalizeProps<T>,
@@ -85,7 +86,9 @@ export function connectFloatingPanel<T extends PropTypes>(
     'data-resizing': dataAttr(resizing),
   })
 
+  /** 开或关面板：已经处于目标状态就不发事件。 */
   const setOpen = (next: boolean): void => {
+    // 目标与当前一致：不用动
     if (next !== open)
       send({ type: next ? 'OPEN' : 'CLOSE' })
   }
@@ -165,6 +168,7 @@ export function connectFloatingPanel<T extends PropTypes>(
       'tabindex': -1,
       // Esc 只在焦点落在面板里时管用：面板不是模态的，页面别处的 Esc 不归它
       'onKeyDown': (event: KeyboardEvent) => {
+        // 只认没按修饰键的 Esc，别的按键放行
         if (event.key !== 'Escape' || hasCommandModifier(event))
           return
         event.preventDefault()
@@ -194,8 +198,10 @@ export function connectFloatingPanel<T extends PropTypes>(
       'data-dragging': dataAttr(dragging),
       // 触摸拖动要接管手势：不关掉浏览器滚动/缩放，指针事件会被系统收走（pointercancel）
       'style': { touchAction: 'none' },
+      // 在把手上按下：开始一场拖动
       'onPointerDown': (event: PointerEvent) => {
         // 只认主键：右键会顺带弹出上下文菜单，中键是自动滚动
+        // 面板当前拖不动（禁用、关掉拖动或已最大化），或按的不是主键：不开始
         if (!canDrag || event.button !== 0)
           return
         // 挡掉文本选中与默认聚焦
@@ -204,7 +210,9 @@ export function connectFloatingPanel<T extends PropTypes>(
         // 上一句挡掉了浏览器自带的聚焦，这里补回来：手拖完之后方向键要接着能推
         focusSafely(event.currentTarget as HTMLElement)
       },
+      // 把手聚焦时的键盘：Enter / Space 送回初始落点，方向键推动面板
       'onKeyDown': (event: KeyboardEvent) => {
+        // 当前拖不动，或按着修饰键（留给浏览器与系统快捷键）：不处理
         if (!canDrag || hasCommandModifier(event))
           return
         // 按钮的激活键：把面板送回初始落点。面板被拖出视口后这是不靠鼠标的那条回收路，
@@ -224,6 +232,7 @@ export function connectFloatingPanel<T extends PropTypes>(
       },
     }),
 
+    // 改尺寸把手：horizontal / vertical 表示这条边能推哪根轴，角上的把手两根轴都能推
     getResizeTriggerProps: (item) => {
       const horizontal = item.edge.includes('e') || item.edge.includes('w')
       const vertical = item.edge.includes('n') || item.edge.includes('s')
@@ -251,7 +260,9 @@ export function connectFloatingPanel<T extends PropTypes>(
         'data-disabled': dataAttr(!canResize),
         'data-resizing': dataAttr(resizing),
         'style': { touchAction: 'none' },
+        // 在把手上按下：开始改尺寸
         'onPointerDown': (event: PointerEvent) => {
+          // 当前改不了尺寸（禁用、关掉改尺寸或不在常规形态），或按的不是主键：不开始
           if (!canResize || event.button !== 0)
             return
           // 挡掉文本选中与默认聚焦
@@ -264,10 +275,13 @@ export function connectFloatingPanel<T extends PropTypes>(
           // 上一句挡掉了浏览器自带的聚焦，这里补回来
           focusSafely(event.currentTarget as HTMLElement)
         },
+        // 把手聚焦时的方向键：沿这条边能推的轴改尺寸
         'onKeyDown': (event: KeyboardEvent) => {
+          // 当前改不了尺寸，或按着修饰键：不处理
           if (!canResize || hasCommandModifier(event))
             return
           const delta = ARROW_DELTA[event.key]
+          // 不是方向键：放行
           if (!delta)
             return
           // 这条边推不动的那根轴上不拦键：上下把手吃掉左右键，页面就再也滚不动了
@@ -302,7 +316,9 @@ export function connectFloatingPanel<T extends PropTypes>(
         'data-xh-action-size': 'sm',
         'data-xh-action-variant': 'ghost',
         ...press(`window-state:${item.windowState}`),
+        // 点形态按钮：切到它代表的形态
         'onClick': () => {
+          // 禁用时形态按钮不响应
           if (disabled)
             return
           // 再按一次回到常规形态：收拢着的面板按"收拢"应当展开，不然那一下没有出口

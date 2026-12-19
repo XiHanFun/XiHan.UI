@@ -51,6 +51,7 @@ export const XhIcon = defineComponent({
     rotate: { type: [Number, String] as PropType<IconRotate | string> },
     flip: { type: String as PropType<IconFlip> },
   },
+  // 合并全局缺省并登记 icon；有真正会渲染的插槽内容就用插槽，否则按标准结构铺 glyph 空壳并填入图元
   setup(props, { slots }) {
     const ctx = useIcon(withXhConfig('icon', props) as IconProps)
     return () => {

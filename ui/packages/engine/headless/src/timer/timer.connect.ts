@@ -22,6 +22,7 @@ const CONTROL_EVENT: Record<TimerControlAction, TimerSchema['event']> = {
   reset: { type: 'RUN.RESET' },
 }
 
+/** 把计时机器的状态翻成 api：当前显示值与各段拆分，各部件的属性，以及起停钮随状态切换的动作。 */
 export function connectTimer<T extends PropTypes>(
   service: Service<TimerSchema>,
   normalize: NormalizeProps<T>,

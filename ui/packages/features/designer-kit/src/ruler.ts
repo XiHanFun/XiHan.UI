@@ -46,6 +46,7 @@ export function rulerTicks(options: RulerOptions): RulerTicks {
   const minMajor = options.minMajorSpacing ?? 64
   const minMinor = options.minMinorSpacing ?? 6
   const steps = options.steps ?? [1, 2, 5]
+  // 参数检查：范围必须是有限数且 start 不大于 end，缩放与最小间距必须为正，步长候选必须是正数
   if (!Number.isFinite(start) || !Number.isFinite(end) || start > end)
     throw new RangeError(`[designer-kit] ruler range must be finite with start <= end, got ${start}–${end}`)
   if (!(pixelsPerUnit > 0) || !Number.isFinite(pixelsPerUnit))
@@ -55,10 +56,13 @@ export function rulerTicks(options: RulerOptions): RulerTicks {
   if (steps.length === 0 || steps.some(step => !(step > 0)))
     throw new RangeError('[designer-kit] ruler steps must be positive numbers')
 
+  // 第一步：选主刻度的步长。目标是主刻度之间至少隔 minMajor 像素，即单位数不小于 target
   const ordered = [...steps].sort((a, b) => a - b)
+  // target：主刻度之间至少要隔多少个单位
   const target = minMajor / pixelsPerUnit
   let exponent = Math.floor(Math.log10(target)) - 1
   let step = 0
+  // 从比目标小一个数量级的地方起，用候选步长乘 10 的幂找第一个不小于目标的；本数量级没有就升一级
   while (step === 0) {
     const scale = 10 ** exponent
     const found = ordered.find(candidate => candidate * scale >= target - 1e-12 * scale)
@@ -68,11 +72,14 @@ export function rulerTicks(options: RulerOptions): RulerTicks {
       exponent++
   }
 
+  // 第二步：把主刻度细分成 10、5、2 份，取最细的且细刻度之间不小于 minMinor 像素的；都不够就不细分
   const divisions = SUBDIVISIONS.find(count => (step / count) * pixelsPerUnit >= minMinor) ?? 1
   const minorStep = step / divisions
+  // 第三步：算出 [start, end] 内细刻度的序号范围，带微小容差防浮点误差
   const first = Math.ceil(start / minorStep - 1e-9)
   const last = Math.floor(end / minorStep + 1e-9)
   const ticks: RulerTick[] = []
+  // 第四步：逐个生成刻度；序号能被细分数整除的是主刻度（负数取模要先归一）
   for (let index = first; index <= last; index++) {
     const value = round(index * minorStep)
     ticks.push({ value, offset: (value - start) * pixelsPerUnit, major: ((index % divisions) + divisions) % divisions === 0 })

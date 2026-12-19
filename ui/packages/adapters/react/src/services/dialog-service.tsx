@@ -27,6 +27,7 @@ import { createServiceConfig } from './service-config'
 /** 文案可以传常量，也可以传取值函数：队列中的对话框会跨过一次语言切换。 */
 export type ServiceText = string | (() => string)
 
+/** 文案可以是字符串或取值函数；取值函数在渲染时才求值，排队中的文案跨过切语言也跟得上。 */
 function textOf(value: ServiceText): string {
   return typeof value === 'function' ? value() : value
 }
@@ -125,7 +126,9 @@ interface Spec extends DialogServiceControllerSpec {
   initialFocus?: string
 }
 
+/** 创建命令式对话框服务：宿主树挂在文档里独立的 React 根上，命令经控制器排队，结果以 Promise 交回。 */
 export function createDialogService(options: DialogServiceOptions = {}): DialogService {
+  // 服务只能在客户端建；服务端渲染阶段直接报错
   if (typeof document === 'undefined')
     throw new Error('[xh] createDialogService 需要 document；SSR 里请等到客户端再创建')
 
@@ -135,9 +138,12 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   const configSource = createServiceConfig(options.config)
   const holder = options.target ?? document.createElement('div')
   let hostFailure: { cause: unknown } | null = null
+  // 先把宿主容器挂进文档并校验；失败不抛给调用方，记下原因，稍后交给控制器标记失败
   try {
+    // 没指定 target：自建容器挂到公共 Portal 根下
     if (!options.target)
       ensurePortalRoot(document).append(holder)
+    // 指定的 target 必须是当前文档里已连接的元素
     if (holder.nodeType !== 1 || holder.ownerDocument !== document || !holder.isConnected)
       throw new Error('[xh] DialogService target 必须是当前文档中已连接的元素')
   }
@@ -148,6 +154,7 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   // 宿主树不在 React 的组件树里，核心状态变化通过端口推给它重渲。
   let version = 0
   const subs = new Set<() => void>()
+  // 状态变化：版本号加一并通知宿主重渲
   const notify = (): void => {
     version += 1
     for (const fn of subs) fn()
@@ -158,11 +165,13 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   }
 
   const controller = createDialogServiceController<Spec>({ onStateChange: notify })
+  // 宿主校验失败：把原因交给控制器
   if (hostFailure)
     controller.fail(hostFailure.cause)
 
   // 机器侧的关闭（Esc 等）从这里回来：未定的一律按取消结
   function onOpenChange(details: { open: boolean }): void {
+    // 打开时不用处理；收起（Esc 等）时未定的请求按取消结算
     if (details.open)
       return
     controller.close(false)
@@ -171,15 +180,18 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   /** 取值型弹窗改值：就地写回该份值再推送一次重渲。 */
   function patchValue(patch: object): void {
     const spec = controller.state.current?.spec
+    // 当前没有取值型弹窗：忽略
     if (!spec?.value)
       return
     Object.assign(spec.value, patch)
     notify()
   }
 
+  // 宿主组件：订阅版本号，每次推送重渲；按控制器当前请求渲染对话框，没有请求则只渲空壳
   function Host(): ReactNode {
     useSyncExternalStore(subscribe, () => version, () => version)
     const serviceState = controller.state
+    // 宿主已失败：不渲染任何东西
     if (serviceState.failure)
       return null
     const config: XhConfig = configSource.read()
@@ -232,24 +244,29 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   }
 
   let root: Root | null = null
+  // 渲染或挂载出错时交给控制器结清
   function failHost(cause: unknown): void {
     controller.fail(cause)
   }
   // 渲染失败也必须结算服务 Promise，不能让 React 卸载子树后留下永远等待的请求。
   class ServiceBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
     override state = { failed: false }
+    // 子树渲染出错：切到失败态
     static getDerivedStateFromError(): { failed: boolean } {
       return { failed: true }
     }
 
+    // 把错误交给 failHost 结清服务里的请求
     override componentDidCatch(cause: unknown): void {
       failHost(cause)
     }
 
+    // 失败后不再渲染子树；正常时渲染 children
     override render(): ReactNode {
       return this.state.failed ? null : this.props.children
     }
   }
+  // 宿主校验没失败才建根并同步渲染一次；建根出错同样交给 failHost
   if (!hostFailure) {
     try {
       root = createRoot(holder, { onUncaughtError: failHost, onCaughtError: failHost })
@@ -263,6 +280,7 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   const stopConfig = configSource.subscribe(notify)
 
   return {
+    // 确认动作失败时的错误；没出错为空
     get actionError() { return controller.state.actionError },
     ...dialogServiceCommands(controller, defaults),
     prompt: <T extends object>(opts: PromptOptions<T>): Promise<T | null> => {
@@ -278,10 +296,12 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
       }).then(accepted => (accepted ? { ...value } : null))
     },
     setConfig: next => configSource.set(next),
+    // 销毁：停掉控制器与配置订阅，卸载根
     dispose: () => {
       controller.dispose()
       stopConfig()
       root?.unmount()
+      // 自建的容器才由本服务摘除；外部传入的 target 归调用方
       if (!options.target)
         holder.remove()
     },

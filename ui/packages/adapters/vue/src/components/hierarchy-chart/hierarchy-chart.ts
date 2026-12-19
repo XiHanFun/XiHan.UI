@@ -41,6 +41,7 @@ export interface HierarchyChartTooltipSlotProps {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: HierarchyChartApi, mark: ChartMark): VNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 分组递归画子标记，文字标记画 text，其余画 path
   if (mark.kind === 'group')
     return h('g', props, mark.children.map(child => renderMark(api, child)))
   if (mark.kind === 'text')
@@ -51,6 +52,7 @@ function renderMark(api: HierarchyChartApi, mark: ChartMark): VNode {
 /** 缺省的提示框内容：头部是从当前的根到节点的路径，下面是数值与两种占比。 */
 function renderTooltipContent(api: HierarchyChartApi): VNode[] {
   const tooltip = api.tooltip
+  // 没有激活的节点：不渲染内容
   if (!tooltip)
     return []
   return [
@@ -66,6 +68,7 @@ function renderTooltipContent(api: HierarchyChartApi): VNode[] {
 /** 标题：图表的可及名来源。 */
 export const XhHierarchyChartCaption = defineComponent({
   name: 'XhHierarchyChartCaption',
+  // 渲染标题 figcaption
   setup(_, { slots }) {
     const ctx = useHierarchyChartContext()
     return () => h('figcaption', ctx.api.value.getCaptionProps(), slots.default?.())
@@ -75,6 +78,7 @@ export const XhHierarchyChartCaption = defineComponent({
 /** 下钻路径：从最顶层到当前的根，每一项是一个按钮；还在最顶层时收起。 */
 export const XhHierarchyChartPath = defineComponent({
   name: 'XhHierarchyChartPath',
+  // 渲染下钻路径：每个祖先一个按钮；还在最顶层时由 getPathProps 收起
   setup() {
     const ctx = useHierarchyChartContext()
     return () => {
@@ -88,6 +92,7 @@ export const XhHierarchyChartPath = defineComponent({
 /** 图例：按值着色时每个看得见的层一条色阶（名字、低端的值、渐变条、高端的值）；其余着色方式收起。 */
 export const XhHierarchyChartLegend = defineComponent({
   name: 'XhHierarchyChartLegend',
+  // 按值着色时每层渲染一条色阶；其余着色方式没有色阶，容器收起
   setup() {
     const ctx = useHierarchyChartContext()
     return () => {
@@ -106,6 +111,7 @@ export const XhHierarchyChartLegend = defineComponent({
 /** 视口：尺寸观测的宿主，块尺寸由组件槽决定。 */
 export const XhHierarchyChartViewport = defineComponent({
   name: 'XhHierarchyChartViewport',
+  // 渲染视口并登记它的元素，尺寸观测挂在上面
   setup(_, { slots }) {
     const ctx = useHierarchyChartContext()
     return () => h('div', {
@@ -118,6 +124,7 @@ export const XhHierarchyChartViewport = defineComponent({
 /** 绘图区：节点由浅到深，名字与分组标题在上，焦点环最上。 */
 export const XhHierarchyChartPlot = defineComponent({
   name: 'XhHierarchyChartPlot',
+  // 按数据层、前景层、叠加层的次序拼出全部标记，画进一个 svg
   setup() {
     const ctx = useHierarchyChartContext()
     return () => {
@@ -134,6 +141,7 @@ export const XhHierarchyChartTooltip = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: HierarchyChartTooltipSlotProps) => VNode[]
   }>,
+  // 写了默认插槽就用插槽内容，否则画缺省的头部与数值行
   setup(_, { slots }) {
     const ctx = useHierarchyChartContext()
     return () => {
@@ -148,6 +156,7 @@ export const XhHierarchyChartTooltip = defineComponent({
 /** 空态：没有可画的数据时显示，缺省文字取文案。 */
 export const XhHierarchyChartEmpty = defineComponent({
   name: 'XhHierarchyChartEmpty',
+  // 空态内容：插槽优先，否则用空态文案
   setup(_, { slots }) {
     const ctx = useHierarchyChartContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.() ?? ctx.api.value.emptyText)
@@ -199,6 +208,8 @@ export const XhHierarchyChartRoot = defineComponent({
     /** 缺省结构里的空态内容。 */
     empty?: () => VNode[]
   }>,
+  // 先合并全局缺省配置再登记机器；根键与激活键变化时同时发带详情的事件和供 v-model 的 update:*
+  // 提供上下文，渲染 figure：写了默认插槽交给作者摆放，否则铺开缺省结构，末尾追加读屏摘要与数据表
   setup(props, { slots, emit }) {
     const ctx = useHierarchyChart(withXhConfig('hierarchy-chart', props) as HierarchyChartProps, {
       onRootKeyChange: (details) => {
@@ -215,6 +226,7 @@ export const XhHierarchyChartRoot = defineComponent({
     provideHierarchyChart(ctx)
     return () => {
       const api = ctx.api.value
+      // 写了默认插槽就把状态与下钻方法交给作者摆放，否则铺开缺省结构
       const content = slots.default
         ? slots.default({
             active: api.active,

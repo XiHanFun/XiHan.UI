@@ -102,31 +102,41 @@ const HUNDRED = /* @__PURE__ */ numberFromInteger(100)
 const OFFSET_ZONE = /^([+-])(\d{2}):?(\d{2})$/
 const INSTANT_TEXT = /(?:Z|[+-]\d{2}:?\d{2})$/
 
+/** 格式说明不合法：抛 `TypeError`，message 是问题码。 */
 function invalidSpec(): never {
   throw new TypeError('XH_EXPR_FORMAT_INVALID_SPEC')
 }
 
+/** 待格式化的值不合法：抛 `TypeError`，message 是问题码。 */
 function invalidValue(): never {
   throw new TypeError('XH_EXPR_FORMAT_INVALID_VALUE')
 }
 
+/** 读小数位选项：没给得 `undefined`，给了必须是 0 到上限的整数，否则按格式说明不合法抛错。 */
 function decimalsOption(value: unknown): number | undefined {
+  // 没给这个选项
   if (value === undefined)
     return undefined
   return Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= FORMAT_DECIMALS_LIMIT ? value as number : invalidSpec()
 }
 
+/** 读舍入方式选项：没给用缺省的四舍五入，给了必须是已知方式，否则抛错。 */
 function roundingOption(value: unknown): RoundingMode {
+  // 没给：缺省四舍五入
   if (value === undefined)
     return 'half-up'
   return typeof value === 'string' && ROUNDINGS.has(value) ? value as RoundingMode : invalidSpec()
 }
 
+/** 把待格式化的值转成十进制数：接受十进制数、JS 数字、bigint 与数字文本，其余按值不合法抛错。 */
 function toNumber(value: unknown): ExprNumber {
+  // 本来就是十进制数
   if (value instanceof ExprNumber)
     return value
+  // JS 数字：非有限数无法转换
   if (typeof value === 'number')
     return ExprNumber.fromJs(value) ?? invalidValue()
+  // bigint 与字符串：按十进制文本解析，解析不了或超范围都算值不合法
   if (typeof value === 'bigint' || typeof value === 'string') {
     const parsed = parseNumberText(String(value))
     return parsed instanceof ExprNumber ? parsed : invalidValue()
@@ -134,15 +144,19 @@ function toNumber(value: unknown): ExprNumber {
   return invalidValue()
 }
 
+/** 按指定位数和方式舍入，失败（超出范围）按值不合法抛错。 */
 function rounded(value: ExprNumber, places: number, mode: RoundingMode): ExprNumber {
   const result = roundToPlaces(value, places, mode)
   return result instanceof Fault ? invalidValue() : result
 }
 
+/** 取区域对应的小数点与千分位符号；没给区域用 `.` 与 `,`，区域不合法按格式说明不合法抛错。 */
 function separators(locale: string | undefined): { decimal: string, group: string } {
+  // 没给区域：用缺省符号
   if (locale === undefined)
     return { decimal: '.', group: ',' }
   let parts: Intl.NumberFormatPart[]
+  // 让 Intl 按区域排一个带小数与千分位的数，从中取出两个符号
   try {
     parts = new Intl.NumberFormat(locale, { useGrouping: true }).formatToParts(12345.6)
   }
@@ -155,8 +169,10 @@ function separators(locale: string | undefined): { decimal: string, group: strin
   }
 }
 
+/** 把整数位数字串从右往左每三位插一个分隔符。 */
 function groupDigits(digits: string, group: string): string {
   let out = ''
+  // 距末尾的位数是 3 的倍数且不在开头：此处插分隔符
   for (let index = 0; index < digits.length; index += 1) {
     if (index > 0 && (digits.length - index) % 3 === 0)
       out += group
@@ -165,22 +181,28 @@ function groupDigits(digits: string, group: string): string {
   return out
 }
 
+/** 把数字按数字格式输出：先校验选项，再舍入、补零、加千分位。 */
 function formatNumberText(value: ExprNumber, spec: Omit<NumberFormatSpec, 'kind'>, locale: string | undefined): string {
   const decimals = decimalsOption(spec.decimals)
   const minDecimals = decimalsOption(spec.minDecimals)
   const maxDecimals = decimalsOption(spec.maxDecimals)
   const mode = roundingOption(spec.rounding)
+  // 千分位开关必须是布尔
   if (spec.grouping !== undefined && typeof spec.grouping !== 'boolean')
     invalidSpec()
+  // 固定小数位与最小 / 最大小数位互斥
   if (decimals !== undefined && (minDecimals !== undefined || maxDecimals !== undefined))
     invalidSpec()
+  // 最小小数位不能大于最大小数位
   if (minDecimals !== undefined && maxDecimals !== undefined && minDecimals > maxDecimals)
     invalidSpec()
+  // 舍入到固定位数或最大位数；两者都没给就不舍入
   const places = decimals ?? maxDecimals
   const result = places === undefined ? value : rounded(value, places, mode)
   const text = result.toString()
   const negative = text.startsWith('-')
   const [integerPart = '0', fractionPart = ''] = (negative ? text.slice(1) : text).split('.')
+  // 补零到固定位数或最小位数
   const pad = decimals ?? minDecimals ?? 0
   const fraction = fractionPart.padEnd(pad, '0')
   const { decimal, group } = separators(locale)
@@ -188,16 +210,20 @@ function formatNumberText(value: ExprNumber, spec: Omit<NumberFormatSpec, 'kind'
   return `${negative ? '-' : ''}${integer}${fraction === '' ? '' : decimal + fraction}`
 }
 
+/** 把一节（0–9999）转成中文：按千百十个逐位输出，数字之间夹着零时补一个「零」，末尾的零不输出。 */
 function sectionText(section: number, numerals: string, units: readonly string[]): string {
   const digits = String(section).padStart(4, '0')
   let out = ''
   let zero = false
+  // 从千位到个位逐位处理
   for (let index = 0; index < 4; index += 1) {
     const digit = Number(digits[index])
+    // 这一位是零：先记「刚遇零」，只有前面已有输出才需要补零
     if (digit === 0) {
       zero = out !== ''
       continue
     }
+    // 前面有零而当前位非零：补一个「零」再写这位
     if (zero)
       out += numerals[0]
     zero = false
@@ -206,18 +232,22 @@ function sectionText(section: number, numerals: string, units: readonly string[]
   return out
 }
 
+/** 把整数串转成中文数字：每四位一节，高位到低位输出，节后接万、亿等节单位。 */
 function integerChinese(integer: string, numerals: string, units: readonly string[]): string {
   const sections: number[] = []
+  // 从低位往高位每四位切一节，放到数组开头，保持高位在前
   for (let end = integer.length; end > 0; end -= 4)
     sections.unshift(Number(integer.slice(Math.max(0, end - 4), end)))
   let out = ''
   let gap = false
   sections.forEach((section, position) => {
     const unit = UPPER_SECTIONS[sections.length - 1 - position]!
+    // 整节为零：只记「有空档」，不输出
     if (section === 0) {
       gap = out !== ''
       return
     }
+    // 已有输出且（中间隔了零节，或本节不足千位）：补一个「零」，如「一万零五」
     if (out !== '' && (gap || section < 1000))
       out += numerals[0]
     gap = false
@@ -226,16 +256,20 @@ function integerChinese(integer: string, numerals: string, units: readonly strin
   return out
 }
 
+/** 要求值是整数，不是整数按值不合法抛错。 */
 function wholeNumber(value: ExprNumber): string {
   return value.isInteger ? value.toString() : invalidValue()
 }
 
+/** 转成罗马数字，仅支持 1–3999 的整数；超出范围抛 `XH_EXPR_FORMAT_OUT_OF_RANGE`。 */
 function roman(value: ExprNumber, lower: boolean): string {
   const text = wholeNumber(value)
+  // 非正数或超过 3999
   if (value.sign <= 0 || text.length > 4 || Number(text) > ROMAN_LIMIT)
     throw new TypeError('XH_EXPR_FORMAT_OUT_OF_RANGE')
   let rest = Number(text)
   let out = ''
+  // 按面值从大到小贪心拼写
   for (const [amount, symbol] of ROMAN) {
     while (rest >= amount) {
       out += symbol
@@ -245,23 +279,30 @@ function roman(value: ExprNumber, lower: boolean): string {
   return lower ? out.toLowerCase() : out
 }
 
+/** 转成中文数字，绝对值须小于一亿亿，负数前加「负」。 */
 function chineseNumeral(value: ExprNumber, upper: boolean): string {
   const text = wholeNumber(value)
   const negative = value.sign < 0
   const digits = negative ? text.slice(1) : text
+  // 绝对值达到上限：越界
   if (ExprNumber.parse(digits)!.compare(UPPER_LIMIT) >= 0)
     throw new TypeError('XH_EXPR_FORMAT_OUT_OF_RANGE')
+  // 零直接输出「零」
   if (digits === '0')
     return '零'
   let out = upper ? integerChinese(digits, UPPER_DIGITS, UPPER_UNITS) : integerChinese(digits, LOWER_DIGITS, LOWER_UNITS)
+  // 中文小写的 10–19 读作「十几」，省掉开头的「一」（「一十二」→「十二」）
   if (!upper && out.startsWith('一十'))
     out = out.slice(1)
   return negative ? `负${out}` : out
 }
 
+/** 按数字字形样式输出：先校验样式，再分派到罗马数字或中文数字。 */
 function numeral(value: ExprNumber, spec: NumeralFormatSpec): string {
+  // 样式不是已知字符串
   if (typeof spec.style !== 'string' || !NUMERALS.has(spec.style))
     invalidSpec()
+  // 按样式分派
   switch (spec.style) {
     case 'roman-upper':
       return roman(value, false)
@@ -274,10 +315,12 @@ function numeral(value: ExprNumber, spec: NumeralFormatSpec): string {
   }
 }
 
+/** 人民币大写：舍入到分，整数部分接「元」，再接角、分；没有角分时以「整」结尾。 */
 function rmbUpper(value: ExprNumber, spec: RmbUpperFormatSpec): string {
   const amount = rounded(value, 2, roundingOption(spec.rounding))
   const negative = amount.sign < 0
   const text = negative ? amount.toString().slice(1) : amount.toString()
+  // 绝对值达到上限：越界
   if (ExprNumber.parse(text)!.compare(UPPER_LIMIT) >= 0)
     throw new TypeError('XH_EXPR_FORMAT_OUT_OF_RANGE')
   const [integerPart = '0', fractionPart = ''] = text.split('.')
@@ -285,17 +328,23 @@ function rmbUpper(value: ExprNumber, spec: RmbUpperFormatSpec): string {
   const fen = Number(fractionPart[1] ?? '0')
   const hasInteger = integerPart !== '0'
   let out = hasInteger ? `${integerChinese(integerPart, UPPER_DIGITS, UPPER_UNITS)}元` : ''
+  // 角分都为 0：有整数部分以「整」收尾，否则是「零元整」
   if (jiao === 0 && fen === 0)
     out = hasInteger ? `${out}整` : '零元整'
+  // 只有分没有角：整数部分非零时补一个「零」（「壹元零伍分」）
   else if (jiao === 0)
     out += `${hasInteger ? '零' : ''}${UPPER_DIGITS[fen]}分`
+  // 有角：写角，分不为 0 再写分
   else
     out += `${UPPER_DIGITS[jiao]}角${fen === 0 ? '' : `${UPPER_DIGITS[fen]}分`}`
+  // 负数前加「负」，「零元整」不加
   return negative && out !== '零元整' ? `负${out}` : out
 }
 
+/** 把毫秒时间戳换算成指定时区的墙钟时间：固定偏移直接加减，IANA 时区名交给 `Intl` 拆分；时区名不合法按格式说明不合法抛错。 */
 function zoneParts(epochMilliseconds: number, timeZone: string | undefined): ExprDate {
   const offset = timeZone === undefined || timeZone === 'UTC' ? 0 : fixedOffset(timeZone)
+  // 是固定偏移（缺省与 `UTC` 偏移为 0）：直接平移时间戳
   if (offset !== null)
     return ExprDate.fromEpochMilliseconds(epochMilliseconds + offset) ?? invalidValue()
   let parts: Intl.DateTimeFormatPart[]
@@ -315,12 +364,15 @@ function zoneParts(epochMilliseconds: number, timeZone: string | undefined): Exp
     return invalidSpec()
   }
   const read = (type: Intl.DateTimeFormatPartTypes): number => Number(parts.find(part => part.type === type)?.value)
+  // 毫秒部分自己算，`Intl` 拆出的各部分不含毫秒
   const millisecond = ((epochMilliseconds % 1000) + 1000) % 1000
   return ExprDate.fromParts(read('year'), read('month'), read('day'), read('hour'), read('minute'), read('second'), millisecond) ?? invalidValue()
 }
 
+/** 解析 `±HH:mm` 形式的时区为偏移毫秒；不是这种形式返回 `null`（交给 IANA 名称处理）。 */
 function fixedOffset(timeZone: string): number | null {
   const match = OFFSET_ZONE.exec(timeZone)
+  // 不是固定偏移写法
   if (match === null)
     return null
   const [, sign, hours = '0', minutes = '0'] = match
@@ -328,22 +380,30 @@ function fixedOffset(timeZone: string): number | null {
   return sign === '-' ? -total : total
 }
 
+/** 带 `Z` 或偏移的日期文本才表示一个绝对时刻：返回它的毫秒时间戳；没带偏移或解析失败返回 `null`。 */
 function instantOf(text: string): number | null {
+  // 没有 `Z` / 偏移：是墙钟时间，不是绝对时刻
   if (!INSTANT_TEXT.test(text))
     return null
   const epoch = Date.parse(text)
   return Number.isFinite(epoch) ? epoch : null
 }
 
+/** 把任意日期输入统一成 `ExprDate`；不认识的类型或不合法的值按值不合法抛错。 */
 function toDate(value: unknown, timeZone: string | undefined): ExprDate {
+  // 本来就是日期
   if (value instanceof ExprDate)
     return value
+  // `Date` 对象：无效日期（时间戳为 NaN）不合法，有效则按时区换算
   if (value instanceof Date)
     return Number.isFinite(value.getTime()) ? zoneParts(value.getTime(), timeZone) : invalidValue()
+  // 数字当毫秒时间戳，同样按时区换算
   if (typeof value === 'number')
     return Number.isFinite(value) ? zoneParts(value, timeZone) : invalidValue()
+  // 文本：给了时区且文本带偏移，按绝对时刻换算到该时区
   if (typeof value === 'string') {
     const instant = timeZone === undefined ? null : instantOf(value)
+    // 否则按墙钟时间直接解析，偏移（若有）被丢弃
     if (instant !== null)
       return zoneParts(instant, timeZone)
     return ExprDate.parse(value) ?? invalidValue()
@@ -360,10 +420,13 @@ function toDate(value: unknown, timeZone: string | undefined): ExprDate {
  * 数字字形只接受整数；人民币大写与中文数字的绝对值达到一亿亿、罗马数字不在 1 至 3999 之间时抛 `TypeError('XH_EXPR_FORMAT_OUT_OF_RANGE')`。
  */
 export function formatValue(value: unknown, spec: FormatSpec, options: FormatOptions = {}): string {
+  // 格式说明不是对象
   if (typeof spec !== 'object' || spec === null)
     invalidSpec()
+  // 值为空：输出空串
   if (value === null || value === undefined)
     return ''
+  // 按格式种类分派
   switch (spec.kind) {
     case 'number':
       return formatNumberText(toNumber(value), spec, options.locale)
@@ -372,6 +435,7 @@ export function formatValue(value: unknown, spec: FormatSpec, options: FormatOpt
       return `${formatNumberText(scaled instanceof Fault ? invalidValue() : scaled, spec, options.locale)}%`
     }
     case 'date':
+      // 日期格式必须给非空的模式串
       if (typeof spec.pattern !== 'string' || spec.pattern === '')
         invalidSpec()
       return formatDate(toDate(value, options.timeZone), spec.pattern)

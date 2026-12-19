@@ -42,6 +42,7 @@ export function tweenBlockSize(el: HTMLElement): (hold?: Keyframe) => Promise<un
     tweens.get(el)?.cancel()
     tweens.delete(el)
     const to = heightOf(el)
+    // 块尺寸几乎没变（不到半像素）：不播
     if (Math.abs(to - from) < 0.5)
       return undefined
     const motion = readMotion(el)
@@ -52,6 +53,7 @@ export function tweenBlockSize(el: HTMLElement): (hold?: Keyframe) => Promise<un
     })
     tweens.set(el, handle)
     void handle.finished.then(() => {
+      // 播完后摘掉登记；若已被新的一段顶替，就保留新的
       if (tweens.get(el) === handle)
         tweens.delete(el)
     })
@@ -69,6 +71,7 @@ export function tweenBoxSize(el: HTMLElement): () => void {
     tweens.get(el)?.cancel()
     tweens.delete(el)
     const to = { inline: widthOf(el), block: heightOf(el) }
+    // 两个方向的尺寸都没有实质变化：不播
     if (Math.abs(to.inline - from.inline) < 0.5 && Math.abs(to.block - from.block) < 0.5)
       return
     const easing = readMotion(el).easingCss('continuous')
@@ -81,6 +84,7 @@ export function tweenBoxSize(el: HTMLElement): () => void {
     const handle = animate(el, [frame(from), frame(to)], { duration: readMotion(el).duration('move'), easing })
     tweens.set(el, handle)
     void handle.finished.then(() => {
+      // 播完后摘掉登记；若已被新的一段顶替，就保留新的
       if (tweens.get(el) === handle)
         tweens.delete(el)
     })

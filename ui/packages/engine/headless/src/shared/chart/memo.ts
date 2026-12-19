@@ -12,6 +12,7 @@
 export function memoizeLast<A extends readonly unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
   let last: { args: A, result: R } | null = null
   return (...args: A): R => {
+    // 参数个数与逐个参数都和上次相同：复用上次的结果
     if (last && last.args.length === args.length && last.args.every((value, i) => Object.is(value, args[i])))
       return last.result
     const result = fn(...args)

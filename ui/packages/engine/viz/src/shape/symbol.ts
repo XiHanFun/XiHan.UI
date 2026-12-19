@@ -15,8 +15,10 @@ export const SYMBOL_NAMES = /* @__PURE__ */ Object.freeze(['circle', 'square', '
 
 export type SymbolName = typeof SYMBOL_NAMES[number]
 
+/** 把顶点依次连成封闭多边形。 */
 function polygon(sink: PathSink, points: readonly Point[]): void {
   points.forEach(([x, y], i) => {
+    // 第一个点是起点，其余连线
     if (i === 0)
       sink.moveTo(x, y)
     else
@@ -30,7 +32,9 @@ const STAR_RATIO = Math.sin(Math.PI / 10) / Math.sin((7 * Math.PI) / 10)
 /** Y 形：中心是边长 w 的正三角形，三条臂是 w × w 的方块；面积 = w² · (3 + √3/4)。 */
 const WYE_AREA = 3 + Math.sqrt(3) / 4
 
+/** 把一种符号画到 sink 上：以原点为中心，size 是符号的面积（各形状的尺寸都由面积反推，视觉分量一致）。 */
 function drawSymbol(type: SymbolName, size: number, sink: PathSink): void {
+  // 按符号类型分支，每种按面积反推出自己的尺寸
   switch (type) {
     case 'circle': {
       const r = Math.sqrt(size / Math.PI)
@@ -83,6 +87,7 @@ function drawSymbol(type: SymbolName, size: number, sink: PathSink): void {
       const outer = Math.sqrt(size / (5 * STAR_RATIO * Math.sin(Math.PI / 5)))
       const inner = outer * STAR_RATIO
       const points: Point[] = []
+      // 五角星：外圈与内圈顶点交替共十个点，从正上方起顺时针
       for (let i = 0; i < 10; i++) {
         const r = i % 2 === 0 ? outer : inner
         const angle = (i * Math.PI) / 5 - Math.PI / 2
@@ -96,6 +101,8 @@ function drawSymbol(type: SymbolName, size: number, sink: PathSink): void {
       const hub = w / (2 * Math.sqrt(3))
       const points: Point[] = []
       // 三条臂朝下、左上、右上
+      // 每条臂以角度 angle 为方向：(ax, ay) 是沿臂方向的单位向量，(px, py) 是垂直于它的单位向量；
+      // 每条臂取三个点：靠近中心的一侧边、远端两个角，w 是臂宽
       for (const angle of [Math.PI / 2, (7 * Math.PI) / 6, (11 * Math.PI) / 6]) {
         const ax = Math.cos(angle)
         const ay = Math.sin(angle)
@@ -118,9 +125,12 @@ function drawSymbol(type: SymbolName, size: number, sink: PathSink): void {
 /** 符号路径：size 为面积（px²）。不传 sink 返回 SVG 路径字符串，传入 sink 时直接写入。 */
 export function symbol(type: SymbolName, size: number): string
 export function symbol(type: SymbolName, size: number, sink: PathSink): void
+/** 画符号：给 sink 就画进去，不给就返回 SVG 路径串。符号面积必须是非负有限数。 */
 export function symbol(type: SymbolName, size: number, sink?: PathSink): string | void {
+  // 面积不能为负、不能是 NaN 或无穷
   if (!(size >= 0) || !Number.isFinite(size))
     throw invalidArgument('符号面积必须是非负有限数', { size })
+  // 调用方给了画笔：直接画进去，没有返回值
   if (sink) {
     drawSymbol(type, size, sink)
     return

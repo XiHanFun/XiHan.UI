@@ -14,10 +14,12 @@ import type {
   NumberParamSpec,
 } from '../types'
 
+/** 登记一个效果定义，原样返回，仅用于类型推断。 */
 export function defineEffect(effect: BackgroundEffect): BackgroundEffect {
   return effect
 }
 
+/** 数值参数规格：取值范围 [min, max]、步长 step、默认值 value。 */
 export function numberSpec(
   label: string,
   min: number,
@@ -28,14 +30,17 @@ export function numberSpec(
   return { kind: 'number', label, min, max, step, default: value }
 }
 
+/** 颜色参数规格（十六进制色值）。 */
 export function colorSpec(label: string, value: string): ColorParamSpec {
   return { kind: 'color', label, default: value }
 }
 
+/** 布尔参数规格。 */
 export function boolSpec(label: string, value: boolean): BooleanParamSpec {
   return { kind: 'boolean', label, default: value }
 }
 
+/** 枚举参数规格：values 是可选值，value 是默认值。 */
 export function enumSpec(label: string, values: readonly string[], value: string): EnumParamSpec {
   return { kind: 'enum', label, values, default: value }
 }

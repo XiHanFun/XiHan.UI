@@ -21,15 +21,19 @@ const INPUT_QUERY: ItemQuery = { scope: pinInputAnatomy.name, part: 'input' }
 /** 剥掉框里本来就有的那个字符，剩下的才是这次真正键入的内容；旧字符从它出现的那一头剥掉。 */
 function incomingChars(raw: string, current: string): string {
   const chars = [...raw]
+  // 框里原本没有字，或这次键入不足两个字符：整串都是新键入的
   if (current === '' || chars.length < 2)
     return raw
+  // 旧字符排在最前（新字符敲在它后面）：剥掉开头那一个
   if (chars[0] === current)
     return chars.slice(1).join('')
+  // 旧字符排在最后（新字符敲在它前面）：剥掉末尾那一个
   if (chars[chars.length - 1] === current)
     return chars.slice(0, -1).join('')
   return raw
 }
 
+/** 分格输入的连接层：从机器取值与焦点锚点，产出各部件的属性，以及输入、粘贴、聚焦、失焦与键盘的处理器。 */
 export function connectPinInput<T extends PropTypes>(
   service: Service<PinInputSchema>,
   normalize: NormalizeProps<T>,
@@ -74,11 +78,13 @@ export function connectPinInput<T extends PropTypes>(
    */
   const followAnchor = (from: HTMLInputElement): void => {
     const target = context.get('focusedIndex') ?? -1
+    // 锚点在组外（填满并开了 blurOnComplete）：撤走焦点
     if (target < 0) {
       from.blur()
       return
     }
     const boxes = boxesOf(from)
+    // 同组一个格子都查不到（节点已卸）：不搬
     if (!boxes.length)
       return
     focusSafely(boxes[Math.min(target, boxes.length - 1)], { select: true })
@@ -87,10 +93,12 @@ export function connectPinInput<T extends PropTypes>(
   /** 把框里的内容拨回权威值：非法字符被丢弃、多字符铺开时值不变，宿主不重渲，须手动同步。 */
   const resync = (el: HTMLInputElement, index: number): void => {
     const next = liveValue()[index] ?? ''
+    // 框里的字与权威值不一致才回写，一致时不去碰，免得打断光标
     if (el.value !== next)
       el.value = next
   }
 
+  /** 把一段字符从某一格起铺进值里，再把框内容与焦点拨到机器裁定的位置。 */
   const fillFrom = (el: HTMLInputElement, index: number, chars: string): void => {
     send({ type: 'VALUE.FILL', index, value: chars })
     resync(el, index)
@@ -186,6 +194,7 @@ export function connectPinInput<T extends PropTypes>(
       'readonly': readOnly || undefined,
       'required': required || undefined,
       'aria-invalid': invalid ? 'true' : 'false',
+      // 输入事件：框被清空就清格；否则剥掉旧字符、按准入表过滤，再从本格起铺开
       'onInput': (event: Event) => {
         const el = event.currentTarget as HTMLInputElement
         const raw = el.value
@@ -204,15 +213,18 @@ export function connectPinInput<T extends PropTypes>(
         // 单字符与整串（系统自动填充验证码时会把整串塞进这一格）走同一条铺开路径
         fillFrom(el, index, chars)
       },
+      // 粘贴：整串按格分发，不让浏览器把整串塞进一格
       'onPaste': (event: ClipboardEvent) => {
         // 自己按格分发，浏览器默认会把整串塞进一格
         event.preventDefault()
         const el = event.currentTarget as HTMLInputElement
         const chars = sanitizePin(event.clipboardData?.getData('text') ?? '', type, pattern)
+        // 粘贴内容过滤后一个字符都不剩：值不动
         if (chars === '')
           return
         fillFrom(el, index, chars)
       },
+      // 聚焦：通知机器记下锚点，再按机器裁定的落点搬焦点
       'onFocus': (event: FocusEvent) => {
         // 格子先于机器可聚焦：Vue 里由同一次改动触发的父组件 post 侦听排在新挂组件的 onMounted 之前，
         // 作者在那里聚焦刚渲出的格子时机器还没启动。这时派的事件被丢弃、锚点仍是 -1，照它搬就把这一格失焦了。
@@ -224,12 +236,15 @@ export function connectPinInput<T extends PropTypes>(
         // 裁定过的落点自己再裁一次仍是它，所以这一步至多搬一次，不会来回弹
         followAnchor(event.currentTarget as HTMLInputElement)
       },
+      // 失焦：只清自己持有的锚点
       'onBlur': () => {
         // 只在本格当下持有焦点锚点时才清，避免格间移动时抹掉刚记下的锚点
         if (context.get('focusedIndex') === index)
           send({ type: 'INPUT.BLUR' })
       },
+      // 键盘：Backspace / Delete 清格，左右键移格，其余按键放行给输入框
       'onKeyDown': (event: KeyboardEvent) => {
+        // 整组禁用，或带命令修饰键的组合（复制、全选之类）：交给浏览器
         if (disabled || hasCommandModifier(event))
           return
         // 组合期间的按键属于输入法候选框，组件一律不接
@@ -239,6 +254,7 @@ export function connectPinInput<T extends PropTypes>(
         if (event.key === 'Backspace') {
           // 整条自己接管，避免浏览器删完再派一次 input 事件
           event.preventDefault()
+          // 本格有字：清掉本格，焦点不动
           if (liveValue()[index]) {
             send({ type: 'VALUE.CLEAR_AT', index })
             resync(el, index)
@@ -251,6 +267,7 @@ export function connectPinInput<T extends PropTypes>(
           }
           return
         }
+        // Delete：清掉本格，焦点不动
         if (event.key === 'Delete') {
           event.preventDefault()
           send({ type: 'VALUE.CLEAR_AT', index })
@@ -259,6 +276,7 @@ export function connectPinInput<T extends PropTypes>(
         }
         // 只认水平轴，上下键放行给页面滚动
         const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(event.currentTarget as Element) })
+        // 不是左右移格键：放行
         if (!intent)
           return
         // 左右键改成移格，拦下输入框默认的移动光标
@@ -266,6 +284,7 @@ export function connectPinInput<T extends PropTypes>(
         const boxes = boxesOf(el)
         // 不回绕：末格再按右键停住
         const target = stepIndex(boxes.length, index, intent, { loop: false })
+        // 已在首格或末格、不回绕：不动
         if (target < 0)
           return
         // 往回改上一格照走，往前越不过第一个空格：先交机器裁定锚点，再照锚点搬

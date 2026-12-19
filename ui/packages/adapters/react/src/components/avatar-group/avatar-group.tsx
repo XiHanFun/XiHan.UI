@@ -19,6 +19,7 @@ export interface XhAvatarGroupRootProps extends ComponentPropsWithRef<'div'> {
   size?: Size
 }
 
+/** 头像组根：合并全局缺省后由 connect 算出根属性，没有状态机。 */
 export function XhAvatarGroupRoot({ maxVisible, size, children, ...rest }: XhAvatarGroupRootProps): ReactNode {
   const api = connectAvatarGroup(withXhConfig('avatar-group', { maxVisible, size }) as AvatarGroupProps, reactNormalize)
   return (

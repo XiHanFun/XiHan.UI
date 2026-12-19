@@ -30,6 +30,7 @@ export const XhToggle = defineComponent({
     'pressed-change': (_details: PayloadOf<ToggleProps, 'onPressedChange'>) => true,
     'update:pressed': (_pressed: PayloadOf<ToggleProps, 'onPressedChange'>['pressed']) => true,
   },
+  // 把按下状态的变化同时通知给事件与 v-model，再建机器并渲染原生 button
   setup(props, { emit, slots }) {
     const notify: ToggleProps['onPressedChange'] = (details) => {
       emit('pressed-change', details)

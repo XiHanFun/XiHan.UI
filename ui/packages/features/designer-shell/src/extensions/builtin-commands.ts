@@ -96,6 +96,7 @@ export interface DesignerShellCommandsOptions<Ctx> {
 export function designerShellCommands<Ctx>(options: DesignerShellCommandsOptions<Ctx>): DesignerCommand<Ctx>[] {
   const commands: DesignerCommand<Ctx>[] = []
   const { save, frame, openSettings, helpUrl, openFieldImport, openJsonEditor, startTour, settings, icons } = options
+  // 按调用方给了哪些选项决定注册哪些命令：没给对应选项就没有对应命令
   if (save) {
     commands.push({
       id: DESIGNER_SHELL_COMMANDS.save,
@@ -107,6 +108,7 @@ export function designerShellCommands<Ctx>(options: DesignerShellCommandsOptions
     })
   }
   if (frame) {
+    // 面板类命令要至少有一个没被锁定的面板才可用
     const usable = (context: Ctx): boolean => (frame(context)?.panelEntries().some(entry => !entry.locked) ?? false)
     commands.push(
       {
@@ -161,6 +163,7 @@ export function designerShellCommands<Ctx>(options: DesignerShellCommandsOptions
         placement: ['toolbar', 'menubar:view'],
         enabled: context => frame(context) !== undefined,
         checked: context => frame(context)?.canvasTool === 'pan',
+        // 开关式：在抓手与选择两种画布工具间切换
         run: (context) => {
           const target = frame(context)
           if (target)
@@ -222,6 +225,7 @@ export function designerShellCommands<Ctx>(options: DesignerShellCommandsOptions
       ...(icons?.help ? { icon: icons.help } : {}),
       placement: ['menubar:help'],
       enabled: context => helpUrl(context) !== undefined,
+      // 帮助地址此刻有值才在新标签页打开，并断开与当前页的关联
       run: (context) => {
         const url = helpUrl(context)
         if (url !== undefined)
@@ -243,7 +247,9 @@ export function designerShellCommands<Ctx>(options: DesignerShellCommandsOptions
       { id: DESIGNER_SHELL_COMMANDS.showToolbar, key: DESIGNER_SETTING_KEYS.toolbarVisible, section: 'toolbar', text: 'showToolbar' },
       { id: DESIGNER_SHELL_COMMANDS.showStatusBar, key: DESIGNER_SETTING_KEYS.statusBar, section: 'general', text: 'showStatusBar' },
     ] as const
+    // 两条显示开关写法一样：勾选读设置、点一下取反写回；被策略锁定（按键或所在分区）时不可点
     for (const toggle of toggles) {
+      // 设置里没有明确写成 false 就算显示
       const shown = (context: Ctx): boolean => settings.read(context)?.[toggle.key] !== false
       commands.push({
         id: toggle.id,

@@ -27,10 +27,12 @@ export function createVueRuntime(options: VueRuntimeOptions = {}): ReactiveRunti
     name: 'vue',
     isServer: typeof window === 'undefined',
 
+    // 建 cell：值放在 shallowRef 里，写入时自动触发依赖
     cell<V>(params: () => CellParams<V>): Bindable<V> {
       // shallowRef 写入时自己触发依赖，真变之后不必再通知
       let inner: ShallowRef<V> | undefined
       return createCell(params, {
+        // 存取都落在 shallowRef 上
         store: (initial) => {
           const ref = shallowRef<V>(initial)
           inner = ref
@@ -41,27 +43,35 @@ export function createVueRuntime(options: VueRuntimeOptions = {}): ReactiveRunti
             },
           }
         },
+        // 值没换但内容就地变了时手动触发依赖
         notify: () => {
+          // 还没建出存储就没有可触发的
           if (inner)
             triggerRef(inner)
         },
       })
     },
 
+    // 登记依赖追踪：依赖变化时在渲染前（flush: 'pre'）运行回调
     track(deps: Dep[], fn) {
       watch(deps, fn, { flush: 'pre' })
     },
+    // 排队一个等渲染落定后运行的回调
     flush(fn) {
       // 先让出一次微任务，等这次转移把渲染排上队，再等那一轮渲染跑完才回调
       void nextTick(() => nextTick(fn))
     },
+    // 登记挂载回调
     onMount(fn) {
+      // 在组件内且不要求在 setup 阶段启动：等组件挂载后运行；否则立即运行
       if (getCurrentInstance() && !startInSetup)
         onMounted(fn)
       else
         fn()
     },
+    // 登记卸载清理
     onCleanup(fn) {
+      // 只有组件内才有卸载时机；组件外不登记
       if (getCurrentInstance())
         onBeforeUnmount(fn)
     },

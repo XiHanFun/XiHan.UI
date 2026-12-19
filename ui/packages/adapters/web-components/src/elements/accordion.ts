@@ -60,7 +60,9 @@ export class XhAccordionElement extends XhElement {
   static override partContract = { anatomy: accordionAnatomy, meta: accordionMeta }
 
   static override structure: ElementStructure<XhAccordionElement> = {
+    // 标准结构：机器还没起就不出结构，起了就按 connect 与数据算出整棵缺省树
     build: (host) => {
+      // 机器服务尚未建好：这一轮不出结构
       if (!host.ctrl.service)
         return undefined
       const api = connectAccordion(host.ctrl.service, wcNormalize)
@@ -119,6 +121,7 @@ export class XhAccordionElement extends XhElement {
     () => this.machineProps(),
   )
 
+  /** 把元素上的属性整理成机器的 props；布尔属性没写时按 false。 */
   private machineProps(): Partial<AccordionSchema['props']> {
     return {
       collection: this.collection,
@@ -148,19 +151,23 @@ export class XhAccordionElement extends XhElement {
     return { value: source.getAttribute('value') ?? '', disabled: isItemDisabled(source) || undefined }
   }
 
+  /** 每次更新后把 connect 算出的属性写回各部件；内容区还要接退场闸门与懒挂载。 */
   protected wire(): void {
     const api = connectAccordion(this.ctrl.service, wcNormalize)
 
     const root = this.getPart('root')
+    // 作者没写根部件：无处可写
     if (root)
       this.spreader.spread(root, api.getRootProps())
 
     // 集合类 part 逐个 spread，身份由节点自报，不依赖下标。
     const putAll = (name: string, get: (item: AccordionItemProps) => unknown): void => {
+      // 同名部件可能有多份，每份从自己身上读出条目身份再取属性
       for (const el of this.getParts(name))
         this.spreader.spread(el, get(this.itemProps(el)) as Record<string, unknown>)
     }
     putAll('item', item => api.getItemProps(item))
+    // 分隔线没有条目身份，统一写同一份属性
     for (const el of this.getParts('item-separator'))
       this.spreader.spread(el, api.getItemSeparatorProps())
     putAll('header', item => api.getHeaderProps(item))
@@ -172,6 +179,7 @@ export class XhAccordionElement extends XhElement {
       this.spreader.spread(el, withoutHidden(api.getContentProps(item)))
       const open = api.isOpen(item.value)
       let exit = this.exits.get(item.value)
+      // 这个条目的内容区第一次出现：建它自己的退场闸门，播完退场后请求重绘
       if (!exit) {
         exit = createExitGate({
           open,

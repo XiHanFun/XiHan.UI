@@ -60,12 +60,16 @@ export function tableSelectionGetters<T extends PropTypes>(
         'data-xh-check-mark': selectionState,
         'data-xh-check-mark-profile': 'box',
         'data-disabled': dataAttr(!canSelectAll),
+        // 点击切换全选
         'onClick': () => {
+          // 没有全选基数：忽略
           if (canSelectAll)
             send({ type: 'SELECTION.ALL_TOGGLE' })
         },
+        // 先记按压态，再把 Enter / Space 当作一次点击
         'onKeyDown': (event: KeyboardEvent) => {
           pressing.onKeyDown(event)
+          // 不是确认键，或没有全选基数：不处理
           if (!isCommitKey(event) || !canSelectAll)
             return
           // 作者写成 <button> 时按键会被再合成一次 click，拦下默认行为，否则同一次按键切两回
@@ -98,7 +102,9 @@ export function tableSelectionGetters<T extends PropTypes>(
       'data-xh-check-mark-profile': 'box',
       'aria-hidden': true,
       'tabindex': -1,
+      // 点击选中或取消本行，按住 Shift 为连选；先把焦点交回所在行
       'onClick': (event: MouseEvent) => {
+        // 选择关停或行已禁用：忽略
         if (mode === 'none' || isRowDisabled(row.value))
           return
         // tabindex=-1 的节点是点得到焦点的：不显式接管，焦点会停在这个 aria-hidden 的把手上

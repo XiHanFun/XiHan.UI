@@ -26,6 +26,7 @@ export interface MessageFeedContext {
   contentRef: RefObject<HTMLElement | null>
 }
 
+/** 建立消息流机器与三个节点引用，节点更换后让粘底句柄重绑。 */
 export function useMessageFeed(props: Props): MessageFeedContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
@@ -50,6 +51,7 @@ export function useMessageFeed(props: Props): MessageFeedContext {
   const bound = useRef<[Element | null, Element | null]>([null, null])
   useEffect(() => {
     const next: [Element | null, Element | null] = [viewportRef.current, contentRef.current]
+    // 视口与内容节点都没换：句柄不用重绑
     if (next[0] === bound.current[0] && next[1] === bound.current[1])
       return
     bound.current = next

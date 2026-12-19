@@ -71,6 +71,7 @@ export interface XhQuestionFlowRootProps extends RootElementProps {
   children?: SlotChildren<QuestionFlowRootSlotProps>
 }
 
+/** 根：建立答题流程机器，经上下文分发给各子部件；子节点是函数时把进度与翻页、作答动作交给它。 */
 export function XhQuestionFlowRoot({
   questions,
   index,
@@ -97,6 +98,7 @@ export function XhQuestionFlowRoot({
   children,
   ...rest
 }: XhQuestionFlowRootProps): ReactNode {
+  // 合并全局缺省配置后建机器
   const ctx = useQuestionFlow(withXhConfig('question-flow', {
     questions,
     index,
@@ -122,6 +124,7 @@ export function XhQuestionFlowRoot({
     onSubmit,
   }) as Props)
   const { api } = ctx
+  // 自行摆放部件时用：子节点函数拿到当前题、进度状态与动作
   return (
     <QuestionFlowProvider value={ctx}>
       <div {...mergeReactProps(api.getRootProps(), rest)}>
@@ -185,6 +188,7 @@ export function XhQuestionFlowTrack({ children, ...rest }: XhQuestionFlowTrackPr
 export interface XhQuestionFlowQuestionProps extends ComponentPropsWithRef<'div'> {
   questionId: string
 }
+/** 一道题的容器：只有当前题能被读屏与键盘触达，其余题 inert。 */
 export function XhQuestionFlowQuestion({ questionId, children, ...rest }: XhQuestionFlowQuestionProps): ReactNode {
   const ctx = useQuestionFlowContext()
   return (
@@ -202,6 +206,7 @@ export function XhQuestionFlowQuestion({ questionId, children, ...rest }: XhQues
 export interface XhQuestionFlowPromptProps extends ComponentPropsWithRef<'p'> {
   questionId: string
 }
+/** 题干：既是读屏念的题目，也是选项组的可访问名。 */
 export function XhQuestionFlowPrompt({ questionId, children, ...rest }: XhQuestionFlowPromptProps): ReactNode {
   const ctx = useQuestionFlowContext()
   return (
@@ -240,6 +245,7 @@ export function XhQuestionFlowDescription({ questionId, children, ...rest }: XhQ
 export interface XhQuestionFlowGroupProps extends ComponentPropsWithRef<'div'> {
   questionId: string
 }
+/** 选项组：单选是 radiogroup、多选是 group，键盘导航都收口在这里。 */
 export function XhQuestionFlowGroup({ questionId, children, ...rest }: XhQuestionFlowGroupProps): ReactNode {
   const ctx = useQuestionFlowContext()
   return (
@@ -290,6 +296,7 @@ export interface XhQuestionFlowItemIndicatorProps extends ComponentPropsWithRef<
   questionId: string
   optionValue: string
 }
+/** 选项的记号（单选圆点 / 多选勾选格），纯装饰，不进可访问名。 */
 export function XhQuestionFlowItemIndicator({
   questionId,
   optionValue,
@@ -350,6 +357,7 @@ export function XhQuestionFlowNote({ questionId, ...rest }: XhQuestionFlowNotePr
 }
 
 export interface XhQuestionFlowFooterProps extends ComponentPropsWithRef<'div'> {}
+/** 翻页与动作钮所在的底栏。 */
 export function XhQuestionFlowFooter({ children, ...rest }: XhQuestionFlowFooterProps): ReactNode {
   const ctx = useQuestionFlowContext()
   return (
@@ -360,6 +368,7 @@ export function XhQuestionFlowFooter({ children, ...rest }: XhQuestionFlowFooter
 }
 
 export interface XhQuestionFlowPrevTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 上一题钮：首题或交卷后禁用。 */
 export function XhQuestionFlowPrevTrigger({ children, ...rest }: XhQuestionFlowPrevTriggerProps): ReactNode {
   const ctx = useQuestionFlowContext()
   return (
@@ -381,6 +390,7 @@ export function XhQuestionFlowCounter({ children, ...rest }: XhQuestionFlowCount
 }
 
 export interface XhQuestionFlowNextTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 下一题钮：末题或交卷后禁用。 */
 export function XhQuestionFlowNextTrigger({ children, ...rest }: XhQuestionFlowNextTriggerProps): ReactNode {
   const ctx = useQuestionFlowContext()
   return (
@@ -391,6 +401,7 @@ export function XhQuestionFlowNextTrigger({ children, ...rest }: XhQuestionFlowN
 }
 
 export interface XhQuestionFlowSkipTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 跳过钮：关掉 allowSkip 时整颗收起，交卷后禁用。 */
 export function XhQuestionFlowSkipTrigger({ children, ...rest }: XhQuestionFlowSkipTriggerProps): ReactNode {
   const ctx = useQuestionFlowContext()
   return (

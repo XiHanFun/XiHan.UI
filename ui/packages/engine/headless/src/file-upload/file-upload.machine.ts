@@ -33,6 +33,7 @@ export const FILE_UPLOAD_MAX_FILES = 1
 
 /** accept 归一成小写、去空的 token 列表，整串与数组两种写法在此合流。 */
 export function normalizeAccept(accept: string | string[] | undefined): string[] {
+  // 没声明 accept：不限制类型
   if (accept == null)
     return []
   const raw = Array.isArray(accept) ? accept : accept.split(',')
@@ -120,19 +121,24 @@ export function validateFiles(
   const rejected: FileUploadRejection[] = []
   let taken = Math.max(options.existingCount ?? 0, 0)
 
+  // 逐个判准入：类型、大小、作者的 validate、数量名额依次检查，任何一项不过就记下拒绝原因
   for (const file of files) {
     const reasons: FileUploadRejectCode[] = []
+    // 类型、大小上限、大小下限三项各自判断，一个文件可以同时命中多条
     if (!acceptsFile(file, options.accept))
       reasons.push('type')
     if (file.size > maxSize)
       reasons.push('size-too-large')
     if (file.size < minSize)
       reasons.push('size-too-small')
+    // 前三项都过了才问作者的 validate
     if (!reasons.length && options.validate)
       reasons.push(...customCodes(options.validate(file, { files, acceptedFiles: options.acceptedFiles ?? [] })))
+    // 名额已满：前面都过了的文件才占名额，所以超限只报给本来能收下的
     if (!reasons.length && taken >= maxFiles)
       reasons.push('too-many-files')
 
+    // 有拒绝原因：登记为被拒，不占名额
     if (reasons.length) {
       rejected.push({ file, reasons })
       continue
@@ -157,6 +163,7 @@ export function formatFileSize(bytes: number): string {
 
   let value = bytes
   let unit = 0
+  // 每满 1024 进一档，到最大单位为止
   while (unit < FILE_SIZE_UNITS.length - 1 && value >= 1024) {
     value /= 1024
     unit++
@@ -198,10 +205,12 @@ function intake(
     validate: prop('validate'),
     acceptedFiles: base,
   })
+  // 有收下的文件：接在 base 之后写回列表，并通知 onFileAccept
   if (accepted.length) {
     context.set('acceptedFiles', [...base, ...accepted])
     prop('onFileAccept')?.({ files: accepted })
   }
+  // 有被拒的文件：连同拒绝原因通知 onFileReject
   if (rejected.length)
     prop('onFileReject')?.({ files: rejected })
 }
@@ -230,6 +239,7 @@ export function fileUploadFileKey(refs: UploadActionParams['refs'], file: File):
 function fileKeyOf(refs: UploadActionParams['refs'], file: File): string {
   const ids = refs.get('fileIds')
   let id = ids.get(file)
+  // 这个文件还没有 id：发一个新的并记下
   if (!id) {
     const seq = refs.get('fileSeq')
     seq.n += 1
@@ -239,6 +249,7 @@ function fileKeyOf(refs: UploadActionParams['refs'], file: File): string {
   return id
 }
 
+/** 把一份补丁并进某个文件的传输快照；还没有快照时从 idle、进度 0 起算。 */
 function patchUpload(context: ContextFacade<FileUploadSchema>, id: string, patch: Partial<FileUploadSnapshot>): void {
   const uploads = context.get('uploads')
   const current = uploads[id] ?? { status: 'idle' as const, progress: 0 }
@@ -252,12 +263,15 @@ function patchUpload(context: ContextFacade<FileUploadSchema>, id: string, patch
 function promoteToRemote(params: UploadActionParams, file: File, record: FileUploadRemoteFile): void {
   const { context, prop, refs } = params
   const remote = context.get('remoteFiles')
+  // 已有同 id 的附件就不重复追加
   if (!remote.some(existing => existing.id === record.id))
     context.set('remoteFiles', [...remote, record])
+  // remoteFiles 受控：先记下待转入，等宿主写回含这个 id 的列表后再从本地列表移出
   if (prop('remoteFiles') !== undefined) {
     refs.get('pendingRemote').set(record.id, file)
     return
   }
+  // 非受控：直接把这个文件从本地列表移出
   context.set('acceptedFiles', context.get('acceptedFiles').filter(existing => existing !== file))
 }
 
@@ -268,6 +282,7 @@ function promoteToRemote(params: UploadActionParams, file: File, record: FileUpl
 function pumpQueue(params: UploadActionParams): void {
   const { context, refs } = params
   const uploads = context.get('uploads')
+  // 按列表顺序找排队中的文件补开传输；位子仍满时 beginUpload 会让它继续排队
   for (const file of context.get('acceptedFiles')) {
     if (uploads[fileKeyOf(refs, file)]?.status === 'queued')
       beginUpload(params, file)
@@ -282,16 +297,21 @@ function pumpQueue(params: UploadActionParams): void {
 function beginUpload(params: UploadActionParams, file: File): void {
   const { context, prop, refs } = params
   const upload = prop('upload')
+  // 没配 upload：没有传输可开
   if (!upload)
     return
   const id = fileKeyOf(refs, file)
   const controllers = refs.get('uploadControllers')
+  // 这个文件已有传输句柄：正在传
   if (controllers.has(id))
     return
   const status = context.get('uploads')[id]?.status
+  // 在传、传完、失败与已取消的不自动重开
   if (status === 'uploading' || status === 'done' || status === 'error' || status === 'canceled')
     return
+  // 在传的数量已到并发上限：记为排队，等有空位再补
   if (controllers.size >= normalizeMaxConcurrentUploads(prop('maxConcurrentUploads'))) {
+    // 已经在排队的不重复写
     if (status !== 'queued')
       patchUpload(context, id, { status: 'queued', progress: 0 })
     return
@@ -301,6 +321,7 @@ function beginUpload(params: UploadActionParams, file: File): void {
   controllers.set(id, controller)
   patchUpload(context, id, { status: 'uploading', progress: 0, url: undefined, error: undefined })
 
+  // 上报进度：传输已被中止就忽略，进度夹在 0 到 100 之间
   const onProgress = (progress: number): void => {
     if (controller.signal.aborted)
       return
@@ -313,22 +334,26 @@ function beginUpload(params: UploadActionParams, file: File): void {
     if (controllers.get(id) === controller)
       controllers.delete(id)
   }
+  // 异步调用作者的 upload：成功写 done、通知并补队列；失败写 error 并补队列；传输被中止后晚到的结果一律忽略
   Promise.resolve()
     .then(() => upload({ file, onProgress, signal: controller.signal }))
     .then((result) => {
       release()
+      // 传输已被中止（取消或文件被移出）：晚到的结果丢弃
       if (controller.signal.aborted)
         return
       const url = result?.url ?? undefined
       const remoteId = typeof result?.id === 'string' && result.id !== '' ? result.id : undefined
       patchUpload(context, id, { status: 'done', progress: 100, url })
       prop('onUploadComplete')?.(remoteId === undefined ? { file, url } : { file, url, id: remoteId })
+      // 服务端给了标识：把这个文件转成服务器已有附件
       if (remoteId !== undefined)
         promoteToRemote(params, file, { id: remoteId, name: file.name, size: file.size, type: file.type || undefined, url })
       pumpQueue(params)
     })
     .catch((error) => {
       release()
+      // 传输已被中止：晚到的失败不记
       if (controller.signal.aborted)
         return
       patchUpload(context, id, { status: 'error', error })
@@ -374,6 +399,7 @@ export const fileUploadMachine = createMachine({
     pendingRemote: new Map<string, File>(),
   }),
   initialState: () => 'idle',
+  // 监听：列表变了对齐传输；受控的远程附件写回时结清待转入；禁用或按住的删除钮离场时松开按压
   watch: ({ track, prop, context, action }) => {
     // 列表变了要对齐传输：新收下的按 autoUpload 开传，移出的中止并清快照
     track([context.dep('acceptedFiles')], () => action(['syncUploads']))
@@ -405,6 +431,7 @@ export const fileUploadMachine = createMachine({
     'PROGRESS.SETTLED': { actions: ['settleProgress'] },
   },
   states: {
+    // 静息态：没有东西悬在投放区上。dragover 且允许投放就进拖入态；没经 dragover 直接 drop 也照收，不换态
     idle: {
       on: {
         'DRAG.OVER': { guard: 'canDrop', target: 'dragging' },
@@ -412,13 +439,16 @@ export const fileUploadMachine = createMachine({
         'DROP': { guard: 'canDrop', actions: ['addFiles'] },
       },
     },
+    // 拖入态：有文件悬在投放区上。离开回静息；放下时无论收不收得下都回静息，悬停态才不会卡住
     dragging: {
       on: {
         // 不声明 dragover：声明成 target 会把状态位每帧重写一遍
         'DRAG.LEAVE': { target: 'idle' },
         // 无论收不收得下都回 idle，否则悬停态永不解除
         'DROP': [
+          // 允许投放：回静息并收下文件
           { guard: 'canDrop', target: 'idle', actions: ['addFiles'] },
+          // 不允许投放（禁用、只读或关了投放）：只回静息，不收
           { target: 'idle' },
         ],
       },
@@ -437,6 +467,7 @@ export const fileUploadMachine = createMachine({
         resetDeclaredValue(params, 'remoteFiles', 'remoteFiles', 'defaultRemoteFiles')
       },
 
+      // 记下被按住的是哪个按钮
       startPress: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'PRESS.START')
@@ -451,15 +482,18 @@ export const fileUploadMachine = createMachine({
       // 转入禁用一律松开；按住的删除钮所属文件不在列表里了（删掉、受控写回、重置）也松开
       releaseWhenInert: ({ context, prop, refs }) => {
         const pressed = context.get('pressed')
+        // 没有按着任何按钮
         if (pressed == null)
           return
         if (prop('disabled')) {
           context.set('pressed', null)
           return
         }
+        // 按住的不是删除钮：不用核对文件
         if (!pressed.startsWith('item-delete:'))
           return
         const files: FileUploadFile[] = [...context.get('remoteFiles'), ...context.get('acceptedFiles')]
+        // 按住的删除钮所属文件已不在列表里：松开
         if (!files.some(file => fileUploadPressKey(refs, file) === pressed))
           context.set('pressed', null)
       },
@@ -471,6 +505,7 @@ export const fileUploadMachine = createMachine({
         const present = new Set(files.map(file => fileKeyOf(refs, file)))
         const controllers = refs.get('uploadControllers')
         let freed = false
+        // 列表里已经没有的文件：中止它的传输并释放句柄，空出的位子稍后补给排队的
         for (const [id, controller] of controllers) {
           if (!present.has(id)) {
             controller.abort()
@@ -482,15 +517,19 @@ export const fileUploadMachine = createMachine({
         const kept: Record<string, FileUploadSnapshot> = {}
         let dropped = false
         for (const [id, snapshot] of Object.entries(uploads)) {
+          // 传输快照只留列表里还在的文件
           if (present.has(id))
             kept[id] = snapshot
           else dropped = true
         }
+        // 有被丢掉的快照才写回
         if (dropped)
           context.set('uploads', kept)
         const settled = context.get('settledProgress')
+        // 已落定的进度条标记同样只留列表里还在的
         if (Object.keys(settled).some(id => !present.has(id)))
           context.set('settledProgress', Object.fromEntries(Object.keys(settled).filter(id => present.has(id)).map(id => [id, true as const])))
+        // 自动上传（缺省开）：在列的文件都尝试开传，已在传或传完的 beginUpload 会自行跳过
         if (prop('autoUpload') ?? true) {
           for (const file of files)
             beginUpload(params, file)
@@ -500,15 +539,18 @@ export const fileUploadMachine = createMachine({
           pumpQueue(params)
       },
 
+      // 手动开传，或让失败、取消的文件重新开传
       startUpload: (params) => {
         const { context, event, refs } = params
         const e = event.current()
         if (e.type !== 'UPLOAD.START')
           return
+        // 文件不在列表里：忽略
         if (!context.get('acceptedFiles').includes(e.file))
           return
         const id = fileKeyOf(refs, e.file)
         const status = context.get('uploads')[id]?.status
+        // 已在传、传完或排着队的不重复开
         if (status === 'uploading' || status === 'done' || status === 'queued')
           return
         // 失败与取消的先归零再开：beginUpload 对这两种不自动重开
@@ -525,6 +567,7 @@ export const fileUploadMachine = createMachine({
           return
         const id = fileKeyOf(refs, e.file)
         const status = context.get('uploads')[id]?.status
+        // 只有在传或排队的才能取消
         if (status !== 'uploading' && status !== 'queued')
           return
         const controllers = refs.get('uploadControllers')
@@ -538,25 +581,31 @@ export const fileUploadMachine = createMachine({
       // 待转入的文件：宿主写回的 remoteFiles 里有它的标识就从 files 移出；文件已经不在 files 里的不再等
       settleRemotePromotions: ({ context, refs }) => {
         const pending = refs.get('pendingRemote')
+        // 没有待转入的文件
         if (pending.size === 0)
           return
         const ids = new Set(context.get('remoteFiles').map(file => file.id))
         const files = context.get('acceptedFiles')
         const leaving = new Set<File>()
+        // 看每个待转入的文件：宿主写回了它的标识就让它离开本地列表
         for (const [remoteId, file] of pending) {
+          // 文件已不在本地列表里：不再等
           if (!files.includes(file)) {
             pending.delete(remoteId)
             continue
           }
+          // 宿主写回的 remoteFiles 里已有这个标识：可以从本地列表移出
           if (ids.has(remoteId)) {
             leaving.add(file)
             pending.delete(remoteId)
           }
         }
+        // 有要移出的才写回
         if (leaving.size)
           context.set('acceptedFiles', files.filter(file => !leaving.has(file)))
       },
 
+      // 按 id 删掉一个远程附件
       deleteRemoteFile: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'REMOTE.DELETE')
@@ -564,6 +613,7 @@ export const fileUploadMachine = createMachine({
         context.set('remoteFiles', context.get('remoteFiles').filter(file => file.id !== e.id))
       },
 
+      // 整份替换列表（FILES.SET），走准入校验
       setFiles: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'FILES.SET')
@@ -571,6 +621,7 @@ export const fileUploadMachine = createMachine({
         // 整份替换，数量从零开始算
         intake(context, prop, e.files, [])
       },
+      // 追加文件（选择框、投放与粘贴共用），走准入校验
       addFiles: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type !== 'FILES.ADD' && e.type !== 'DROP' && e.type !== 'PASTE')
@@ -579,6 +630,7 @@ export const fileUploadMachine = createMachine({
         const base = normalizeMaxFiles(prop('maxFiles')) === 1 ? [] : context.get('acceptedFiles')
         intake(context, prop, e.files, base)
       },
+      // 删掉一个本地文件
       deleteFile: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'FILE.DELETE')
@@ -597,8 +649,10 @@ export const fileUploadMachine = createMachine({
         scope.getRootNode().getElementById(fileUploadHiddenInputId(scope))?.click()
       },
       markListTracked: ({ context }) => context.set('listTracked', true),
+      // 进度条淡出播完：记为落定，之后才真正藏起
       settleProgress: ({ context, event }) => {
         const e = event.current()
+        // 这个文件已不在传输快照里：忽略
         if (e.type !== 'PROGRESS.SETTLED' || !context.get('uploads')[e.id])
           return
         context.set('settledProgress', { ...context.get('settledProgress'), [e.id]: true })
@@ -610,6 +664,7 @@ export const fileUploadMachine = createMachine({
         params.action(['syncUploads'])
         return () => {
           const controllers = params.refs.get('uploadControllers')
+          // 停机：中止所有在传的传输并清空句柄
           for (const controller of controllers.values()) controller.abort()
           controllers.clear()
         }
@@ -628,18 +683,22 @@ export const fileUploadMachine = createMachine({
         const attach = (): void => {
           flush(() => {
             queueMicrotask(() => {
+              // 已停机：不再接线
               if (disposed)
                 return
               const next = scope.getById(fileUploadListId(scope))
               const initial = !mounted
               mounted = true
+              // 列表节点换了（首次挂上、重建或消失）：改盯新的节点
               if (next !== list) {
                 stop?.()
                 stop = undefined
                 list = next
+                // 有列表才接动效；挂载那一帧就在的条目直接呈现，之后挂上的按进场播
                 if (list)
                   stop = trackListMotion(list, { item: FILE_UPLOAD_ITEM_SELECTOR, initial: initial ? 'instant' : 'arrive' })
               }
+              // 第一次接上后通知机器，撤掉首帧保护
               if (!context.get('listTracked'))
                 send({ type: 'LIST.TRACKED' })
             })
@@ -660,16 +719,20 @@ export const fileUploadMachine = createMachine({
       trackProgressExit: ({ scope, context, send, track, flush }) => {
         let disposed = false
         const waiting = new Map<string, () => void>()
+        // 找出刚传完、进度条还没落定的文件，等进度条淡出播完再报落定；已离开列表的不再等
         const check = (): void => {
+          // 已停机：不再检查
           if (disposed)
             return
           const uploads = context.get('uploads')
           const settled = context.get('settledProgress')
           for (const [id, snapshot] of Object.entries(uploads)) {
+            // 没传完、已落定或已在等的跳过
             if (snapshot.status !== 'done' || settled[id] || waiting.has(id))
               continue
             waiting.set(id, () => {})
             flush(() => {
+              // 已停机，或这个文件已不再等
               if (disposed || !waiting.has(id))
                 return
               const node = scope.getById(fileUploadProgressId(scope, id))
@@ -694,6 +757,7 @@ export const fileUploadMachine = createMachine({
         track([context.dep('uploads')], check)
         return () => {
           disposed = true
+          // 停机：取消所有等待
           for (const cancel of waiting.values()) cancel()
           waiting.clear()
         }

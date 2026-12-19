@@ -27,9 +27,11 @@ const translationsCache = new WeakMap<object, HierarchyChartTranslations>()
 
 /** 合并作者给的文案；同一个覆盖对象只合并一次，管线的无障碍段才不会因为文案对象每次新建而重算。 */
 export function hierarchyTranslations(overrides: Partial<HierarchyChartTranslations> | undefined): HierarchyChartTranslations {
+  // 没有覆盖文案：用内置文案
   if (!overrides)
     return HIERARCHY_TRANSLATIONS
   let hit = translationsCache.get(overrides)
+  // 这个覆盖对象还没合并过：合并后缓存
   if (!hit) {
     hit = resolveChartTranslations(HIERARCHY_TRANSLATIONS, overrides)
     translationsCache.set(overrides, hit)
@@ -73,12 +75,14 @@ export function hierarchyModelOf(source: HierarchyModelSource): HierarchyModel {
 
 /** 节点在看得见的节点里吗（不看几何：服务端与首帧没有布局也答得上）。 */
 export function hierarchyVisible(model: HierarchyModel, ref: ChartDatumRef | null | undefined): boolean {
+  // 没有引用
   if (!ref)
     return false
   const node = model.spec.byKey.get(ref.seriesId)
   return node != null && model.derived.visibleSet.has(node)
 }
 
+/** 节点 → 数据引用：身份是节点键，序号是它在数据里的行号（嵌套数据没有行号，为 -1）。 */
 export function hierarchyRefOf(model: HierarchyModel, node: HierarchyTreeNode): ChartDatumRef {
   const meta = model.spec.meta.get(node)!
   return { seriesId: meta.key, index: meta.row }
@@ -98,6 +102,7 @@ export function hierarchyFirstRef(model: HierarchyModel): ChartDatumRef | null {
 /** 悬停、聚焦或点击到某个节点时报告的内容：数值、占上一层与占当前的根的比例。 */
 export function hierarchyDetails(model: HierarchyModel, ref: ChartDatumRef): ChartDatumDetails | null {
   const node = model.spec.byKey.get(ref.seriesId)
+  // 节点不在看得见的节点里：没有详情
   if (!node || !model.derived.visibleSet.has(node))
     return null
   const meta = model.spec.meta.get(node)!
@@ -107,10 +112,13 @@ export function hierarchyDetails(model: HierarchyModel, ref: ChartDatumRef): Cha
   const parentShare = parent && (parent.value ?? 0) > 0 ? value / parent.value! : null
   const rootShare = current && (current.value ?? 0) > 0 ? value / current.value! : null
   const formatted: Record<string, string> = { key: meta.name, value: model.formats.value(value) }
+  // 有父节点才有「上一层」的名字
   if (parent)
     formatted.parent = model.spec.meta.get(parent)!.name
+  // 上一层的值大于 0、算得出占比才写
   if (parentShare != null)
     formatted.parentShare = model.formats.share(parentShare)
+  // 当前的根的值大于 0、算得出占比才写
   if (rootShare != null)
     formatted.rootShare = model.formats.share(rootShare)
   const geometry = model.scene?.layout.byKey.get(meta.key)
@@ -137,12 +145,16 @@ export interface HierarchyActive {
 /** 激活的节点：指针优先，其次键盘，都没有时看受控的 activeKey（节点的身份）。 */
 export function hierarchyActive(model: HierarchyModel, context: Pick<ChartBaseContext, 'hover' | 'focused' | 'focusWithin' | 'dismissed' | 'activeKey'>): HierarchyActive | null {
   const source = chartActiveSource(context)
+  // 指针那一路：取悬停的节点，它必须还看得见
   if (source === 'pointer' && context.hover && hierarchyVisible(model, context.hover.ref))
     return { ref: context.hover.ref, source }
+  // 键盘那一路：取聚焦的节点
   if (source === 'keyboard' && context.focused && hierarchyVisible(model, context.focused))
     return { ref: context.focused, source }
+  // 指针与键盘都不在且没被收起：看受控的 activeKey（别的图联动过来的键）
   if (source == null && !context.dismissed && context.activeKey != null) {
     const node = model.spec.byKey.get(String(context.activeKey))
+    // 键必须指向看得见的节点
     if (node && model.derived.visibleSet.has(node))
       return { ref: hierarchyRefOf(model, node), source: 'linked' }
   }
@@ -154,6 +166,7 @@ function siblingsOf(model: HierarchyModel, node: HierarchyTreeNode): HierarchyTr
   const parent = node.parent
   const kids = (parent?.children ?? [node]).filter(n => model.derived.visibleSet.has(n))
   const layout = model.options.layout
+  // 旭日与冰柱的子节点次序就是阅读序，直接用
   if (layout !== 'treemap' && layout !== 'pack')
     return kids
   const byKey = model.scene?.layout.byKey
@@ -173,16 +186,20 @@ function siblingsOf(model: HierarchyModel, node: HierarchyTreeNode): HierarchyTr
  */
 export function hierarchyNavTarget(model: HierarchyModel, from: ChartDatumRef, intent: ChartNavIntent | 'child' | 'parent'): ChartDatumRef | null {
   const node = model.spec.byKey.get(from.seriesId)
+  // 起点不是看得见的节点：无处可走
   if (!node || !model.derived.visibleSet.has(node))
     return null
+  // 下键：进入第一个看得见的子节点，落在那一层兄弟里阅读序最前的一个
   if (intent === 'child') {
     const child = node.children?.find(n => model.derived.visibleSet.has(n))
     return child ? hierarchyRefOf(model, siblingsOf(model, child)[0]!) : null
   }
+  // 上键：回到看得见的父节点
   if (intent === 'parent')
     return node.parent && model.derived.visibleSet.has(node.parent) ? hierarchyRefOf(model, node.parent) : null
   const siblings = siblingsOf(model, node)
   const at = siblings.indexOf(node)
+  // 左右键走一个；Home / End（含翻页键）直接到同层首尾
   const target = intent === 'next'
     ? at + 1
     : intent === 'prev'
@@ -190,6 +207,7 @@ export function hierarchyNavTarget(model: HierarchyModel, from: ChartDatumRef, i
       : intent === 'first' || intent === 'page-prev'
         ? 0
         : intent === 'last' || intent === 'page-next' ? siblings.length - 1 : at
+  // 目标越界或原地不动：到头了
   if (target === at || target < 0 || target >= siblings.length)
     return null
   return hierarchyRefOf(model, siblings[target]!)
@@ -198,12 +216,15 @@ export function hierarchyNavTarget(model: HierarchyModel, from: ChartDatumRef, i
 /** 指针命中：落在哪些节点里取最深的那个；旭日图落在空洞里不算。 */
 export function hierarchyHitTest(model: HierarchyModel, x: number, y: number): ChartDatumRef | null {
   const layout = model.scene?.layout
+  // 还没算出布局（服务端或首帧）：命中不了
   if (!layout)
     return null
   let best: HierarchyNodeGeometry | null = null
+  // 在包含这个点的节点里取层最深的
   for (const g of layout.nodes) {
     const s = g.shape
     let inside = false
+    // 矩形按边界判；圆按到圆心的距离判；扇形要同时落在内外半径与起止角之间（角度从 12 点顺时针起算）
     if (s.kind === 'rect') {
       inside = x >= s.x && x <= s.x + s.width && y >= s.y && y <= s.y + s.height
     }
@@ -215,6 +236,7 @@ export function hierarchyHitTest(model: HierarchyModel, x: number, y: number): C
       const angle = (Math.atan2(x - s.cx, -(y - s.cy)) + 2 * Math.PI) % (2 * Math.PI)
       inside = r >= s.innerRadius && r <= s.outerRadius && angle >= s.startAngle && angle <= s.endAngle
     }
+    // 同时命中时取更深的层：子节点盖在容器上面
     if (inside && (!best || g.level > best.level))
       best = g
   }
@@ -232,17 +254,21 @@ const EMPTY_OVERLAY: HierarchyOverlay = Object.freeze({ over: [] })
 /** 前景层：键盘聚焦时在节点外画一圈焦点环，隔一道表面间隙；形状随节点。 */
 export function hierarchyOverlay(model: HierarchyModel, focused: { ref: ChartDatumRef, ring: boolean } | null): HierarchyOverlay {
   const layout = model.scene?.layout
+  // 没有布局或没有键盘焦点环：没有叠加层
   if (!layout || !focused?.ring)
     return EMPTY_OVERLAY
   const g = layout.byKey.get(focused.ref.seriesId)
+  // 聚焦的节点不在布局里
   if (!g)
     return EMPTY_OVERLAY
   const inset = layout.metrics.gap + 1
   const radius = layout.metrics.radius
   const s = g.shape
+  // 焦点环按节点形状向外扩一圈：矩形、圆、扇形各有各的画法
   if (s.kind === 'rect') {
     return { over: [{ kind: 'rect', key: 'focus-ring', part: 'focus-ring', x: s.x - inset, y: s.y - inset, width: s.width + inset * 2, height: s.height + inset * 2, cornerRadius: radius + inset, baseline: 'none' }] }
   }
+  // 圆画成整圈的弧
   if (s.kind === 'circle')
     return { over: [{ kind: 'arc', key: 'focus-ring', part: 'focus-ring', cx: s.cx, cy: s.cy, innerRadius: 0, outerRadius: s.r + inset, startAngle: 0, endAngle: 2 * Math.PI }] }
   const outer = s.outerRadius + inset
@@ -265,28 +291,33 @@ export function hierarchyOverlay(model: HierarchyModel, focused: { ref: ChartDat
 
 /** 提示框的内容：头部是从当前的根往下到这个节点的路径，下面是数值与两种占比。 */
 export function hierarchyTooltip(model: HierarchyModel, active: HierarchyActive | null, translations: HierarchyChartTranslations): HierarchyTooltipModel | null {
+  // 没有激活的节点：不给提示框
   if (!active)
     return null
   const details = hierarchyDetails(model, active.ref)
   const node = model.spec.byKey.get(active.ref.seriesId)
+  // 节点已不可见：不给提示框
   if (!details || !node)
     return null
   const current = model.derived.current
   const path = node.ancestors().reverse().filter(n => current == null || n.depth > current.depth).map(n => model.spec.meta.get(n)!.name)
   const rows: HierarchyTooltipModel['rows'][number][] = [{ key: 'value', name: translations.valueLabel, value: details.formatted.value ?? '' }]
+  // 占上一层的比例：上一层就是当前的根时与占根重复，不再写
   if (details.formatted.parentShare && node.parent !== current)
     rows.push({ key: 'parent', name: translations.parentShareLabel, value: details.formatted.parentShare })
+  // 占当前的根的比例
   if (details.formatted.rootShare)
     rows.push({ key: 'root', name: translations.rootShareLabel, value: details.formatted.rootShare })
   return { header: path.join(' / '), rows }
 }
 
-/** 下钻路径：从最顶层到当前的根。 */
 /** 按值着色时每一层的最大值：颜色在同一层里按它归一。键是节点在整棵树里的深度；不按值着色时为空。 */
 export function hierarchyLevelMax(model: HierarchyModel): ReadonlyMap<number, number> {
   const levelMax = new Map<number, number>()
+  // 不按值着色：没有各层最大值
   if (model.colorBy !== 'value')
     return levelMax
+  // 看得见的节点按深度记下各层的最大值
   for (const node of model.derived.visible)
     levelMax.set(node.depth, Math.max(levelMax.get(node.depth) ?? 0, node.value ?? 0))
   return levelMax
@@ -304,8 +335,10 @@ export function hierarchyLegendScales(model: HierarchyModel, translations: Hiera
   }))
 }
 
+/** 下钻路径：从最顶层到当前的根，最顶层的键是 null，当前的根标 current。 */
 export function hierarchyPath(model: HierarchyModel): HierarchyPathItem[] {
   const current = model.derived.current
+  // 还没有数据：没有路径
   if (!current)
     return []
   return current.ancestors().reverse().map((node) => {

@@ -38,8 +38,10 @@ export function toVisualEnvironmentAttrs(state: VisualEnvironmentState): VisualE
 /** 幂等投影八轴；一次 set 的所有轴在一次同步提交里落到同一个 scope。 */
 export function applyVisualEnvironmentAttrs(el: Element, state: VisualEnvironmentState): void {
   const attrs = toVisualEnvironmentAttrs(state)
+  // 八个轴逐个写到元素上
   for (const name of VISUAL_ENVIRONMENT_ATTRIBUTES) {
     const value = attrs[name]
+    // 值已经一致就不写，避免无谓触发属性观察者
     if (el.getAttribute(name) !== value)
       el.setAttribute(name, value)
   }
@@ -65,7 +67,9 @@ export function toThemeAttrs(state: ThemeState): ThemeAttrs {
 /** 旧的五轴 DOM helper 保持五轴边界，不覆盖局部 motion / transparency / material。 */
 export function applyThemeAttrs(el: Element, state: ThemeState): void {
   const attrs = toThemeAttrs(state)
+  // 只写五轴的属性
   for (const [name, value] of Object.entries(attrs)) {
+    // 值已经一致就不写
     if (el.getAttribute(name) !== value)
       el.setAttribute(name, value)
   }

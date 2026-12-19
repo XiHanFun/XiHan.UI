@@ -48,6 +48,7 @@ export function useFieldsetPartPresence(ctx: FieldsetContext, part: FieldsetPart
   const { registerPart } = ctx
   useIsomorphicLayoutEffect(() => {
     const next = present()
+    // 该在场而还没登记：登记；不该在场却已登记：撤销
     if (next && !release.current) {
       release.current = registerPart(part)
     }

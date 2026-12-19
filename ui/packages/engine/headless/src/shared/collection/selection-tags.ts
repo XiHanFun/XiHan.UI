@@ -42,12 +42,14 @@ export function trackSelectionTagMotion(options: {
   let waitingKit: (() => void) | undefined
   options.flush(() => {
     queueMicrotask(() => {
+      // 已卸载，或没有标签行（单选或作者没写）：不接
       if (disposed || !options.list())
         return
       waitingKit = whenOverlayKit((kit) => {
         waitingKit = undefined
         // 等的这段时间标签行可能换过节点：接到时再取一次
         const list = options.list()
+        // 等待期间已卸载，或标签行已不在：不接
         if (disposed || !list)
           return
         stop = kit.trackListMotion(list, { item: SELECTION_TAG_SELECTOR })
@@ -138,7 +140,9 @@ export function connectSelectionTags<T extends PropTypes>(
         closable: true,
         open: true,
         translations: { close: options.deleteItem(labelOf(key)) },
+        // 值标签的关闭钮就是删除钮：受控 open 下按它只发 onOpenChange，这里据此摘掉这一项
         onOpenChange: ({ open }) => {
+          // 变成关闭才是点了关闭钮，通知宿主摘掉这个值
           if (!open)
             options.onDelete(key)
         },

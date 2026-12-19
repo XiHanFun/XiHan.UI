@@ -29,7 +29,9 @@ export function hasNamingContent(element: Element): boolean {
       ? NodeFilter.FILTER_REJECT
       : NodeFilter.FILTER_ACCEPT,
   })
+  // 逐个看没被隐藏的节点（隐藏的子树已在 walker 里整棵拒绝）
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    // 文字节点：去掉首尾空白后非空就算有内容；元素节点则看它有没有带名字的属性
     if (node.nodeType === Node.TEXT_NODE) {
       if ((node.textContent ?? '').trim() !== '')
         return true

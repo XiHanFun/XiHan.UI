@@ -123,8 +123,10 @@ export function isCommandMenuSeparator(entry: DesignerCommandMenuEntry): entry i
 
 /** 查一条命令的形状：panel 与 menu 只能给一个，两者都没给就必须有 run。不合时抛 TypeError。 */
 export function assertCommandShape(command: Pick<DesignerCommand<never>, 'id' | 'run' | 'panel' | 'menu'>): void {
+  // 弹层命令与菜单命令互斥，不能同时给
   if (command.panel !== undefined && command.menu !== undefined)
     throw new TypeError(`[xh] 命令 ${command.id} 同时给了 panel 与 menu，一条命令只能是弹层命令或菜单命令之一`)
+  // 既不是弹层也不是菜单，就是普通命令，必须有 run
   if (command.panel === undefined && command.menu === undefined && command.run === undefined)
     throw new TypeError(`[xh] 命令 ${command.id} 没有 run：普通命令必须给 run，弹层命令给 panel，菜单命令给 menu`)
 }
@@ -279,21 +281,28 @@ export function mergeExtensions<E extends { readonly id: string }>(
   spaces: ExtensionKeySpaces<E> = {},
 ): readonly E[] {
   const list = [...builtins, ...extensions]
+  // 登记 key 归哪个扩展；已被别的扩展占了就报重名，space 是命名空间名（用于报错）
   const claim = (owners: Map<string, string>, space: string, key: string, id: string): void => {
     const previous = owners.get(key)
+    // key 已被占：报出名字与先后两个扩展的 id
     if (previous !== undefined)
       throw new DesignerExtensionError(space, key, [previous, id])
     owners.set(key, id)
   }
+  // 第一步：扩展自己的 id 不能重名，同时检查每条命令的形状
   const ids = new Map<string, string>()
   for (const extension of list) {
     claim(ids, 'extension', extension.id, extension.id)
     for (const command of (extension as AnyExtension).commands ?? [])
       assertCommandShape(command)
   }
+  // 命名空间表：内置的基础表加上调用方追加的
   const all: ExtensionKeySpaces<E> = { ...BASE_SPACES as ExtensionKeySpaces<E>, ...spaces }
+  // 第二步：每个命名空间各自查重名
   for (const [space, keysOf] of Object.entries(all)) {
+    // control 空间预先占上内建的编辑方式，扩展不能再用这些名字
     const owners = new Map<string, string>(space === 'control' ? BUILTIN_CONTROL_KINDS.map(kind => [kind, 'builtin']) : [])
+    // 内置在前、传入的在后，先到先得，后来者撞名就报错
     for (const extension of list) {
       for (const key of keysOf(extension))
         claim(owners, space, key, extension.id)
@@ -328,8 +337,10 @@ export function findImporter<I extends Pick<DesignerImporter<never, unknown>, 'a
   importers: readonly I[],
   sources: readonly DesignerImportSource[],
 ): { readonly importer: I, readonly source: DesignerImportSource } | undefined {
+  // 来源按先后顺序，先到的来源先被询问
   for (const source of sources) {
     const importer = importers.find(item => item.accepts(source))
+    // 这个来源有导入器接得下：连同来源一起返回
     if (importer !== undefined)
       return { importer, source }
   }
@@ -356,10 +367,13 @@ export function runExtensionRules<Doc, RuleCtx>(
   context: RuleCtx,
 ): SchemaIssue[] {
   const issues: SchemaIssue[] = []
+  // 按扩展顺序逐个扩展跑规则
   for (const extension of extensions) {
     const prefix = `${extensionIssuePrefix(extension.id)}.`
+    // 扩展可以没有规则
     for (const rule of extension.rules ?? []) {
       for (const issue of rule(document, context)) {
+        // 问题码必须以本扩展 id 末段加点开头，否则不同扩展的问题码可能撞车
         if (!issue.code.startsWith(prefix))
           throw new TypeError(`[xh] 扩展 ${extension.id} 的规则给出的问题码 ${issue.code} 要以 ${prefix} 开头`)
         issues.push(issue)
@@ -392,29 +406,37 @@ export interface ExtensionHostOptions<E, Ctx> {
   readonly context: Ctx | (() => Ctx)
 }
 
+/** 创建扩展宿主：assign 合并并装上扩展（执行 setup），dispose 撤掉全部；list 是当前生效的扩展。 */
 export function createExtensionHost<E extends { readonly id: string, readonly setup?: (context: Ctx) => (() => void) | void }, Ctx>(
   options: ExtensionHostOptions<E, Ctx>,
 ): ExtensionHost<E> {
   const builtins = options.builtins ?? []
+  // setup 的上下文可以是固定对象，也可以是每次现取的函数
   const contextOf = (): Ctx => (typeof options.context === 'function' ? (options.context as () => Ctx)() : options.context)
   let list: readonly E[] = []
+  // 每个已装上的扩展 setup 返回的清理函数（没有就是 undefined）
   const cleanups = new Map<E, (() => void) | undefined>()
+  // 撤掉一个扩展：先把它从登记里去掉，再调用它的清理函数
   const teardown = (extension: E): void => {
     const cleanup = cleanups.get(extension)
     cleanups.delete(extension)
     cleanup?.()
   }
   return {
+    // 当前生效的扩展列表，内置在前
     get list() {
       return list
     },
+    // 换一批扩展：合并校验 → 撤掉不再存在的 → 装上新来的 → 更新列表
     assign(extensions) {
       const next = mergeExtensions(builtins, extensions, options.spaces)
       const kept = new Set(next)
+      // 旧列表里不在新列表中的扩展：清理掉
       for (const extension of list) {
         if (!kept.has(extension))
           teardown(extension)
       }
+      // 新列表里还没装过的扩展：执行 setup；已装过的沿用，不重复 setup
       for (const extension of next) {
         if (!cleanups.has(extension))
           cleanups.set(extension, extension.setup?.(contextOf()) ?? undefined)
@@ -422,6 +444,7 @@ export function createExtensionHost<E extends { readonly id: string, readonly se
       list = next
       return list
     },
+    // 全部撤掉：按安装的相反顺序清理，再清空列表
     dispose() {
       for (const extension of [...list].reverse())
         teardown(extension)
@@ -451,15 +474,15 @@ export function commandShortcuts(command: Pick<DesignerCommand<never>, 'shortcut
   return [...(command.shortcut === undefined ? [] : [command.shortcut]), ...(command.alternateShortcuts ?? [])]
 }
 
-/**
- * 找出这次按键命中的命令：快捷键或第二快捷键恰好命中、此刻可用、并且有 run 的那一条；没有时为 undefined。
- * platform 由调用方测出（detectKbdPlatform）。没给 run 的弹层命令与菜单命令不由快捷键触发。
- */
 /** 这条命令此刻存不存在：没写 visible 总是存在。 */
 export function commandVisible<Ctx>(command: Pick<DesignerCommand<Ctx>, 'visible'>, context: Ctx): boolean {
   return command.visible?.(context) ?? true
 }
 
+/**
+ * 找出这次按键命中的命令：按顺序取第一条快捷键或第二快捷键恰好命中、此刻可用、并且有 run 的；没有时为 undefined。
+ * platform 由调用方测出（detectKbdPlatform）。没给 run 的弹层命令与菜单命令不由快捷键触发。
+ */
 export function commandForShortcut<Ctx>(
   commands: Iterable<DesignerCommand<Ctx>>,
   event: HotkeyEvent,
@@ -467,6 +490,7 @@ export function commandForShortcut<Ctx>(
   platform: KbdPlatform,
 ): (DesignerCommand<Ctx> & { readonly run: (context: Ctx) => void }) | undefined {
   for (const command of commands) {
+    // 命中需同时满足：是普通命令（有 run）、快捷键匹配当前平台、当前可见、没被 enabled 判为禁用
     if (command.run !== undefined && commandShortcuts(command).some(keys => matchesHotkey(event, keys, platform)) && commandVisible(command, context) && (command.enabled?.(context) ?? true))
       return command as DesignerCommand<Ctx> & { readonly run: (context: Ctx) => void }
   }
@@ -478,9 +502,11 @@ export const EXTENSION_DATA_KEY = 'extensions'
 
 /** 读对象上某个扩展的数据；没有或不是对象时为 undefined。 */
 export function getExtensionData(object: JsonValue | undefined, id: string): JsonObject | undefined {
+  // 传入的不是对象：没有扩展数据
   if (!isPlainObject(object))
     return undefined
   const all = object[EXTENSION_DATA_KEY]
+  // extensions 字段不是对象：同样当作没有
   if (!isPlainObject(all))
     return undefined
   const data = Object.hasOwn(all, id) ? all[id] : undefined
@@ -500,9 +526,11 @@ export function setExtensionData(id: string, data: JsonObject | undefined, base:
 
 /** 检查对象上的扩展数据：有就必须是对象，每个扩展的数据也必须是对象，里面不看。path 是对象自己的路径。 */
 export function checkExtensionData(object: JsonValue | undefined, path: JsonPath = []): SchemaIssue[] {
+  // 没有扩展数据字段：没什么可查
   if (!isPlainObject(object) || !Object.hasOwn(object, EXTENSION_DATA_KEY))
     return []
   const all = object[EXTENSION_DATA_KEY]
+  // extensions 本身不是对象：问题落在它这一层
   if (!isPlainObject(all))
     return [{ code: 'invalid-type', path: [...path, EXTENSION_DATA_KEY] }]
   return Object.entries(all)

@@ -58,8 +58,10 @@ function renderDefs(api: PieChartApi): ReactNode {
 /** 一个场景标记画成 SVG 元素；文字标记带文字。 */
 function renderMark(api: PieChartApi, mark: ChartMark): ReactNode {
   const props = { ...api.getMarkProps(mark), key: mark.key }
+  // 分组标记：画成 g，递归画子标记
   if (mark.kind === 'group')
     return createElement('g', props, mark.children.map(child => renderMark(api, child)))
+  // 文字标记：画成 text
   if (mark.kind === 'text')
     return createElement('text', props, mark.text)
   return createElement('path', props)
@@ -68,6 +70,7 @@ function renderMark(api: PieChartApi, mark: ChartMark): ReactNode {
 /** 缺省的提示框内容：头部是扇区名，下面是数值与占比；「其他」另列出被合并的各项。 */
 function TooltipContent({ api }: { api: PieChartApi }): ReactNode {
   const tooltip = api.tooltip
+  // 没有激活的扇区：不出提示框内容
   if (!tooltip)
     return null
   return (
@@ -258,6 +261,7 @@ export interface XhPieChartRootProps extends Omit<ComponentPropsWithRef<'figure'
   children?: SlotChildren<PieChartRootSlotProps>
 }
 
+/** 根部件：把 props 交给 usePieChart 建机器并分发给子部件；没写 children 时铺标题、图例、视口（绘图区、中心、空态）与提示框，最后追加给读屏的摘要与数据表。 */
 export function XhPieChartRoot({
   data,
   nameField,

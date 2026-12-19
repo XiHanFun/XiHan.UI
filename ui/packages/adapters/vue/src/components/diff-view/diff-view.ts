@@ -45,6 +45,7 @@ export const XhDiffViewRoot = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: DiffViewRootSlotProps) => VNode[]
   }>,
+  // 建机器并把展开 / 评论请求转成事件，注入上下文后渲染根节点，状态经默认插槽交出
   setup(props, { slots, emit }) {
     const ctx = useDiffView(withXhConfig('diff-view', props) as Props, (details) => {
       emit('expanded-value-change', details)
@@ -67,6 +68,7 @@ export const XhDiffViewRoot = defineComponent({
 
 export const XhDiffViewHeader = defineComponent({
   name: 'XhDiffViewHeader',
+  // 渲染头部节点；是否在场由挂载 / 卸载时的计数告诉机器
   setup(_, { slots }) {
     const ctx = useDiffViewContext()
     // 渲出来了才登记：表格的 aria-labelledby 只在这个节点真在场时才指过来
@@ -93,6 +95,7 @@ export const XhDiffViewSummary = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: { count: number }) => VNode[]
   }>,
+  // 渲染增删统计位：数字取自模型统计，没有插槽时写 +N / −N
   setup(props, { slots }) {
     const ctx = useDiffViewContext()
     return () => {
@@ -109,6 +112,7 @@ export const XhDiffViewSummary = defineComponent({
 
 export const XhDiffViewViewport = defineComponent({
   name: 'XhDiffViewViewport',
+  // 渲染视口容器，包着表体并承担滚动
   setup(_, { slots }) {
     const ctx = useDiffViewContext()
     // 唯一的 Tab 停靠点，横纵滚动交给浏览器
@@ -123,6 +127,7 @@ export const XhDiffViewBody = defineComponent({
     default?: () => VNode[]
     comment?: (props: DiffViewCommentRequestDetails) => VNode[]
   }>,
+  // 渲染表体：按模型的行序铺折叠格与代码行，默认插槽的内容排在最后
   setup(_, { slots }) {
     const ctx = useDiffViewContext()
     // 行是模型算出来的派生结构，作者写不出 N 行，由组件铺
@@ -131,6 +136,7 @@ export const XhDiffViewBody = defineComponent({
       const sides = diffViewSides(api.view)
       return h('div', api.getBodyProps(), [
         ...api.rows.map((row) => {
+          // 折叠格：渲染成一行占位，里面一颗展开钮，点开露出被折起的上下文行
           if (row.kind === 'gap') {
             const gapId = row.gapId!
             return h('div', { ...api.getGapProps({ gapId }), key: `gap:${gapId}` }, [
@@ -185,6 +191,7 @@ function renderTokens(api: DiffViewApi, tokens: readonly CodeToken[]): VNode[] {
 /** 一格的正文：计算了词级差异时先按片段包一层，否则整行按记号铺设；都没有时为一个文本节点。 */
 function renderCell(api: DiffViewApi, rowIndex: number, side: DiffSide): VNode[] {
   const segments = api.cellSegments({ rowIndex, side })
+  // 算了词级差异：按片段分别包一层，变更的片段由 data-change 着色
   if (segments.length > 0) {
     return segments.map((segment, i) => h(
       'span',
@@ -193,6 +200,7 @@ function renderCell(api: DiffViewApi, rowIndex: number, side: DiffSide): VNode[]
     ))
   }
   const tokens = api.cellTokens({ rowIndex, side })
+  // 没有着色记号：整行写成一段文本；这一侧是空侧（并排视图里没有内容的那边）则什么也不渲
   if (tokens.length === 0) {
     const text = api.cellText({ rowIndex, side })
     return text === undefined ? [] : [h('span', text)]
@@ -202,6 +210,7 @@ function renderCell(api: DiffViewApi, rowIndex: number, side: DiffSide): VNode[]
 
 export const XhDiffViewEmpty = defineComponent({
   name: 'XhDiffViewEmpty',
+  // 渲染无变更时的占位，显隐由 connect 的 hidden 决定
   setup(_, { slots }) {
     const ctx = useDiffViewContext()
     return () => h('div', ctx.api.value.getEmptyProps(), slots.default?.())
@@ -219,6 +228,7 @@ export const XhDiffViewTruncation = defineComponent({
   slots: Object as SlotsType<{
     default?: (props: { count: number }) => VNode[]
   }>,
+  // 渲染截断提示条：没有截断时由 connect 带 hidden，文字缺省取语言包，也可被插槽替换
   setup(_, { slots }) {
     const ctx = useDiffViewContext()
     return () => {

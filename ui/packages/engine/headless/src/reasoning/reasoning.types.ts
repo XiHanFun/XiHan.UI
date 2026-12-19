@@ -67,6 +67,7 @@ export interface ReasoningTranslations {
 
 /** 由两个时刻计算时长；任一缺席、或倒序，都无法计算。 */
 export function reasoningDuration(startTime?: number, endTime?: number): number | undefined {
+  // 任一时刻缺席都算不出时长
   if (startTime === undefined || endTime === undefined)
     return undefined
   const ms = endTime - startTime

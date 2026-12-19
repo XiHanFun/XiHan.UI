@@ -68,6 +68,7 @@ export const drawerMachine = createMachine({
       defaultValue: params.prop('defaultPanelSize') ?? null,
       // 通知挂在 cell 上：受控时 set 不写内部值，只有这条能把意图送出去
       onChange: (panelSize) => {
+        // 只通知有具体厚度的变化
         if (panelSize != null)
           params.prop('onPanelSizeChange')?.({ panelSize })
       },
@@ -76,6 +77,7 @@ export const drawerMachine = createMachine({
   }),
   states: {
     ...base.states,
+    // 沿用对话框的 open 状态，再加上改尺的四个事件：开始、方向键推一步、推到边界、量一次厚度
     open: {
       ...base.states!.open,
       on: {
@@ -105,6 +107,7 @@ export const drawerMachine = createMachine({
         if (e.type !== 'RESIZE.START')
           return
         const content = refs.get('getContentEl')()
+        // 面板节点还没挂上：无从量起
         if (!content)
           return
         const geometry = measure(content, prop('placement') ?? 'right', scope.getWin(), prop('minPanelSize'), prop('maxPanelSize'))
@@ -148,6 +151,7 @@ export const drawerMachine = createMachine({
           return
         const geometry = measure(content, prop('placement') ?? 'right', scope.getWin(), prop('minPanelSize'), prop('maxPanelSize'))
         const delta = geometry.axis === 'x' ? e.dx : e.dy
+        // 没有位移：不写
         if (delta === 0)
           return
         const next = Math.round(clampToBounds((context.get('panelSize') ?? geometry.size) + geometry.sign * delta, geometry.min, geometry.max))
@@ -165,8 +169,10 @@ export const drawerMachine = createMachine({
         context.set('panelSize', next)
         context.set('measuredPanelSize', next)
       },
+      // 得焦时量一次当前厚度，供把手的 aria-valuenow 用
       measurePanel: ({ context, prop, refs, scope }) => {
         const content = refs.get('getContentEl')()
+        // 面板在场才量
         if (content)
           context.set('measuredPanelSize', measure(content, prop('placement') ?? 'right', scope.getWin(), prop('minPanelSize'), prop('maxPanelSize')).size)
       },

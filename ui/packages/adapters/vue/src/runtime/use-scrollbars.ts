@@ -60,6 +60,7 @@ interface Bar {
 
 const DEFAULT_AXES: readonly Orientation[] = ['vertical']
 
+/** 建一套自绘滚动条：每条轴一台滚动条机器，返回渲染函数与重新测量函数。 */
 export function useScrollbars(options: ScrollbarsOptions): ScrollbarsHandle {
   const axes = options.axes ?? DEFAULT_AXES
   const scope = options.scope ?? createScope(null, createVueIdGenerator())
@@ -71,6 +72,7 @@ export function useScrollbars(options: ScrollbarsOptions): ScrollbarsHandle {
   /** 两条轴都在场：各自在末端让出交叉口一格。先读 built，轴建齐时依赖它的计算才会失效重算。 */
   const both = (): boolean => built.value === axes.length && scrollbarsShareCorner(bars.map(bar => bar.service), axes.length, toValue(options.props))
 
+  // 每条轴各建一台机器与一对节点引用；建完一条 built 加一，让「两条轴都在场」的判断失效重算
   for (const axis of axes) {
     const rootRef = ref<HTMLElement | null>(null)
     const trackRef = ref<HTMLElement | null>(null)
@@ -116,6 +118,7 @@ export function useScrollbars(options: ScrollbarsOptions): ScrollbarsHandle {
       }, [h('div', bar.api.value.getThumbProps())]),
       ...corner(bar),
     ])),
+    // 重新测量各条轴的轨道与滑块
     measure: () => {
       for (const bar of bars) bar.api.value.measure()
     },

@@ -40,8 +40,10 @@ export function controlledOpenGuards<S extends ControlledOpenStateSchema>(): Rec
  */
 export function controlledOpenSync<S extends ControlledOpenStateSchema>(): Record<'syncOpen', ActionFn<S>> {
   return {
+    // 受控回写：宿主给了布尔 open 就发 CONTROLLED.OPEN / CONTROLLED.CLOSE，让机器与之对齐
     syncOpen: ({ prop, send }) => {
       const open = prop('open')
+      // open 是 undefined（非受控）：不管
       if (open === undefined)
         return
       send({ type: open ? 'CONTROLLED.OPEN' : 'CONTROLLED.CLOSE' } as S['event'])
