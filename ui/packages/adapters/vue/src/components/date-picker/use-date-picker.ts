@@ -30,7 +30,7 @@ export interface DatePickerContext {
    */
   labelCount: Ref<number>
   api: ComputedRef<DatePickerApi>
-  /** 四台状态机的句柄，供部件上报 DOM 侧的事实。 */
+  /** 三台状态机的句柄，供部件上报 DOM 侧的事实。 */
   services: DatePickerServices
   controlRef: Ref<HTMLElement | null>
   positionerRef: Ref<HTMLElement | null>

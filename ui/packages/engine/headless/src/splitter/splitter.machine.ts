@@ -136,7 +136,7 @@ export const splitterMachine = createMachine({
       },
       /**
        * 带下标的事件一律先过这里，后面几个动作直接读 activeIndex，不再碰事件上的原值。
-       * 分界线比面板少一条，因此夹在 [0, 面板数 - 2]。
+       * 分界线比面板少一条，条数按面板数减一给，下标因此夹在 [0, 面板数 - 2]。
        */
       setActiveIndex: ({ context, event }) => {
         const e = event.current()

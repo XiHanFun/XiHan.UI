@@ -31,7 +31,7 @@ export interface DatePickerContext extends OverlayWiring {
    * 首帧（含服务端直出）还没登记，不写这条引用。
    */
   registerLabel: () => () => void
-  /** 四台状态机的句柄，供部件上报 DOM 侧的事实。 */
+  /** 三台状态机的句柄，供部件上报 DOM 侧的事实。 */
   services: DatePickerServices
   api: DatePickerApi
   /** 表单重置的锚点：接在根节点上。 */

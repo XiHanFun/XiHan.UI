@@ -31,7 +31,7 @@ export function pullOf(dx: number, dy: number, radius: number): { x: number, y: 
 }
 
 /**
- * 拉扯向量 → transform：先朝指向挪，再沿指向拉长、垂直方向压扁（体积守恒，压扁不低于 squash）。
+ * 拉扯向量 → transform：先朝指向挪，再沿指向拉长、垂直方向压扁，看上去像体积没变；压扁不低于 squash。
  * 沿任意方向缩放写成「转到指向 → 缩放 → 转回来」。向量为零时返回 null（撤掉形变）。
  */
 export function deformTransform(pull: { x: number, y: number }, radius: number, squash: number): string | null {
