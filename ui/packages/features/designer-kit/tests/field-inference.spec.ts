@@ -1,5 +1,6 @@
 // 推断字段树：从 JSON 样例推断（类型、日期、图片地址、列表合并、空值与混合类型、深度与样本上限、键名），
 // 从 JSON Schema 推断（格式、$ref、循环与外部引用、allOf、oneOf / anyOf、字典、元组、注解），以及把导入的字段并进现有字段。
+import type { JsonObject } from '@xihan-ui/core/json'
 import type { DataField } from '../src'
 import type { FieldInferenceResult } from '../src/field-inference'
 import { describe, expect, it } from 'vitest'
@@ -176,6 +177,18 @@ describe('dataFieldsFromJsonSchema', () => {
     ])
     expect(Object.fromEntries(result.annotations)).toEqual({ a: { nullable: true }, b: { nullable: true }, c: { nullable: true } })
     expect(notesOf(result)).toEqual(['all-null ["c"]'])
+  })
+
+  it('联合的几支各有必填：只有每一支都必填的才算必填，节点自己写的照算', () => {
+    const branch = (name: string): JsonObject => ({ type: 'object', properties: { kind: { type: 'string' }, [name]: { type: 'string' } }, required: ['kind', name] })
+    const result = dataFieldsFromJsonSchema({ type: 'object', properties: {
+      pay: { type: 'object', properties: { amount: { type: 'number' } }, required: ['amount'], oneOf: [branch('card'), branch('iban')] },
+      // 各支只写 required：约束的是外面这个对象「至少给一个」，哪个都不是必填
+      contact: { type: 'object', properties: { phone: { type: 'string' }, email: { type: 'string' } }, anyOf: [{ required: ['phone'] }, { required: ['email'] }] },
+    } })
+    expect(result.fields.map(f => f.children?.map(c => c.name))).toEqual([['amount', 'kind', 'card', 'iban'], ['phone', 'email']])
+    expect(Object.fromEntries(result.annotations)).toEqual({ 'pay.amount': { required: true }, 'pay.kind': { required: true } })
+    expect(notesOf(result)).toEqual(['union ["pay"]', 'union ["contact"]'])
   })
 
   it('allOf 合并各支，anyOf 全是对象时取并集，其余取第一支，都记 union', () => {

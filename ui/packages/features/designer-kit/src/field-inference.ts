@@ -40,7 +40,7 @@ export interface FieldInferenceOptions {
  * - sample-limit：数组项超出上限（params.limit、params.count），后面的没看；
  * - unresolved-ref：外部或找不到的 $ref，按文本；
  * - circular-ref：循环引用，第二次出现时截断；
- * - union：oneOf / anyOf 合并了几支（params.count），全是对象时取并集，否则取第一支；
+ * - union：oneOf / anyOf 合并了几支（params.count），全是对象时属性取并集、每一支都必填的才算必填，否则取第一支；
  * - dictionary：只有 additionalProperties / patternProperties 的对象，不展开；
  * - tuple：按位置给出元素的数组，取第一项。
  */
@@ -436,7 +436,12 @@ function mergeProperties(target: Record<string, unknown>, source: SchemaNode, ov
   }
   target.properties = merged
   if (Array.isArray(source.required))
-    target.required = [...new Set([...(Array.isArray(target.required) ? target.required as unknown[] : []), ...source.required as unknown[]])]
+    target.required = [...new Set([...requiredNames(target), ...requiredNames(source)])]
+}
+
+/** 节点上写的必填名单；没写或写得不对时为空 */
+function requiredNames(node: SchemaNode): readonly unknown[] {
+  return Array.isArray(node.required) ? node.required : []
 }
 
 /** 显式写了 object，或没写 type 但有 properties */
@@ -517,11 +522,15 @@ function resolveSchema(value: unknown, refs: readonly string[], context: SchemaC
       }
       // 还剩多个分支：记一条联合提示
       note(context.collector, 'union', path, { count: kept.length })
-      // 全是对象分支：属性取并集（同名属性以先出现的分支为准），required 取并集
-      if (kept.every(variant => isObjectSchema(variant.node))) {
+      // 全是对象分支：属性取并集（同名属性以先出现的分支为准）。节点自己就是对象时，没写 type 的分支（常见的是只写 required）
+      // 约束的是这个对象，也算对象分支
+      if (kept.every(variant => isObjectSchema(variant.node) || (isObjectSchema(rest) && variant.node.type === undefined))) {
         const merged: Record<string, unknown> = { ...rest, type: 'object' }
         for (const variant of kept)
-          mergeProperties(merged, variant.node, false)
+          mergeProperties(merged, withoutKeys(variant.node, ['required']), false)
+        // 数据只落在其中一支上：每一支都必填的才必填，再加上节点自己写的
+        const shared = requiredNames(kept[0]!.node).filter(name => kept.every(variant => requiredNames(variant.node).includes(name)))
+        merged.required = [...new Set([...requiredNames(rest), ...shared])]
         node = merged
       }
       else {
@@ -593,7 +602,7 @@ function scalarOf(node: SchemaNode, type: string): { readonly type: FilterValueT
 
 /** 把 object 节点的 properties 按顺序转成子字段 */
 function schemaChildren(node: SchemaNode, refs: readonly string[], path: JsonPath, context: SchemaContext): DataField[] {
-  const required = new Set(Array.isArray(node.required) ? node.required as unknown[] : [])
+  const required = new Set(requiredNames(node))
   const children: DataField[] = []
   // 按 properties 的书写顺序处理
   for (const [name, child] of Object.entries(asNode(node.properties))) {
