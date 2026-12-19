@@ -44,18 +44,18 @@ describe('把条目滚进浮层里的列表', () => {
     expect(list.scrollTop).toBe(420)
   })
 
-  it('在视野上方：顶边对齐', () => {
+  it('从开头就看得见：停在开头，上次滚到的位置不算数', () => {
     const { floating, list, item } = fixture(40)
     list.scrollTop = 300
     revealInOverlay(floating, item)
-    expect(list.scrollTop).toBe(40)
+    expect(list.scrollTop).toBe(0)
   })
 
-  it('已经看得见：不动', () => {
+  it('落点与上次滚到哪无关：每次打开都一样', () => {
     const { floating, list, item } = fixture(340)
     list.scrollTop = 300
     revealInOverlay(floating, item)
-    expect(list.scrollTop).toBe(300)
+    expect(list.scrollTop).toBe(260)
   })
 
   it('比列表还高：露出开头', () => {
@@ -88,6 +88,7 @@ describe('浮层落位后露出锚点条目', () => {
   function track() {
     const pending: (() => void)[] = []
     let report: (result: PositionResult) => void = () => {}
+    let reanchor: (() => void) | null = null
     const { floating, list, item } = fixture(500)
     const stop = trackOverlayPosition({
       engine: {
@@ -101,11 +102,12 @@ describe('浮层落位后露出锚点条目', () => {
       getFloating: () => floating,
       options: () => ({}),
       onResult: () => {},
+      onSchedule: schedule => void (reanchor = schedule),
       reveal: el => revealInOverlay(el, item),
     })!
     const flush = (): void => pending.splice(0).forEach(fn => fn())
     flush()
-    return { list, stop, flush, report: () => report({ x: 0, y: 0, placement: 'bottom', hidden: false }) }
+    return { list, stop, flush, reanchor: () => reanchor?.(), report: () => report({ x: 0, y: 0, placement: 'bottom', hidden: false }) }
   }
 
   it('引擎回报之后、宿主提交了限高才滚', () => {
@@ -125,6 +127,18 @@ describe('浮层落位后露出锚点条目', () => {
     t.report()
     t.flush()
     expect(t.list.scrollTop).toBe(0)
+  })
+
+  it('换了锚点重挂：再露出一次', () => {
+    const t = track()
+    t.report()
+    t.flush()
+    t.list.scrollTop = 0
+    t.reanchor()
+    t.flush()
+    t.report()
+    t.flush()
+    expect(t.list.scrollTop).toBe(420)
   })
 
   it('等的途中已收起：不动', () => {

@@ -12,8 +12,8 @@
 function scrollerOf(item: HTMLElement, floating: HTMLElement): HTMLElement | null {
   // 从条目往外逐层找，走出浮层即止
   for (let el = item.parentElement; el && floating.contains(el); el = el.parentElement) {
-    // 内容超出且样式允许滚动才算，光是 overflow: hidden 的裁切层不算
-    if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(el.ownerDocument.defaultView?.getComputedStyle(el).overflowY ?? ''))
+    // 内容超出且样式允许滚动才算，光是 overflow: hidden 的裁切层不算；量得出高度就一定有窗口
+    if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(el.ownerDocument.defaultView!.getComputedStyle(el).overflowY))
       return el
   }
   return null
@@ -26,18 +26,19 @@ function scrollerOf(item: HTMLElement, floating: HTMLElement): HTMLElement | nul
  */
 function topWithin(item: HTMLElement, scroller: HTMLElement): number {
   let top = 0
-  let node: HTMLElement | null = item
-  // 逐层走定位祖先，直到滚动面或走出它
-  while (node && node !== scroller && scroller.contains(node)) {
+  let node = item
+  // 逐层走定位祖先，直到滚动面或走出它（走到头是 null，contains 同样判否）
+  while (node !== scroller && scroller.contains(node)) {
     top += node.offsetTop
-    node = node.offsetParent as HTMLElement | null
+    node = node.offsetParent as HTMLElement
   }
   // 滚动面自己不是定位祖先：上面量到的是相对它外面那一层的，减去滚动面自己的位置
   return node === scroller ? top : top - scroller.offsetTop - scroller.clientTop
 }
 
 /**
- * 把条目滚进它所在的列表，已经看得见就不动；比列表还高时露出开头。只滚浮层之内最近的那层。
+ * 把条目滚进它所在的列表：从头看起，露得出它就停在开头，露不出就滚到刚好露全；比列表还高时露出开头。
+ * 不管列表上次滚到哪：收起再打开，浏览器会把旧位置原样放回来。只滚浮层之内最近的那层。
  * 条目为空（没有锚点，或它还没挂上）时什么也不做。
  */
 export function revealInOverlay(floating: HTMLElement, item: HTMLElement | null | undefined): void {
@@ -45,12 +46,6 @@ export function revealInOverlay(floating: HTMLElement, item: HTMLElement | null 
   // 没有条目，或列表没超出高度：不用滚
   if (!scroller)
     return
-  const top = topWithin(item, scroller)
-  const lowest = top + item.offsetHeight - scroller.clientHeight
-  // 在视野上方，或比列表还高：顶边对齐
-  if (top < scroller.scrollTop || lowest > top)
-    scroller.scrollTop = top
-  // 在视野下方：底边对齐
-  else if (lowest > scroller.scrollTop)
-    scroller.scrollTop = lowest
+  // 刚好露全它的滚动量：不越过它的顶边（比列表还高），也不小于 0（开头就看得见）
+  scroller.scrollTop = Math.max(0, topWithin(item, scroller) + Math.min(0, item.offsetHeight - scroller.clientHeight))
 }

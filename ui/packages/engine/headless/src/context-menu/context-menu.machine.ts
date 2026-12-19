@@ -7,7 +7,7 @@ import type { ActionFn, VirtualAnchor } from '@xihan-ui/core'
 import type { MenuAnchorPort } from '../shared/collection/menu-machine'
 import type { ContextMenuFocusIntent, ContextMenuPoint, ContextMenuSchema } from './context-menu.types'
 import { DIAGNOSTIC_CODES, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
-import { menuAnchorEl, menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs, pickMenuAnchor, repickMenuAnchor } from '../shared/collection/menu-machine'
+import { menuAnchorEl, menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs, pickMenuAnchor, repickMenuAnchor, revealMenuAnchor } from '../shared/collection/menu-machine'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened } from '../shared/disclosure/disclosure-mount'
 import { retainPointerRest } from '../shared/dom/pointer-rest'
@@ -306,7 +306,7 @@ export const contextMenuMachine = createMachine({
         }
       },
       // 定位全程在 effect 里：引擎订阅的返回值即 cleanup，位置结果写进 context 供 connect 读。
-      trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({
+      trackPosition: ({ refs, prop, context, state, flush }) => trackOverlayPosition({
         // 无引擎时不定位，其余照常
         engine: refs.get('position'),
         flush,
@@ -346,6 +346,8 @@ export const contextMenuMachine = createMachine({
           size: true,
         }),
         onResult: result => context.set('position', result),
+        // 打开后露出落焦的那一条，没有就从头看起
+        reveal: floating => revealMenuAnchor(anchorPort({ refs, context, state, flush }), floating),
       }),
       // Layer、DismissableLayer 与 FocusScope 共用 Presence 生命周期；退场中仍占栈顶但不再响应关闭。
       trackLayer: ({ refs, context, send, flush, scope, state, track }) => {

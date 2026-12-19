@@ -7,7 +7,7 @@ import type { ActionFn, HoverIntentTracker, Placement } from '@xihan-ui/core'
 import type { MenuAnchorPort } from '../shared/collection/menu-machine'
 import type { MenuFocusIntent, MenuSchema } from './menu.types'
 import { DIAGNOSTIC_CODES, reportDiagnostic, setup, trackHoverIntent } from '@xihan-ui/core'
-import { menuAnchorEl, menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs, pickMenuAnchor, repickMenuAnchor } from '../shared/collection/menu-machine'
+import { menuAnchorEl, menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs, pickMenuAnchor, repickMenuAnchor, revealMenuAnchor } from '../shared/collection/menu-machine'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened } from '../shared/disclosure/disclosure-mount'
 import { pointerAtRest, retainPointerRest } from '../shared/dom/pointer-rest'
@@ -242,7 +242,7 @@ export const menuMachine = createMachine({
         }
       },
       // 挂载定位引擎，结果写进 context 供 connect 读
-      trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({
+      trackPosition: ({ refs, prop, context, state, flush }) => trackOverlayPosition({
         // 无引擎时不定位
         engine: refs.get('position'),
         flush,
@@ -275,6 +275,8 @@ export const menuMachine = createMachine({
           size: true,
         }),
         onResult: result => context.set('position', result),
+        // 打开后露出落焦的那一条，没有就从头看起
+        reveal: floating => revealMenuAnchor(anchorPort({ refs, context, state, flush }), floating),
       }),
       // 外部锚点上的 aria-haspopup / aria-expanded / aria-controls：展开期间写上，收起或换锚点时还原
       trackAnchorAria: ({ prop, state, scope, track }) => trackExternalAnchorAria({

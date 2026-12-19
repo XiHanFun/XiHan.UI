@@ -12,6 +12,7 @@ import type { MenuFrameSchema } from './menu-frame'
 import { createTypeahead, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { openedCell } from '../disclosure/disclosure-mount'
 import { openAtMount, openedAtMountCell } from '../overlay/opened-at-mount'
+import { revealInOverlay } from '../overlay/reveal-item'
 import { sameArray } from './array'
 import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from './menu-choice'
 
@@ -252,6 +253,11 @@ export function menuAnchorEl(port: Pick<MenuAnchorPort, 'content' | 'itemQuery' 
   if (!content || anchor == null)
     return null
   return queryItems(content, port.itemQuery).find(el => itemValue(el) === anchor) ?? null
+}
+
+/** 打开时把锚点条目露出来；没有锚点（指针打开的右键菜单）时露出第一条，也就是从头看起，不停在上次滚到的位置。 */
+export function revealMenuAnchor(port: Pick<MenuAnchorPort, 'content' | 'itemQuery' | 'get'>, floating: HTMLElement): void {
+  revealInOverlay(floating, menuAnchorEl(port) ?? queryItems(port.content(), port.itemQuery)[0])
 }
 
 /** 从指定一端找第一个可停留条目写成锚点，禁用项跳过；一条都停不了时锚点清空，内容还没挂上时不动。 */

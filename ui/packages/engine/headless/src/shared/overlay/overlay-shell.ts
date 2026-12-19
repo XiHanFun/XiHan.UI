@@ -82,7 +82,7 @@ export interface OverlayPositionOptions {
   onResult: (result: PositionResult) => void
   /**
    * 露出锚点条目（高亮或已选的那一条），传入浮层节点，一般交给 revealInOverlay。
-   * 只在这次展开第一次落位后调一次：那时列表高度才是最终的；之后滚到哪儿归用户。
+   * 每挂一轮（打开、换了锚点、换了一张菜单）只在第一次落位后调一次：那时列表高度才是最终的；之后滚到哪儿归用户。
    */
   reveal?: (floating: HTMLElement) => void
   /**
@@ -114,8 +114,6 @@ export function trackOverlayPosition(o: OverlayPositionOptions): Cleanup | undef
   let stop: (() => void) | undefined
   let queued = false
   let disposed = false
-  // 还没做的那一次露出；做过就清掉，组件没要时从一开始就没有
-  let reveal = o.reveal
 
   // 挂定位：先撤旧订阅，再取浮层与锚点节点，两者都在才交给引擎跟随
   const attach = (): void => {
@@ -133,11 +131,13 @@ export function trackOverlayPosition(o: OverlayPositionOptions): Cleanup | undef
     // 锚点还没就位
     if (!anchor)
       return
+    // 这一轮还没做的露出；做过就清掉，组件没要时从一开始就没有
+    let reveal = o.reveal
     stop = engine.attach(anchor, floating, o.options(), (result) => {
       o.onResult(result)
-      // 第一次落位：等宿主把坐标与限高写进 DOM 再露出锚点条目，等的途中收起了就算了
       const run = reveal
       reveal = undefined
+      // 这一轮第一次落位：等宿主把坐标与限高写进 DOM 再露出锚点条目，等的途中收起了就算了
       if (run)
         o.flush(() => !disposed && run(floating))
     })

@@ -14,7 +14,7 @@ import {
   queryItems,
   setup,
 } from '@xihan-ui/core'
-import { menuAnchorEl, menuChoiceContext, menuLayerRelease, menuMachineActions, menuMachineGuards, pickMenuAnchor, repickMenuAnchor } from '../shared/collection/menu-machine'
+import { menuAnchorEl, menuChoiceContext, menuLayerRelease, menuMachineActions, menuMachineGuards, pickMenuAnchor, repickMenuAnchor, revealMenuAnchor } from '../shared/collection/menu-machine'
 import { clearOpenedAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -444,7 +444,7 @@ export const menubarMachine = createMachine({
     },
     effects: {
       /** 挂载定位引擎，结果写进 context 供 connect 读；换项时由 reanchor 撤旧订阅后重挂。 */
-      trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({
+      trackPosition: ({ refs, prop, context, state, flush }) => trackOverlayPosition({
         // 无引擎时不定位
         engine: refs.get('position'),
         flush,
@@ -471,6 +471,8 @@ export const menubarMachine = createMachine({
             context.set('handoffValue', null)
           }
         },
+        // 打开或换张后露出落焦的那一条，没有就从头看起
+        reveal: floating => revealMenuAnchor(anchorPort({ refs, context, state, flush }), floating),
       }),
       // 一排菜单共用 Layer，但最终关闭只等待当前 owner 的 Presence；切换菜单不重建行为层。
       trackLayer: ({ refs, context, send, flush, scope, state, track }) => {
