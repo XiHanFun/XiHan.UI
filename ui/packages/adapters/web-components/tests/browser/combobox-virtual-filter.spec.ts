@@ -1,7 +1,8 @@
 // 虚拟化的组合框滚下去之后再打字：列表回到第一条匹配，不停在上一批候选滚到的位置。
 // 滚动位置只有真实布局量得出来：候选变少时浏览器会把滚动量夹到新的末端。
 import type { VirtualizerItemState } from '@xihan-ui/headless'
-import type { XhComboboxElement, XhVirtualizerElement } from '../../src'
+import type { XhComboboxElement } from '../../src/elements/combobox'
+import type { XhVirtualizerElement } from '../../src/elements/virtualizer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { defineXhElements } from '../../src/define'
@@ -66,7 +67,7 @@ async function mount(): Promise<HTMLInputElement> {
       return shell
     }))
     virtualizer.requestUpdate()
-    combobox.virtualizer = virtualizer.collectionVirtualizer
+    combobox.virtualizer = virtualizer.collectionVirtualizer ?? undefined
     combobox.requestUpdate()
   }
   document.body.append(host)
