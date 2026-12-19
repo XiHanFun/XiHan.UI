@@ -7,6 +7,7 @@ import type { ContextFacade, Params, PropFn } from '@xihan-ui/core'
 import type { TransferItem, TransferPressedKey, TransferSchema, TransferSide } from './transfer.types'
 import { applySelection, resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
 import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
+import { scrollResultsToStart } from '../shared/collection/results-scroll'
 import {
   transferCheckedValues,
   transferClampPage,
@@ -159,7 +160,7 @@ export const transferMachine = createMachine({
         'GROUP.TOGGLE_ALL': { actions: ['toggleGroup'] },
         'ITEMS.MOVE': { actions: ['moveItems'] },
         'LIST.TRACKED': { actions: ['markListTracked'] },
-        'SEARCH.SET': { actions: ['setQuery'] },
+        'SEARCH.SET': { actions: ['setQuery', 'scrollToFirstResult'] },
         'PAGE.SET': { actions: ['setPage'] },
         'ITEM.FOCUS': { actions: ['setFocusedValue'] },
         'LIST.BLUR': { actions: ['clearFocusedValue'] },
@@ -370,6 +371,24 @@ export const transferMachine = createMachine({
         // 搜到的是另一批条目，停在原来的页码上多半是空页：回到第 1 页
         context.set(transferPageKey(e.side), 1)
         // 不动焦点锚点：搜索把它藏起来时连接层会把锚点投影成 null，清空搜索后焦点还回得到原处
+      },
+
+      /** 某一侧的检索词变了：等新条目提交后这一侧滚回开头，另一侧不动。 */
+      scrollToFirstResult: (params) => {
+        const { prop, scope, event, flush } = params
+        const e = event.current()
+        if (e.type !== 'SEARCH.SET')
+          return
+        flush(() => {
+          const virtualizer = prop('virtualizers')?.[e.side]
+          // 虚拟滚动的一侧：滚动面在虚拟器手里；一条都没匹配时没有可滚到的
+          if (virtualizer) {
+            if (filteredOn(params, e.side).length > 0)
+              virtualizer.scrollToIndex(0, { align: 'start' })
+            return
+          }
+          scrollResultsToStart(scope.getById(scope.partId('transfer', `${e.side}-list`)))
+        })
       },
 
       // 翻到某一侧的指定页，夹回页数之内

@@ -582,6 +582,35 @@ describe('连接层：roving tabindex 与焦点', () => {
     expect(h.item('source', 'durian').getAttribute('aria-setsize')).toBe('4')
   })
 
+  it('搜索之后这一侧滚回第一条，另一侧不动', async () => {
+    const h = mount({ searchable: true, defaultValue: ['durian'] })
+    h.side('source').list.scrollTop = 120
+    h.side('target').list.scrollTop = 80
+    typeIn(h.side('source').search, 'a')
+    await vi.waitFor(() => expect(h.side('source').list.scrollTop).toBe(0))
+    expect(h.side('target').list.scrollTop).toBe(80)
+  })
+
+  it('虚拟化的一侧搜索之后由虚拟器滚回第一条；一条都没匹配时不滚', async () => {
+    const scrollToIndex = vi.fn()
+    let count = ITEMS.length
+    const bridge = { scrollToIndex, focusIndex: vi.fn(), getRenderedItemRoots: () => [], getViewportElement: () => null }
+    const h = mount({
+      searchable: true,
+      virtualizers: {
+        source: { ...bridge, get count() { return count } },
+      },
+    })
+    count = 1
+    typeIn(h.side('source').search, 'ch')
+    await vi.waitFor(() => expect(scrollToIndex).toHaveBeenCalledTimes(1))
+    expect(scrollToIndex).toHaveBeenLastCalledWith(0, { align: 'start' })
+    count = 0
+    typeIn(h.side('source').search, 'zzz')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(scrollToIndex).toHaveBeenCalledTimes(1)
+  })
+
   it('方向键不跨侧：左栏走到尽头也不会跑到右栏去', () => {
     const h = mount({ defaultValue: ['cherry', 'durian'] })
     h.side('source').list.focus()

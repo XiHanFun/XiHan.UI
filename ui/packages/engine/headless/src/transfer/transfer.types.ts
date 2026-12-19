@@ -231,6 +231,7 @@ export interface TransferSchema extends MachineSchema {
     | 'toggleGroup'
     | 'moveItems'
     | 'setQuery'
+    | 'scrollToFirstResult'
     | 'setPage'
     | 'clampPages'
     | 'setFocusedValue'
