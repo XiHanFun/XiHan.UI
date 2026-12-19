@@ -2,7 +2,7 @@
 // 数据驱动模式的列筛选形态：single 是单选型菜单，选完即收起、再选已选的那一项撤掉；custom 的列头上筛选那一格
 // 放 filter 插槽的内容，插槽参数里有这一列的筛选值与写回方法；远程模式下写回只发事件，表体照 data 原样铺。
 import type { TableFilterSlotData } from '@xihan-ui/headless'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import { XhTableRoot } from '../src'
 
@@ -88,8 +88,10 @@ describe('单选筛选（filterMode 为 single）', () => {
 
   it('列头的菜单是单选项：选一项即收起并筛，换一项替换，再选已选的那一项撤掉', async () => {
     const m = mount({ columns: [{ id: 'name', label: '姓名', filterMode: 'single', filterOptions: [{ value: '赵一' }, { value: '钱二' }] }] })
-    await settle()
     const trigger = (): HTMLElement => m.host.querySelector<HTMLElement>('[data-part="column-header"] [data-scope="menu"][data-part="trigger"]')!
+    // 筛选菜单是用到才加载的单独一块，加载要多久不一定：等触发器出来再点
+    await vi.waitFor(() => expect(trigger()).not.toBeNull())
+    await settle()
     trigger().click()
     await settle()
     expect(option('赵一').getAttribute('role')).toBe('menuitemradio')
