@@ -408,7 +408,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
     current = null
   }
 
-  // 统一换行后逐行解析：diff 头开新文件，--- / +++ 记路径，@@ 开新 hunk，其余按首字符记成行
+  // 统一换行后逐行解析：diff 头开新文件（没有 diff 头时由 --- 行开），--- / +++ 记路径，@@ 开新 hunk，其余按首字符记成行
   for (const raw of patch.replace(/\r\n?/g, '\n').split('\n')) {
     // 当前 hunk 头声明的行数，两侧各自还有没有没取到的。没取够的那一侧，--- / +++ 开头的是内容行
     // （被删的「-- x」、新增的「++ x」），不是路径
@@ -420,11 +420,14 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
       current = { hunks: [] }
       continue
     }
-    // 旧路径行：没有 diff 头的单文件补丁也从这里补建文件，同时结束上一个 hunk
+    // 旧路径行：先结束上一个 hunk。当前文件已经有 hunk，说明补丁没有 diff 头、这里是下一个文件，
+    // 收掉上一个；没有文件时（包括刚收掉的）补建一个
     if (!oldPending && raw.startsWith('--- ')) {
+      closeHunk()
+      if (current && current.hunks.length > 0)
+        closeFile()
       if (!current)
         current = { hunks: [] }
-      closeHunk()
       current.oldPath = raw.slice(4).trim()
       continue
     }

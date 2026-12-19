@@ -148,6 +148,30 @@ describe('parseUnifiedPatch', () => {
     expect(parseUnifiedPatch(two)).toHaveLength(2)
   })
 
+  it('没有 diff 头的多文件补丁：遇到下一个文件的路径行就另起一份模型', () => {
+    const models = parseUnifiedPatch([
+      '--- a/1.ts',
+      '+++ b/1.ts',
+      '@@ -1 +1 @@',
+      '-a',
+      '+b',
+      '--- a/2.ts',
+      '+++ b/2.ts',
+      '@@ -1 +1 @@',
+      '-c',
+      '+d',
+      '@@ -9 +9 @@',
+      '-e',
+      '+f',
+      '',
+    ].join('\n'))
+    expect(models.map(m => [m.oldPath, m.newPath, m.hunks.length])).toEqual([
+      ['a/1.ts', 'b/1.ts', 1],
+      ['a/2.ts', 'b/2.ts', 2],
+    ])
+    expect(models[0]!.hunks[0]!.lines.map(l => `${l.change}:${l.text}`)).toEqual(['removed:a', 'added:b'])
+  })
+
   it('「没有行尾换行」那一行不是内容行', () => {
     const withMarker = `${patch}\n\\ No newline at end of file`
     const lines = parseUnifiedPatch(withMarker)[0]!.hunks[0]!.lines
