@@ -4,6 +4,7 @@
  */
 
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
+import type { VirtualizerSnapshot } from './virtualizer.sizing'
 import type { CollectionVirtualizer, CollectionVirtualizerFocusOptions, VirtualizerApi, VirtualizerCore, VirtualizerSchema } from './virtualizer.types'
 import { dataAttr, focusItem } from '@xihan-ui/core'
 import { virtualizerAnatomy } from './virtualizer.anatomy'
@@ -16,6 +17,25 @@ import {
 
 const parts = virtualizerAnatomy.build()
 
+/**
+ * 把窗口裁进当前的条目总数。总数变少时，有的框架会先按新数据渲染一遍、机器随后才重算窗口，
+ * 那一遍读到的仍是旧窗口；不裁的话作者按下标取数据会取到 undefined。
+ */
+function clipToCount(snapshot: VirtualizerSnapshot, count: number): VirtualizerSnapshot {
+  // 没有越界的条目：原样交出，引用不变
+  if (snapshot.items.every(item => item.index < count))
+    return snapshot
+  const { startIndex, endIndex } = snapshot
+  // 可视区还有一部分落在新列表里，就只收末端；整个落在外面则没有区间
+  const visible = startIndex != null && endIndex != null && startIndex < count
+  return {
+    items: snapshot.items.filter(item => item.index < count),
+    totalSize: snapshot.totalSize,
+    startIndex: visible ? startIndex : null,
+    endIndex: visible ? Math.min(endIndex, count - 1) : null,
+  }
+}
+
 /** 把虚拟化机器的状态投影成 root、viewport、content、item 的属性，并提供滚动、量尺寸与聚焦条目的命令式方法。 */
 export function connectVirtualizer<T extends PropTypes>(
   service: Service<VirtualizerSchema>,
@@ -23,7 +43,7 @@ export function connectVirtualizer<T extends PropTypes>(
 ): VirtualizerApi<T> {
   const { state, prop, context, refs, send, scope } = service
 
-  const snapshot = context.get('snapshot')
+  const snapshot = clipToCount(context.get('snapshot'), prop('count') ?? 0)
   const orientation = prop('orientation') ?? 'vertical'
   const horizontal = orientation === 'horizontal'
   const lanes = resolveVirtualizerLanes(prop('lanes'))

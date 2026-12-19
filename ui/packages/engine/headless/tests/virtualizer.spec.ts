@@ -321,6 +321,27 @@ function itemProps(r: Rig, index: number): Dict {
 const LIST: Props = { count: 1000, estimateSize: 30 }
 
 describe('区间与总尺寸', () => {
+  it('条目总数已变少、窗口还没重算的那一拍：不交出越界的条目', async () => {
+    const r = rig(LIST)
+    await settle()
+    r.scroll(300)
+    expect(indexes(r)).toContain(13)
+    // React 先用新的 props 渲染一遍，机器随后才重算窗口：这一遍读到的就是新总数配旧窗口
+    const renderWith = (count: number): VirtualizerApi => connectVirtualizer(
+      Object.create(r.service, { prop: { value: (key: keyof Props) => key === 'count' ? count : r.service.prop(key) } }) as Service<VirtualizerSchema>,
+      normalizeProps,
+    )
+    const partial = renderWith(12)
+    expect(partial.virtualItems.map(item => item.index)).toEqual([5, 6, 7, 8, 9, 10, 11])
+    expect([partial.startIndex, partial.endIndex]).toEqual([10, 11])
+    // 窗口整个落在新列表之外
+    const none = renderWith(3)
+    expect(none.virtualItems).toEqual([])
+    expect([none.startIndex, none.endIndex]).toEqual([null, null])
+    // 总数没变少：窗口原样交出，引用不变
+    expect(renderWith(1000).virtualItems).toBe(r.api().virtualItems)
+  })
+
   it('给定 count / estimateSize / 视口尺寸，算出可视区间与总长', async () => {
     const r = rig(LIST)
     await settle()
