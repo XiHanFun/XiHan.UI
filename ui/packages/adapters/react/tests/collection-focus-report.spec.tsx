@@ -132,6 +132,22 @@ describe('tree 的焦点落点如实上报', () => {
     expect(nodes[1]!.getAttribute('data-value')).toBe('dom')
     expect(nodes[1]!.getAttribute('tabindex')).toBe('0')
   })
+
+  it('虚拟滚动把持有焦点的行滚出窗口：容器重新兜底进 Tab 序列', async () => {
+    const virtualizer = { count: 3, scrollToIndex: () => {}, focusIndex: () => {}, getRenderedItemRoots: () => [], getViewportElement: () => null }
+    const tree = (values: readonly string[]): ReactNode => (
+      <XhTreeRoot collection={TREE_COLLECTION} virtualizer={virtualizer}>
+        <XhTreeTree>{values.map(value => <XhTreeItem key={value} value={value}>{value}</XhTreeItem>)}</XhTreeTree>
+      </XhTreeRoot>
+    )
+    await mount(tree(['index', 'license']))
+    await focus(parts('tree', 'item')[1]!)
+    expect(parts('tree', 'tree')[0]!.getAttribute('tabindex')).toBe('-1')
+
+    await rerender(tree(['dom']))
+    expect(document.activeElement).toBe(document.body)
+    expect(parts('tree', 'tree')[0]!.getAttribute('tabindex')).toBe('0')
+  })
 })
 
 const TRANSFER_COLLECTION = [

@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { XhTabsContent, XhTabsList, XhTabsRoot, XhTabsTrigger } from '../src'
+import { XhTabsContent, XhTabsList, XhTabsRoot, XhTabsTrigger, XhTreeItem, XhTreeRoot, XhTreeTree } from '../src'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -94,5 +94,29 @@ describe('xhTabs 焦点条目卸载', () => {
     expect(document.activeElement).toBe(trigger('two'))
 
     unmount()
+  })
+})
+
+// 虚拟滚动把焦点行滚出窗口：DOM 焦点掉回 body，树得重新给出 Tab 入口
+describe('xhTree 虚拟滚动滚走焦点行', () => {
+  it('焦点行离开窗口后，树本体重新进 Tab 序列', async () => {
+    const collection = ['a', 'b', 'c', 'd'].map(value => ({ value, label: value }))
+    const virtualizer = { count: 4, scrollToIndex: () => {}, focusIndex: () => {}, getRenderedItemRoots: () => [], getViewportElement: () => null }
+    const rendered = ref(['a', 'b'])
+    const wrapper = mount(defineComponent({
+      setup: () => () => h(XhTreeRoot, { collection, virtualizer }, () => h(XhTreeTree, null, () =>
+        rendered.value.map(value => h(XhTreeItem, { key: value, value }, () => value)))),
+    }), { attachTo: document.body })
+    const tree = document.body.querySelector<HTMLElement>('[role="tree"]')!
+    document.body.querySelector<HTMLElement>('[role="treeitem"][data-value="b"]')!.focus()
+    await nextTick()
+    expect(tree.getAttribute('tabindex')).toBe('-1')
+
+    rendered.value = ['c', 'd']
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(document.body)
+    expect(tree.getAttribute('tabindex')).toBe('0')
+    wrapper.unmount()
   })
 })

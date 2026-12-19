@@ -60,9 +60,8 @@ function reportNodeFocus(ctx: TreeContext, el: Ref<HTMLElement | null>, value: (
     // 整组一起卸载时根部件先停机，此刻送事件会在 dev 下抛
     if (service.getStatus() !== 'Started')
       return
-    if (service.prop('virtualizer'))
-      return
-    // 按「本节点当下正持有焦点」判定，不按 value 比对
+    // 按「本节点当下正持有焦点」判定，不按 value 比对。虚拟滚动把焦点行滚出窗口也走这里：
+    // 焦点已经掉回 body，不报的话整棵树没有 Tab 停靠点
     if (el.value && service.scope.getActiveElement() === el.value)
       service.send({ type: 'TREE.BLUR' })
   })

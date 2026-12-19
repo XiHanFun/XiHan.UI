@@ -295,7 +295,7 @@ export class XhTreeElement extends XhElement {
    * 整棵树零个 Tab 停靠点，键盘用户再也进不来。这里替 DOM 把焦点离场如实上报。
    */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
-    const { context, getStatus, send } = this.ctrl.service
+    const { context, getStatus, scope, send } = this.ctrl.service
     // 宿主断开时机器已停机，此刻无焦点可言（送事件还会在 dev 下抛）
     if (getStatus() !== 'Started')
       return
@@ -303,8 +303,8 @@ export class XhTreeElement extends XhElement {
     // 没有焦点锚点：无需上报
     if (focusedValue == null)
       return
-    // 虚拟化时节点会被回收，离场不代表焦点离开：不上报
-    if (this.virtualizer)
+    // 焦点还在树里：虚拟滚动重铺窗口时，同值的新节点已经接住焦点，走的只是旧节点
+    if (this.getPart('tree')?.contains(scope.getActiveElement()))
       return
     // data-value 只写在 item 与 branch 上，行内的文本与标记离场不会误判；
     // 只有走的正是持有锚点的那个节点才报，否则删任一无关节点都会清掉方向键起点

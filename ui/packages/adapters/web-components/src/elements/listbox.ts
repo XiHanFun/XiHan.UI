@@ -205,7 +205,7 @@ export class XhListboxElement<V = string> extends XhElement {
    * 整组零个 Tab 停靠点，键盘用户再也进不来。这里替 DOM 把焦点离场如实上报。
    */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
-    const { context, getStatus, send } = this.ctrl.service
+    const { context, getStatus, scope, send } = this.ctrl.service
     // 宿主断开时机器已停机，此刻无焦点可言（送事件还会在 dev 下抛）
     if (getStatus() !== 'Started')
       return
@@ -213,8 +213,8 @@ export class XhListboxElement<V = string> extends XhElement {
     // 没有焦点锚点：无焦点可报
     if (focusedValue == null)
       return
-    // 锚点是键：与机器里编过的 collection 比
-    if (this.virtualizer && this.ctrl.service.prop('collection')?.some(node => node.value === focusedValue))
+    // 焦点还在列表里：虚拟滚动重铺窗口时，同值的新节点已经接住焦点，走的只是旧节点
+    if (this.getPart('content')?.contains(scope.getActiveElement()))
       return
     // data-value 只写在 item 上，条目内的文本与标记离场不会误判；
     // 只有走的正是持有锚点的那个条目才报，否则删任一无关条目都会清掉方向键起点

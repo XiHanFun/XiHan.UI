@@ -255,17 +255,19 @@ export class XhTransferElement extends XhElement {
    * 这一侧零个 Tab 停靠点，键盘用户再也进不来。这里替 DOM 把焦点离场如实上报。
    */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
-    const { context, getStatus, send } = this.ctrl.service
+    const { context, getStatus, scope, send } = this.ctrl.service
     // 宿主断开时机器已停机，此刻无焦点可言（送事件还会在 dev 下抛）
     if (getStatus() !== 'Started')
       return
+    const active = scope.getActiveElement()
     for (const side of SIDES) {
       const focused = context.get(transferFocusKey(side))
       // 这一侧没有焦点锚点：无需上报
       if (focused == null)
         continue
-      // 虚拟化的一侧条目会被回收，离场不代表焦点离开：不上报
-      if (this.virtualizers?.[side])
+      // 焦点还在这一侧的列表里：虚拟滚动重铺窗口时，同值的新节点已经接住焦点，走的只是旧节点
+      const panel = this.getPart(`${side}-panel`)
+      if (panel && this.partsIn(panel, 'list').some(list => list.contains(active)))
         continue
       // data-value 只写在 item 上，条目内的文本与勾选标记离场不会误判；
       // 再比一次 data-side，另一侧那份同值节点离场才不会把本侧的锚点清掉

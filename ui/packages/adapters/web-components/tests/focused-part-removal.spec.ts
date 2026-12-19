@@ -123,3 +123,47 @@ describe('xh-tabs 焦点条目离场', () => {
     to.remove()
   })
 })
+
+// 虚拟滚动的窗口由作者铺条目：滚走焦点行时 DOM 焦点掉回 body，列表得重新给出 Tab 入口；
+// 重铺窗口时同值的新节点已经接住焦点的，锚点要留着
+describe('虚拟滚动滚走焦点行', () => {
+  const collection = ['a', 'b', 'c', 'd'].map(value => ({ value, label: value }))
+  const virtualizer = { count: 4, scrollToIndex: () => {}, focusIndex: () => {}, getRenderedItemRoots: () => [], getViewportElement: () => null }
+  const cases = [
+    { tag: 'xh-tree', list: 'tree', wrap: (inner: string) => inner, wire: { virtualizer } },
+    { tag: 'xh-listbox', list: 'content', wrap: (inner: string) => inner, wire: { virtualizer } },
+    { tag: 'xh-transfer', list: 'list', wrap: (inner: string) => `<div data-xh-part="source-panel">${inner}</div>`, wire: { virtualizers: { source: virtualizer } } },
+  ]
+
+  it.each(cases)('$tag', async ({ tag, list, wrap, wire }) => {
+    const el = document.createElement(tag) as Updatable
+    el.innerHTML = `<div data-xh-part="root">${wrap(`<div data-xh-part="${list}"></div>`)}</div>`
+    Object.assign(el, { collection, ...wire })
+    const box = el.querySelector<HTMLElement>(`[data-xh-part="${list}"]`)!
+    // 每次都新建节点：作者整窗重铺的写法
+    const render = (values: readonly string[]): void => {
+      box.innerHTML = values.map(value => `<div data-xh-part="item" value="${value}">${value}</div>`).join('')
+    }
+    const item = (value: string): HTMLElement => box.querySelector<HTMLElement>(`[value="${value}"]`)!
+    render(['a', 'b'])
+    document.body.append(el)
+    await settle(el)
+    item('b').focus()
+    await settle(el)
+    expect(box.getAttribute('tabindex')).toBe('-1')
+
+    render(['b', 'c'])
+    item('b').setAttribute('tabindex', '-1')
+    item('b').focus()
+    await settle(el)
+    expect(document.activeElement).toBe(item('b'))
+    expect(item('b').getAttribute('tabindex')).toBe('0')
+    expect(box.getAttribute('tabindex')).toBe('-1')
+
+    render(['c', 'd'])
+    await settle(el)
+    expect(document.activeElement).toBe(document.body)
+    expect(box.getAttribute('tabindex')).toBe('0')
+    el.remove()
+  })
+})

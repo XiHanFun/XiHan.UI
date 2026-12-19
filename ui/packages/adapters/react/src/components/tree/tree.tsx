@@ -73,9 +73,7 @@ function useNodeFocusReport(
     // 整棵树一起卸载时根部件先停机，此刻送事件会在 dev 下抛
     if (service.getStatus() !== 'Started')
       return
-    // 虚拟化时节点会被回收复用，离场不代表焦点离开：不上报
-    if (service.prop('virtualizer'))
-      return
+    // 虚拟滚动把焦点行滚出窗口也走这里：焦点已经掉回 body，不报的话整棵树没有 Tab 停靠点
     if (el.current && service.scope.getActiveElement() === el.current)
       service.send({ type: 'TREE.BLUR' })
   }, [service, el])
