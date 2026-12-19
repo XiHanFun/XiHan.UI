@@ -33,6 +33,7 @@ import {
 import { columnsColorDomain } from './cartesian-chart.columns-domain'
 import { columnsKeyNumber } from './cartesian-chart.columns-layout'
 import { columnsAnchorAt, columnsKeyAt, columnsPositionOf } from './cartesian-chart.columns-scene'
+import { columnsHasAt } from './cartesian-chart.columns-view'
 import { cartesianDatumId, colorPosition } from './cartesian-chart.marks'
 import { cartesianKeyId } from './cartesian-chart.normalize'
 import { cartesianProbesOf } from './cartesian-chart.probe'
@@ -223,7 +224,7 @@ export function cartesianRefAt(model: CartesianModel, seriesId: string, position
   // 列式数据：这一位有值才给引用，index 是整列里的行号
   if (columns) {
     const c = columnsSeriesOf(columns, seriesId)
-    return c && position >= 0 && position < columns.length && Number.isFinite(c.y[position] as number) ? { seriesId, index: columns.start + position } : null
+    return c && position >= 0 && position < columns.length && columnsHasAt(c, position) ? { seriesId, index: columns.start + position } : null
   }
   const s = seriesOf(model, seriesId)
   // 系列已隐藏、位置越界，或这一位没有值

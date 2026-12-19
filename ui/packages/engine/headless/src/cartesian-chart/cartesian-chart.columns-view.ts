@@ -35,6 +35,11 @@ export interface CartesianColumnSeries {
   readonly sizeExtent: ExtentIndex | null
 }
 
+/** 一个系列在某个位置上有没有数据：自变量与数值都是有限数才算。散点的自变量可以缺失，那一行不画、不可聚焦，也不进摘要。 */
+export function columnsHasAt(s: CartesianColumnSeries, p: number): boolean {
+  return Number.isFinite(s.y[p] as number) && Number.isFinite(s.x[p] as number)
+}
+
 export interface CartesianColumns {
   readonly spec: CartesianColumnsSpec
   readonly version: number

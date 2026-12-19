@@ -14,26 +14,25 @@ import { scaleLinear, timeTickInterval } from '@xihan-ui/viz'
 import { bisectLeft, bucketOhlc } from '@xihan-ui/viz/columns'
 import { intervalsOf } from './cartesian-chart.columns-layout'
 import { columnsKeyAt } from './cartesian-chart.columns-scene'
+import { columnsHasAt } from './cartesian-chart.columns-view'
 
 /** 行数不超过它时数据表逐行写出；超过时按自变量区间聚合。 */
 export const COLUMNS_TABLE_ROWS = 500
 /** 聚合后的区间数上限。 */
 export const COLUMNS_TABLE_RANGES = 100
 
-/** 一个系列的首个与最后一个有值的位置。 */
-function endsOf(y: Float64Array, n: number): [number, number] {
+/** 0 到 n - 1 里首个与最后一个满足条件的位置；一个都没有时两个都是 -1。 */
+function endsOf(n: number, has: (p: number) => boolean): [number, number] {
   let first = -1
   let last = -1
-  // 从头找第一个有限值的位置；一直没有就保持 -1
+  // 从头找第一个；一直没有就保持 -1
   for (let i = 0; i < n && first < 0; i++) {
-    // 有限数才算有值
-    if (Number.isFinite(y[i] as number))
+    if (has(i))
       first = i
   }
-  // 从尾找最后一个有限值的位置
+  // 从尾找最后一个
   for (let i = n - 1; i >= 0 && last < 0; i--) {
-    // 有限数才算有值
-    if (Number.isFinite(y[i] as number))
+    if (has(i))
       last = i
   }
   return [first, last]
@@ -49,18 +48,19 @@ export interface CartesianColumnsA11y {
 /** 列存储数据的摘要与数据表：摘要按系列统计个数、极值、首末与涨跌；行数过多时数据表按自变量区间聚合。 */
 export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats, translations: CartesianChartTranslations): CartesianColumnsA11y {
   const n = columns.length
-  const keyText = (s: CartesianColumnSeries | null, p: number): string => formats.key(columnsKeyAt(columns, s, p))
+  // 自变量写成文字：这一行的自变量缺失（NaN）时写「缺失」，时间轴上拿它去格式化会抛错
+  const keyText = (s: CartesianColumnSeries, p: number): string => (Number.isFinite(s.x[p] as number) ? formats.key(columnsKeyAt(columns, s, p)) : translations.missingValue)
   const point = (s: CartesianColumnSeries, p: number, value: number): ChartSummaryPoint => ({ key: keyText(s, p), value: formats.value(value) })
   const series = columns.visible.map((s) => {
     let count = 0
     // 统计有值的点数
     for (let i = 0; i < n; i++) {
-      // 有限数才计入
-      if (Number.isFinite(s.y[i] as number))
+      if (columnsHasAt(s, i))
         count++
     }
-    const [first, last] = endsOf(s.y, n)
-    const e = s.ohlc ? createYExtent(s, n) : s.extent.extent(0, n)
+    const [first, last] = endsOf(n, p => columnsHasAt(s, p))
+    // 散点的自变量可能缺失，极值索引不看自变量，所以和 K 线一样另扫一遍
+    const e = s.ohlc || s.spec.mark === 'scatter' ? createYExtent(s, n) : s.extent.extent(0, n)
     const firstValue = first < 0 ? null : s.y[first] as number
     const lastValue = last < 0 ? null : s.y[last] as number
     return {
@@ -75,9 +75,11 @@ export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats
     }
   })
   const primary = columns.visible[0] ?? null
+  // 自变量的范围取首末两个没缺失的；全部缺失就没有范围
+  const [head, tail] = primary ? endsOf(n, p => Number.isFinite(primary.x[p] as number)) : [-1, -1]
   const summary: ChartSummary = {
     seriesCount: columns.visible.length,
-    range: n > 0 && primary ? { first: keyText(primary, 0), last: keyText(primary, n - 1), count: n } : null,
+    range: primary && head >= 0 ? { first: keyText(primary, head), last: keyText(primary, tail), count: n } : null,
     series,
   }
   const text = translations.summary(summary)
@@ -105,7 +107,7 @@ export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats
     const rows = Array.from({ length: n }, (_, p) => ({
       key: columnsKeyAt(columns, primary, p),
       cells: [
-        { value: columnsKeyAt(columns, primary, p), text: keyText(primary, p) },
+        primary && Number.isFinite(primary.x[p] as number) ? { value: columnsKeyAt(columns, primary, p), text: keyText(primary, p) } : missing,
         ...columns.visible.flatMap(s => (s.ohlc ? ohlcFields.map(f => cell(s.ohlc![f][p] as number)) : [cell(s.y[p] as number)])),
       ],
     }))
@@ -168,14 +170,17 @@ export function columnsA11y(columns: CartesianColumns, formats: CartesianFormats
   return { summary: text, table: { columns: columnsOf, rows }, aggregated: { rows: n, ranges: rows.length } }
 }
 
-/** K 线的摘要按收盘算最值：分块极值是按最低与最高建的，这里另扫一遍收盘。 */
+/** 逐点扫出数值的最值：K 线的摘要按收盘算（极值索引按最低与最高建），散点要跳过自变量缺失的行（极值索引不看自变量）。 */
 export function createYExtent(s: CartesianColumnSeries, n: number): { min: number, max: number, minAt: number, maxAt: number } | null {
   let min = Number.POSITIVE_INFINITY
   let max = Number.NEGATIVE_INFINITY
   let minAt = -1
   let maxAt = -1
-  // 逐点比较，记下最小与最大及其位置；缺失值（NaN）的比较恒为假，自然被跳过
+  // 逐点比较，记下最小与最大及其位置
   for (let i = 0; i < n; i++) {
+    // 数值或自变量缺失的行不算
+    if (!columnsHasAt(s, i))
+      continue
     const v = s.y[i] as number
     if (v < min) {
       min = v
@@ -214,8 +219,11 @@ function rangeEdges(columns: CartesianColumns, primary: CartesianColumnSeries): 
       hi = e.max
     }
   }
-  // 范围取不到、或只有一个值：没有可切的区间，给出单个区间 [lo, lo + 1]
-  if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo === hi)
+  // 自变量全部缺失，或首末缺失（此时图表按乱序报错）：没有区间可切
+  if (!Number.isFinite(lo) || !Number.isFinite(hi))
+    return []
+  // 只有一个值：单个区间 [lo, lo + 1]
+  if (lo === hi)
     return [lo, lo + 1]
   let edges: number[]
   // 时间轴：按时间刻度的整边界切，并补上盖住最大值的终点边界

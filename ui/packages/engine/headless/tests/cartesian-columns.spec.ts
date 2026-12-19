@@ -83,6 +83,37 @@ describe('规格', () => {
     const issue = cartesianModelOf(rig.service).issues.find(i => i.code === DIAGNOSTIC_CODES.chartColumnsUnsorted)
     expect(issue?.detail).toMatchObject({ field: 't', row: 1 })
   })
+
+  it('自变量缺失不抛错：折线按乱序报出来、进错误态，散点只跳过那一行', async () => {
+    const t = Float64Array.from([Number.NaN, T0 + DAY, T0 + 2 * DAY, Number.NaN])
+    const v = Float64Array.from([9, 2, 3, 0])
+    const data = createColumnStore({ fields: ['t', 'v'], columns: { t, v } })
+    const base: Props = { data, xAxis: { scale: 'utc' }, locale: 'en-US' }
+    const line = await makeRig({ ...base, series: [{ mark: 'line', x: 't', y: 'v', name: '温度' }] })
+    expect(cartesianModelOf(line.service).issues.map(i => i.code)).toContain(DIAGNOSTIC_CODES.chartColumnsUnsorted)
+    expect((line.api().getRootProps() as Dict)['data-state']).toBe('error')
+
+    const scatter = await makeRig({ ...base, series: [{ mark: 'scatter', x: 't', y: 'v', name: '温度' }] })
+    expect(cartesianModelOf(scatter.service).issues).toEqual([])
+    // 摘要的范围与最值只看自变量在的那几行：缺失的两行恰好是最大与最小
+    expect(scatter.api().summary).toBe('1 series, 4 points from Jan 6, 2026 to Jan 7, 2026. 温度: lowest 2 at Jan 6, 2026, highest 3 at Jan 7, 2026.')
+    expect(scatter.api().table.rows.map(r => r.cells.map(c => c.text))).toEqual([['No value', '9'], ['Jan 6, 2026', '2'], ['Jan 7, 2026', '3'], ['No value', '0']])
+    // 键盘只在画得出来的点之间走
+    const focused: unknown[] = []
+    for (const key of ['End', 'Home']) {
+      ;(scatter.api().getPlotProps() as Dict).onKeyDown({ key, preventDefault: vi.fn() })
+      await settle()
+      focused.push(scatter.service.context.get('focused'))
+    }
+    expect(focused).toEqual([expect.objectContaining({ index: 2 }), expect.objectContaining({ index: 1 })])
+  })
+
+  it('自变量全部缺失且行数超过逐行上限：聚合表没有区间可切，不抛错', async () => {
+    const n = COLUMNS_TABLE_ROWS + 1
+    const data = createColumnStore({ fields: ['t', 'v'], columns: { t: new Float64Array(n).fill(Number.NaN), v: new Float64Array(n).fill(1) } })
+    const rig = await makeRig({ data, series: [{ mark: 'scatter', x: 't', y: 'v', name: '温度' }], xAxis: { scale: 'utc' }, locale: 'en-US' })
+    expect(rig.api().table.rows).toEqual([])
+  })
 })
 
 describe('分层与无障碍', () => {

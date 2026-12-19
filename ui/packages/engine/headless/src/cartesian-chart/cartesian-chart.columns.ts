@@ -19,6 +19,7 @@ import { chartHitSize, chartPageSize } from '../shared/chart'
 import { createYExtent } from './cartesian-chart.columns-a11y'
 import { columnsKeyNumber } from './cartesian-chart.columns-layout'
 import { columnsAnchorAt, columnsKeyAt, columnsPositionOf, paintOf } from './cartesian-chart.columns-scene'
+import { columnsHasAt } from './cartesian-chart.columns-view'
 import { colorPosition, crisp } from './cartesian-chart.marks'
 import { cartesianKeyId } from './cartesian-chart.normalize'
 
@@ -80,7 +81,7 @@ export function columnsHitTest(
   const v = layout.pixelToKey(x)
   let p = columns.spec.ordinal ? Math.min(columns.length - 1, Math.max(0, Math.round(v))) : nearestIndex(key, v)
   const series = columns.visible.filter(s => s.spec.mark !== 'scatter')
-  const has = (i: number): boolean => series.some(s => Number.isFinite(s.y[i] as number))
+  const has = (i: number): boolean => series.some(s => columnsHasAt(s, i))
   // 这个键上没有任何系列有值：向两边逐步扩大找最近的有值的键
   if (!has(p)) {
     let found = -1
@@ -275,8 +276,7 @@ export function columnsFirstRef(columns: CartesianColumns): ChartDatumRef | null
   for (const s of columns.visible) {
     // 逐行往下找
     for (let i = 0; i < columns.length; i++) {
-      // 有限数才算有值
-      if (Number.isFinite(s.y[i] as number))
+      if (columnsHasAt(s, i))
         return { seriesId: s.spec.id, index: columns.start + i }
     }
   }
@@ -294,7 +294,7 @@ export function columnsRefAtKey(columns: CartesianColumns, key: ChartKey): Chart
   // 超出末尾，或这个键不在自变量列里：没有对应的行
   if (p >= columns.length || k[p] !== v)
     return null
-  const s = columns.visible.find(c => c.x === k && Number.isFinite(c.y[p] as number))
+  const s = columns.visible.find(c => c.x === k && columnsHasAt(c, p))
   return s ? { seriesId: s.spec.id, index: columns.start + p } : null
 }
 
@@ -307,12 +307,11 @@ export function columnsNavTarget(columns: CartesianColumns, from: ChartDatumRef,
   if (!s || j < 0)
     return null
   const n = columns.length
-  const has = (i: number): boolean => Number.isFinite(s.y[i] as number)
+  const has = (i: number): boolean => columnsHasAt(s, i)
   // 从 start 起按方向找第一个有值的行；找不到为 -1
   const seek = (start: number, dir: 1 | -1): number => {
     // 沿方向逐行找
     for (let i = start; i >= 0 && i < n; i += dir) {
-      // 有限数才算有值
       if (has(i))
         return i
     }
@@ -347,7 +346,7 @@ export function columnsNavTarget(columns: CartesianColumns, from: ChartDatumRef,
         const other = columns.visible[k]!
         const p = other.x === s.x ? j : nearestIndex(other.x, s.x[j] as number)
         // 另一个系列在同一键上有值：落到它
-        if (p >= 0 && Number.isFinite(other.y[p] as number))
+        if (p >= 0 && columnsHasAt(other, p))
           return { seriesId: other.spec.id, index: columns.start + p }
       }
       return null
