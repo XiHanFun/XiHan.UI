@@ -68,6 +68,50 @@ git log -5 --oneline
 3. 不提供旧名称兼容层，除非用户明确要求。
 4. 使用 major changeset。
 
+### 4.4 源码注释
+
+规则以 `AGENTS.md`「代码注释」为准，与实现同一次写完。状态机与动作的写法：
+
+```ts
+states: {
+  // 收起态：只响应打开
+  closed: {
+    on: {
+      // 受控：只通知宿主，停在原状态等 open 写回；非受控：直接转到展开态
+      OPEN: [
+        { guard: 'isOpenControlled', actions: ['invokeOnOpen'] },
+        { target: 'open', actions: ['invokeOnOpen'] },
+      ],
+    },
+  },
+},
+```
+
+```ts
+// 写值：VALUE.SET 整组替换，ITEM.SELECT 按单选 / 多选规则落一项
+setValue: ({ context, prop, event }) => {
+  const e = event.current()
+  // 外部直接设值：归一后整组替换
+  if (e.type === 'VALUE.SET') {
+    context.set('value', normalizeSelectionValues(e.value, !!prop('multiple')))
+    return
+  }
+  // 剩下的只处理选中条目
+  if (e.type !== 'ITEM.SELECT')
+    return
+  // 单选：新值顶掉旧值
+  context.set('value', [e.value])
+},
+```
+
+| 不要这样写 | 改成 |
+| --- | --- |
+| `// 如果 content 不存在就返回` | `// 列表还没挂上，等下一轮刷新再查` |
+| `// 设置 pressedPart 为 null` | `// 松开的不是正按着的那一个：忽略` |
+| `// 处理键盘事件` | `// 方向键移动高亮，Enter 选中，Escape 收起并归还焦点` |
+
+注释不能插进 JSX 文本和模板串里；`setup`、渲染函数按「取上下文 → 接监听 → 渲染」分段说明。
+
 ## 5. 构建顺序
 
 共享 dist 的消费者不得与构建并行：
@@ -124,6 +168,8 @@ pnpm --filter @xihan-ui/vue exec vitest run tests/browser/<file>.spec.ts --confi
 不要把 jsdom 的零尺寸布局或模拟 animationend 当作真实视觉证据。
 
 ## 8. 完成门禁
+
+先通读一遍自己的 diff：新增和改动的函数、判断点、状态流转都有注释，旧注释没有与代码对不上的。
 
 开发中改了哪一块，先跑对应模块（`pnpm gate skin visual`，`pnpm gate --list` 列出十个模块）；检查脚本在 `tooling/scripts/<模块>/` 下，模块清单是 `tooling/scripts/gate.modules.mjs`。浏览器态同理按组件分类跑（`pnpm test:browser form --pkg=vue`，`pnpm test:browser --list` 列出分类）。
 

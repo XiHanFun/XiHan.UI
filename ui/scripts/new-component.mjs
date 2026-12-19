@@ -175,37 +175,50 @@ const { createMachine } = setup<${n.P}Schema>()
 // 由 watch 派发影子事件 CONTROLLED.* 无条件回写。无副作用。
 export const ${n.camel}Machine = createMachine({
   name: '${n.c}',
+  // 初始状态：受控值优先，其次非受控初值
   initialState: ({ prop }) => ((prop('pressed') ?? prop('defaultPressed')) ? 'on' : 'off'),
+  // 宿主改了 pressed：派发回写事件，让机器跟上
   watch: ({ track, prop, action }) => track([() => prop('pressed')], () => action(['syncPressed'])),
   states: {
+    // 未按下
     off: {
       on: {
+        // 受控：只通知宿主，停在原状态等写回；非受控：直接转到 on
         'TOGGLE': [
           { guard: 'isPressedControlled', actions: ['invokeOnPress'] },
           { target: 'on', actions: ['invokeOnPress'] },
         ],
+        // 宿主写回 pressed=true：无条件转到 on
         'CONTROLLED.ON': { target: 'on' },
       },
     },
+    // 已按下
     on: {
       on: {
+        // 受控：只通知宿主；非受控：直接转到 off
         'TOGGLE': [
           { guard: 'isPressedControlled', actions: ['invokeOnUnpress'] },
           { target: 'off', actions: ['invokeOnUnpress'] },
         ],
+        // 宿主写回 pressed=false：无条件转到 off
         'CONTROLLED.OFF': { target: 'off' },
       },
     },
   },
   implementations: {
     guards: {
+      // 宿主给了 pressed 就是受控
       isPressedControlled: ({ prop }) => prop('pressed') !== undefined,
     },
     actions: {
+      // 通知宿主：想变成按下
       invokeOnPress: ({ prop }) => prop('onPressedChange')?.({ pressed: true }),
+      // 通知宿主：想变成松开
       invokeOnUnpress: ({ prop }) => prop('onPressedChange')?.({ pressed: false }),
+      // 把宿主写回的 pressed 翻译成回写事件
       syncPressed: ({ prop, send }) => {
         const pressed = prop('pressed')
+        // 从受控变回非受控：保持当前状态，不回写
         if (pressed === undefined)
           return
         send(pressed ? { type: 'CONTROLLED.ON' } : { type: 'CONTROLLED.OFF' })
@@ -222,6 +235,7 @@ import { ${n.camel}Anatomy } from './${n.c}.anatomy'
 
 const parts = ${n.camel}Anatomy.build()
 
+/** 把机器状态翻译成各部件的属性与事件，三端适配器都从这里取。 */
 export function connect${n.P}<T extends PropTypes>(
   service: Service<${n.P}Schema>,
   normalize: NormalizeProps<T>,
@@ -230,6 +244,7 @@ export function connect${n.P}<T extends PropTypes>(
   const pressed = state.get() === 'on'
   const disabled = !!prop('disabled')
 
+  // 命令式改按下态：已经是目标状态就不发事件
   const setPressed = (next: boolean): void => {
     if (next !== pressed)
       send({ type: 'TOGGLE' })
@@ -249,6 +264,7 @@ export function connect${n.P}<T extends PropTypes>(
       'data-size': prop('size'),
       'data-disabled': dataAttr(disabled),
       'onClick': () => {
+        // 禁用时点击不改状态
         if (!disabled)
           send({ type: 'TOGGLE' })
       },
@@ -321,6 +337,7 @@ export interface ${n.P}Context {
   api: ComputedRef<${n.P}Api>
 }
 
+/** 建机器并接到 Vue 响应式上：props 变化喂给机器，机器变化重新算出 api。 */
 export function use${n.P}(
   props: ${n.P}Schema['props'],
   onPressedChange?: ${n.P}Schema['props']['onPressedChange'],
@@ -358,6 +375,7 @@ export const Xh${n.P} = defineComponent({
     'update:pressed': (_pressed: PayloadOf<${n.P}Props, 'onPressedChange'>['pressed']) => true,
   },
   setup(props, { emit, slots }) {
+    // 一次变化发两个事件：带详情的 pressed-change，和给 v-model 用的 update:pressed
     const notify: ${n.P}Props['onPressedChange'] = (details) => {
       emit('pressed-change', details)
       emit('update:pressed', details.pressed)
@@ -411,12 +429,15 @@ export class Xh${n.P}Element extends XhElement {
   declare tone?: Tone
   declare size?: Size
 
+  /** 按下态变化时派发 pressed-change。 */
   private readonly notify = (details: ${n.P}PressedChangeDetails): void => {
     emitEvent(this, 'pressed-change', details)
   }
 
+  /** 机器随元素连接启动、断开停止。 */
   private readonly ctrl = new MachineController<${n.P}Schema>(this, ${n.camel}Machine, () => this.machineProps())
 
+  /** 把元素属性换成机器的 props；机器每次取值时现读。 */
   private machineProps(): Partial<${n.P}Schema['props']> {
     return {
       pressed: this.pressed,
@@ -429,9 +450,11 @@ export class Xh${n.P}Element extends XhElement {
     }
   }
 
+  /** 每次更新时把 connect 给出的属性与事件写到作者的角色节点上。 */
   protected wire(): void {
     const api = connect${n.P}(this.ctrl.service, wcNormalize)
     const root = this.getPart('root')
+    // 作者还没写 root 节点时跳过，节点出现后会再来一轮
     if (root)
       this.spreader.spread(root, api.getRootProps() as Record<string, unknown>)
   }
