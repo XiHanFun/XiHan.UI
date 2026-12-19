@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { ActionFn, Placement } from '@xihan-ui/core'
+import type { ActionFn, HoverIntentTracker, Placement } from '@xihan-ui/core'
 import type { MenuAnchorPort } from '../shared/collection/menu-machine'
 import type { MenuFocusIntent, MenuSchema } from './menu.types'
 import { DIAGNOSTIC_CODES, reportDiagnostic, setup, trackHoverIntent } from '@xihan-ui/core'
@@ -65,6 +65,7 @@ export const menuMachine = createMachine({
     ...menuPopupRefs(),
     getAnchorEl: () => null,
     getHoverBranches: () => [],
+    cancelHoverOpen: null,
   }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // 悬停意图跟机器不跟状态位：关着要接得住进入、开着要接得住离开
@@ -108,8 +109,9 @@ export const menuMachine = createMachine({
     open: {
       // 进入展开态时挑好锚点，由它认领 tabindex=0。lazyMount 下条目这一帧才挂上，挑锚点靠下面推迟一帧的补挑
       entry: ['markOpened', 'setInitialFocusedValue'],
-      // 收起即松开：按住 Enter 选中条目后菜单收起，条目随内容一起藏起，不会再来 keyup 或 blur
-      exit: ['clearFocusedValue', 'clearTypeahead', 'releasePress'],
+      // 收起即松开：按住 Enter 选中条目后菜单收起，条目随内容一起藏起，不会再来 keyup 或 blur。
+      // 在途的悬停展开一并作废：指针刚进触发器就点开又收起时，那次计时到点会把菜单又打开
+      exit: ['clearFocusedValue', 'clearTypeahead', 'releasePress', 'cancelHoverOpen'],
       // 定位只服务逻辑展开；行为资源由顶层 effect 延后到真实退场释放。
       effects: ['trackPosition'],
       on: {
@@ -153,6 +155,8 @@ export const menuMachine = createMachine({
       ...menuPopupActions<MenuSchema>(),
       clearOpenedAtMount,
       markOpened,
+      // 作废在途的悬停展开；不是悬停展开的菜单没有这个句柄
+      cancelHoverOpen: ({ refs }) => refs.get('cancelHoverOpen')?.(),
       startPress: itemPress.start,
       endPress: itemPress.end,
       releasePress: itemPress.release,
@@ -197,7 +201,7 @@ export const menuMachine = createMachine({
         // 不是悬停展开的菜单：不接悬停意图，也就没有清理函数
         if (!menuOpensOnHover({ openOnHover: prop('openOnHover'), submenu: prop('submenu') }))
           return undefined
-        let cleanup: (() => void) | undefined
+        let tracker: HoverIntentTracker | undefined
         let disposed = false
         flush(() => {
           // 效应已被清理：不再接线
@@ -207,7 +211,7 @@ export const menuMachine = createMachine({
           // 无渲染器或锚点未在场时没有可观察目标；下次状态效应建立时重新解析。
           if (!trigger)
             return
-          cleanup = trackHoverIntent({
+          tracker = trackHoverIntent({
             trigger,
             getContentEl: () => refs.get('getContentEl')(),
             getHoverBranches: () => refs.get('getHoverBranches')(),
@@ -229,10 +233,12 @@ export const menuMachine = createMachine({
                 trigger.closest<HTMLElement>('[data-part="content"]')?.focus()
             },
           })
+          refs.set('cancelHoverOpen', tracker.cancelOpen)
         })
         return () => {
           disposed = true
-          cleanup?.()
+          tracker?.()
+          refs.set('cancelHoverOpen', null)
         }
       },
       // 挂载定位引擎，结果写进 context 供 connect 读

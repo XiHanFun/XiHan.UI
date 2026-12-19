@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // 悬停意图的判据：安全三角几何用手算坐标核对；跟踪器用假定时器走完
 // 「进-延时开」「斜穿三角不收」「走岔即收」「停滞超时收」四条路径。
+import type { HoverIntentTracker } from '../src/behavior'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pointInPolygon, safeTriangle, trackHoverIntent } from '../src/behavior'
 
@@ -97,7 +98,7 @@ describe('trackHoverIntent', () => {
   let content: HTMLElement | null
   let openIntent: ReturnType<typeof vi.fn<() => void>>
   let closeIntent: ReturnType<typeof vi.fn<() => void>>
-  let dispose: (() => void) | null = null
+  let dispose: HoverIntentTracker | null = null
 
   function mount(opts: {
     openDelay?: number
@@ -162,6 +163,21 @@ describe('trackHoverIntent', () => {
     pointer('pointerenter', trigger)
     pointer('pointerleave', trigger, 0, 0)
     vi.advanceTimersByTime(200)
+    expect(openIntent).toHaveBeenCalledTimes(1)
+  })
+
+  it('作废在途的报开：这次进入不再报开，离开照常报关，再进来重新计时', () => {
+    mount()
+    pointer('pointerenter', trigger)
+    vi.advanceTimersByTime(60)
+    dispose!.cancelOpen()
+    vi.advanceTimersByTime(1000)
+    expect(openIntent).not.toHaveBeenCalled()
+    pointer('pointerleave', trigger, 10, 10)
+    vi.advanceTimersByTime(300)
+    expect(closeIntent).toHaveBeenCalledTimes(1)
+    pointer('pointerenter', trigger)
+    vi.advanceTimersByTime(100)
     expect(openIntent).toHaveBeenCalledTimes(1)
   })
 

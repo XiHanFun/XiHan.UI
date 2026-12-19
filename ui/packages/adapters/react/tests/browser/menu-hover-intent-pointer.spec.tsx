@@ -4,7 +4,7 @@
 // 指针经 CDP 派发（与 field-array-drag 同法），每段之间隔一帧左右，不直接跳到目标。
 import type { ReactNode } from 'react'
 import type { Root } from 'react-dom/client'
-import { HOVER_INTENT_CLOSE_DELAY } from '@xihan-ui/core'
+import { HOVER_INTENT_CLOSE_DELAY, HOVER_INTENT_OPEN_DELAY } from '@xihan-ui/core'
 import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -112,10 +112,10 @@ async function mount(node: ReactNode): Promise<HTMLElement> {
 }
 
 /** 照 BasicApp 页头：触发钮 asChild 包按钮（图标 + 文字），列表里是单选组与带图标的条目。 */
-function HoverMenu({ placement }: { placement: 'bottom' | 'bottom-end' | 'top' }): ReactNode {
+function HoverMenu({ placement, openDelay = HOVER_INTENT_OPEN_DELAY }: { placement: 'bottom' | 'bottom-end' | 'top', openDelay?: number }): ReactNode {
   const [radio, setRadio] = useState<Record<string, string>>({ tenant: TENANTS[0]! })
   return (
-    <XhMenuRoot openOnHover placement={placement} radioValue={radio} onRadioValueChange={({ value }) => setRadio(value)}>
+    <XhMenuRoot openOnHover openDelay={openDelay} placement={placement} radioValue={radio} onRadioValueChange={({ value }) => setRadio(value)}>
       <XhMenuTrigger asChild>
         <XhButton variant="ghost">
           <span aria-hidden="true" style={{ display: 'inline-block', inlineSize: 16, blockSize: 16, background: 'currentColor' }} />
@@ -197,6 +197,22 @@ describe('react 悬停展开的菜单：真实指针分段移动', () => {
     await userEvent.keyboard('{Enter}')
     await expect.poll(() => expanded(trigger)).toBe(true)
     await expect.poll(() => document.activeElement?.closest('[data-scope="menu"][data-part="content"]') != null).toBe(true)
+  })
+
+  it('移入触发钮后抢在悬停展开之前点开、再按 Escape：收起后不再自己打开', async () => {
+    // 展开延时放长，点击与按键一定落在它到点之前
+    const openDelay = 1000
+    const trigger = await mount(<HoverMenu placement="bottom-end" openDelay={openDelay} />)
+    const rect = trigger.getBoundingClientRect()
+    await park({ x: rect.left - 40, y: rect.top - 30 })
+    await moveTo(center(trigger), 4, () => null)
+    expect(expanded(trigger)).toBe(false)
+    await userEvent.click(trigger)
+    await expect.poll(() => expanded(trigger)).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => expanded(trigger)).toBe(false)
+    await sleep(openDelay + 200)
+    expect(expanded(trigger)).toBe(false)
   })
 
   it('子菜单：从入口移进子层不收，改走同层别的条目子层收起、外层不收', async () => {

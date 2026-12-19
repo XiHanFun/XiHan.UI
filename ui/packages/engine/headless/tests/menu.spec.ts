@@ -832,6 +832,36 @@ describe('menu 按压通道：Space / Enter 与触屏按住投影 data-pressed�
   })
 })
 
+describe('menu 悬停展开与点击、按键并用', () => {
+  const enter = (h: Harness): void => void h.trigger.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+  const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
+
+  it('移入触发器后抢在悬停展开之前点开又收起：菜单不再自己打开', async () => {
+    const h = mount({ openOnHover: true, openDelay: 40 })
+    await tick()
+    enter(h)
+    h.send({ type: 'TOGGLE' })
+    expect(h.state()).toBe('open')
+    h.send({ type: 'CLOSE', src: 'esc' })
+    await wait(80)
+    expect(h.state()).toBe('closed')
+  })
+
+  it('移入触发器时菜单已开着，随即收起：也不再自己打开；离开再移入照常悬停展开', async () => {
+    const h = mount({ openOnHover: true, openDelay: 40, closeDelay: 0, defaultOpen: true })
+    await tick()
+    enter(h)
+    h.send({ type: 'CLOSE', src: 'esc' })
+    await wait(80)
+    expect(h.state()).toBe('closed')
+    h.trigger.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+    await wait(20)
+    enter(h)
+    await wait(80)
+    expect(h.state()).toBe('open')
+  })
+})
+
 describe('menu 鼠标停着时的焦点', () => {
   const point = (type: 'pointerenter' | 'pointermove', x: number): PointerEvent =>
     new PointerEvent(type, { bubbles: type === 'pointermove', pointerType: 'mouse', clientX: x, clientY: 20 })

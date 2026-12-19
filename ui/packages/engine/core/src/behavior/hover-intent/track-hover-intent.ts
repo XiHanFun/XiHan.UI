@@ -40,11 +40,22 @@ export interface HoverIntentOptions {
   onCloseIntent: () => void
 }
 
+/** 跟踪器句柄：直接调用即拆除。 */
+export interface HoverIntentTracker {
+  (): void
+  /**
+   * 作废已经起头、还没到点的报开。浮层被别的途径（点击、按键、程序）收起时调用，
+   * 否则指针刚进触发器时起的那次计时到点后，会把用户刚收起的浮层又打开。
+   * 没有在途的报开时什么也不做；指针离开再进来照常重新计时。
+   */
+  cancelOpen: () => void
+}
+
 /**
  * 挂上悬停意图跟踪，返回拆除函数。触发器是创建快照；浮层元素换代（重开）
  * 无需重挂，每次交互都会现取并同步其监听。
  */
-export function trackHoverIntent(options: HoverIntentOptions): () => void {
+export function trackHoverIntent(options: HoverIntentOptions): HoverIntentTracker {
   const trigger = options.trigger
   // 触发器必须是原生元素
   if (!isHTMLElement(trigger))
@@ -482,7 +493,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     throw error
   }
 
-  return () => {
+  const dispose = (): void => {
     // 拆除：已释放不重复；摘监听、清计时、结束关闭会话
     if (disposed)
       return
@@ -494,4 +505,5 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     clearOpenTimer()
     cancelCloseSession()
   }
+  return Object.assign(dispose, { cancelOpen: clearOpenTimer })
 }

@@ -37,7 +37,7 @@ export { createFormResetBridge, createServiceFormResetBridge } from './form-rese
 export type { FormResetBridgeOptions } from './form-reset'
 
 export { HOVER_INTENT_CLOSE_DELAY, HOVER_INTENT_OPEN_DELAY, pointInPolygon, safeTriangle, trackHoverIntent } from './hover-intent'
-export type { HoverIntentOptions, HoverPoint, HoverRect } from './hover-intent'
+export type { HoverIntentOptions, HoverIntentTracker, HoverPoint, HoverRect } from './hover-intent'
 export { fitOverflowCount, measureOverflowLayout, overflowOutsideWindow, trackOverflowLayout } from './overflow'
 export type { MeasureOverflowOptions, OverflowAxis, OverflowLayout, OverflowSpan, TrackOverflowOptions } from './overflow'
 export { createPressTracker } from './press'

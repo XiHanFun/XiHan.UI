@@ -37,6 +37,8 @@ export interface MenuRefs {
   typeahead: Typeahead
   /** 重挂定位的句柄，由定位效应填写；anchor 变了由 watch 调它。 */
   reanchor: (() => void) | null
+  /** 作废在途的悬停展开，由悬停效应填写；菜单收起时调它。 */
+  cancelHoverOpen: (() => void) | null
 }
 
 export interface MenuOpenChangeDetails {
@@ -301,6 +303,7 @@ export interface MenuSchema extends MachineSchema {
     | 'clearOpenedAtMount'
     | 'markOpened'
     | 'reanchor'
+    | 'cancelHoverOpen'
   effect: 'trackPosition' | 'trackLayer' | 'trackHover' | 'trackAnchorAria' | 'trackPointerRest'
 }
 
