@@ -279,3 +279,30 @@ describe('xhElement 角色节点在宿主之间转手', () => {
     expect(a.root.getAttribute('aria-checked')).toBe('true')
   })
 })
+
+// 展开中被搬到别处（remove 后立刻 append）不该把浮层藏起来，否则搬完到重新接线之前它是看不见的。
+// 取色器的展开态带子状态（open.idle 等），判断得按整个 open 分支算
+describe.each(['xh-color-picker', 'xh-time-picker'])('%s 断开时浮层内容的显隐', (tag) => {
+  /** 挂一台由元素生成结构的选择器，返回宿主与浮层内容节点。 */
+  async function mountPicker(open: boolean): Promise<{ el: Updatable, content: HTMLElement }> {
+    const el = document.createElement(tag) as Updatable
+    el.toggleAttribute('default-open', open)
+    document.body.append(el)
+    await settle(el)
+    const content = document.querySelector<HTMLElement>(`[data-scope="${tag.slice('xh-'.length)}"][data-part="content"]`)!
+    expect(content.hasAttribute('hidden')).toBe(!open)
+    return { el, content }
+  }
+
+  it('展开着断开：内容不藏', async () => {
+    const { el, content } = await mountPicker(true)
+    el.remove()
+    expect(content.hasAttribute('hidden')).toBe(false)
+  })
+
+  it('收起着断开：内容保持藏着', async () => {
+    const { el, content } = await mountPicker(false)
+    el.remove()
+    expect(content.hasAttribute('hidden')).toBe(true)
+  })
+})

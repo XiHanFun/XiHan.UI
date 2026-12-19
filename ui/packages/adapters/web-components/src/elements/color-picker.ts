@@ -701,8 +701,9 @@ export class XhColorPickerElement extends XhPortalHostElement {
     super.disconnectedCallback()
     // 退场没播完就离场：立刻结清并收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上
     this.overlay.dispose()
-    // 当前不在展开态：把 content 收起，免得作者的节点留在页面上
-    if (this.ctrl.service.state.get() !== 'open')
+    // 当前不在展开态：把 content 收起，免得作者的节点留在页面上。
+    // 展开态是复合状态，state.get() 拿到的是叶子路径（open.idle 之类），得用 matches 判
+    if (!this.ctrl.service.state.matches('open'))
       this.setPartHidden(this.getPart('content'), true, { attribute: true })
     // 层由展开态的效应自己入栈出栈，断开时机器停机会一并撤掉，这里无需再管
   }
