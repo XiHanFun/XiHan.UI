@@ -142,6 +142,21 @@ describe('引导限在外框里', () => {
     expect(tour.running).toBe(true)
   })
 
+  it('外框随全屏对话框缩放着打开、动画没播完就开始引导：播完后遮罩与居中步的定位层与外框对齐', async () => {
+    const { frame, tour } = await mount('position:absolute;inset:0')
+    stage!.style.cssText = 'position:fixed;inset:0;animation:xh-sheet-in 300ms linear'
+    const motion = stage!.getAnimations()[0]!
+    expect(tour.start()).toBe(true)
+    await frames(3)
+    expect(motion.playState).toBe('running')
+    await motion.finished
+    await settle()
+    const box = frame.getBoundingClientRect()
+    expect(Math.round(box.width)).toBe(window.innerWidth)
+    expectRect(part('backdrop').getBoundingClientRect(), box)
+    expectRect(part('positioner').getBoundingClientRect(), box)
+  })
+
   it('锚定步的高亮框连同暗幕裁在外框里：裁出的矩形等于外框，换步滑过去之后也一样', async () => {
     const { frame, tour } = await mount('position:fixed;left:40px;top:40px;width:800px;height:520px')
     tour.start()

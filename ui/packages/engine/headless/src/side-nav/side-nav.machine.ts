@@ -5,9 +5,10 @@
 
 import type { Cleanup, Layer, PositionResult } from '@xihan-ui/core'
 import type { SideNavNode, SideNavPressedPart, SideNavSchema } from './side-nav.types'
-import { focusItem, HOVER_INTENT_OPEN_DELAY, isShadowRoot, navigateItems, setTimeoutEffect, setup, trackHoverIntent } from '@xihan-ui/core'
+import { focusItem, HOVER_INTENT_OPEN_DELAY, navigateItems, setTimeoutEffect, setup, trackHoverIntent } from '@xihan-ui/core'
 import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
 import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
+import { composedParent } from '../shared/dom/composed-parent'
 import { OVERLAY_OFFSET, overlayPositionOptions } from '../shared/overlay/overlay'
 import { createOverlayKitGate, dismissCloseSrc, trackOverlayLayer, trackOverlayPosition } from '../shared/overlay/overlay-shell'
 import { indexTree } from '../tree'
@@ -71,15 +72,6 @@ const CONTAINER_SIZE_PROPERTIES = new Set([
 /** 判断动画是不是 CSS 过渡 */
 function isTransition(animation: Animation): animation is CSSTransition {
   return 'transitionProperty' in animation
-}
-
-/** 穿过 ShadowRoot 回到 host；Light DOM 直接取 parentElement */
-function composedParent(element: Element): Element | null {
-  // 有父元素直接用；没有就可能在 ShadowRoot 里
-  if (element.parentElement)
-    return element.parentElement
-  const root = element.getRootNode()
-  return isShadowRoot(root) ? root.host : null
 }
 
 /**

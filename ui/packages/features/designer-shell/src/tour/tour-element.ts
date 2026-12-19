@@ -341,7 +341,7 @@ export class XhDesignerTourElement extends XhReactiveElement {
   }
 
   /**
-   * 进入一步前：目标是面板就让外框把它亮出来，外框排好、抽屉滑进来之后再量一次高亮框；
+   * 进入一步前：目标是面板就让外框把它亮出来，外框排好之后再量一次高亮框；
    * 目标不在窄屏抽屉里（不是面板、或面板在下栏）时，引导打开的抽屉收回去，免得盖住这一步的目标。
    */
   #reveal(index: number): void {
@@ -365,30 +365,14 @@ export class XhDesignerTourElement extends XhReactiveElement {
     return frame?.narrow === true && (dock === 'start' || dock === 'end')
   }
 
-  /** 外框排好以后量一次高亮框与浮层；目标所在的祖先还在播动画（抽屉滑进来）时，播完再量一次。还停在这一步才量。 */
+  /** 外框排好以后量一次高亮框与浮层，还停在这一步才量；目标所在的抽屉还在滑进来时，引导自己会跟到它停下。 */
   async #remeasure(index: number): Promise<void> {
     const tour = this.#parts?.tour
     await this.frame?.updateComplete
     await new Promise(resolve => requestAnimationFrame(resolve))
-    const current = (): boolean => this.#running && tour !== undefined && (tour.value ?? 0) === index
-    const target = this.#run[index]?.target
-    const node = target ? this.#resolve(target) : null
-    // 已经离开这一步，或找不到目标节点：不量
-    if (!current() || node === null)
-      return
-    tour!.remeasure?.()
-    const moving = node.ownerDocument.getAnimations().filter((animation) => {
-      const effect = animation.effect
-      const owner = effect instanceof KeyframeEffect ? effect.target : null
-      return owner !== null && owner.contains(node) && effect!.getComputedTiming().endTime !== Infinity
-    })
-    // 没有还在播的动画：量一次就够
-    if (moving.length === 0)
-      return
-    await Promise.all(moving.map(animation => animation.finished.catch(() => {})))
-    // 动画播完后仍停在这一步才再量一次
-    if (current())
-      tour!.remeasure?.()
+    // 引导已收起，或已经离开这一步：不量
+    if (this.#running && (tour?.value ?? 0) === index)
+      tour?.remeasure?.()
   }
 
   /** 这一步此刻能不能走：面板与区要在外框里且显示着，命令要有它的按钮，菜单要在显示着的菜单栏上。 */

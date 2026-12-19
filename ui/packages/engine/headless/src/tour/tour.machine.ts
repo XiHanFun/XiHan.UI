@@ -3,12 +3,13 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { PositionResult, PropFn, Scope } from '@xihan-ui/core'
+import type { Params, PositionResult, PropFn, Scope } from '@xihan-ui/core'
 import type { OverlayRelease } from '../shared/overlay/overlay-shell'
 import type { TourBoundaryRect, TourPressedPart, TourSchema, TourSpotlightRect, TourStep, TourTarget } from './tour.types'
 import { canTakeFocus, requireOverlayKit, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { animate, readMotion } from '@xihan-ui/motion'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { followAncestorMotion } from '../shared/dom/ancestor-motion'
 import { clampIndex } from '../shared/number'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_PLACEMENT_ANCHORED, overlayPositionOptions } from '../shared/overlay/overlay'
@@ -98,6 +99,34 @@ function resolveTourNode(scope: Scope, target: TourTarget | null | undefined): H
   return el?.isConnected ? el : null
 }
 
+/** 量一遍限定区域与目标的高亮框，写进 context。 */
+function measureGeometry({ prop, context, scope, state }: Pick<Params<TourSchema>, 'prop' | 'context' | 'scope' | 'state'>): void {
+  // 收起后不再量：退场在最后一次量到的位置播完，下次展开由 entry 清掉重量
+  if (state.get() !== 'open')
+    return
+  const area = resolveTourBoundary(scope, prop('boundary'))
+  const box = area?.getBoundingClientRect()
+  context.set('boundary', box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null)
+  const step = currentTourStep(prop('steps'), stepOf(prop, context.get('value')))
+  const target = resolveTourTarget(scope, step)
+  // 当前步没有目标，或目标取不到：不画高亮框
+  if (!target) {
+    context.set('spotlight', null)
+    return
+  }
+  const view = target.ownerDocument.defaultView
+  // 没有所属窗口（节点已脱离文档）：同样不画
+  if (!view) {
+    context.set('spotlight', null)
+    return
+  }
+  context.set('spotlight', tourSpotlightBox(
+    target.getBoundingClientRect(),
+    prop('spotlightPadding'),
+    view.getComputedStyle(target).borderRadius,
+  ))
+}
+
 // 步序住在 context 的 cell 里，受控/非受控在 cell 收口，这一路不需要影子事件。
 // 开合编进 FSM 状态，走守卫对加 CONTROLLED.* 影子事件加 watch 那一套。
 export const tourMachine = createMachine({
@@ -131,6 +160,7 @@ export const tourMachine = createMachine({
     getFloatingEl: () => null,
     getContentEl: () => null,
     reanchor: null,
+    followMotion: null,
     stepRound: 0,
   }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
@@ -341,37 +371,14 @@ export const tourMachine = createMachine({
        * 量高亮框与限定区域，量两遍：同步那遍照顾展开态里换步，推迟那遍照顾首帧、目标节点刚挂上来、
        * 以及从收起转到展开的那一拍（效应在状态位落定之前挂载，同步那遍读到的还是旧状态）。
        * cell 带 isEqual，两遍量到同一个结果不多推一轮重渲。
+       * 推迟那遍之后接着看祖先：它们还在播动画时，这两遍量到的都是半路上的位置。
        */
-      measureSpotlight: ({ prop, context, scope, state, flush }) => {
-        // 量一遍：收起后不再量；同时量限定区域，以及目标的高亮框
-        const run = (): void => {
-          // 收起后不再量：退场在最后一次量到的位置播完，下次展开由 entry 清掉重量
-          if (state.get() !== 'open')
-            return
-          const area = resolveTourBoundary(scope, prop('boundary'))
-          const box = area?.getBoundingClientRect()
-          context.set('boundary', box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null)
-          const step = currentTourStep(prop('steps'), stepOf(prop, context.get('value')))
-          const target = resolveTourTarget(scope, step)
-          // 当前步没有目标，或目标取不到：不画高亮框
-          if (!target) {
-            context.set('spotlight', null)
-            return
-          }
-          const view = target.ownerDocument.defaultView
-          // 没有所属窗口（节点已脱离文档）：同样不画
-          if (!view) {
-            context.set('spotlight', null)
-            return
-          }
-          context.set('spotlight', tourSpotlightBox(
-            target.getBoundingClientRect(),
-            prop('spotlightPadding'),
-            view.getComputedStyle(target).borderRadius,
-          ))
-        }
-        run()
-        flush(run)
+      measureSpotlight: (params) => {
+        measureGeometry(params)
+        params.flush(() => {
+          measureGeometry(params)
+          params.refs.get('followMotion')?.()
+        })
       },
     },
     effects: {
@@ -410,11 +417,12 @@ export const tourMachine = createMachine({
         })
       },
       /**
-       * 高亮框跟随窗口尺寸与滚动。滚动走捕获段，嵌套滚动容器的滚动也收得到；
+       * 高亮框跟随窗口尺寸、滚动与祖先的动画。滚动走捕获段，嵌套滚动容器的滚动也收得到；
        * 高频事件按帧合并，一帧至多量一次。读 DOM 由 measureSpotlight 自己推迟，
        * 这里不必再包一层 flush；disposed 标记仍要留，监听器与 cleanup 之间总有一帧可能被触发。
        */
-      trackSpotlight: ({ prop, scope, action }) => {
+      trackSpotlight: (params) => {
+        const { prop, context, refs, scope, action } = params
         let disposed = false
         let frame = 0
         const win = scope.getWin()
@@ -452,11 +460,32 @@ export const tourMachine = createMachine({
               action(['endStepping', 'measureSpotlight'])
           })
         }
+        // 限定区域或目标的祖先还在播动画（对话框缩放着打开、抽屉滑进来）：高亮框与气泡逐帧跟着走，
+        // 播完那一帧再量一次最终位置。每次从头找一遍在播的动画，上一轮跟随随之作废
+        let stopFollowing: (() => void) | undefined
+        refs.set('followMotion', () => {
+          stopFollowing?.()
+          const step = currentTourStep(prop('steps'), stepOf(prop, context.get('value')))
+          stopFollowing = followAncestorMotion(
+            [resolveTourBoundary(scope, prop('boundary')), resolveTourTarget(scope, step)],
+            () => {
+              // 换步正滑着时不逐帧改终点：过渡会每帧从头起播、原地拖着不走，留到播完那一帧改一次
+              if (context.get('stepping'))
+                return
+              // 定位引擎自己的跟随只管滚动、缩放与偶尔被挤走的锚点，跟不上一路在动的，要重挂一轮
+              refs.get('reanchor')?.()
+              measureGeometry(params)
+            },
+            () => action(['reanchorPosition', 'measureSpotlight']),
+          )
+        })
         action(['scrollTargetIntoView', 'measureSpotlight'])
         win.addEventListener('resize', onResize)
         win.addEventListener('scroll', onScroll, { capture: true, passive: true })
         return () => {
           disposed = true
+          refs.set('followMotion', null)
+          stopFollowing?.()
           observer?.disconnect()
           // 还有排着的帧：取消
           if (frame)
