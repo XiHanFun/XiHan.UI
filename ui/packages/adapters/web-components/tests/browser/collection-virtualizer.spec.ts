@@ -288,7 +288,9 @@ describe('collectionVirtualizer 正式接线', () => {
     const input = stage.querySelector<HTMLInputElement>('[data-xh-part="input"]')!
     input.click()
     const viewport = virtualizer.querySelector<HTMLElement>('[data-scope="virtualizer"][data-part="viewport"]')!
-    await expect.poll(() => viewport.clientHeight).toBe(240)
+    // 等入场的缩放动画落定再量：缩放途中各行的边是带误差的小数，刚好滚出视口的那一行会被算成还看得见
+    await expect.poll(() => viewport.getBoundingClientRect().height).toBe(240)
+    // 828 恰好是 23 行的高度：第 24 行贴着视口上沿
     viewport.scrollTop = 828
     viewport.dispatchEvent(new Event('scroll'))
     const visibleItems = (): HTMLElement[] => {
@@ -301,5 +303,6 @@ describe('collectionVirtualizer 正式接线', () => {
     }
     await expect.poll(() => visibleItems().length).toBeGreaterThanOrEqual(6)
     expect(visibleItems()[0]!.textContent).toBe('城市 24')
+    expect(visibleItems().at(-1)!.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(viewport.getBoundingClientRect().bottom)
   })
 })
