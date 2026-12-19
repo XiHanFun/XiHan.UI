@@ -603,17 +603,13 @@ export function createService<T extends MachineSchema>(
 
     // 因崩溃而停：崩溃原因与清理中的错误合并上报
     if (reason !== NO_STOP_REASON) {
-      const crashResult = collectedError(
-        [reason, ...lifecycleErrors],
-        '[xh] 状态机崩溃与停止清理同时出现异常',
-      )
-      // 汇总里总有崩溃原因，不会没有错误
-      if (!crashResult.found)
-        return
-      reportMachineCrash(crashResult.error, machine.name)
+      const crashError = lifecycleErrors.length
+        ? new AggregateError([reason, ...lifecycleErrors], '[xh] 状态机崩溃与停止清理同时出现异常', { cause: reason })
+        : reason
+      reportMachineCrash(crashError, machine.name)
       // 清理时又出错、开发构建、或缺少实现：抛出；生产构建的普通崩溃只上报
       if (lifecycleErrors.length || isDev() || hasMissingImplementationFailure(reason))
-        throw crashResult.error
+        throw crashError
       return
     }
     // 正常停止：清理时出错也要上报并抛出

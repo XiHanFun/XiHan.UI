@@ -162,9 +162,6 @@ function typeAt(lines: readonly string[], index: number): BlockType {
 /** 判断一段块源文本属于哪种类型。 */
 export function blockType(src: string): BlockType {
   const lines = src.split('\n')
-  // 没有任何行：按段落
-  if (lines.length === 0)
-    return 'paragraph'
   const first = typeAt(lines, 0)
   // 末行是下划线、且它上面确实是一段文字，整块才是 Setext 标题；
   // 只有下划线一行时它就是分隔线，另一种块顺手以 `---` 收尾也不算

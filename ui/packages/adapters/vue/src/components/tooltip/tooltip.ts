@@ -138,12 +138,8 @@ export const XhTooltipTrigger = defineComponent({
       }, attrs)
       const children = slots.default?.()
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
-      if (props.asChild) {
-        const merged = mergeIntoChild(children, part, 'tooltip')
-        // 合并成功就用作者的节点，否则落回自己渲染的元素
-        if (merged)
-          return merged
-      }
+      if (props.asChild)
+        return mergeIntoChild(children, part, 'tooltip')
       // 委托模式下 trigger 是装着一个个锚点的容器，不是按钮
       return h(ctx.api.value.delegated ? 'div' : 'button', part, children)
     }

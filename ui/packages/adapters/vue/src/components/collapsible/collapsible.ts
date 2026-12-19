@@ -70,12 +70,8 @@ export const XhCollapsibleTrigger = defineComponent({
       const part = mergePartProps(ctx.api.value.getTriggerProps(), attrs)
       const children = slots.default?.()
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
-      if (props.asChild) {
-        const merged = mergeIntoChild(children, part, 'collapsible')
-        // 合并不成（子节点不是恰好一个可用节点）：退回自己渲按钮
-        if (merged)
-          return merged
-      }
+      if (props.asChild)
+        return mergeIntoChild(children, part, 'collapsible')
       return h('button', part, children)
     }
   },

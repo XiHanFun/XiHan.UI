@@ -146,12 +146,8 @@ export const XhMenuTrigger = /* @__PURE__ */ defineComponent({
       }, attrs)
       const children = slots.default?.()
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
-      if (props.asChild) {
-        const merged = mergeIntoChild(children, part, 'menu')
-        // 子节点不是恰好一个时 mergeIntoChild 会直接抛错；这里只是兜底，没拿到合并结果就退回自己的 button
-        if (merged)
-          return merged
-      }
+      if (props.asChild)
+        return mergeIntoChild(children, part, 'menu')
       return h('button', part, children)
     }
   },

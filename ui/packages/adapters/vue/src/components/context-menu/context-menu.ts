@@ -168,12 +168,8 @@ export const XhContextMenuTrigger = defineComponent({
       }, attrs)
       const children = slots.default?.()
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
-      if (props.asChild) {
-        const merged = mergeIntoChild(children, part, 'context-menu')
-        // 子节点恰好一个时借它当触发器；否则退回自己渲染 div
-        if (merged)
-          return merged
-      }
+      if (props.asChild)
+        return mergeIntoChild(children, part, 'context-menu')
       return h('div', part, children)
     }
   },

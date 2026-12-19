@@ -100,12 +100,8 @@ export const XhPopoverTrigger = defineComponent({
       }, attrs)
       const children = slots.default?.()
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
-      if (props.asChild) {
-        const merged = mergeIntoChild(children, part, 'popover')
-        // 借到了作者的节点就用它；借不到退回自己渲染的 button
-        if (merged)
-          return merged
-      }
+      if (props.asChild)
+        return mergeIntoChild(children, part, 'popover')
       return h('button', part, children)
     }
   },

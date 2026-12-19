@@ -88,12 +88,8 @@ export const XhHoverCardTrigger = defineComponent({
       }, attrs)
       const children = slots.default?.()
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
-      if (props.asChild) {
-        const merged = mergeIntoChild(children, part, 'hover-card')
-        // 合并成功就用作者的节点（子节点不合规时 mergeIntoChild 自己会抛错）
-        if (merged)
-          return merged
-      }
+      if (props.asChild)
+        return mergeIntoChild(children, part, 'hover-card')
       return h('button', part, children)
     }
   },

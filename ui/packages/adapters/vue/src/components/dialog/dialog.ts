@@ -128,12 +128,8 @@ export const XhDialogTrigger = /* @__PURE__ */ defineComponent({
       const part = mergePartProps(ctx.api.value.getTriggerProps(), attrs)
       const children = slots.default?.()
       // asChild：把触发器属性合到作者的节点上，不再自己渲染包裹元素
-      if (props.asChild) {
-        const merged = mergeIntoChild(children, part, 'dialog')
-        // 没能合到作者的节点上：退回渲染自己的 button
-        if (merged)
-          return merged
-      }
+      if (props.asChild)
+        return mergeIntoChild(children, part, 'dialog')
       return h('button', part, children)
     }
   },
