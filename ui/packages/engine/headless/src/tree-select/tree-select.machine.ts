@@ -21,6 +21,7 @@ import {
   syncBranchLoads as syncLazyBranchLoads,
 } from '../shared/collection/lazy-branch'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { scrollResultsToStart } from '../shared/collection/results-scroll'
 import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
 import { virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
@@ -295,7 +296,7 @@ export const treeSelectMachine = createMachine({
     'NODES.SYNC': { actions: ['syncRenderedNodes'] },
     'NODE.FOCUS': { actions: ['setFocusedValue'] },
     'NODE.SELECT': { actions: ['selectNode'] },
-    'INPUT.CHANGE': { actions: ['setInputValue'] },
+    'INPUT.CHANGE': { actions: ['setInputValue', 'scrollToFirstResult'] },
   },
   states: {
     // closed：浮层收起，也是缺省的初始态
@@ -615,6 +616,18 @@ export const treeSelectMachine = createMachine({
           { searchable: !!prop('searchable'), inputValue: e.value, filter: prop('filter') },
         )
         context.set('searchExpanded', search?.expanded ?? [])
+      },
+
+      /**
+       * 检索词变了：等裁剪后的树提交完滚回开头。收起态不动。
+       * 不把锚点那一行带进视野：已有选中值时它多半在很后面，一带就又看不见最前面的匹配；
+       * 下方向键把焦点交回锚点时浏览器会自己把它滚进来。
+       */
+      scrollToFirstResult: ({ state, scope, flush }) => {
+        flush(() => {
+          if (state.get() === 'open')
+            scrollResultsToStart(scope.getById(scope.partId('tree-select', 'tree')))
+        })
       },
 
       // 收起浮层时清掉检索词与搜索视图的展开集合

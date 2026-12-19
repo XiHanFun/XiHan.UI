@@ -570,6 +570,30 @@ describe('浮层内搜索', () => {
     expect(rowsOf(h)).toEqual(['src', 'index', 'utils', 'readme', 'docs', 'license'])
   })
 
+  it('滚下去之后换检索词、清掉检索词，树都滚回开头；锚点那一行不被带进视野', async () => {
+    const h = mount({ searchable: true, defaultOpen: true, defaultValue: 'license' })
+    await settle()
+    const reveal = vi.fn()
+    h.node('license').scrollIntoView = reveal
+    for (const query of ['e', '']) {
+      h.treeEl.scrollTop = 120
+      h.api().setInputValue(query)
+      await tick()
+      expect(h.treeEl.scrollTop).toBe(0)
+    }
+    expect(h.api().focusedValue).toBe('license')
+    expect(reveal).not.toHaveBeenCalled()
+  })
+
+  it('不是换检索词引起的变化不动滚动位置', async () => {
+    const h = mount({ searchable: true, defaultOpen: true })
+    await settle()
+    h.treeEl.scrollTop = 120
+    h.api().expand('src')
+    await tick()
+    expect(h.treeEl.scrollTop).toBe(120)
+  })
+
   it('没有命中时整树判空，空态让出来', () => {
     const h = mount({ searchable: true })
     h.api().setInputValue('zzz')

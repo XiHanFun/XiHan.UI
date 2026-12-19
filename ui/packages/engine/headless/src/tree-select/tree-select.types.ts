@@ -402,6 +402,7 @@ export interface TreeSelectSchema extends MachineSchema {
     | 'cancelBranchLoads'
     | 'resetToDefault'
     | 'setInputValue'
+    | 'scrollToFirstResult'
     | 'clearInput'
     | 'startPress'
     | 'endPress'
