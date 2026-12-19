@@ -942,6 +942,8 @@ export function createVirtualizerKernel(initial: VirtualizerKernelOptions, scope
       // 没有条目
       if (items.length === 0)
         return
+      // 用户刚滚走、scroll 事件还没到时，手里的滚动量是旧的：先对上，否则会误判成已经在目标位置
+      syncLiveOffset()
       const item = items[clampIndex(index, items.length)]
       // 夹过的下标仍取不到条目
       if (!item)

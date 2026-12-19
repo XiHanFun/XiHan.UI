@@ -546,6 +546,14 @@ describe('滚动状态', () => {
 })
 
 describe('命令式方法', () => {
+  it('刚滚走、scroll 事件还没到就跳回开头：照样滚，不按旧的滚动量当成已经在开头', async () => {
+    const r = rig({ ...LIST, overscan: 0 })
+    await settle()
+    r.viewport.scrollTop = 600
+    r.api().scrollToIndex(0)
+    expect(r.viewport.scrollTop).toBe(0)
+  })
+
   it('scrollToIndex 把视口滚到那一条，align 透传给内核', async () => {
     const r = rig({ ...LIST, overscan: 0 })
     await settle()
