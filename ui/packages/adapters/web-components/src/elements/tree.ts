@@ -354,9 +354,7 @@ export class XhTreeElement extends XhElement {
     }
     putAll('item', ITEM_SELECTOR, node => api.getItemProps(node))
     putAll('item-text', ITEM_SELECTOR, node => api.getItemTextProps(node))
-    putAll('item', ITEM_SELECTOR, node => api.getItemProps(node))
     putAll('item-description', ITEM_SELECTOR, node => api.getItemDescriptionProps(node))
-    putAll('item', ITEM_SELECTOR, node => api.getItemProps(node))
     putAll('item-suffix', ITEM_SELECTOR, node => api.getItemSuffixProps(node))
     // 对号叶子行与分支行都可摆，身份跟着最近的那个节点走
     putAll('item-indicator', NODE_SELECTOR, node => api.getItemIndicatorProps(node))

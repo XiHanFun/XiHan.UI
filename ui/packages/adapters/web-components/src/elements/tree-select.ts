@@ -616,9 +616,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     }
     putAll('item', ITEM_SELECTOR, node => api.getItemProps(node))
     putAll('item-text', ITEM_SELECTOR, node => api.getItemTextProps(node))
-    putAll('item', ITEM_SELECTOR, node => api.getItemProps(node))
     putAll('item-description', ITEM_SELECTOR, node => api.getItemDescriptionProps(node))
-    putAll('item', ITEM_SELECTOR, node => api.getItemProps(node))
     putAll('item-suffix', ITEM_SELECTOR, node => api.getItemSuffixProps(node))
     putAll('item-indicator', `${ITEM_SELECTOR}, ${BRANCH_SELECTOR}`, node => api.getItemIndicatorProps(node))
     putAll('branch', BRANCH_SELECTOR, node => api.getBranchProps(node))
