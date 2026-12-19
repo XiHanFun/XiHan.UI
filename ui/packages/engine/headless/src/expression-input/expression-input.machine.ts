@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { ExpressionInputIssue, PositionResult, PropFn } from '@xihan-ui/core'
+import type { ExpressionInputIssue, Params, PositionResult, PropFn } from '@xihan-ui/core'
 import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { ExpressionInputItem, ExpressionInputSchema, ExpressionInputTranslations, ExpressionInputWord } from './expression-input.types'
 import { caretClientRect, createResizeObserver, readDirection, resetDeclaredValue, setTimeoutEffect, setup } from '@xihan-ui/core'
@@ -53,6 +53,35 @@ export function expressionInputItems(
     functions: prop('functions') ?? DEFAULT_FUNCTION_TABLE,
     translations: expressionInputTranslations(prop('translations')),
   })
+}
+
+/** 按机器此刻记着的值与光标取名字，并据此开合补全。 */
+function resolveWord({ context, prop, state, send }: Params<ExpressionInputSchema>): void {
+  // 不可编辑或正在组合：清名字并收起
+  if (prop('disabled') || prop('readOnly') || context.get('composing')) {
+    context.set('word', null)
+    send({ type: 'CLOSE' })
+    return
+  }
+  const open = state.get() === 'open'
+  const value = context.get('value')
+  const caret = context.get('caret')
+  const word = expressionWordAt(value, caret)
+  const forced = open && context.get('forced')
+  // 光标前没有名字（也不是强开、不在成员访问的点之后）：清名字并收起
+  if (word === null || (!forced && word.word === '' && word.member === null)) {
+    context.set('word', null)
+    send({ type: 'CLOSE' })
+    return
+  }
+  context.set('word', word)
+  // 有名字但没有匹配（强开除外）：收起
+  if (!forced && expressionInputItems(prop, value, caret, word).length === 0) {
+    send({ type: 'CLOSE' })
+    return
+  }
+  // 补全已开则通知名字变了去校正高亮，没开则打开
+  send(open ? { type: 'WORD.CHANGED' } : { type: 'OPEN' })
 }
 
 /**
@@ -208,45 +237,35 @@ export const expressionInputMachine = createMachine({
        * - 光标移动时：只在已经打开的前提下跟着更新；
        * - 挪出名字、名字为空、或没有匹配即收起；主动打开的这一轮没有匹配也开着，直到挪出名字。
        */
-      syncWord: ({ context, prop, state, event, send }) => {
+      syncWord: (params) => {
+        const { context, prop, state, event, flush } = params
         const e = event.current()
         if (e.type !== 'INPUT.CHANGE' && e.type !== 'CARET.SYNC' && e.type !== 'COMPOSITION.END')
           return
-        // 不可编辑或正在组合：清名字并收起
-        if (prop('disabled') || prop('readOnly') || context.get('composing')) {
-          context.set('word', null)
-          send({ type: 'CLOSE' })
-          return
-        }
+        const editable = !prop('disabled') && !prop('readOnly') && !context.get('composing')
         // 光标事件只在框里的值与本机记的一致时才算数：刚插完补全、适配器还没把新值渲进去的那一拍不作数
-        if (e.type === 'CARET.SYNC') {
+        if (e.type === 'CARET.SYNC' && editable) {
           // 框里的值与机器记的不一致：忽略
           if (e.value !== context.get('value'))
             return
           context.set('caret', e.caret)
+          // 补全没开时光标移动不负责打开
+          if (state.get() !== 'open')
+            return
         }
-        const open = state.get() === 'open'
-        // 补全没开时光标移动不负责打开
-        if (!open && e.type === 'CARET.SYNC')
-          return
-        const value = context.get('value')
-        const caret = context.get('caret')
-        const word = expressionWordAt(value, caret)
-        const forced = open && context.get('forced')
-        // 光标前没有名字（也不是强开、不在成员访问的点之后）：清名字并收起
-        if (word === null || (!forced && word.word === '' && word.member === null)) {
-          context.set('word', null)
-          send({ type: 'CLOSE' })
-          return
-        }
-        context.set('word', word)
-        // 有名字但没有匹配（强开除外）：收起
-        if (!forced && expressionInputItems(prop, value, caret, word).length === 0) {
-          send({ type: 'CLOSE' })
+        // 值受控、宿主还没把这次输入写回：此刻读到的是旧值，等这一轮渲染落定再取名字
+        if (e.type !== 'CARET.SYNC' && editable && e.value !== context.get('value')) {
+          flush(() => {
+            // 光标已被后来的输入或改写挪走：以那一次为准
+            if (context.get('caret') !== e.caret)
+              return
+            // 宿主没原样收下：光标不超出它留下的值
+            context.set('caret', Math.min(e.caret, context.get('value').length))
+            resolveWord(params)
+          })
           return
         }
-        // 补全已开则通知名字变了去校正高亮，没开则打开
-        send(open ? { type: 'WORD.CHANGED' } : { type: 'OPEN' })
+        resolveWord(params)
       },
 
       /** Ctrl+Space：光标前没有名字也打开；光标在字符串或数字里时不开。 */

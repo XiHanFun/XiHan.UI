@@ -444,3 +444,55 @@ describe('expression-input 补全在鼠标停着时的高亮', () => {
     expect(api().highlightedKey).toBe(second!.key)
   })
 })
+
+describe('expression-input 受控值', () => {
+  /** 宿主晚一拍才写回的受控值；accept 决定写回什么，缺省原样收下。 */
+  function makeControlled(accept: (next: string, current: string) => string = next => next) {
+    let current = ''
+    const made = makeService({
+      completions: VARIABLES,
+      value: current,
+      onValueChange: ({ value }) => {
+        void Promise.resolve().then(() => {
+          current = accept(value, current)
+          made.setProps({ value: current })
+        })
+      },
+    })
+    return { ...made, settle: () => new Promise(resolve => setTimeout(resolve, 0)) }
+  }
+
+  it('宿主写回后按新值弹出补全，接着打字跟着筛，没有匹配就收起', async () => {
+    const { api, settle } = makeControlled()
+    type(api(), 'a')
+    await settle()
+    expect(api().open).toBe(true)
+    expect(api().items.map(item => item.label)).toEqual(expect.arrayContaining(['amount', 'applicant']))
+    type(api(), 'am')
+    await settle()
+    expect(api().items.map(item => item.label)).toEqual(['amount'])
+    expect(api().highlightedKey).toBe('variable:amount')
+    type(api(), 'amx')
+    await settle()
+    expect(api().open).toBe(false)
+  })
+
+  it('宿主没收下这次输入：按它留下的值取名字', async () => {
+    const { api, settle } = makeControlled((next, current) => next.length > 2 ? current : next)
+    type(api(), 'am')
+    await settle()
+    type(api(), 'amx')
+    await settle()
+    expect(api().value).toBe('am')
+    expect(api().open).toBe(true)
+    expect(api().items.map(item => item.label)).toEqual(['amount'])
+  })
+
+  it('等写回的途中又禁用：不弹补全', async () => {
+    const { api, setProps, settle } = makeControlled()
+    type(api(), 'a')
+    setProps({ disabled: true })
+    await settle()
+    expect(api().open).toBe(false)
+  })
+})
