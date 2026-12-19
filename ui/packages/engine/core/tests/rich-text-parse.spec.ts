@@ -1,6 +1,6 @@
 // parseRichTextHtml：块与行内的白名单换算、丢弃清单、空白规则、列表层数与宽松的标签写法。
 import { describe, expect, it } from 'vitest'
-import { parseRichTextHtml } from '../src/rich-text'
+import { parseCssColor, parseRichTextHtml } from '../src/rich-text'
 
 describe('parseRichTextHtml', () => {
   it('段落、标题、列表与分隔线换成对应的块', () => {
@@ -155,6 +155,17 @@ describe('parseRichTextHtml', () => {
     const { document, dropped } = parseRichTextHtml('<p><font face="Arial; position: fixed; inset: 0">甲</font><span style="font-family: Arial\\3b position: fixed">乙</span></p>')
     expect(document.blocks).toEqual([{ type: 'paragraph', runs: [{ type: 'text', text: '甲乙' }] }])
     expect(dropped).toEqual([{ kind: 'style', name: 'font-family', count: 2 }])
+  })
+
+  it('标签名、字符引用与色名碰上对象原型上的名字：都按不认识处理', () => {
+    const { document, dropped } = parseRichTextHtml('<p>甲<constructor>乙</constructor>&constructor;<span style="color: constructor">丙</span></p>')
+    expect(document.blocks).toEqual([{ type: 'paragraph', runs: [{ type: 'text', text: '甲乙&constructor;丙' }] }])
+    expect(dropped).toEqual([
+      { kind: 'element', name: 'constructor', count: 1 },
+      { kind: 'style', name: 'color', count: 1 },
+    ])
+    expect(parseCssColor('constructor')).toBeUndefined()
+    expect(parseCssColor('__proto__')).toBeUndefined()
   })
 
   it('空串与只有空白的 HTML 得到空文档', () => {

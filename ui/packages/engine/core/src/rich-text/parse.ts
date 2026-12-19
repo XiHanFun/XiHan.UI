@@ -50,12 +50,12 @@ const QUIET_DROP = new Set(['head', 'title', 'meta', 'link', 'base'])
 /** 当作块容器、自己不留下结构的元素；REPORTED_CONTAINERS 里的另记一条 element。 */
 const CONTAINERS = new Set(['p', 'div', 'section', 'article', 'main', 'header', 'footer', 'aside', 'nav', 'address', 'center', 'figure', 'figcaption', 'blockquote', 'pre', 'details', 'summary', 'form', 'fieldset', 'legend', 'dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'caption', 'colgroup', 'html', 'body', 'hgroup', 'search'])
 const REPORTED_CONTAINERS = new Set(['blockquote', 'pre', 'figure', 'details', 'form', 'fieldset', 'dl', 'table'])
-const HEADINGS: Readonly<Record<string, 1 | 2 | 3>> = { h1: 1, h2: 2, h3: 3, h4: 3, h5: 3, h6: 3 }
+const HEADINGS: ReadonlyMap<string, 1 | 2 | 3> = new Map([['h1', 1], ['h2', 2], ['h3', 3], ['h4', 3], ['h5', 3], ['h6', 3]])
 const LISTS = new Set(['ul', 'ol', 'menu'])
 /** 只带行内样式、去掉标签不丢信息的元素。 */
 const QUIET_INLINE = new Set(['span', 'font', 'a', 'strong', 'b', 'em', 'i', 'cite', 'dfn', 'var', 'u', 'ins', 's', 'strike', 'del', 'sup', 'sub', 'mark', 'code', 'kbd', 'samp', 'tt', 'abbr', 'time', 'label', 'data', 'bdi', 'bdo', 'nobr'])
 /** 出现时收尾一个还开着的段落的元素。 */
-const CLOSES_PARAGRAPH = new Set([...CONTAINERS, ...LISTS, ...Object.keys(HEADINGS), 'p', 'hr', 'li'])
+const CLOSES_PARAGRAPH = new Set([...CONTAINERS, ...LISTS, ...HEADINGS.keys(), 'p', 'hr', 'li'])
 
 class Reporter {
   readonly #entries = new Map<string, { kind: RichTextDrop['kind'], name: string, count: number }>()
@@ -140,9 +140,9 @@ function buildTree(tokens: readonly HtmlToken[]): ElementNode {
         closeFrom(index)
     }
     // 标题不能嵌套：新标题出现时先收尾还开着的标题
-    if (token.name in HEADINGS) {
+    if (HEADINGS.has(token.name)) {
       for (let index = stack.length - 1; index > 0; index--) {
-        if ((stack[index] as ElementNode).name in HEADINGS) {
+        if (HEADINGS.has((stack[index] as ElementNode).name)) {
           closeFrom(index)
           break
         }
@@ -578,9 +578,10 @@ function walkElement(node: ElementNode, marks: RichMarks, sink: BlockSink, conte
     return
   }
   // 标题：h4 到 h6 降成三级标题并记一次丢弃
-  if (name in HEADINGS) {
+  const level = HEADINGS.get(name)
+  if (level !== undefined) {
     // h4 到 h6 没有对应的级别，降为三级
-    if (HEADINGS[name] === 3 && name !== 'h3')
+    if (level === 3 && name !== 'h3')
       reporter.add('element', name)
     sink.flush()
     const inner = new BlockSink(alignOf(node, sink.align, reporter))
@@ -589,7 +590,7 @@ function walkElement(node: ElementNode, marks: RichMarks, sink: BlockSink, conte
     // 标题里的内容按段落收集，再把段落换成同级别的标题
     for (const block of inner.blocks) {
       if (block.type === 'paragraph') {
-        const heading: RichHeading = { type: 'heading', level: HEADINGS[name] as 1 | 2 | 3, runs: block.runs }
+        const heading: RichHeading = { type: 'heading', level, runs: block.runs }
         sink.pushBlock(block.align === undefined ? heading : { ...heading, align: block.align })
       }
       else {

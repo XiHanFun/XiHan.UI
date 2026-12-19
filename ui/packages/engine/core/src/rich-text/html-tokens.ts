@@ -66,7 +66,9 @@ export function decodeEntities(text: string): string {
     // 命名引用必须以分号结尾才解码，没有分号的原样保留；名字不在表里的同样原样保留
     if (!whole.endsWith(';'))
       return whole
-    return NAMED_ENTITIES[body.toLowerCase()] ?? whole
+    const name = body.toLowerCase()
+    // 只认表自己的键：constructor 这类原型上的名字不算
+    return Object.hasOwn(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] as string : whole
   })
 }
 

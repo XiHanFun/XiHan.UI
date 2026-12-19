@@ -88,10 +88,10 @@ export function parseCssColor(text: string): string | undefined {
   // 本来就是十六进制写法：原样返回
   if (HEX_COLOR.test(value))
     return value
-  const named = NAMED_COLORS[value.toLowerCase()]
-  // 基本色名：查表
-  if (named !== undefined)
-    return named
+  const name = value.toLowerCase()
+  // 基本色名：查表，只认表自己的键（constructor 这类原型上的名字不算）
+  if (Object.hasOwn(NAMED_COLORS, name))
+    return NAMED_COLORS[name]
   const rgb = RGB_COLOR.exec(value)
   // 不是 rgb()/rgba() 函数写法
   if (rgb === null)
