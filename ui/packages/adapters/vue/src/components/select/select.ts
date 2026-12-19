@@ -534,11 +534,8 @@ export const XhSelectItem = /* @__PURE__ */ defineComponent({
       // 机器已停机：不上报
       if (service.getStatus() !== 'Started')
         return
-      const key = valueKeyOf(service.scope, props.value)
-      // 虚拟化且这个键仍在数据里：锚点由数据与桥决定，不按 DOM 上报
-      if (service.prop('virtualizer') && service.prop('collection')?.some(node => node.value === key))
-        return
-      // 按「本节点当下正持有焦点」判定，不按 value 比对
+      // 按「本节点当下正持有焦点」判定，不按 value 比对；虚拟滚动滚出窗口的也照报，
+      // 这个键还在不在数据里由机器自己分辨
       if (itemEl.value && service.scope.getActiveElement() === itemEl.value)
         service.send({ type: 'ITEM.LOST' })
     })

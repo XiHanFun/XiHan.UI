@@ -40,6 +40,9 @@ export const selectAnatomy = createAnatomy('select', [
 
 const parts = selectAnatomy.build()
 
+/** 列表本体：条目住在它里面，没有高亮条目或高亮条目离场时焦点歇在这儿。 */
+export const SELECT_LIST_SELECTOR = parts.list.selector
+
 /** 标签行：触发器里收着已选值标签的那一行。 */
 export const SELECT_TAG_LIST_SELECTOR = parts['tag-list'].selector
 

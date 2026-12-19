@@ -3,9 +3,9 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Anchor, Cleanup, Dep, DismissReason, FocusScopeHandle, Layer, LayerRegistry, PositionEnginePort, PositionOptions, PositionResult, RuntimeConfig } from '@xihan-ui/core'
+import type { Anchor, Cleanup, Dep, DismissReason, FocusScopeHandle, Layer, LayerRegistry, PositionEnginePort, PositionOptions, PositionResult, RuntimeConfig, Scope } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
-import { bindLayerVisual, overlayKit, prefetchOverlayKit, requireOverlayKit, whenOverlayKit } from '@xihan-ui/core'
+import { bindLayerVisual, getActiveElementDeep, overlayKit, prefetchOverlayKit, requireOverlayKit, whenOverlayKit } from '@xihan-ui/core'
 
 // 「浮层 + 候选导航」这一族组件的外壳：进入展开态时定位、入层栈、挂消解层与焦点域，
 // 退出时逆序拆。各家不同的那几处（锚点怎么解析、焦点落在哪、归还给谁）由调用方交回调进来。
@@ -840,6 +840,39 @@ export function trackOverlayLayer(o: OverlayLayerOptions): OverlayRelease | unde
     returnFocus: () => focusScope?.returnFocus(),
     reactivate: () => focusScope?.reactivate(),
     nested: cleanup.nested,
+  })
+}
+
+/** 取回离场条目丢下的焦点要的几样。 */
+export interface ReclaimLostFocusOptions {
+  scope: Scope
+  flush: (fn: () => void) => void
+  /** 浮层此刻是否仍展开；落定前收起的不取回。 */
+  open: () => boolean
+  /** 机器记着的锚点此刻在 DOM 里的条目；不在窗口里或没有锚点时返回 null。 */
+  anchor: () => HTMLElement | null
+  /** 锚点条目不在 DOM 里时的落点：列表或树本体，与没有锚点时展开的落点同一个。 */
+  list: () => HTMLElement | null
+}
+
+/**
+ * 持有焦点的条目离场（虚拟滚动滚出窗口、节点重建，或数据换掉）后，浏览器把焦点退回 body，浮层里的键盘随之全部失灵。
+ * 等 DOM 落定后取回：锚点条目还在就给它，滚出窗口了就给列表本体——键盘事件照旧冒泡到浮层，方向键从机器记着的锚点接着走。
+ * 只聚焦、不滚动，用户刚滚到的位置不被拽走。
+ */
+export function reclaimLostFocus(o: ReclaimLostFocusOptions): void {
+  o.flush(() => {
+    // 落定前浮层已收起：焦点归还由焦点域管
+    if (!o.open())
+      return
+    // 按整个文档看而不是组件所在的根：组件住在 ShadowRoot 里时，焦点在外面别的控件上，影子根里同样是空的
+    const doc = o.scope.getDoc()
+    const active = getActiveElementDeep(doc)
+    // 焦点有着落（新条目接住了，或用户去了别处）：不抢
+    if (active && active !== doc.body)
+      return
+    const target = o.anchor() ?? o.list()
+    target?.focus({ preventScroll: true })
   })
 }
 

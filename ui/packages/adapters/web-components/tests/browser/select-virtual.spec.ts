@@ -30,6 +30,11 @@ function highlighted(): string | null {
   return el?.getAttribute('data-value') ?? el?.getAttribute('value') ?? null
 }
 
+async function frames(count = 2): Promise<void> {
+  for (let i = 0; i < count; i++)
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+}
+
 function mount(attrs: string, collection: SelectNode[]): SelectHost {
   const host = document.createElement('div')
   host.innerHTML = `<xh-select ${attrs} placeholder="请选择"><div data-xh-part="root"></div></xh-select>`
@@ -81,6 +86,26 @@ describe('xh-select 的 virtual 开关', () => {
     await expect.poll(() => document.querySelector('[data-scope="select"][data-part="content"]')!.contains(document.activeElement)).toBe(true)
     await userEvent.keyboard('{End}')
     await expect.poll(highlighted).toBe('option-10000')
+  })
+
+  it('滚轮把焦点条目滚出窗口：焦点交给列表本体、不滚回去，方向键从原来那一条接着走', async () => {
+    mount('virtual default-value="option-3"', OPTIONS)
+    ;(await trigger()).click()
+    await expect.poll(() => document.activeElement?.getAttribute('data-value') ?? document.activeElement?.getAttribute('value')).toBe('option-3')
+    const viewport = document.querySelector<HTMLElement>('[data-scope="select"][data-part="content"] > [data-scope="virtualizer"][data-part="viewport"]')!
+    const list = document.querySelector('[data-scope="select"][data-part="list"]')!
+
+    // 滚轮滚走：焦点行离开窗口，焦点歇在列表本体上，滚动位置不被拽回去
+    viewport.scrollTop = 20_000
+    await expect.poll(() => items().some(item => (item.getAttribute('data-value') ?? item.getAttribute('value')) === 'option-3')).toBe(false)
+    await expect.poll(() => document.activeElement === list).toBe(true)
+    await frames()
+    expect(viewport.scrollTop).toBe(20_000)
+
+    // 方向键从原来那一行接着走：下一条滚回窗口并拿到焦点
+    await userEvent.keyboard('{ArrowDown}')
+    await expect.poll(highlighted).toBe('option-4')
+    await expect.poll(() => document.activeElement?.getAttribute('data-value') ?? document.activeElement?.getAttribute('value')).toBe('option-4')
   })
 
   it('没开 virtual 时照旧铺全部条目', async () => {

@@ -1208,6 +1208,73 @@ describe('selectSelect 虚拟化的桥晚到', () => {
   })
 })
 
+describe('selectSelect 持焦点的条目离场', () => {
+  const collection = ITEMS.map(item => ({ value: item.value, label: item.text }))
+  const bridge = (focusIndex: (index: number) => void) => ({ count: collection.length, scrollToIndex: vi.fn(), focusIndex, getRenderedItemRoots: () => [], getViewportElement: () => null })
+
+  /** 让 apple 拿到焦点，再把它移出 DOM、替适配器上报离场。 */
+  function loseFocusedItem(h: Harness): void {
+    h.item('apple').focus()
+    expect(document.activeElement).toBe(h.item('apple'))
+    h.item('apple').remove()
+    h.send({ type: 'ITEM.LOST' })
+  }
+
+  it('虚拟滚动把焦点条目滚走：焦点交给列表本体，高亮留在原条目且不滚回去，方向键从它接着走', async () => {
+    const focusIndex = vi.fn()
+    const h = mount({ collection, defaultOpen: true, defaultValue: 'apple', virtualizer: bridge(focusIndex) })
+    await frames()
+    focusIndex.mockClear()
+    loseFocusedItem(h)
+    await tick()
+    expect(document.activeElement).toBe(h.list)
+    expect(h.highlighted()).toBe('apple')
+    expect(focusIndex).not.toHaveBeenCalled()
+
+    press(h.list, 'ArrowDown')
+    expect(h.highlighted()).toBe('banana')
+    expect(focusIndex).toHaveBeenLastCalledWith(1, expect.objectContaining({ align: 'auto' }))
+  })
+
+  it('没接虚拟化、条目被换掉：焦点跟着重挑出来的高亮条目走', async () => {
+    const h = mount({ defaultOpen: true, defaultValue: 'apple' })
+    await frames()
+    loseFocusedItem(h)
+    await tick()
+    expect(h.highlighted()).toBe('banana')
+    expect(document.activeElement).toBe(h.item('banana'))
+  })
+
+  it('虚拟窗口重建节点、同值的新条目还在：焦点还给它，不退到列表本体', async () => {
+    const h = mount({ collection, defaultOpen: true, defaultValue: 'apple', virtualizer: bridge(vi.fn()) })
+    await frames()
+    loseFocusedItem(h)
+    h.list.prepend(h.item('apple'))
+    await tick()
+    expect(document.activeElement).toBe(h.item('apple'))
+  })
+
+  it('焦点已经在别的控件上：不抢焦点', async () => {
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    const h = mount({ collection, defaultOpen: true, defaultValue: 'apple', virtualizer: bridge(vi.fn()) })
+    await frames()
+    loseFocusedItem(h)
+    outside.focus()
+    await tick()
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('落定前浮层已收起：不把焦点拉回收起的列表', async () => {
+    const h = mount({ collection, defaultOpen: true, defaultValue: 'apple', virtualizer: bridge(vi.fn()) })
+    await frames()
+    loseFocusedItem(h)
+    h.send({ type: 'CLOSE', src: 'tab' })
+    await tick()
+    expect(document.activeElement).toBe(document.body)
+  })
+})
+
 describe('selectSelect 标签删除钮：就是 tag 的 close-trigger', () => {
   /** 把删除钮的 props 摊到一颗真按钮上，与适配器渲出来的节点同形。 */
   function deleteButton(h: Harness, value: string): HTMLButtonElement {

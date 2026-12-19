@@ -381,6 +381,7 @@ export interface TreeSelectSchema extends MachineSchema {
     | 'setFocusIntent'
     | 'setReturnFocus'
     | 'setInitialFocusedValue'
+    | 'reclaimLostFocus'
     | 'setFocusedValue'
     | 'clearFocusedValue'
     | 'clearTypeahead'

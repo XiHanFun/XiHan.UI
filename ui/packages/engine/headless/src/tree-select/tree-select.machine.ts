@@ -28,7 +28,7 @@ import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
-import { dismissCloseSrc, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { dismissCloseSrc, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { flattenTree } from '../tree'
 import { TREE_SELECT_TAG_LIST_SELECTOR, treeSelectAnatomy, treeSelectBranchQuery, treeSelectItemQuery } from './tree-select.anatomy'
 import { resolveTreeSelectSearch } from './tree-select.search'
@@ -345,8 +345,9 @@ export const treeSelectMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['selectNode', 'setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['selectNode', 'cancelBranchLoads', 'setReturnFocus', 'invokeOnClose'] },
         ],
-        // 持有焦点的节点被移出 DOM，锚点悬空，就地重挑一个，否则没有节点认领 tabindex=0
-        'NODE.LOST': { actions: ['setInitialFocusedValue'] },
+        // 持有焦点的节点被移出 DOM：还在可见行里（虚拟窗口滚走）就留着锚点，不在就就地重挑一个，
+        // 否则没有节点认领 tabindex=0；随它掉回 body 的焦点再取回树本体
+        'NODE.LOST': { actions: ['setInitialFocusedValue', 'reclaimLostFocus'] },
         'CONTROLLED.CLOSE': { target: 'closed', actions: ['cancelBranchLoads'] },
       },
     },
@@ -455,11 +456,11 @@ export const treeSelectMachine = createMachine({
         // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的节点并把 Tab 位从容器上摘走
         const repick = event.current().type === 'NODE.LOST'
         const virtualizer = prop('virtualizer')
-        // 虚拟窗口淘汰持焦点节点不等于节点丢失：值仍在可见行里时由桥继续交接焦点
+        // 虚拟窗口淘汰持焦点节点不等于节点丢失：值仍在可见行里就留着锚点，焦点由 reclaimLostFocus 取回
         if (repick && virtualizer) {
           const anchor = context.get('focusedValue')
           const view = treeSelectView(prop, context)
-          // 虚拟窗口只是把持焦点的行回收了，行还在可见数据里：不算节点丢失，焦点由桥继续交接
+          // 虚拟窗口只是把持焦点的行回收了，行还在可见数据里：不算节点丢失，不重挑
           if (anchor != null && flattenTree(view.nodes, view.expanded).some(row => row.value === anchor))
             return
         }
@@ -526,6 +527,15 @@ export const treeSelectMachine = createMachine({
         if (e.type === 'NODE.FOCUS')
           context.set('focusedValue', e.value)
       },
+
+      // 持焦点的节点离场、焦点掉回 body：交给锚点节点，它不在窗口里就交给树本体，方向键从锚点接着走
+      reclaimLostFocus: ({ refs, context, state, scope, flush }) => reclaimLostFocus({
+        scope,
+        flush,
+        open: () => state.get() === 'open',
+        anchor: () => findTreeSelectNodeEl(refs.get('getContentEl')(), context.get('focusedValue')),
+        list: () => refs.get('getContentEl')()?.querySelector<HTMLElement>(treeSelectAnatomy.build().tree.selector) ?? null,
+      }),
 
       clearFocusedValue: ({ context }) => context.set('focusedValue', null),
       clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),

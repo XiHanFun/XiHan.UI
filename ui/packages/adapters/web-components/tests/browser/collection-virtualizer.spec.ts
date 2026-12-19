@@ -5,6 +5,7 @@ import type { XhTransferElement } from '../../src/elements/transfer'
 import type { XhTreeSelectElement } from '../../src/elements/tree-select'
 import type { XhVirtualizerElement } from '../../src/elements/virtualizer'
 import { afterEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { defineXhElements } from '../../src/define'
 import '@xihan-ui/tokens/tokens.css'
 import '@xihan-ui/styles'
@@ -225,6 +226,14 @@ describe('collectionVirtualizer 正式接线', () => {
     const viewport = virtualizer.querySelector<HTMLElement>('[data-scope="virtualizer"][data-part="viewport"]')!
     expect(viewport.scrollTop).toBeGreaterThan(0)
     await expect.poll(() => viewport.hasAttribute('data-xh-scrollbar')).toBe(true)
+
+    // 滚轮滚走末行：焦点歇在树本体上，滚动位置不被拽回去；方向键从末行接着走
+    viewport.scrollTop = 0
+    await expect.poll(() => rows().some(row => row.getAttribute('data-value') === 'item-1')).toBe(true)
+    await expect.poll(() => document.activeElement === tree).toBe(true)
+    expect(viewport.scrollTop).toBe(0)
+    await userEvent.keyboard('{ArrowUp}')
+    await expect.poll(() => document.activeElement?.getAttribute('data-value')).toBe('item-999')
   })
 
   it('combobox 滚动后仍铺满 viewport，不留下半面空白', async () => {

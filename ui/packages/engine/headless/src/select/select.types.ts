@@ -312,6 +312,7 @@ export interface SelectSchema<V = string> extends MachineSchema {
     | 'setReturnFocus'
     | 'setHighlightedValue'
     | 'setInitialHighlightedValue'
+    | 'reclaimLostFocus'
     | 'adoptVirtualizer'
     | 'clearHighlightedValue'
     | 'clearTypeahead'

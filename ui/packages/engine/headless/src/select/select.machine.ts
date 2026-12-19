@@ -16,8 +16,8 @@ import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosur
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
-import { SELECT_TAG_LIST_SELECTOR, selectItemQuery, selectItemText } from './select.anatomy'
+import { overlayCloseOnDismiss, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { SELECT_LIST_SELECTOR, SELECT_TAG_LIST_SELECTOR, selectItemQuery, selectItemText } from './select.anatomy'
 
 const { createMachine } = setup<SelectSchema>()
 
@@ -177,8 +177,9 @@ export const selectMachine = createMachine({
         ],
         'ITEM.HIGHLIGHT': { actions: ['setHighlightedValue'] },
         'HIGHLIGHT.CLEAR': { actions: ['clearHighlightedValue'] },
-        // 高亮条目被移出 DOM，锚点悬空，就地重挑一个，否则没有条目认领 tabindex=0
-        'ITEM.LOST': { actions: ['setInitialHighlightedValue'] },
+        // 高亮条目被移出 DOM：还在数据里（虚拟窗口滚走）就留着锚点，不在就就地重挑一个，
+        // 否则没有条目认领 tabindex=0；随它掉回 body 的焦点再取回列表
+        'ITEM.LOST': { actions: ['setInitialHighlightedValue', 'reclaimLostFocus'] },
         'CONTROLLED.CLOSE': { target: 'closed' },
       },
     },
@@ -362,7 +363,7 @@ export const selectMachine = createMachine({
         const lost = event.current().type === 'ITEM.LOST'
         const collection = prop('collection')
         const virtualizer = prop('virtualizer')
-        // 虚拟窗口淘汰持焦点节点不等于语义条目丢失；值仍在完整集合里时由桥继续交接焦点。
+        // 虚拟窗口淘汰持焦点节点不等于语义条目丢失：值仍在完整集合里就留着锚点，焦点由 reclaimLostFocus 取回。
         if (lost && virtualizer && collection?.some(item => item.value === context.get('highlightedValue')))
           return
         // 重挑之前先撤掉旧锚点；本来就没有锚点则不补
@@ -452,6 +453,21 @@ export const selectMachine = createMachine({
             focusFirst(removeLinks(getTabbables(content)))
         })
       },
+      // 持焦点的条目离场、焦点掉回 body：交给高亮条目，它不在窗口里就交给列表本体，方向键从高亮条目接着走
+      reclaimLostFocus: ({ refs, context, state, scope, flush }) => reclaimLostFocus({
+        scope,
+        flush,
+        open: () => state.get() === 'open',
+        anchor: () => {
+          const content = refs.get('getContentEl')()
+          const highlighted = context.get('highlightedValue')
+          // 列表已不在，或没有高亮条目：没有可聚焦的条目
+          if (!content || highlighted == null)
+            return null
+          return queryItems(content, selectItemQuery).find(el => itemValue(el) === highlighted) ?? null
+        },
+        list: () => refs.get('getContentEl')()?.querySelector<HTMLElement>(SELECT_LIST_SELECTOR) ?? null,
+      }),
       clearHighlightedValue: ({ context }) => context.set('highlightedValue', null),
       clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),
     },

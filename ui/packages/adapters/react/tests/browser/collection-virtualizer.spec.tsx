@@ -3,6 +3,7 @@ import type { Root } from 'react-dom/client'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import {
   XhListboxContent,
   XhListboxItem,
@@ -121,6 +122,14 @@ describe('collectionVirtualizer 正式接线', () => {
     const viewport = document.querySelector<HTMLElement>('[data-scope="virtualizer"][data-part="viewport"]')!
     expect(viewport.scrollTop).toBeGreaterThan(0)
     await expect.poll(() => viewport.hasAttribute('data-xh-scrollbar')).toBe(true)
+
+    // 滚轮滚走末行：焦点歇在树本体上，滚动位置不被拽回去；方向键从末行接着走
+    viewport.scrollTop = 0
+    await expect.poll(() => rows().some(row => row.getAttribute('data-value') === 'item-1')).toBe(true)
+    await expect.poll(() => document.activeElement === tree).toBe(true)
+    expect(viewport.scrollTop).toBe(0)
+    await userEvent.keyboard('{ArrowUp}')
+    await expect.poll(() => document.activeElement?.getAttribute('data-value')).toBe('item-999')
   })
 
   it('transfer 自绘滚动条接管每侧 virtualizer viewport', async () => {

@@ -45,7 +45,7 @@
 ## 组合
 
 - 外层放[表单字段](./field)。
-- 大树接[虚拟列表](./virtualizer)：把展开后的可见行数（`flattenTree(collection, expandedValue)` 的长度）交给它的 `count`，再把它的 `collectionVirtualizer` 回传给 `virtualizer`，展开收起后同步更新 `count`。焦点由桥把目标行滚进窗口再交接；窗口里的行平铺渲染，层级缩进按行的 `level` 由作者补上。
+- 大树接[虚拟列表](./virtualizer)：把展开后的可见行数（`flattenTree(collection, expandedValue)` 的长度）交给它的 `count`，再把它的 `collectionVirtualizer` 回传给 `virtualizer`，展开收起后同步更新 `count`。焦点由桥把目标行滚进窗口再交接，用滚轮把焦点行滚出窗口时交给树本体，方向键从原来那一行接着走；窗口里的行平铺渲染，层级缩进按行的 `level` 由作者补上。
 
 ## 最佳实践
 

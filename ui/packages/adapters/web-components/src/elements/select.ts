@@ -405,7 +405,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
 
   /**
    * 承载焦点的条目被移出 DOM 时上报 ITEM.LOST，让状态机按当前数据重新选择高亮锚点。
-   * 判据是焦点已不在列表内且离场的正是持有锚点的条目。
+   * 判据是焦点已不在列表内且离场的正是持有锚点的条目；虚拟滚动滚出窗口的也照报，还在不在数据里由机器分辨。
    */
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     const { context, getStatus, scope, send } = this.ctrl.service
@@ -416,9 +416,6 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     const highlighted = context.get('highlightedValue')
     // 没有高亮锚点：无需上报
     if (highlighted == null)
-      return
-    // 锚点是键：与机器里编过的 collection 比
-    if (this.virtualizer && this.ctrl.service.prop('collection')?.some(node => node.value === highlighted))
       return
     const content = this.getPart('content')
     const active = scope.getActiveElement()

@@ -673,6 +673,36 @@ describe('虚拟窗口', () => {
     h.send({ type: 'NODE.LOST' })
     expect(h.focused()).toBe('math')
   })
+
+  it('滚动把焦点行滚走：焦点交给树本体，锚点留在原来那行且不滚回去，方向键从它接着走', async () => {
+    const { virtualizer, focusIndex } = bridge()
+    const h = mount({ defaultOpen: true, defaultValue: 'index', defaultExpandedValue: EXPANDED, virtualizer })
+    await settle()
+    h.node('index').focus()
+    focusIndex.mockClear()
+    h.removeItem('index')
+    h.send({ type: 'NODE.LOST' })
+    await tick()
+    expect(document.activeElement).toBe(h.treeEl)
+    expect(h.focused()).toBe('index')
+    expect(focusIndex).not.toHaveBeenCalled()
+
+    press(h.treeEl, 'ArrowDown')
+    expect(h.focused()).toBe('utils')
+    expect(focusIndex).toHaveBeenLastCalledWith(VISIBLE.indexOf('utils'), expect.objectContaining({ align: 'auto' }))
+  })
+
+  it('焦点行离场时焦点已经在别的控件上：不抢焦点', async () => {
+    const { virtualizer } = bridge()
+    const h = mount({ defaultOpen: true, defaultValue: 'index', defaultExpandedValue: EXPANDED, virtualizer })
+    await settle()
+    h.node('index').focus()
+    h.removeItem('index')
+    h.send({ type: 'NODE.LOST' })
+    h.searchBox.focus()
+    await tick()
+    expect(document.activeElement).toBe(h.searchBox)
+  })
 })
 
 describe('展开集合（复用 Tree 的摊平模型）', () => {
