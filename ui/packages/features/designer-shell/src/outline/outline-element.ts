@@ -257,8 +257,9 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
     const shown = query === '' ? nodes : filterNodes(nodes, query)
     setText(parts.empty, query === '' ? t.empty : t.noMatches)
     parts.empty.hidden = shown.length > 0
-    const inputs = [shown, this.readonly, t.remove]
-    // 过滤后的节点、只读状态或文案变了才整棵重画
+    // 比的是节点与搜索词，不比过滤结果：过滤每次都得出新数组，拿它比的话搜索时换个选中也会整棵重画
+    const inputs = [nodes, query, this.readonly, t.remove]
+    // 节点、搜索词、只读状态或文案变了才整棵重画
     if (inputs.length !== this.#rendered.length || inputs.some((input, index) => input !== this.#rendered[index])) {
       this.#rendered = inputs
       this.#render(shown, t)

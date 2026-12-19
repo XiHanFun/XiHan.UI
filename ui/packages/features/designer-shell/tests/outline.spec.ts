@@ -41,7 +41,7 @@ async function mount(setup: (outline: Outline) => void = () => {}): Promise<Outl
   return outline
 }
 
-function tree(outline: Element): HTMLElement & { expandedValue?: string[], selection?: string[], nodeReorderable?: boolean, allowNodeDrop?: (move: { value: string, parent: string | null, index: number }) => boolean } {
+function tree(outline: Element): HTMLElement & { updateComplete?: Promise<unknown>, expandedValue?: string[], selection?: string[], nodeReorderable?: boolean, allowNodeDrop?: (move: { value: string, parent: string | null, index: number }) => boolean } {
   return outline.querySelector('xh-tree')!
 }
 
@@ -280,6 +280,13 @@ describe('<xh-designer-outline>', () => {
     await search(outline, 'PHONE')
     expect(Array.from(outline.querySelectorAll('[role="treeitem"]'), item => item.getAttribute('value'))).toEqual(['grid', 'col-1', 'phone'])
     expect(tree(outline).nodeReorderable).toBe(false)
+    // 搜索时只换选中：行节点留着，不整棵重画
+    const phone = treeitem(outline, 'phone')
+    outline.selection = ['phone']
+    await outline.updateComplete
+    await tree(outline).updateComplete
+    expect(treeitem(outline, 'phone')).toBe(phone)
+    expect(phone.getAttribute('aria-selected')).toBe('true')
     await search(outline, '没有这个')
     expect(outline.querySelector('xh-tree')).toBeNull()
     const empty = outline.querySelector<HTMLElement>('[data-part="empty"]')!
