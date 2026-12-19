@@ -1,0 +1,5 @@
+import{Lt as e,Zt as t,at as n,ft as r,it as i,rt as a,ut as o,wt as s}from"./framework.yLvrKbVd.js";import{t as c}from"./dist.DBeyy5Hw.js";import{Bk as l,Hp as u,Kp as d,Up as f,Vp as p,Wp as m}from"./theme.DQ-FYeFQ.js";var h=`const endpoint = "https://api.example.com/v1/workspaces/{id}/documents?include=revisions&limit=50"
+const timeout = 3000
+export const client = createClient({ endpoint, timeout })`,g=`const endpoint = "https://api.example.com/v2/workspaces/{id}/documents?include=revisions,authors&limit=100"
+const timeout = 8000
+export const client = createClient({ endpoint, timeout })`,_=r({__name:`03-wrap-words`,setup(r){let _=a(()=>l(h,g,{lang:`typescript`,highlighter:c()}));return(r,a)=>(s(),n(t(f),{model:_.value,wrap:``},{default:e(()=>[o(t(u),null,{default:e(()=>[a[0]||=i(`span`,null,`src/client.ts`,-1),o(t(m),{change:`added`}),o(t(m),{change:`removed`})]),_:1}),o(t(d),null,{default:e(()=>[o(t(p))]),_:1})]),_:1},8,[`model`]))}});export{_ as default};

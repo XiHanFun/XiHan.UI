@@ -1,1 +1,0 @@
-import{a as e}from"./slider.Bky23k0Q.js";import{n as t}from"./normalize-props.Cj6Cnj0r.js";var n=t();function r(){return n.jsx(e,{label:`音量`,defaultValue:[40],largeStep:10,name:`volume`,style:{inlineSize:`320px`}})}export{r as default};

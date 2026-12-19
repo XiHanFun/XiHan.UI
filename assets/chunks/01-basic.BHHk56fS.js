@@ -1,1 +1,0 @@
-import{t as e}from"./sparkline.CwCM1iRB.js";import{n as t}from"./normalize-props.Cj6Cnj0r.js";var n=t(),r=[320,356,341,398,420,388,452,470,431,498,520,548];function i(){return n.jsx(e,{data:r,"aria-label":`近 12 周访问量`})}export{i as default};

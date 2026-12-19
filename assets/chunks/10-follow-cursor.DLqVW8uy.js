@@ -1,0 +1,1 @@
+import{a as e,n as t,o as n,r,t as i}from"./tooltip.CBuPuABQ.js";import{n as a}from"./normalize-props.Bqjcu0Of.js";var o=a();function s(){return o.jsxs(e,{followCursor:!0,openDelay:0,children:[o.jsx(n,{style:{inlineSize:`100%`,blockSize:`96px`},children:`在这块区域里移动指针`}),o.jsx(r,{children:o.jsxs(t,{children:[`提示跟着指针走`,o.jsx(i,{})]})})]})}export{s as default};

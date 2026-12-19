@@ -4,6 +4,29 @@
 
 只记录使用者能感知的变更，按 **新增 / 调整 / 优化 / 修复 / 移除** 排列。需要改代码的写在各版的「升级须知」里；逐条细节见各包随 npm 发布的 `CHANGELOG.md`。
 
+## v6.2.0 (2026-12-19)
+
+集中修复弹出列表、菜单与虚拟滚动的键盘操作和滚动位置，另修图表触屏点按与补丁解析。没有破坏性变更。
+
+- **新增** `trackHoverIntent` 的 `isAtRest` 选项，以及停止函数上的 `cancelOpen()`，供自写的悬停浮层使用。见[悬停意图](./guide/behavior#悬停意图)
+- **优化** `xh-tree` 与 `xh-tree-select` 更新时，叶子行的属性由铺三遍减为一遍
+- **修复** Select、Combobox、TreeSelect、Cascader 打开时看不见已选的那一项，Menu、Menubar 用上方向键打开时看不见落焦的末条
+- **修复** Combobox、Command、Mention、ExpressionInput、Cascader、TreeSelect、Transfer 滚下去后再搜索，列表不回到第一条
+- **修复** 鼠标停在列表上时，方向键移动的高亮被鼠标下面那一条抢回去，带子菜单的条目还会自己弹开
+- **修复** Menu、ContextMenu、Menubar、Cascader 展开期间焦点所在的条目被移走后，方向键与 Escape 失灵
+- **修复** 悬停展开的 Menu 点开又收起后自己再打开
+- **修复** Select、TreeSelect 虚拟滚动时把焦点行滚出窗口后键盘失灵；Tree、Listbox、Transfer 同样操作后 Tab 进不去
+- **修复** Transfer 接了虚拟滚动后，搜索或搬运会报错，React 下整个组件消失
+- **修复** Virtualizer 条目变少时 React 会拿到越界的条目；用户刚滚走时调用 `scrollToIndex` 不生效
+- **修复** ExpressionInput 绑定值后打字不弹出补全
+- **修复** 图表在触屏上点按不触发 `datum-press`；CartesianChart 拖动平移后误报按下；GraphChart 点一下节点就重新排布
+- **修复** CartesianChart 用列式数据时，时间轴有一个缺失值整张图就报错
+- **修复** `parseUnifiedPatch` 把 `--`、`++` 开头的增删行当成文件路径、把没有 `diff --git` 头的多个文件并成一个、路径里带上修改时间
+- **修复** 富文本解析把 `<constructor>`、`&constructor;` 这类与对象内置成员同名的内容当成合法标签或字符
+- **修复** `dataFieldsFromJsonSchema` 把 `oneOf` / `anyOf` 里只在一支必填的字段也标成必填。见[设计器内核](./runtime/designer-kit)
+- **修复** `<xh-designer-outline>` 搜索时换选中会整棵重画
+- **修复** `<xh-color-picker>` 展开着被搬到别处时，浮层内容短暂消失
+
 ## v6.1.1 (2026-12-14)
 
 - **修复** DateRangePicker 选不出起止同一天的区间：同一格点两次、点「今天」这类快捷选项、`setValue` 传相同的两端，现在都能落定。见[日期范围选择器](./components/date-range-picker)

@@ -1,0 +1,1 @@
+import{t as e}from"./checkbox.CYkpAY2v.js";import{t}from"./react.CoA_Z5ci.js";import{n}from"./normalize-props.Bqjcu0Of.js";var r=t(),i=n();function a(){let[t,n]=r.useState(`indeterminate`);return i.jsx(e,{checked:t,onCheckedChange:e=>n(e.checked),children:`选择全部`})}export{a as default};

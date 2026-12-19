@@ -1,1 +1,0 @@
-import{t as e}from"./json-viewer.B0ZBUYzt.js";import{n as t}from"./normalize-props.Cj6Cnj0r.js";var n=t(),r={name:`曦寒视图`,version:`1.0.0-alpha.2`,stars:128,active:!0,homepage:null,tags:[`框架无关`,`跨端`,`无障碍`],author:{name:`曦寒`,site:`xihanfun.com`}};function i(){return n.jsx(e,{value:r,style:{inlineSize:`100%`,maxInlineSize:`420px`}})}export{i as default};

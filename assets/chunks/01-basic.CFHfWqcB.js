@@ -1,0 +1,1 @@
+import{i as e,n as t,r as n}from"./pin-input.BlnQmEVl.js";import{n as r}from"./normalize-props.Bqjcu0Of.js";var i=r(),a=Array.from({length:4},(e,t)=>t);function o(){return i.jsxs(e,{length:4,placeholder:`·`,children:[i.jsx(n,{children:`验证码`}),i.jsx(`div`,{style:{display:`flex`},children:a.map(e=>i.jsx(t,{index:e},e))})]})}export{o as default};

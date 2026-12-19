@@ -1,0 +1,1 @@
+import{n as e,r as t}from"./tag.C6x-5tRj.js";import{n}from"./normalize-props.Bqjcu0Of.js";var r=n(),i=[`前端`,`无头内核`,`可访问性`];function a(){return r.jsx(`div`,{style:{display:`flex`,flexWrap:`wrap`,alignItems:`center`,gap:`8px`},children:i.map(n=>r.jsx(t,{children:r.jsx(e,{children:n})},n))})}export{a as default};

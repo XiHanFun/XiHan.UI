@@ -1,4 +1,0 @@
-import{o as e,s as t,t as n}from"./code-view.BVAfcmCV.js";import{t as r}from"./react.CoA_Z5ci.js";import{n as i}from"./normalize-props.Cj6Cnj0r.js";var a=r(),o=i(),s=`async function load(id: string) {
-  const res = await fetch(\`/api/items/\${id}\`)
-  return res.json()
-}`;function c(){let[r,i]=a.useState(``),[c,l]=a.useState(!1);return a.useEffect(()=>{if(r.length>=s.length){l(!0);return}let e=window.setTimeout(()=>i(s.slice(0,r.length+2)),60);return()=>window.clearTimeout(e)},[r]),o.jsx(t,{code:r,complete:c,lang:`typescript`,style:{inlineSize:`100%`},children:o.jsx(e,{children:o.jsx(n,{})})})}export{c as default};

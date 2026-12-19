@@ -1,1 +1,0 @@
-import{t as e}from"./react.CoA_Z5ci.js";import{n as t}from"./react-id.BiiCARzh.js";import{n,r,t as i}from"./scrollbar-bars.DaQ-CTXe.js";import{t as a}from"./use-latest.D3Drbbsj.js";var o=e();function s(e){let s=t(),c=a(e),l=o.useRef(null);l.current??=i(s,()=>c.current);let u=l.current;return{render:()=>r(u),measure:()=>n(u)}}export{s as t};
