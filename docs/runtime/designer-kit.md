@@ -357,7 +357,7 @@ JSON Schema 的其余规则：
 
 - `$ref` 只认本文档内的 `#` 与 `#/…`（含 `$defs`、`definitions`），外部引用按文本并记一条说明；循环引用在第二次出现时截断。
 - `allOf` 合并各支，后者覆盖同名属性。
-- `oneOf` / `anyOf`：只差一支 `null` 的取另一支并标可空；全是对象的取属性并集；其余取第一支。
+- `oneOf` / `anyOf`：只差一支 `null` 的取另一支并标可空；全是对象的取属性并集，每一支都必填的字段才算必填；其余取第一支。
 - `type` 写成数组时去掉 `null` 并标可空，还剩几种就按文本。
 - 只有 `additionalProperties` / `patternProperties` 的对象不展开；按位置给出元素的数组（`prefixItems`，或 draft-07 的 `items` 数组）取第一项。
 
