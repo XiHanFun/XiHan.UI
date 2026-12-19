@@ -16,12 +16,13 @@
   const virtualizer = document.getElementById("combobox-virtualizer");
   const content = virtualizer.querySelector('[data-xh-part="content"]');
   const cities = Array.from({ length: 1000 }, (_, index) => ({ value: `city-${index + 1}`, label: `城市 ${index + 1}` }));
-  combobox.collection = cities;
+  let filtered = cities;
+  combobox.collection = filtered;
   function render(virtualItems) {
     content.replaceChildren(...virtualItems.map((virtualItem) => {
       const shell = document.createElement("div"); shell.dataset.xhPart = "item"; shell.setAttribute("value", virtualItem.index); shell.style.blockSize = "36px";
-      const option = document.createElement("div"); option.dataset.xhPart = "item"; option.dataset.xhPartOwner = "combobox"; option.setAttribute("value", cities[virtualItem.index].value);
-      const text = document.createElement("span"); text.dataset.xhPart = "item-text"; text.textContent = cities[virtualItem.index].label;
+      const option = document.createElement("div"); option.dataset.xhPart = "item"; option.dataset.xhPartOwner = "combobox"; option.setAttribute("value", filtered[virtualItem.index].value);
+      const text = document.createElement("span"); text.dataset.xhPart = "item-text"; text.textContent = filtered[virtualItem.index].label;
       const indicator = document.createElement("span"); indicator.dataset.xhPart = "item-indicator";
       option.append(text, indicator); shell.append(option); return shell;
     }));
@@ -29,4 +30,12 @@
   }
   render(virtualizer.virtualItems);
   virtualizer.addEventListener("range-change", event => render(event.detail.virtualItems));
+  combobox.addEventListener("input-value-change", async (event) => {
+    const query = event.detail.inputValue.trim();
+    filtered = cities.filter(city => city.label.includes(query));
+    combobox.collection = filtered;
+    virtualizer.count = filtered.length;
+    await virtualizer.updateComplete;
+    render(virtualizer.virtualItems);
+  });
 </script>
