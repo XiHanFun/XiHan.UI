@@ -1,5 +1,18 @@
 # @xihan-ui/vue
 
+## 6.2.1
+
+### Patch Changes
+
+- 6ea2dc1: **修复** `Tour` 在还播着进场动画的容器里打开时（全屏对话框里的设计器一打开就开始引导），遮罩、高亮框与气泡停在动画途中的位置和尺寸，遮罩四周留一圈没变暗。现在三者跟着容器走到动画播完。
+- Updated dependencies [d69c390]
+- Updated dependencies [6ea2dc1]
+  - @xihan-ui/position@6.2.1
+  - @xihan-ui/headless@6.2.1
+  - @xihan-ui/core@6.2.1
+  - @xihan-ui/expression@6.2.1
+  - @xihan-ui/pointer@6.2.1
+
 ## 6.2.0
 
 ### Patch Changes

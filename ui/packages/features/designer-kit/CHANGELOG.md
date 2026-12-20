@@ -1,5 +1,14 @@
 # @xihan-ui/designer-kit
 
+## 6.2.1
+
+### Patch Changes
+
+- @xihan-ui/core@6.2.1
+  - @xihan-ui/expression@6.2.1
+  - @xihan-ui/pointer@6.2.1
+  - @xihan-ui/viz@6.2.1
+
 ## 6.2.0
 
 ### Patch Changes
