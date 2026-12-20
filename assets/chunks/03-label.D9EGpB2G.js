@@ -1,0 +1,1 @@
+import{at as e}from"./theme.oh1PCPEA.js";import{t}from"./icon.BDxztsaF.js";import{n}from"./normalize-props.DSuCTBA6.js";var r=n();function i(){return r.jsx(t,{icon:e,label:`关闭`})}export{i as default};

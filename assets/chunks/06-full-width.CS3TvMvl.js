@@ -1,0 +1,1 @@
+import{t as e}from"./button.BkAbldLF.js";import{t}from"./button-group.BaYLYA9F.js";import{n}from"./normalize-props.DSuCTBA6.js";var r=n();function i(){return r.jsx(`div`,{style:{inlineSize:`min(100%, 420px)`},children:r.jsxs(t,{fullWidth:!0,children:[r.jsx(e,{children:`上一页`}),r.jsx(e,{children:`下一页`})]})})}export{i as default};

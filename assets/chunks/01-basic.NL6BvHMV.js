@@ -1,0 +1,1 @@
+import{n as e,r as t}from"./marquee.mTJQrOte.js";import{n}from"./normalize-props.DSuCTBA6.js";var r=n(),i=[`系统将于本周六 02:00 起停机维护两小时`,`新版导出支持按列脱敏`,`本月账单已生成`];function a(){return r.jsx(t,{style:{maxInlineSize:`420px`},children:r.jsx(e,{children:i.map(e=>r.jsx(`span`,{style:{marginInlineEnd:`32px`,whiteSpace:`nowrap`},children:e},e))})})}export{a as default};

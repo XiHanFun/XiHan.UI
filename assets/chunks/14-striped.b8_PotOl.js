@@ -1,1 +1,0 @@
-import{t as e}from"./progress.B2Obk-Vw.js";import{n as t}from"./normalize-props.Bqjcu0Of.js";var n=t();function r(){return n.jsxs(`div`,{style:{width:`100%`,display:`grid`,gap:`12px`},children:[n.jsx(e,{value:45,striped:!0,"aria-label":`导出进度`}),n.jsx(e,{value:100,striped:!0,tone:`success`,"aria-label":`已完成的导出`})]})}export{r as default};

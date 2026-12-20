@@ -1,0 +1,1 @@
+import{o as e,r as t,s as n,t as r}from"./list.L2i_hyNo.js";import{n as i}from"./normalize-props.DSuCTBA6.js";var a=i(),o=[`提交了一次构建`,`合并了一个分支`,`关闭了一个议题`];function s(){return a.jsx(n,{split:!0,style:{maxInlineSize:`360px`},children:o.map(n=>a.jsx(r,{children:a.jsx(t,{children:a.jsx(e,{children:n})})},n))})}export{s as default};

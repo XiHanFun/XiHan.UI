@@ -1,1 +1,0 @@
-import{t as e}from"./kbd.CMkUEFIR.js";import{n as t}from"./normalize-props.Bqjcu0Of.js";var n=t();function r(){return n.jsxs(`div`,{style:{display:`flex`,gap:`12px`},children:[n.jsx(e,{keys:[`Enter`]}),n.jsx(e,{keys:[`Enter`],variant:`light`})]})}export{r as default};

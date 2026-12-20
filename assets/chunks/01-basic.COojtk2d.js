@@ -1,1 +1,0 @@
-import{o as e}from"./pie-chart.l_3QsTVd.js";import{n as t}from"./normalize-props.Bqjcu0Of.js";var n=t(),r=[{channel:`搜索`,visits:4200},{channel:`直接访问`,visits:2600},{channel:`社交`,visits:1800},{channel:`邮件`,visits:900},{channel:`广告`,visits:500}];function i(){return n.jsx(e,{data:r,nameField:`channel`,valueField:`visits`,caption:`访问来源`})}export{i as default};

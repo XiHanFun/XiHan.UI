@@ -1,1 +1,0 @@
-import{i as e}from"./timer.v94Sbpd6.js";import{n as t}from"./normalize-props.Bqjcu0Of.js";var n=t(),r=12e4;function i(){return n.jsx(e,{countdown:!0,startValue:r,autoStart:!0})}export{i as default};

@@ -1,1 +1,0 @@
-import{a as e,c as t,n,o as r,r as i,t as a}from"./signature-pad.Bt0j4XLj.js";import{n as o}from"./normalize-props.Bqjcu0Of.js";var s=o();function c(){return s.jsxs(t,{translations:{label:`手写签名`,clearTrigger:`清空签名`},style:{maxInlineSize:`22rem`},children:[s.jsx(e,{children:`请在下方签名`}),s.jsxs(n,{children:[s.jsx(i,{}),s.jsx(r,{})]}),s.jsx(a,{children:`清空`})]})}export{c as default};
