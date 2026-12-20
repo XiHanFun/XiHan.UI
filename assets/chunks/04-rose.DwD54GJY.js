@@ -1,1 +1,0 @@
-import{o as e}from"./pie-chart.Qfhu6W1Y.js";import{n as t}from"./normalize-props.DSuCTBA6.js";var n=t(),r=[{quarter:`一季度`,users:120},{quarter:`二季度`,users:210},{quarter:`三季度`,users:340},{quarter:`四季度`,users:460}];function i(){return n.jsx(e,{data:r,nameField:`quarter`,valueField:`users`,rose:!0,sort:`none`,caption:`各季度新增用户（千人）`})}export{i as default};

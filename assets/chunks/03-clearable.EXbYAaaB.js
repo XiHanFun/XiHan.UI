@@ -1,1 +1,0 @@
-import{a as e,i as t,n,r,s as i,t as a}from"./text-field.2QE6G0x2.js";import{n as o}from"./normalize-props.DSuCTBA6.js";var s=o();function c(){return s.jsxs(i,{defaultValue:`曦寒`,placeholder:`最多 10 个字符`,maxLength:10,clearable:!0,showCount:!0,children:[s.jsx(e,{children:`昵称`}),s.jsxs(n,{children:[s.jsx(t,{}),s.jsx(a,{})]}),s.jsx(r,{})]})}export{c as default};

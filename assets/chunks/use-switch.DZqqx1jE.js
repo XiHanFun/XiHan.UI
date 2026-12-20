@@ -1,0 +1,1 @@
+import{cS as e,lS as t}from"./theme.Cxf2OSdr.js";import{t as n}from"./fieldset-disabled.Ib_P73Mx.js";import{t as r}from"./normalize-props.CaUcPjkD.js";import{i}from"./use-machine.CQIAEhEt.js";function a(a){let o=i(e,()=>a,{fieldset:n});return{api:t(o,r),service:o}}export{a as t};
