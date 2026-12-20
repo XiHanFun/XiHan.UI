@@ -80,16 +80,22 @@ async function settleTour(): Promise<void> {
   await frames(2)
 }
 
-function box(rect: DOMRect): number[] {
-  return [rect.left, rect.top, rect.width, rect.height].map(Math.round)
+/** 两个矩形逐项相差不到半像素。不先取整再比：真实值贴着 .5 时两边会一舍一入 */
+function expectRect(actual: DOMRect, expected: DOMRect): void {
+  for (const side of ['left', 'top', 'width', 'height'] as const)
+    expect(actual[side], side).toBeCloseTo(expected[side], 0)
 }
 
-/** 高亮框 clip-path 裁出的矩形（视口坐标）：inset 的四个值是区域相对高亮框四条边的距离。 */
-function clipBox(element: HTMLElement): number[] {
-  const values = /inset\(([^)]*)\)/.exec(getComputedStyle(element).clipPath)![1]!.split(/\s+/).map(value => Number.parseFloat(value))
+/**
+ * 高亮框 clip-path 裁出的矩形（视口坐标）：inset 的四个值是区域相对高亮框四条边的距离。
+ * 高亮框的位置尺寸取布局值：它自己也有一段缩放进场，getBoundingClientRect 在途中会带上那段缩放。
+ */
+function clipBox(element: HTMLElement): DOMRect {
+  const style = getComputedStyle(element)
+  const values = /inset\(([^)]*)\)/.exec(style.clipPath)![1]!.split(/\s+/).map(value => Number.parseFloat(value))
   const [top, right = top, bottom = top, left = right] = values as [number, number?, number?, number?]
-  const outer = element.getBoundingClientRect()
-  return box(new DOMRect(outer.left + left, outer.top + top, outer.width - left - right, outer.height - top - bottom))
+  const [x, y, width, height] = [style.left, style.top, style.width, style.height].map(Number.parseFloat) as [number, number, number, number]
+  return new DOMRect(x + left, y + top, width - left - right, height - top - bottom)
 }
 
 describe('wc 引导开在播着进场动画的容器里', () => {
@@ -100,11 +106,11 @@ describe('wc 引导开在播着进场动画的容器里', () => {
     await afterFrame()
     expect(motion.playState).toBe('running')
     expect(area.getBoundingClientRect().width).toBeLessThan(window.innerWidth - 30)
-    expect(box(part('backdrop').getBoundingClientRect())).toEqual(box(area.getBoundingClientRect()))
+    expectRect(part('backdrop').getBoundingClientRect(), area.getBoundingClientRect())
     await motion.finished
     await settleTour()
-    expect(box(part('backdrop').getBoundingClientRect())).toEqual(box(area.getBoundingClientRect()))
-    expect(box(part('positioner').getBoundingClientRect())).toEqual(box(area.getBoundingClientRect()))
+    expectRect(part('backdrop').getBoundingClientRect(), area.getBoundingClientRect())
+    expectRect(part('positioner').getBoundingClientRect(), area.getBoundingClientRect())
   })
 
   it('锚定步：途中暗幕裁在限定区域里、气泡贴着目标；播完高亮框框住目标，气泡的落点与重新算一次相同', async () => {
@@ -114,14 +120,14 @@ describe('wc 引导开在播着进场动画的容器里', () => {
     await afterFrame()
     expect(motion.playState).toBe('running')
     const passing = target.getBoundingClientRect()
-    expect(clipBox(part('spotlight'))).toEqual(box(area.getBoundingClientRect()))
+    expectRect(clipBox(part('spotlight')), area.getBoundingClientRect())
     expect(part('positioner').getBoundingClientRect().top - passing.bottom).toBeCloseTo(GAP, 0)
     expect(part('positioner').getBoundingClientRect().left).toBeCloseTo(passing.left, 0)
     await motion.finished
     await settleTour()
     const goal = target.getBoundingClientRect()
-    expect(box(part('spotlight').getBoundingClientRect())).toEqual(box(new DOMRect(goal.left - 8, goal.top - 8, goal.width + 16, goal.height + 16)))
-    expect(clipBox(part('spotlight'))).toEqual(box(area.getBoundingClientRect()))
+    expectRect(part('spotlight').getBoundingClientRect(), new DOMRect(goal.left - 8, goal.top - 8, goal.width + 16, goal.height + 16))
+    expectRect(clipBox(part('spotlight')), area.getBoundingClientRect())
     const landed = part('content').getBoundingClientRect()
     expect(landed.top - goal.bottom).toBeCloseTo(GAP, 0)
     window.dispatchEvent(new Event('resize'))
