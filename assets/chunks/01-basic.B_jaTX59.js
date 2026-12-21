@@ -1,0 +1,1 @@
+import{a as e}from"./slider.DyMmo-VW.js";import{n as t}from"./normalize-props.Dswn61hU.js";var n=t();function r(){return n.jsx(e,{label:`音量`,defaultValue:[40],largeStep:10,name:`volume`,style:{inlineSize:`320px`}})}export{r as default};

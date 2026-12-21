@@ -1,1 +1,0 @@
-import{i as e}from"./breadcrumb.DqHbxABN.js";import{n as t}from"./normalize-props.Cv9O-VM4.js";var n=t(),r=[{value:`workspace`,label:`工作台`,href:`#/workspace`},{value:`projects`,label:`项目`,href:`#/workspace/projects`},{value:`xihan-ui`,label:`XiHan.UI`,current:!0}];function i(){return n.jsx(e,{collection:r,renderSeparator:()=>`•`})}export{i as default};

@@ -1,0 +1,1 @@
+import{i as e,n as t,r as n,t as r}from"./rating.D4Xvl9Hv.js";import{n as i}from"./normalize-props.Dswn61hU.js";var a=i();function o(){return a.jsx(e,{defaultValue:3,children:({items:e})=>a.jsxs(a.Fragment,{children:[a.jsx(n,{children:`整体满意度`}),a.jsx(r,{children:e.map(e=>a.jsx(t,{value:e},e))})]})})}export{o as default};

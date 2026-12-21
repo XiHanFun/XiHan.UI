@@ -1,0 +1,1 @@
+import{n as e,t}from"./skeleton.DZAwRaEb.js";import{n}from"./normalize-props.Dswn61hU.js";var r=n();function i(){return r.jsxs(r.Fragment,{children:[r.jsxs(e,{style:{inlineSize:`260px`,flexDirection:`row`,alignItems:`center`},children:[r.jsx(t,{shape:`circle`}),r.jsx(t,{})]}),r.jsx(e,{shape:`rect`,style:{inlineSize:`200px`},children:r.jsx(t,{})})]})}export{i as default};

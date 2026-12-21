@@ -1,0 +1,1 @@
+import{n as e,t}from"./spinner.iQozRhiA.js";import{n}from"./normalize-props.Dswn61hU.js";var r=n();function i(){return r.jsxs(r.Fragment,{children:[r.jsx(t,{label:`正在加载数据`,children:r.jsx(e,{})}),r.jsx(t,{translations:{label:`正在提交表单`},children:r.jsx(e,{})})]})}export{i as default};

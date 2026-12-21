@@ -1,1 +1,0 @@
-import{t as e}from"./number-animation.DxpP4pG1.js";import{n as t}from"./normalize-props.Cv9O-VM4.js";var n=t();function r(){return n.jsxs(n.Fragment,{children:[n.jsx(e,{from:0,to:1024,size:`sm`}),n.jsx(e,{from:0,to:12480,size:`md`}),n.jsx(e,{from:0,to:98600,size:`lg`,tone:`brand`})]})}export{r as default};

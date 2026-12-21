@@ -1,0 +1,1 @@
+import{nP as e,rP as t}from"./theme.B-IC5ptO.js";import{t as n}from"./react.CoA_Z5ci.js";var r=n();function i(n,i){let a=t(n.machine);r.useEffect(()=>{if(!a)return;let t=e(()=>n,()=>i.current);return()=>{t?.dispose(),t=null}},[a,n,i])}export{i as t};

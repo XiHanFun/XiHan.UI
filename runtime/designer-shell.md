@@ -1627,6 +1627,7 @@ menu.addEventListener("item-select", event => runCommand(commands, event.detail.
 | `overflowed()` / `activate(id)` | `external` 时此刻收起的命令 `{ id, label, disabled }`；照点按钮那样执行一条 |
 
 - 点击按钮执行命令（此刻不可用的不执行）；放不下的收进「更多」，图标与语气随按钮带进菜单项。
+- 不可用的按钮写 `aria-disabled="true"`，照样能停焦点：命令执行后自己变得不可用时（如把撤销撤到底），焦点留在按钮上，方向键接着走，快捷键照样传到设计器。
 - 按钮上看得见的是短文字（`shortLabel`），名字仍是全名。短文字要出现在 `label` 里，开发期发现不在时报一条 `core.warn` 告警，一条命令只报一次。
 - 悬停或键盘聚焦到按钮时，提示显示命令的文字与快捷键；文字看得见时只给带快捷键的按钮提示。`aria-keyshortcuts` 按平台写成规范写法（如 `Control+Shift+Z`），第二快捷键依次接在后面，提示只显示第一条。
 

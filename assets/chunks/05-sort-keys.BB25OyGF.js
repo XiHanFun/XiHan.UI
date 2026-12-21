@@ -1,1 +1,0 @@
-import{t as e}from"./json-viewer.7swiDZsI.js";import{n as t}from"./normalize-props.Cv9O-VM4.js";var n=t(),r={zone:`cn-east-1`,action:`deploy`,meta:{retries:2,at:`2026-08-20`,by:`ci`},steps:[`build`,`test`,`publish`]};function i(){return n.jsx(e,{value:r,defaultExpandedDepth:2,sortKeys:!0,style:{inlineSize:`100%`,maxInlineSize:`420px`}})}export{i as default};

@@ -1,0 +1,1 @@
+import{t as e}from"./sparkline.B8JSaGxJ.js";import{n as t}from"./normalize-props.Dswn61hU.js";var n=t(),r=[150,162,148,171,188,214,196,172,165,158,231,204,179,168];function i(){return n.jsx(e,{data:r,band:[120,200],"aria-label":`近 14 天 P95 延迟，正常区间 120 到 200 毫秒`})}export{i as default};
