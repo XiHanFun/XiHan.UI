@@ -1,3 +1,0 @@
-import{y as e}from"./theme.B-IC5ptO.js";import{t}from"./download-trigger.cIuCKFcc.js";import{t as n}from"./icon.BSc7xXvs.js";import{n as r}from"./normalize-props.Dswn61hU.js";var i=r();async function a(){return await new Promise(e=>setTimeout(e,600)),`订单号,金额
-A-1001,128.00
-A-1002,96.50`}function o(){return i.jsxs(t,{data:a,fileName:`orders.csv`,mimeType:`text/csv`,children:[i.jsx(n,{icon:e}),` `,`导出订单`]})}export{o as default};

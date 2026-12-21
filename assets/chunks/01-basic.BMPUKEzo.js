@@ -1,1 +1,0 @@
-import{a as e,n as t,o as n,r,t as i}from"./tooltip.kyRKPgoG.js";import{n as a}from"./normalize-props.Dswn61hU.js";var o=a();function s(){return o.jsxs(e,{children:[o.jsx(n,{children:`保存`}),o.jsx(r,{children:o.jsxs(t,{children:[`写入草稿箱，不会发布`,o.jsx(i,{})]})})]})}export{s as default};

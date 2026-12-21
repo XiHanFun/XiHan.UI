@@ -1,1 +1,0 @@
-import{Zt as e,at as t,ft as n,wt as r}from"./framework.yLvrKbVd.js";import{km as i}from"./theme.B-IC5ptO.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(r(),t(e(i),{label:`行程日期`,locale:`zh-CN`,name:`trip-start`,"end-name":`trip-end`}))}});export{a as default};

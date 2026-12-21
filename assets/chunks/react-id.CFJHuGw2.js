@@ -1,1 +1,0 @@
-import{TP as e,bP as t}from"./theme.B-IC5ptO.js";import{t as n}from"./react.CoA_Z5ci.js";var r=n();function i(){let t=r.useId();return r.useMemo(()=>e(t),[t])}function a(){let e=i();return r.useMemo(()=>t(null,e),[e])}export{a as n,i as t};

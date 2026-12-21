@@ -1,1 +1,0 @@
-import{a as e,i as t,n,r,t as i}from"./timer.zpY3qkuB.js";import{n as a}from"./normalize-props.Dswn61hU.js";var o=a(),s={start:`开始`,pause:`暂停`,resume:`继续`,reset:`重置`};function c(){return o.jsxs(t,{translations:s,children:[o.jsxs(n,{children:[o.jsx(r,{unit:`minutes`}),o.jsx(e,{children:`:`}),o.jsx(r,{unit:`seconds`})]}),o.jsx(i,{})]})}export{c as default};

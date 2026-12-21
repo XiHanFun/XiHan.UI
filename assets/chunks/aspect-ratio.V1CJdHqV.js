@@ -1,0 +1,1 @@
+import{bN as e}from"./theme.J0Elx9fp.js";import{r as t}from"./config.X5q5vJt0.js";import{i as n,n as r,t as i}from"./normalize-props.CQEw-jbA.js";var a=r();function o({ratio:r,children:o,...s}){let c=t(`aspect-ratio`,{ratio:r}),l=e({ratio:c.ratio},i);return a.jsx(`div`,{...n(l.getRootProps(),s),children:o})}export{o as t};
