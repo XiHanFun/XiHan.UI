@@ -991,7 +991,12 @@
     display: flex;
     flex-direction: column;
     gap: var(--xh-space-2);
-    padding: var(--xh-space-3) var(--xh-space-3) var(--xh-space-2);
+    padding: var(--xh-space-2);
+  }
+
+  /* 不写标题也不带搜索时没有头部，正文自己留出上边 */
+  xh-designer-palette > [data-part='header'][hidden] + [data-part='body'] {
+    padding-block-start: var(--xh-space-2);
   }
 
   xh-designer-palette [data-part='title'] {
@@ -1010,8 +1015,8 @@
     gap: var(--xh-space-3);
     min-block-size: 0;
     overflow: auto;
-    padding-inline: var(--xh-space-3);
-    padding-block-end: var(--xh-space-3);
+    padding-inline: var(--xh-space-2);
+    padding-block-end: var(--xh-space-2);
   }
 
   /* 可折叠分组的正文是控件，不是阅读文字，不取手风琴正文那档弱字色 */

@@ -41,6 +41,10 @@ export interface DesignerPaletteItem {
 export interface DesignerPaletteGroup {
   readonly id: string
   readonly label: string
+  /** 组名不显示、只留给读屏：面板里只有这一组、标题已经说清时用。可折叠时组名是折叠的把手，照常显示。 */
+  readonly labelHidden?: boolean
+  /** 物料怎么排：cards（缺省）排成卡片，有带下级的条目时改按树显示；list 总是一行一个，名称长、没有图标的（如字段）用它。 */
+  readonly layout?: 'cards' | 'list'
   readonly items: readonly DesignerPaletteItem[]
 }
 
@@ -96,9 +100,9 @@ function filterItems(items: readonly DesignerPaletteItem[], query: string, revea
   return kept
 }
 
-/** 有带下级的条目就用树展示，否则平铺成卡片 */
-function hierarchical(items: readonly DesignerPaletteItem[]): boolean {
-  return items.some(item => item.children !== undefined)
+/** 写了按行排、或有带下级的条目就用树展示，否则平铺成卡片。 */
+function asTree(group: DesignerPaletteGroup): boolean {
+  return group.layout === 'list' || group.items.some(item => item.children !== undefined)
 }
 
 /** <xh-tree> 的节点数据里用到的几项。 */
@@ -265,7 +269,7 @@ export class XhDesignerPaletteElement extends XhReactiveElement {
     const focused = this.#focusedId()
     const doc = this.ownerDocument
     const sections = groups.map(({ group, shown }) => {
-      const list = hierarchical(group.items)
+      const list = asTree(group)
         ? this.#tree(group, shown, searching)
         : createAuthoredElement(doc, 'div', { 'data-part': 'group-items' }, shown.items.map(item => this.#item(item)))
       // 可折叠：每组是手风琴的一项；否则是带标签的普通分组
@@ -280,7 +284,8 @@ export class XhDesignerPaletteElement extends XhReactiveElement {
           createAuthoredElement(doc, 'div', { 'data-xh-part': 'content' }, [list]),
         ])
       }
-      const label = createAuthoredElement(doc, 'div', { 'data-part': 'group-label', 'id': this.#ids.scopeId() }, [group.label])
+      // 组名藏起来时节点还在，读屏照样念得到
+      const label = createAuthoredElement(doc, 'div', { 'data-part': 'group-label', 'id': this.#ids.scopeId(), 'hidden': group.labelHidden === true ? true : undefined }, [group.label])
       return createAuthoredElement(doc, 'div', { 'data-part': 'group', 'role': 'group', 'aria-labelledby': label.id }, [label, list])
     })
     // 一个分组都没有时不建空的手风琴

@@ -262,6 +262,16 @@ describe('<xh-designer-palette>', () => {
       return palette.querySelector<HTMLElement>(`[data-scope="tree"][data-id="${id}"]`)!
     }
 
+    it('layout 写 list 的组没有下级也按行显示；labelHidden 藏起组名、读屏照样念得到', async () => {
+      const palette = document.createElement('xh-designer-palette')
+      palette.groups = [{ id: 'fields', label: '字段', layout: 'list', labelHidden: true, items: [{ id: 'no', label: '单号', payload: 'no' }] }]
+      document.body.append(palette)
+      await palette.updateComplete
+      const label = palette.querySelector<HTMLElement>('[data-part="group-label"]')!
+      expect([palette.querySelectorAll('[role="treeitem"]').length, palette.querySelector('button[data-part="item"]'), label.hidden]).toEqual([1, null, true])
+      expect(palette.querySelector('[data-part="group"]')!.getAttribute('aria-labelledby')).toBe(label.id)
+    })
+
     it('按树显示，以分组标题命名；层级报给读屏，下级缺省收起；平铺的组仍是按钮', async () => {
       const palette = await mount(element => element.groups = [groups[0]!, fields])
       expect(items(palette).map(button => button.dataset.id)).toEqual(['approve', 'notify'])

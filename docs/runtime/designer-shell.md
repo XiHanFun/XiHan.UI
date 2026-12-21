@@ -439,7 +439,7 @@ palette.addEventListener("item-activate", event => addAtCenter(event.detail.payl
 
 ### 带下级的物料
 
-一组里有物料写了 `children`（空数组也算）时，这一组用 [`<xh-tree>`](/components/tree) 一行一个地显示，不排成卡片：层级与展开收起要靠缩进与箭头读出来，字段名通常也比卡片放得下的长。没有下级的组照样是卡片。
+一组里有物料写了 `children`（空数组也算）时，这一组用 [`<xh-tree>`](/components/tree) 一行一个地显示，不排成卡片：层级与展开收起要靠缩进与箭头读出来，字段名通常也比卡片放得下的长。没有下级的组照样是卡片；想让它也一行一个（如单独放一块的字段面板），组上写 `layout: "list"`。面板里只有这一组、标题已经说清时，写 `labelHidden: true` 藏起组名，读屏照样念得到。
 
 ```ts
 palette.groups = [{
