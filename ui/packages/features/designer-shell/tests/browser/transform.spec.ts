@@ -194,6 +194,25 @@ describe('<xh-designer-transform>（Chromium）', () => {
   })
 })
 
+describe('<xh-designer-transform> 贯穿画布的虚线（Chromium）', () => {
+  it('四条虚线落在选中框的四边、从画布一端贯穿到另一端，坐标不出画布；都不挡指针', async () => {
+    overlay.edgeLines = 'selection'
+    overlay.measureOptions = { unit: 'mm' }
+    await overlay.updateComplete
+    const area = canvas.getBoundingClientRect()
+    const frame = overlay.querySelector('[data-part="frame"]')!.getBoundingClientRect()
+    const [left, right, top, bottom] = Array.from(overlay.querySelectorAll<HTMLElement>('[data-part="edge-line"]'), line => line.getBoundingClientRect())
+    expect([left!.left, right!.left, top!.top, bottom!.top].map(Math.round)).toEqual([frame.left, frame.right, frame.top, frame.bottom].map(Math.round))
+    expect([left!.top, left!.bottom, right!.bottom, top!.left, top!.right, bottom!.right]).toEqual([area.top, area.bottom, area.bottom, area.left, area.right, area.right])
+    expect(getComputedStyle(overlay.querySelector('[data-part="edge-line"]')!).borderInlineStartStyle).toBe('dashed')
+    for (const label of overlay.querySelectorAll('[data-part="edge-label"]')) {
+      const box = label.getBoundingClientRect()
+      expect([box.width > 0, box.left >= area.left, box.top >= area.top]).toEqual([true, true, true])
+    }
+    expect(overlay.contains(document.elementFromPoint(left!.left, area.bottom - 10))).toBe(false)
+  })
+})
+
 describe('<xh-designer-transform> 尺寸徽标（Chromium）', () => {
   it('常驻在选中框下方居中、接指针，数字框按内容定宽；工具条翻到下方时排在徽标下面，两者不重叠', async () => {
     overlay.measure = 'selection'

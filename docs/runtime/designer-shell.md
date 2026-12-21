@@ -658,7 +658,7 @@ const host = createPanelHost(frame, { commands: () => commandTable });
 
 ## 变换覆盖层
 
-`<xh-designer-transform>` 叠在画布上方，画选中框、控制柄、旋转柄、对齐线、框选框、悬停框与尺寸徽标，并跑移动、缩放、旋转与框选的手势。命中判断归设计器：设计器在选中项上按下后调 `startMove`，在空白处按下后调 `startMarquee`；控制柄由覆盖层自己接。覆盖层盖满画布、左上角就是视口的屏幕原点，除控制柄、上下文工具条与可改的尺寸徽标外不挡指针。
+`<xh-designer-transform>` 叠在画布上方，画选中框、控制柄、旋转柄、对齐线、贯穿画布的虚线、框选框、悬停框与尺寸徽标，并跑移动、缩放、旋转与框选的手势。命中判断归设计器：设计器在选中项上按下后调 `startMove`，在空白处按下后调 `startMarquee`；控制柄由覆盖层自己接。覆盖层盖满画布、左上角就是视口的屏幕原点，除控制柄、上下文工具条与可改的尺寸徽标外不挡指针。
 
 ```ts
 const overlay = document.createElement("xh-designer-transform");
@@ -696,6 +696,7 @@ overlay.addEventListener("transform", (event) => {
 | `getSnap` | — | `(kind) => DesignerSnapOptions`：`kind` 为 `move` 或 `resize`，在手势开始（调 `startMove` 或按下控制柄）时取一次，交给 `snapRect`；`threshold` 不给时取 6 屏幕像素除以 `zoom` |
 | `measure` | `measure` | 尺寸徽标何时显示（`DesignerMeasureMode`）：`gesture`（缺省）只在拖动、缩放、旋转中只读显示；`selection` 选中即常驻，单选能缩放时可以直接改宽高，见下文「尺寸徽标」 |
 | `measureOptions` | — | 徽标的单位、换算、精度与步长（`DesignerMeasureOptions`）：`{ unit?, displayUnit?, convert?, unitLabel?, fractionDigits?, step?, largeStep? }`；不给不显示徽标 |
+| `edgeLines` | `edge-lines` | 贯穿画布的虚线何时画（`DesignerEdgeLineMode`）：`none`（缺省）不画，`gesture` 只在移动、缩放、旋转中画，`selection` 有选中就画，见下文「贯穿画布的虚线」 |
 | `rotateStep` | `rotate-step` | 按住 Shift 旋转时吸附的角度，缺省 15；须为有限的正数，否则赋值后的那次更新抛 `RangeError` |
 | `readonly` | `readonly` | 不画控制柄，`startMove` 不起作用，徽标只显示不能改；框选照常 |
 | `translations` | — | 覆盖 `xh-designer-transform` 那一桶的文案 |
@@ -744,6 +745,19 @@ canvas.addEventListener("keydown", (event) => {
 });
 ```
 
+### 贯穿画布的虚线
+
+`edgeLines` 为 `gesture` 或 `selection` 时，沿选中框（多选是整体包围框，旋转过的按旋转后的外接框）的左、右、上、下四边各画一条虚线，从覆盖层的一端贯穿到另一端，用来和远处的元素、标尺比对位置。
+
+- 给了 `measureOptions` 时，左边那条的顶端写横坐标、上边那条的左端写纵坐标，单位与精度同尺寸徽标；靠近画布左缘、上缘时写到线的另一侧。给了 `convert` 的只画线：它换算的是长度，不是位置。
+- 移动、缩放、旋转中虚线是全色，平时淡一档；框选时不画。
+- 虚线与对齐线各管各的：对齐线只在吸附上时出现，画到被对齐的元素为止。
+
+```ts
+overlay.edgeLines = "selection";
+overlay.measureOptions = { unit: "mm" };
+```
+
 ### 尺寸徽标
 
 给了 `measureOptions` 时，选中框（多选时是整体包围框）底边下方 8 像素处居中有一块尺寸徽标，左右夹在覆盖层里；下边不夹，元素贴着画布底边时徽标会被裁掉。
@@ -781,7 +795,7 @@ overlay.measureOptions = {
 };
 ```
 
-部件：`hover`、`frames`、`frame`、`bounds`、`guides`、`guide`（带 `data-axis`）、`marquee`、`handle`（带 `data-handle` 与 `data-cursor`）、`toolbar`（带 `data-placement`）、`measure`（可改时带 `data-editable`）、`measure-field`、`measure-separator`、`measure-unit`。这些部件不带 `data-scope`。
+部件：`edge-lines`、`edge-line` 与 `edge-label`（都带 `data-axis`）、`hover`、`frames`、`frame`、`bounds`、`guides`、`guide`（带 `data-axis`）、`marquee`、`handle`（带 `data-handle` 与 `data-cursor`）、`toolbar`（带 `data-placement`）、`measure`（可改时带 `data-editable`）、`measure-field`、`measure-separator`、`measure-unit`。这些部件不带 `data-scope`。
 
 文案键：`measure`（徽标这一组的名字）、`width`、`height`（两个数字框的名字）、`measureText(width, height, unit)`（只读显示的整句）。
 

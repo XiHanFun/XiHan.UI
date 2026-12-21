@@ -353,6 +353,62 @@ describe('<xh-designer-transform>', () => {
   })
 })
 
+describe('<xh-designer-transform> 贯穿画布的虚线', () => {
+  const shown = (overlay: Element): boolean => !part(overlay, 'edge-lines').hidden
+  const lines = (overlay: Element): string[] => Array.from(overlay.querySelectorAll<HTMLElement>('[data-part="edge-line"]'), line => line.style.transform)
+  const labels = (overlay: Element): (string | null)[] => Array.from(overlay.querySelectorAll<HTMLElement>('[data-part="edge-label"]:not([hidden])'), label => label.textContent)
+
+  it('缺省不画；selection 有选中就沿四边画，多选按整体包围框、旋转的按旋转后的包围，没有选中时收起；对辅助技术隐藏', async () => {
+    const overlay = await mount((element) => {
+      element.items = [box]
+    })
+    expect(shown(overlay)).toBe(false)
+    overlay.setAttribute('edge-lines', 'selection')
+    await overlay.updateComplete
+    expect([shown(overlay), part(overlay, 'edge-lines').getAttribute('aria-hidden'), labels(overlay)]).toEqual([true, 'true', []])
+    expect(lines(overlay)).toEqual(['translateX(20px)', 'translateX(220px)', 'translateY(40px)', 'translateY(140px)'])
+    overlay.items = [box, { id: 'b', rect: { x: 200, y: 0, width: 20, height: 40, rotation: 90 } }]
+    await overlay.updateComplete
+    expect(lines(overlay).map(transform => Math.round(Number(/-?[\d.]+/.exec(transform)![0])))).toEqual([20, 460, 20, 140])
+    overlay.items = []
+    await overlay.updateComplete
+    expect(shown(overlay)).toBe(false)
+  })
+
+  it('gesture 只在变换途中画并跟着走，松手收起；框选中两档都不画', async () => {
+    const overlay = await mount((element) => {
+      element.items = [box]
+      element.edgeLines = 'gesture'
+    })
+    expect(shown(overlay)).toBe(false)
+    overlay.startMove(pointer('pointerdown', 0, 0))
+    move(20, 40)
+    await overlay.updateComplete
+    expect([shown(overlay), lines(overlay)[0], lines(overlay)[2]]).toEqual([true, 'translateX(40px)', 'translateY(80px)'])
+    up(20, 40)
+    await overlay.updateComplete
+    expect(shown(overlay)).toBe(false)
+    overlay.edgeLines = 'selection'
+    overlay.startMarquee(pointer('pointerdown', 0, 0))
+    move(30, 30)
+    await overlay.updateComplete
+    expect(shown(overlay)).toBe(false)
+  })
+
+  it('左、上两条带坐标：按 measureOptions 的显示单位与精度写，靠近左缘、上缘时写到线的另一侧；给了 convert 时只画线', async () => {
+    const overlay = await mount((element) => {
+      element.items = [{ id: 'a', rect: { x: 254, y: 5, width: 100, height: 50 } }]
+      element.edgeLines = 'selection'
+      element.measureOptions = { unit: 'mm', displayUnit: 'in' }
+    })
+    expect(labels(overlay)).toEqual(['10', '0.2'])
+    expect(Array.from(overlay.querySelectorAll<HTMLElement>('[data-part="edge-label"]'), label => label.style.transform)).toEqual(['translateX(508px) translateX(-100%)', 'translateY(10px)'])
+    overlay.measureOptions = { convert: { toDisplay: value => value / 10, toModel: value => value * 10 } }
+    await overlay.updateComplete
+    expect([shown(overlay), labels(overlay)]).toEqual([true, []])
+  })
+})
+
 describe('<xh-designer-transform> 尺寸徽标', () => {
   type MeasureDetail = DesignerTransformEventMap['measure-change']['detail']
   type NumberBox = HTMLElement & { value?: string, readOnly?: boolean, min?: number }

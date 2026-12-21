@@ -1297,7 +1297,7 @@
 
   /* 部件规则一律写成从宿主起的定长子链：工具条里是作者的内容，后代选择器会落到作者同名的 data-part 上 */
   xh-designer-transform > [hidden],
-  xh-designer-transform > :is([data-part='frames'], [data-part='measure']) > [hidden] {
+  xh-designer-transform > :is([data-part='edge-lines'], [data-part='frames'], [data-part='measure']) > [hidden] {
     display: none;
   }
 
@@ -1307,6 +1307,41 @@
     position: absolute;
     inset: 0 auto auto 0;
     box-sizing: border-box;
+  }
+
+  /* 贯穿画布的虚线：竖线铺满覆盖层的高、横线铺满宽，位置由元素写；平时淡一档，变换中提到全色 */
+  xh-designer-transform > [data-part='edge-lines'] > :is([data-part='edge-line'], [data-part='edge-label']) {
+    position: absolute;
+    inset: 0 auto auto 0;
+  }
+
+  xh-designer-transform > [data-part='edge-lines'] > [data-part='edge-line'] {
+    opacity: 0.6;
+  }
+
+  xh-designer-transform:is([data-gesture='move'], [data-gesture='resize'], [data-gesture='rotate']) > [data-part='edge-lines'] > [data-part='edge-line'] {
+    opacity: 1;
+  }
+
+  xh-designer-transform > [data-part='edge-lines'] > [data-part='edge-line'][data-axis='x'] {
+    block-size: 100%;
+    border-inline-start: var(--xh-stroke-thin) dashed var(--xh-border-control-focus);
+  }
+
+  xh-designer-transform > [data-part='edge-lines'] > [data-part='edge-line'][data-axis='y'] {
+    inline-size: 100%;
+    border-block-start: var(--xh-stroke-thin) dashed var(--xh-border-control-focus);
+  }
+
+  /* 线的坐标：小号等宽数字，垫一层面色，压在画布内容上也看得清 */
+  xh-designer-transform > [data-part='edge-lines'] > [data-part='edge-label'] {
+    background: var(--xh-bg-surface);
+    padding: var(--xh-space-0_5) var(--xh-space-1);
+    color: var(--xh-fg-brand);
+    font-size: var(--xh-font-size-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--xh-leading-none);
+    white-space: nowrap;
   }
 
   xh-designer-transform > [data-part='frames'] > [data-part='frame'] {
@@ -1430,6 +1465,10 @@
   @media (forced-colors: active) {
     xh-designer-transform > :is([data-part='bounds'], [data-part='hover'], [data-part='marquee'], [data-part='handle']),
     xh-designer-transform > [data-part='frames'] > [data-part='frame'] {
+      border-color: Highlight;
+    }
+
+    xh-designer-transform > [data-part='edge-lines'] > [data-part='edge-line'] {
       border-color: Highlight;
     }
 

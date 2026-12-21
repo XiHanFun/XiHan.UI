@@ -9,6 +9,7 @@
 // 多选时控制柄画在整体包围框上，拖动按包围框等比缩放全部选中项。
 // 写 slot="toolbar" 的子节点是上下文工具条：浮在选中框上方，贴顶放不下时翻到下方，手势中收起；左右夹在覆盖层里，
 // 最宽到覆盖层的宽减去两侧间距，里面的工具条放不下的收进自己的「更多」；
+// edgeLines 给了时沿选中框（多选为整体包围框）四边画贯穿覆盖层的虚线，左、上两条带坐标，用来与远处的元素和标尺比对位置。
 // focusToolbar() 把焦点交给它，在工具条里按 Esc 回到交之前的位置。画的框与控制柄都是 aria-hidden，工具条不是。
 // 给了 measureOptions 时选中框下方有尺寸徽标：measure 为 gesture 时只在拖动、缩放中只读显示；为 selection 时选中即常驻，
 // 单选可缩放时宽高各一个数字框，改了派发 measure-change，由设计器改模型；徽标同样左右夹在覆盖层里。工具条翻到下方时排在徽标下面；
@@ -66,6 +67,9 @@ export type DesignerSnapOptions = Omit<SnapOptions, 'threshold'> & { readonly th
 
 /** 尺寸徽标何时显示：gesture 只在拖动、缩放中只读显示；selection 选中即常驻，单选可缩放时带宽高微调。 */
 export type DesignerMeasureMode = 'gesture' | 'selection'
+
+/** 贯穿画布的虚线何时画：none 不画；gesture 只在移动、缩放、旋转中画；selection 有选中就画。 */
+export type DesignerEdgeLineMode = 'none' | 'gesture' | 'selection'
 
 /** 尺寸徽标逐轴的换算：模型长度与显示值互换。按格计这类两轴换算不同、也不是长度单位的设计器给它。 */
 export interface DesignerMeasureConvert {
@@ -127,6 +131,8 @@ const ROTATE_OFFSET = 24
 const SNAP_DISTANCE = 6
 /** 上下文工具条离选中框与覆盖层边缘、尺寸徽标离覆盖层边缘的屏幕距离。 */
 const TOOLBAR_GAP = 8
+/** 贯穿虚线的坐标要的屏幕宽与高：线离覆盖层左缘、上缘不到这么远时，坐标换到线的另一侧。 */
+const EDGE_LABEL_ROOM: Size = { width: 64, height: 24 }
 /** 工具条里先取 roving 的当前条目，再取第一个能聚焦的。 */
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 const DEFAULT_VIEWPORT: Viewport = { x: 0, y: 0, zoom: 1 }
@@ -202,7 +208,19 @@ interface HandleTarget {
   readonly allowed: ReadonlySet<ResizeHandle | 'rotate'>
 }
 
+/** 贯穿画布的虚线：四条线与左、上两条的坐标。 */
+interface EdgeLines {
+  readonly container: HTMLElement
+  readonly left: HTMLElement
+  readonly right: HTMLElement
+  readonly top: HTMLElement
+  readonly bottom: HTMLElement
+  readonly labelX: HTMLElement
+  readonly labelY: HTMLElement
+}
+
 interface Parts {
+  readonly edgeLines: EdgeLines
   readonly hover: HTMLElement
   readonly frames: HTMLElement
   readonly bounds: HTMLElement
@@ -221,6 +239,7 @@ export class XhDesignerTransformElement extends XhReactiveElement {
     getSnap: { attribute: false },
     measure: { converter: STRING_CONVERTER },
     measureOptions: { attribute: false },
+    edgeLines: { converter: STRING_CONVERTER, attribute: 'edge-lines' },
     rotateStep: { type: Number, attribute: 'rotate-step' },
     readonly: { converter: BOOLEAN_CONVERTER },
     translations: { attribute: false },
@@ -243,6 +262,8 @@ export class XhDesignerTransformElement extends XhReactiveElement {
   declare measure: DesignerMeasureMode | undefined
   /** 尺寸徽标的单位、精度与步长；不给不显示徽标。 */
   declare measureOptions: DesignerMeasureOptions | undefined
+  /** 沿选中框四边画贯穿画布的虚线，缺省 none；给了 measureOptions（且没给 convert）时左、上两条带坐标。同名 attribute 为 edge-lines。 */
+  declare edgeLines: DesignerEdgeLineMode | undefined
   /** 按住 Shift 旋转时吸附的角度，缺省 15。 */
   declare rotateStep: number | undefined
   /** 只读：不画控制柄，startMove 不起作用，徽标只显示不能改；框选照常。 */
@@ -270,6 +291,7 @@ export class XhDesignerTransformElement extends XhReactiveElement {
   constructor() {
     super()
     this.measure = 'gesture'
+    this.edgeLines = 'none'
     this.readonly = false
   }
 
@@ -406,7 +428,7 @@ export class XhDesignerTransformElement extends XhReactiveElement {
     this.requestUpdate()
   }
 
-  /** 渲染：校验 rotateStep，标出手势种类，再按选中项与手势中的矩形摆放悬停框、边框、包围框、辅助线、选框、控制柄、徽标与工具条。 */
+  /** 渲染：校验 rotateStep，标出手势种类，再按选中项与手势中的矩形摆放贯穿虚线、悬停框、边框、包围框、辅助线、选框、控制柄、徽标与工具条。 */
   protected override update(changed: PropertyValues): void {
     const step = this.rotateStep
     // rotateStep 要是有限的正数，否则抛错
@@ -424,6 +446,7 @@ export class XhDesignerTransformElement extends XhReactiveElement {
 
     const items = this.items ?? []
     const rects = gesture && gesture.kind !== 'marquee' ? items.map(item => gesture.rects.get(item.id) ?? item.rect) : items.map(item => item.rect)
+    this.#placeEdgeLines(parts.edgeLines, rects, gesture, viewport)
     this.#placeBox(parts.hover, gesture ? undefined : this.hover, viewport)
     this.#placeFrames(parts.frames, rects, viewport)
     this.#placeBox(parts.bounds, rects.length > 1 ? unionRects(rects.map(rotatedBounds)) : undefined, viewport)
@@ -437,11 +460,12 @@ export class XhDesignerTransformElement extends XhReactiveElement {
     this.#placeToolbar(parts.toolbar, toolbarFor, viewport, target?.allowed.has('rotate') === true, measureBottom)
   }
 
-  /** 内部结构已建好且还挂在本元素下就复用，否则建出悬停框、边框、包围框、辅助线、选框、八个缩放柄与旋转柄、工具条与徽标。 */
+  /** 内部结构已建好且还挂在本元素下就复用，否则建出贯穿虚线、悬停框、边框、包围框、辅助线、选框、八个缩放柄与旋转柄、工具条与徽标。 */
   #ensureParts(): Parts {
     if (this.#parts?.frames.parentElement === this)
       return this.#parts
     const doc = this.ownerDocument
+    const edgeLines = createEdgeLines(doc)
     const hover = createGeneratedElement(doc, 'div', { 'data-part': 'hover', 'hidden': true })
     const frames = createGeneratedElement(doc, 'div', { 'data-part': 'frames' })
     const bounds = createGeneratedElement(doc, 'div', { 'data-part': 'bounds', 'hidden': true })
@@ -459,15 +483,15 @@ export class XhDesignerTransformElement extends XhReactiveElement {
     measure.addEventListener('keydown', this.#onMeasureKey)
     measure.addEventListener('pointerdown', this.#onMeasurePointer)
     // 这些都是装饰，对辅助技术隐藏；徽标出现数字框时再放开
-    for (const decorative of [hover, frames, bounds, guides, marquee, ...handles.values(), measure])
+    for (const decorative of [edgeLines.container, hover, frames, bounds, guides, marquee, ...handles.values(), measure])
       decorative.setAttribute('aria-hidden', 'true')
     const toolbar = createGeneratedElement(doc, 'div', { 'data-part': 'toolbar', 'hidden': true })
     toolbar.addEventListener('keydown', this.#onToolbarKey)
     this.#adoptToolbar(toolbar)
-    this.replaceChildren(hover, frames, bounds, guides, marquee, ...handles.values(), toolbar, measure)
+    this.replaceChildren(edgeLines.container, hover, frames, bounds, guides, marquee, ...handles.values(), toolbar, measure)
     this.#resizeObserver?.observe(toolbar)
     this.#resizeObserver?.observe(measure)
-    this.#parts = { hover, frames, bounds, guides, marquee, handles, measure, toolbar }
+    this.#parts = { edgeLines, hover, frames, bounds, guides, marquee, handles, measure, toolbar }
     return this.#parts
   }
 
@@ -553,6 +577,39 @@ export class XhDesignerTransformElement extends XhReactiveElement {
     while (container.children.length < rects.length)
       container.append(createGeneratedElement(this.ownerDocument, 'div', { 'data-part': 'frame' }))
     rects.forEach((rect, index) => this.#placeBox(container.children[index] as HTMLElement, rect, viewport))
+  }
+
+  /**
+   * 贯穿画布的虚线：落在选中框（多选为整体包围框，旋转的按旋转后的包围）的左、右、上、下四边，长度由样式铺满覆盖层。
+   * edgeLines 为 none、没有选中、框选中，或 gesture 档下没在变换时收起。
+   */
+  #placeEdgeLines(lines: EdgeLines, rects: readonly Rect[], gesture: Gesture | undefined, viewport: Viewport): void {
+    const mode = this.edgeLines ?? 'none'
+    const transforming = gesture !== undefined && gesture.kind !== 'marquee'
+    const shown = rects.length > 0 && (mode === 'selection' ? gesture?.kind !== 'marquee' : mode === 'gesture' && transforming)
+    setHidden(lines.container, !shown)
+    // 不画：位置不用算
+    if (!shown)
+      return
+    const bounds = unionRects(rects.map(rotatedBounds))!
+    const start = worldToScreen(viewport, { x: bounds.x, y: bounds.y })
+    const end = worldToScreen(viewport, { x: bounds.x + bounds.width, y: bounds.y + bounds.height })
+    lines.left.style.transform = `translateX(${start.x}px)`
+    lines.right.style.transform = `translateX(${end.x}px)`
+    lines.top.style.transform = `translateY(${start.y}px)`
+    lines.bottom.style.transform = `translateY(${end.y}px)`
+    // 坐标按徽标的单位与精度写；按格计（给了 convert）的只会换算长度，坐标不写
+    const labelled = this.measureOptions !== undefined && this.measureOptions.convert === undefined
+    setHidden(lines.labelX, !labelled)
+    setHidden(lines.labelY, !labelled)
+    // 没有单位可写：只画线
+    if (!labelled)
+      return
+    setText(lines.labelX, this.#formatSide(bounds.x, 'width'))
+    setText(lines.labelY, this.#formatSide(bounds.y, 'height'))
+    // 竖线的坐标贴在顶端、写在线外侧，离左缘太近时换到右边；横线的坐标贴在左缘、写在线上方，离上缘太近时换到下方
+    lines.labelX.style.transform = `translateX(${start.x}px)${start.x < EDGE_LABEL_ROOM.width ? '' : ' translateX(-100%)'}`
+    lines.labelY.style.transform = `translateY(${start.y}px)${start.y < EDGE_LABEL_ROOM.height ? '' : ' translateY(-100%)'}`
   }
 
   /** 吸附辅助线：多退少补；x 轴的是竖线、y 轴的是横线，长度由 from 到 to。 */
@@ -1171,6 +1228,16 @@ export class XhDesignerTransformElement extends XhReactiveElement {
     if (gesture.active)
       this.#step(gesture)
   }
+}
+
+/** 建出贯穿画布的虚线：竖线（axis x）两条、横线（axis y）两条，左、上两条各带一个坐标。 */
+function createEdgeLines(doc: Document): EdgeLines {
+  const container = createGeneratedElement(doc, 'div', { 'data-part': 'edge-lines', 'hidden': true })
+  const line = (axis: 'x' | 'y'): HTMLElement => createGeneratedElement(doc, 'div', { 'data-part': 'edge-line', 'data-axis': axis })
+  const label = (axis: 'x' | 'y'): HTMLElement => createGeneratedElement(doc, 'div', { 'data-part': 'edge-label', 'data-axis': axis, 'hidden': true })
+  const lines = { container, left: line('x'), right: line('x'), top: line('y'), bottom: line('y'), labelX: label('x'), labelY: label('y') }
+  container.append(lines.left, lines.right, lines.top, lines.bottom, lines.labelX, lines.labelY)
+  return lines
 }
 
 /** 显隐不同时才改写。 */

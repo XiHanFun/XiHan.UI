@@ -170,6 +170,7 @@ export { XhDesignerTourElement } from './tour/tour-element'
 export type { DesignerTourEventMap } from './tour/tour-element'
 export { XhDesignerTransformElement } from './transform/transform-element'
 export type {
+  DesignerEdgeLineMode,
   DesignerGesturePhase,
   DesignerMeasureChangeDetail,
   DesignerMeasureConvert,

@@ -12657,6 +12657,7 @@
       "DesignerDebugLogger",
       "DesignerDebugLoggerOptions",
       "DesignerDisplayControl",
+      "DesignerEdgeLineMode",
       "DesignerFieldImportDetail",
       "DesignerFieldImportEventMap",
       "DesignerFieldImportTranslations",
