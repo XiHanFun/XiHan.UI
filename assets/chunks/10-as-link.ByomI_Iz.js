@@ -1,1 +1,0 @@
-import{t as e}from"./button.Btt_T80c.js";import{n as t}from"./normalize-props.CaUcPjkD.js";var n=t();function r(){return n.jsx(e,{as:`a`,href:`/introduction`,children:`了解更多`})}export{r as default};

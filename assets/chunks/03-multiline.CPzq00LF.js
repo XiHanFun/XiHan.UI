@@ -1,0 +1,3 @@
+import{mk as e,pk as t}from"./theme.BpCieLWx.js";import{g as n}from"./expression-input.Br__45-V.js";import{t as r}from"./react.CoA_Z5ci.js";import{n as i}from"./normalize-props.B4kqbFZI.js";var a=r(),o=i(),s=[{label:`amount`,kind:`variable`,detail:`数字`,description:`报销金额`},{label:`level`,kind:`variable`,detail:`文本`,description:`会员等级`}],c=t(e(),{identifiers:s.map(e=>e.label)});function l(){let[e,t]=a.useState(`IF(level == "gold",
+  amount * 0.9,
+  amont)`);return o.jsx(n,{value:e,onValueChange:e=>t(e.value),label:`折后金额`,multiline:!0,autoSize:{minRows:3,maxRows:6},completions:s,check:c})}export{l as default};

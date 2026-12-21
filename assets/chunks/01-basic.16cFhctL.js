@@ -1,1 +1,0 @@
-import{d as e}from"./file-upload.804pd8-i.js";import{n as t}from"./normalize-props.CaUcPjkD.js";var n=t();function r(){return n.jsx(`div`,{style:{width:`100%`,maxWidth:480},children:n.jsx(e,{label:`附件`})})}export{r as default};

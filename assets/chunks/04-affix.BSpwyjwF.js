@@ -1,1 +1,0 @@
-import{n as e,t}from"./input-group.2HcsMQxy.js";import{i as n,n as r,s as i}from"./text-field.CcMKLxu_.js";import{n as a}from"./normalize-props.CaUcPjkD.js";var o=a();function s(){return o.jsxs(e,{children:[o.jsx(t,{children:`https://`}),o.jsx(i,{placeholder:`xihan`,children:o.jsx(r,{children:o.jsx(n,{"aria-label":`站点地址`})})}),o.jsx(t,{children:`.dev`})]})}export{s as default};

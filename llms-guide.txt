@@ -12589,10 +12589,10 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 ### 已由门禁保证
 
 六种介质的改名即 major 已有门禁保证。`pnpm gate:surface` 运行的 `check-public-surface`
-以入库基线（`ui/tooling/public-surface.json`，22538 个名字）比对当前状态：
+以入库基线（`ui/tooling/public-surface.json`，22542 个名字）比对当前状态：
 基线中有而当前没有，即为删除或改名，构建失败。新增一律放行，因为新增是 minor。
 
-覆盖：包名与 257 条子入口、12655 个导出名、148 个 `data-scope` 与 1440 条部件配对、
+覆盖：包名与 257 条子入口、12659 个导出名、148 个 `data-scope` 与 1440 条部件配对、
 148 个组件的 2453 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
 5 个 `@layer` 名、4854 个组件覆盖槽、47 个关键帧名、152 个自定义元素及其 attribute 与事件。
 
@@ -15702,6 +15702,7 @@ const issues = checkProperties(descriptors, node, { path: ["nodes", 3], target: 
 | `default` | 新建时写入的缺省值，`applyDefaults` 只写还没有值的路径 |
 | `visibleWhen` | 显示条件：`{ path, equals }`、`{ path, oneOf }`、`{ path, filled }`，可用 `all` / `any` / `not` 组合；`path` 同样相对被编辑对象 |
 | `enabledWhen` | 可用条件，写法同 `visibleWhen`：不满足时照样显示、但只读，如「依赖另一项开着才能改」 |
+| `span` | 在属性面板里占多宽：`half` 占半行，相邻两条 `half` 并排一行；`full` 占整行。不写时数字、开关与颜色占半行，其余占整行。只给属性面板用 |
 | `meta` | 产品自用的 JSON 对象，内核不解释 |
 
 ### 内建编辑方式
@@ -16244,7 +16245,7 @@ panel.addEventListener("property-commit", () => history.seal());
 | `toggleLimit` | `toggle-limit` | select 单选且选项不超过它时改用切换按钮组；缺省不用。描述写了 `appearance: "dropdown"` 或 `"toggle"` 的不看它，绑定字段这类运行时生成的选项宜写 `dropdown` |
 | `collapsible` | `collapsible` | 分组可折叠，折叠状态按分组 id 保留，换选择不重置 |
 | `readonly` | `readonly` | 字段只读，不派发修改 |
-| `headless` | `headless` | 放进外框的卡片时写：不画自己的标题与 `heading`，由面板头显示；页头插槽有内容时页头仍显示 |
+| `headless` | `headless` | 放进外框的面板时写：不画自己的标题与 `heading`，由选项卡显示；页头插槽有内容时页头仍显示 |
 | `translations` | — | 覆盖 `xh-designer-properties` 那一桶的文案 |
 
 | 事件 | detail |
@@ -16266,6 +16267,13 @@ panel.addEventListener("property-commit", () => history.seal());
 - 共同属性是每个对象都有、`path` 相同、`control` 按 JSON 相等的那些；任一对象上不显示即不显示。取值不同时字段留空，显示占位「多个值」，宿主编辑器拿到的 `value` 为 `undefined`。
 - 描述的 `enabledWhen` 在任一对象上不满足时，这一行只读。
 - 换选择只换数据时，同一属性、同一编辑器的字段原样复用，焦点与光标不丢。
+
+### 一行放几条
+
+- 数字、开关与颜色占半行，相邻两条并排：X 与 Y、宽与高、加粗与倾斜各占一行。其余占整行；描述写了 `span` 的按它。后面没有另一条半行可配时自己占满整行，显示条件变了重新配对。
+- 标题在控件左边，同一组的标题列等宽、控件左右对齐；多行文字、JSON、选项表、选项树、条件树，以及没写 `data-xh-part="control"` 的宿主编辑器，标题在控件上面、占整行。条件树里一条条件占两行：字段与运算符一行，取值与删除一行。
+- 说明与错误排在控件下面；没有错误时不留空行。
+- 标题列按最长的标题取宽，最宽到 `--xh-designer-properties-label-max`（缺省六个字宽），再长的折行；控件列不窄过 `--xh-designer-properties-control-min`（缺省两个半控件高）。面板窄时标题先让位。
 
 ### 内建编辑器
 
@@ -16292,11 +16300,11 @@ panel.addEventListener("property-commit", () => history.seal());
 
 **绑定字段**（`dataField`）：字段树先取描述里的 `fields`，没写时取面板的 `dataFields`。按描述的 `kinds` 与 `base` 列出起点之下的字段，同 `listDataFields`（进入对象的子字段，不进入列表的子字段）；不能选的对象是禁用的分支，没有可选后代的字段不列，分支起初都展开。字段有 `label` 时条目显示它，下面一行是字段路径。没有字段树时是文本框，写法不对时就地报错、不派发。
 
-**四边**（`sides`）：整行 `role="group"`。「四边相同」开关加一个数字框，关掉后换成上、右、下、左四个（两列），每个框上方是这一边的名字、后缀是单位；四边相同时那一个框以「四边」为名。四边都按描述的数值约束校验，有边空着或违反约束时就地报错、不派发；四边全空即清除。打开开关时四边不同就按上边统一。多个对象取值不同时开关禁用，只能四边一起改。
+**四边**（`sides`）：整行 `role="group"`。「四边相同」开关加一个数字框，关掉后下面换成上、右、下、左四个（两列），每个框左边是这一边的名字、后缀是单位；四边相同时那一个框以「四边」为名。四边都按描述的数值约束校验，有边空着或违反约束时就地报错、不派发；四边全空即清除。打开开关时四边不同就按上边统一。多个对象取值不同时开关禁用，只能四边一起改。
 
 **格式**（`format`）：种类限在描述的 `kinds`，不是必填时种类里多一项「不设格式」，选它即清除。多个对象取值不同时输入框标 `mixed`，种类显示「多个值」，选了种类就写给每个对象。
 
-**颜色预设**（`swatch`）：整行 `role="group"`。上面是色板，一项一格，格子画选项的 `color`，选中写入选项的 `value`；描述写了 `custom` 时下面另有一个颜色框，填任意颜色。取值不在选项里时显示在颜色框里，色板不选中任何一格。描述写了 `none` 时色板前另有一颗开关钮（[`<xh-toggle>`](/components/toggle)），文字就是它：取值没写时按下，按下即不写值（删掉这个键）；松开不算一种取值，等选了色板或填了颜色才松开。
+**颜色预设**（`swatch`）：整行 `role="group"`。先是色板，一项一格，格子画选项的 `color`，选中写入选项的 `value`；描述写了 `custom` 时后面另有一个颜色框，填任意颜色。取值不在选项里时显示在颜色框里，色板不选中任何一格。描述写了 `none` 时色板前另有一颗开关钮（[`<xh-toggle>`](/components/toggle)），文字就是它：取值没写时按下，按下即不写值（删掉这个键）；松开不算一种取值，等选了色板或填了颜色才松开。
 
 **条件树**（`filter`）：字段先取描述里的 `fields`，没写时由面板的 `dataFields` 按 `listFilterFields` 列出值字段（没写 `type` 的按文本）；参数与子组层数取描述的 `parameters`、`maxDepth`，`ids` 为 true 时新建的条件与组按 `c1`、`g1` 这样取树里没用过的 id。写入即封口。多个对象取值不同时显示空树，空态写「多个值」，在上面加的条件整体写给这几个对象。
 
@@ -16369,12 +16377,21 @@ const stroke: DesignerPropertyEditor = (initial) => {
 | `ownerDocument` | 建元素用的文档，必填 |
 | `control` | 内建的编辑方式；别的种类抛 `TypeError` |
 | `label` / `required` | 字段的标题与必填标记 |
+| `span` | 放进 `createPropertyFieldGrid` 时占多宽，同描述的 `span` |
 | `setValue` / `commit` | 写入新值（`undefined` 为清除）与一次编辑结束；只读时不调用 |
 | `optionLabel` | `(option) => string`：select 选项的文案 |
 | `unitLabel` / `dataFields` / `toggleLimit` | 同属性面板的同名属性 |
 | `translations` | 压在配置文案之上；配置取字段所在位置的 `xh-designer-properties` 那一桶 |
 
 `initial` 与 `update(state)` 都是整份状态 `PropertyFieldState`：`value`、`readonly`、`mixed`（多个值）、`label`（给了就换掉标题，如切换语言后）、`hint`（说明）、`error`（外面给的错误，控件自己发现的错误优先显示）与 `issues`（落在这个字段值里层的问题，路径相对字段的值，四边按它标出对应那一边）。返回的 `PropertyField` 是 `{ element, update }`：`element` 是一整行，控件在 `<xh-field>` 里；四边这类一组控件时整行是 `role="group"`。
+
+几个字段用 `createPropertyFieldGrid(ownerDocument, fields)` 排成一块，排法与属性面板的一组相同：短控件两条并排，标题在左、控件对齐。它只收 `createPropertyField` 建出来的字段，别的抛 `TypeError`；返回的 `div[data-part="field-grid"]` 放进属性面板里才有样式。
+
+```ts
+import { createPropertyFieldGrid } from "@xihan-ui/designer-shell";
+
+const element = createPropertyFieldGrid(document, [width, color, style]);
+```
 
 复合编辑器把里层的问题标到子项上（如选项表某一行的错）：读 `context.issues`，按路径分给子项，实例上写 `nestedIssues: true`，行下就不重复。读屏约定与 `<xh-field>` 一致：
 
@@ -16417,7 +16434,7 @@ const options: DesignerPropertyEditor = (initial) => {
 
 ### 部件与文案
 
-部件都带 `data-scope="designer-properties"`（折叠分组的 `accordion` 与宿主编辑器外面那层 `div[data-control="custom"]` 除外）：`header`、`title`、`heading`、`header-slot`、`body`、`empty`、`groups`、`footer-slot`、`accordion`、`group`、`group-label`、`group-rows`、`property`、`property-line`、`property-label`、`property-hint`、`property-error`，以及四边的 `sides`、`sides-fields`，颜色预设的 `swatch`、`swatch-none`，选项树的 `tree-options`、`tree-option-*`。
+部件都带 `data-scope="designer-properties"`（折叠分组的 `accordion` 与宿主编辑器外面那层 `div[data-control="custom"]` 除外）：`header`、`title`、`heading`、`header-slot`、`body`、`empty`、`groups`、`footer-slot`、`accordion`、`group`、`group-label`、`group-rows`、`field-grid`、`property`（带 `data-span` 与 `data-layout`）、`property-line`、`property-label`、`property-hint`、`property-error`，以及四边的 `sides`、`sides-fields`，颜色预设的 `swatch`、`swatch-none`，选项树的 `tree-options`、`tree-option-*`。
 
 文案键：`title`、`empty`、`mixed`、`invalidJson`、`notInteger`、`belowMinimum(min)`、`aboveMaximum(max)`、`notAboveMinimum(min)`、`invalidDataField`、`sidesLinked`、`sides`（`all`、`top`、`right`、`bottom`、`left`）、`sidesIncomplete`、`customColor`、`optionColumns`（`value`、`label`、`disabled`）、`optionCell(column, row)`、`optionBoolean`（`true`、`false`）、`optionTreeCell(column, outline)`、`optionActions`、`optionAddChild(outline)`、`optionRemove(outline)`、`optionAdd`。
 
@@ -16439,7 +16456,7 @@ list.addEventListener("issue-hover", event => highlight(event.detail.issue?.targ
 | `emptyText` | `empty-text` | 没有问题时的提示 |
 | `activate` | `activate` | 哪些条目能点：`target`（缺省）只有落在对象上的问题能点，设计器据此选中对象；`path` 每一条都能点，JSON 编辑框据此把光标移过去 |
 | `readonly` | `readonly` | 列表没有修改类操作，只读时照常浏览与定位 |
-| `headless` | `headless` | 放进外框的卡片时写：不画自己的标题，由面板头显示，列表仍以标题为名 |
+| `headless` | `headless` | 放进外框的面板时写：不画自己的标题，由选项卡显示，列表仍以标题为名 |
 | `translations` | — | 覆盖 `xh-designer-issues` 那一桶的文案 |
 | `summary` | — | 只读：头部那组带计数的严重程度开关（`xh-toggle-group[data-part="filter"]`） |
 
@@ -16452,7 +16469,7 @@ list.addEventListener("issue-hover", event => highlight(event.detail.issue?.targ
 - 按对象分组时，组按对象在 `items` 里第一次出现的先后排列，组内错误在前。组标题取组内找到的第一个 `subject`，都没有时显示对象的 `id`，条目里不重复对象名。没有 `target` 的问题归在最后一组，标题取文案 `noTarget`。
 - 能点的条目是按钮，上下键、Home、End 在它们之间移动焦点；不能点的条目只显示。
 
-放进外框的卡片时，可以把 `summary` 移到面板头的操作区：写上 `slot="<区名>-actions"` 交给外框，零件照样更新计数与开关状态；`headless` 时头部随之收起。
+放进外框的面板时，可以把 `summary` 移到面板的操作区：写上 `slot="<区名>-actions"` 交给外框，零件照样更新计数与开关状态；`headless` 时头部随之收起。
 
 ```ts
 issues.headless = true;
@@ -16509,7 +16526,7 @@ palette.addEventListener("item-activate", event => addAtCenter(event.detail.payl
 | `searchable` | `searchable` | 显示搜索框，按名称与说明过滤 |
 | `collapsible` | `collapsible` | 分组可折叠，折叠状态按分组 id 保留；搜索时匹配的分组一律展开 |
 | `readonly` | `readonly` | 物料只能浏览，不派发 `item-activate`、不能拖出 |
-| `headless` | `headless` | 放进外框的卡片时写：不画自己的标题，由面板头显示；外框的区已是这块地标，正文不再是地标，搜索框仍在 |
+| `headless` | `headless` | 放进外框的面板时写：不画自己的标题，由选项卡显示；外框的区已是这块地标，正文不再是地标，搜索框仍在 |
 | `translations` | — | 覆盖 `xh-designer-palette` 那一桶的文案 |
 
 | 事件 | detail |
@@ -16527,7 +16544,7 @@ palette.addEventListener("item-activate", event => addAtCenter(event.detail.payl
 
 ### 带下级的物料
 
-一组里有物料写了 `children`（空数组也算）时，这一组用 [`<xh-tree>`](/components/tree) 一行一个地显示，不排成卡片：层级与展开收起要靠缩进与箭头读出来，字段名通常也比卡片放得下的长。没有下级的组照样是卡片。
+一组里有物料写了 `children`（空数组也算）时，这一组用 [`<xh-tree>`](/components/tree) 一行一个地显示，不排成卡片：层级与展开收起要靠缩进与箭头读出来，字段名通常也比卡片放得下的长。没有下级的组照样是卡片；想让它也一行一个（如单独放一块的字段面板），组上写 `layout: "list"`。面板里只有这一组、标题已经说清时，写 `labelHidden: true` 藏起组名，读屏照样念得到。
 
 ```ts
 palette.groups = [{
@@ -16603,7 +16620,7 @@ outline.addEventListener("node-highlight", event => markOnCanvas(event.detail.id
 | `allowMove` | — | `(move) => boolean`，一次挪动许不许；不给就不能拖。`movable` 为 false 的行先被拦下，不问它 |
 | `searchable` | `searchable` | 显示搜索框，按名字与副文本过滤；过滤时分支全部展开，不能拖 |
 | `readonly` | `readonly` | 能选、能标出，不能删、不能挪 |
-| `headless` | `headless` | 放进外框的卡片时写：不画自己的标题，由面板头显示；标题仍给树命名 |
+| `headless` | `headless` | 放进外框的面板时写：不画自己的标题，由选项卡显示；标题仍给树命名 |
 | `translations` | — | 覆盖 `xh-designer-outline` 那一桶的文案 |
 
 | 节点字段 | 说明 |
@@ -16628,7 +16645,7 @@ outline.addEventListener("node-highlight", event => markOnCanvas(event.detail.id
 
 部件：`header`、`title`、`search`、`body`、`empty`、`tree`、`node-icon`、`delete-trigger`。
 
-文案键：`title`、`help`（面板头里的帮助）、`search`、`noMatches`、`empty`、`remove(label)`。
+文案键：`title`、`help`（面板的帮助）、`search`、`noMatches`、`empty`、`remove(label)`。
 
 ### 页面结构面板
 
@@ -16691,7 +16708,7 @@ panel.addEventListener("history-clear", () => runCommand(commands, "clear-histor
 | `snapshot` | — | designer-kit 的 `snapshotHistory(history)`：`{ entries, position, origin, truncated, originSaved }`。历史变了、换了语言都重交一份 |
 | `announce` | — | `(message) => void`，读屏播报：从这里选一行、跳到了目标且走了至少一步后礼貌级地读一句「跳到哪一步、走了几步」；不给就不播 |
 | `readonly` | `readonly` | 能浏览，不能跳转，清空钮禁用 |
-| `headless` | `headless` | 放进外框的卡片时写：不画自己的标题与清空钮，标题由面板头显示；标题仍给列表命名 |
+| `headless` | `headless` | 放进外框的面板时写：不画自己的标题与清空钮，标题由选项卡显示；标题仍给列表命名 |
 | `translations` | — | 覆盖 `xh-designer-history` 那一桶的文案 |
 
 | 事件 | detail |
@@ -16740,13 +16757,13 @@ const host = createPanelHost(frame, { commands: () => commandTable });
 | `readonly(context)` | 返回 `true` 时只读：只能看，不能跳 |
 
 - 缺省隐藏，从「面板」菜单打开；登记在右栏的内置面板之后，打开后在属性下面。外壳不依赖图标包，图标由各款经 `region.icon` 给。
-- 面板头是清空历史：面板登记了 `headerCommands: ["clear-history"]`，设计器的命令表里要有这条命令（`designerHistoryCommands`），`createPanelHost` 要给 `commands` 才铺得出来。零件是 headless 的，不画自己的清空钮。
+- 面板的操作区是清空历史：面板登记了 `headerCommands: ["clear-history"]`，设计器的命令表里要有这条命令（`designerHistoryCommands`），`createPanelHost` 要给 `commands` 才铺得出来。零件是 headless 的，不画自己的清空钮。
 - 每次 `update(context)` 重取快照，内容没变时不重设；用的都是最近一次刷新的上下文。清空、保存这类不改文档的变化也要刷新面板。
 - 一个面板对象可以放进各款共用的内置扩展：每个设计器实例各建一份零件，互不相干。
 
 ## 变换覆盖层
 
-`<xh-designer-transform>` 叠在画布上方，画选中框、控制柄、旋转柄、对齐线、框选框、悬停框与尺寸徽标，并跑移动、缩放、旋转与框选的手势。命中判断归设计器：设计器在选中项上按下后调 `startMove`，在空白处按下后调 `startMarquee`；控制柄由覆盖层自己接。覆盖层盖满画布、左上角就是视口的屏幕原点，除控制柄、上下文工具条与可改的尺寸徽标外不挡指针。
+`<xh-designer-transform>` 叠在画布上方，画选中框、控制柄、旋转柄、对齐线、贯穿画布的虚线、框选框、悬停框与尺寸徽标，并跑移动、缩放、旋转与框选的手势。命中判断归设计器：设计器在选中项上按下后调 `startMove`，在空白处按下后调 `startMarquee`；控制柄由覆盖层自己接。覆盖层盖满画布、左上角就是视口的屏幕原点，除控制柄、上下文工具条与可改的尺寸徽标外不挡指针。
 
 ```ts
 const overlay = document.createElement("xh-designer-transform");
@@ -16784,6 +16801,7 @@ overlay.addEventListener("transform", (event) => {
 | `getSnap` | — | `(kind) => DesignerSnapOptions`：`kind` 为 `move` 或 `resize`，在手势开始（调 `startMove` 或按下控制柄）时取一次，交给 `snapRect`；`threshold` 不给时取 6 屏幕像素除以 `zoom` |
 | `measure` | `measure` | 尺寸徽标何时显示（`DesignerMeasureMode`）：`gesture`（缺省）只在拖动、缩放、旋转中只读显示；`selection` 选中即常驻，单选能缩放时可以直接改宽高，见下文「尺寸徽标」 |
 | `measureOptions` | — | 徽标的单位、换算、精度与步长（`DesignerMeasureOptions`）：`{ unit?, displayUnit?, convert?, unitLabel?, fractionDigits?, step?, largeStep? }`；不给不显示徽标 |
+| `edgeLines` | `edge-lines` | 贯穿画布的虚线何时画（`DesignerEdgeLineMode`）：`none`（缺省）不画，`gesture` 只在移动、缩放、旋转中画，`selection` 有选中就画，见下文「贯穿画布的虚线」 |
 | `rotateStep` | `rotate-step` | 按住 Shift 旋转时吸附的角度，缺省 15；须为有限的正数，否则赋值后的那次更新抛 `RangeError` |
 | `readonly` | `readonly` | 不画控制柄，`startMove` 不起作用，徽标只显示不能改；框选照常 |
 | `translations` | — | 覆盖 `xh-designer-transform` 那一桶的文案 |
@@ -16832,6 +16850,19 @@ canvas.addEventListener("keydown", (event) => {
 });
 ```
 
+### 贯穿画布的虚线
+
+`edgeLines` 为 `gesture` 或 `selection` 时，沿选中框（多选是整体包围框，旋转过的按旋转后的外接框）的左、右、上、下四边各画一条虚线，从覆盖层的一端贯穿到另一端，用来和远处的元素、标尺比对位置。
+
+- 给了 `measureOptions` 时，左边那条的顶端写横坐标、上边那条的左端写纵坐标，单位与精度同尺寸徽标；靠近画布左缘、上缘时写到线的另一侧。给了 `convert` 的只画线：它换算的是长度，不是位置。
+- 移动、缩放、旋转中虚线是全色，平时淡一档；框选时不画。
+- 虚线与对齐线各管各的：对齐线只在吸附上时出现，画到被对齐的元素为止。
+
+```ts
+overlay.edgeLines = "selection";
+overlay.measureOptions = { unit: "mm" };
+```
+
 ### 尺寸徽标
 
 给了 `measureOptions` 时，选中框（多选时是整体包围框）底边下方 8 像素处居中有一块尺寸徽标，左右夹在覆盖层里；下边不夹，元素贴着画布底边时徽标会被裁掉。
@@ -16869,7 +16900,7 @@ overlay.measureOptions = {
 };
 ```
 
-部件：`hover`、`frames`、`frame`、`bounds`、`guides`、`guide`（带 `data-axis`）、`marquee`、`handle`（带 `data-handle` 与 `data-cursor`）、`toolbar`（带 `data-placement`）、`measure`（可改时带 `data-editable`）、`measure-field`、`measure-separator`、`measure-unit`。这些部件不带 `data-scope`。
+部件：`edge-lines`、`edge-line` 与 `edge-label`（都带 `data-axis`）、`hover`、`frames`、`frame`、`bounds`、`guides`、`guide`（带 `data-axis`）、`marquee`、`handle`（带 `data-handle` 与 `data-cursor`）、`toolbar`（带 `data-placement`）、`measure`（可改时带 `data-editable`）、`measure-field`、`measure-separator`、`measure-unit`。这些部件不带 `data-scope`。
 
 文案键：`measure`（徽标这一组的名字）、`width`、`height`（两个数字框的名字）、`measureText(width, height, unit)`（只读显示的整句）。
 
@@ -16918,7 +16949,7 @@ ruler.addEventListener("guides-change", event => setGuides(event.detail.guides))
 
 `<xh-designer-frame>` 是设计器的整体版式：最上一条菜单栏，下面一条工具栏，中间一行左、中、右三栏，中间一栏的下方再分一栏，最下一条状态栏。版式按命名区排，作者内容用 `slot="<区名>"` 标在直接子节点上，没写 `slot` 的进中间区。
 
-> 图：外框的缺省命名区：菜单栏与工具栏在上，左中右三栏与下栏在中间，状态栏在下；三栏里的区是可以挪动、浮出与收起的面板
+> 图：外框的缺省命名区：菜单栏与工具栏在上，左中右三栏与下栏在中间，状态栏在下；左、右、下三栏各是一个面板，停在里面的区是它的选项卡
 
 缺省登记的区是 `DESIGNER_FRAME_REGIONS`：
 
@@ -16932,9 +16963,9 @@ ruler.addEventListener("guides-change", event => setGuides(event.detail.guides))
 | `issues` | `bottom` | 28 |
 | `status` | `status` | — |
 
-缺省区都没有 `title`，所以是普通区，不画成卡片；各款登记自己的区表时给面板写上标题。
+缺省区都没有 `title`，选项卡上的字依次取 `label`、`name`；各款登记自己的区表时给面板写上标题。
 
-左、右、下三栏里的区是面板：停在哪一栏、先后、显隐、收成标题条、浮出成小窗，都记在一份布局 `layout` 里。外框改了布局就换成改完的整份，并派发 `layout-change`；设计器把它存进设置的 `layout.panels`。栏与栏、同一栏的面板之间是 [`<xh-splitter>`](/components/splitter) 的分隔条，可以拖动或用键盘调整大小。
+左、右、下三栏各只有一个面板，停在一栏里的区是它的选项卡，同时翻开一页。停在哪一栏、先后、翻开哪一页、显隐、收起、浮出成小窗，都记在一份布局 `layout` 里。外框改了布局就换成改完的整份，并派发 `layout-change`；设计器把它存进设置的 `layout.panels`。栏与栏之间是 [`<xh-splitter>`](/components/splitter) 的分隔条，可以拖动或用键盘调整大小。
 
 ```ts
 import { DESIGNER_SETTING_KEYS } from "@xihan-ui/designer-shell";
@@ -16961,14 +16992,15 @@ frame.addEventListener("layout-change", event => save(DESIGNER_SETTING_KEYS.layo
 | 方法 | 说明 |
 | --- | --- |
 | `showsPanel(name)` | 这个区是否显示：中间区与工具栏总是显示，菜单栏与状态栏看有没有内容，面板与画布浮动件看布局（浮出的也算），没登记的区为否 |
-| `panelEntries()` | 面板菜单的数据（`DesignerPanelEntry[]`）：能停靠的面板与画布浮动件，按登记顺序，`closable: false` 的不列。每项 `{ name, label, icon?, shown, dock?, minimized, floating, locked, movable, floatable, minimizable }`（后三项是此刻能不能换栏、浮出、收起，算上了管控）；`label` 依次取 `title`、`label`、`name`；`shown` 是它此刻看得见：没隐藏，所在栏没在分隔条上收起，窄屏时左右两栏的面板还要它所在的抽屉开着 |
+| `panelEntries()` | 面板菜单的数据（`DesignerPanelEntry[]`）：能停靠的面板与画布浮动件，按登记顺序，`closable: false` 的不列。每项 `{ name, label, icon?, shown, dock?, minimized, floating, locked, movable, floatable, minimizable }`（后三项是此刻能不能换栏、浮出、收起，算上了管控）；`label` 依次取 `title`、`label`、`name`；`shown` 是它此刻开着：没隐藏（在选项卡里就算，不看是否翻开），所在栏没在分隔条上收起，窄屏时左右两栏的面板还要它所在的抽屉开着 |
 | `togglePanel(name)` | 开关一块面板：显示着就隐藏、隐藏着就显示。所在栏在分隔条上收起着时是把那一栏放回收起前的大小；窄屏时左右两栏的面板是开关它所在那一侧的抽屉 |
-| `setPanelVisible(name, visible)` | 显示或隐藏一块面板；`closable: false` 的不能隐藏 |
-| `movePanel(name, dock, index?)` | 停到某一栏的第 `index` 位（按布局里那一栏去掉它自己以后的先后算，含隐藏的；缺省末尾），浮着的一并吸回；它在原来那一栏分到的份额去掉 |
-| `setPanelMinimized(name, minimized)` | 收成标题条或展开 |
-| `floatPanel(name, rect?)` | 浮出成小窗，隐藏着的一并显示。`rect` 是相对外框左上角的像素位置与大小，会夹在外框里；不给时按卡片此刻的大小（量不到时 320 × 360）放在中间一行的中央。浮出时的大小不小于 280 × 240、不超过外框的八成 |
-| `dockPanel(name)` | 把小窗吸回原来的栏与位置 |
-| `revealPanel(name)` | 把显示着的面板亮出来：收在窄屏抽屉里的打开抽屉，所在栏在分隔条上收起的放回，收成标题条的展开。面板没登记、被管控藏掉或隐藏着时返回 `false`。引导与问题定位用 |
+| `setPanelVisible(name, visible)` | 显示或隐藏一块面板；`closable: false` 的不能隐藏。显示时翻到它这一页，隐藏的正是翻开的那一页时翻到相邻的一页 |
+| `activatePanel(name)` | 翻到这块面板的那一页，收起着的一并展开；隐藏、浮出与没登记的不动。返回翻没翻到 |
+| `movePanel(name, dock, index?)` | 停到某一栏选项卡的第 `index` 位（按布局里那一栏去掉它自己以后的先后算，含隐藏的；缺省末尾）并翻到它，浮着的一并吸回 |
+| `setPanelMinimized(name, minimized)` | 收起或展开：浮出的小窗收成标题栏；停在下栏的连同下栏的其他选项卡一起，整栏收成选项卡一行。停在左右两栏的不收 |
+| `floatPanel(name, rect?)` | 浮出成小窗，隐藏着的一并显示。`rect` 是相对外框左上角的像素位置与大小，会夹在外框里；不给时按这一栏此刻的大小（量不到时 320 × 360）放在中间一行的中央。浮出时的大小不小于 280 × 240、不超过外框的八成 |
+| `dockPanel(name)` | 把小窗吸回原来的栏与位置，并翻到它 |
+| `revealPanel(name)` | 把显示着的面板亮出来：收在窄屏抽屉里的打开抽屉，所在栏在分隔条上收起的放回，收起的展开，再翻到它这一页。面板没登记、被管控藏掉或隐藏着时返回 `false`。引导与问题定位用 |
 | `toggleAllPanels()` | 有面板显示着就全部隐藏，否则放回全部隐藏前的那一组（没有记录时回到缺省显隐）；锁定的面板与 `closable: false` 的不动，菜单栏、工具栏与状态栏也不动；整份布局锁定时什么都不做 |
 | `restorePanels()` | 各面板的显隐回到缺省，位置与大小不动 |
 | `resetLayout()` | 整份布局回到缺省：显隐、停靠、先后、大小、收起、浮出一起复原 |
@@ -16980,25 +17012,26 @@ frame.addEventListener("layout-change", event => save(DESIGNER_SETTING_KEYS.layo
 | --- | --- |
 | `close` | `{}`：菜单栏最右端的关闭钮按下了。外框不做别的；设计器在自己身上转发成同名事件，怎么关、要不要先问未保存的修改由宿主定 |
 | `canvas-tool-change` | `{ tool }`：画布上的工具换了（写 `canvasTool`、`pan-tool` 命令或按 Esc 退出拖动）。设计器收到时重画工具栏，让「拖动」钮的按下状态跟上 |
-| `layout-change` | `{ layout, reason }`：布局变了，`layout` 是改完的整份（可以直接存）；`reason`（`DesignerLayoutChangeReason`）取 `toggle`、`move`、`minimize`、`float`、`dock`、`resize`、`reset` |
+| `layout-change` | `{ layout, reason }`：布局变了，`layout` 是改完的整份（可以直接存）；`reason`（`DesignerLayoutChangeReason`）取 `toggle`、`activate`（翻页）、`move`、`minimize`、`float`、`dock`、`resize`、`reset` |
 
 `layout-change` 什么时候派发：
 
 - 指针拖分隔条只在松手时派发，方向键调的、在分隔条上收起或放回的当场派发。
 - 拖小窗标题栏的挪动在松手时派发；其余小窗的挪动与改尺（键盘挪动、指针或键盘拖边角改尺）停 300 毫秒后派发。
-- 整份布局锁定时，分隔条与小窗仍能拖动调整眼前的大小，但不派发，不会存下。
+- 整份布局锁定时，分隔条与小窗仍能拖动调整眼前的大小，选项卡照常能翻，但都不派发，不会存下。
 - 调方法改布局时先按新布局排好再派发：新的分隔条在随后的微任务里接好线，在这个事件里排下的更新量到的就是排好以后的大小。重排前后焦点留在原来持有它的元素上。
 
 ### 命名区
 
 命名区就是面板的登记，`DesignerFrameRegion` 是 `{ name, position, size?, minSize?, label?, title?, subtitle?, help?, icon?, anchor?, defaultHidden?, closable?, movable?, floatable?, minimizable? }`：
 
-- `position`（`DesignerFramePosition`）取 `menubar`、`top`、`start`、`center`、`end`、`bottom`、`status`、`overlay`。`start`、`end`、`bottom` 上的区是面板，这里写的是它缺省停的栏；同一栏的多块面板按登记顺序上下排列，共用一栏的大小，之间有分隔条，可拖动，也可聚焦后用上下方向键调整（Shift 加大步长）。`overlay` 是画布浮动件，见下文「画布区的浮动条」。
-- `size` 是那一栏的缺省大小（百分比，不写按 20）：左右两栏占中间一行的宽度，下栏占中间一栏的高度；`minSize` 是拖动的下限，缺省 10。都取那一栏第一块显示着的面板的值。中间区至少留 20。外框还按尺寸槽给的像素下限折算，两者取大的，见下文「尺寸槽」。
-- `label` 是一栏里两块面板之间那条分隔条名称里的区名，缺省用 `title`，再缺省用 `name`，名称取文案 `resize`；左右两栏与画布之间、下栏与画布之间的分隔条按栏命名，取文案 `resizeLeft`、`resizeRight`、`resizeBottom`（左右按看到的方向，从右往左书写时开头那一栏在右边）；分隔条所在的布局取文案 `layout`。
-- `icon` 是面板菜单与浮出小窗标题栏里的图标。`defaultHidden` 的面板缺省不显示。`closable`、`movable`、`floatable`、`minimizable` 缺省都是 `true`，写 `false` 就不出对应的钮与菜单项；没给 `title` 的区没有面板头，只能显示或隐藏。
+- `position`（`DesignerFramePosition`）取 `menubar`、`top`、`start`、`center`、`end`、`bottom`、`status`、`overlay`。`start`、`end`、`bottom` 上的区是面板，这里写的是它缺省停的栏；同一栏的多块面板是这一栏的选项卡，按登记顺序排开，缺省翻开第一页。`overlay` 是画布浮动件，见下文「画布区的浮动条」。
+- `size` 是那一栏的缺省大小（百分比，不写按 20）：左右两栏占中间一行的宽度，下栏占中间一栏的高度；`minSize` 是拖动的下限，缺省 10。一栏里几块面板写的不一样时取最大的。中间区至少留 20。外框还按尺寸槽给的像素下限折算，两者取大的，见下文「尺寸槽」。
+- `label` 是选项卡、面板菜单与两个中间区之间那条分隔条（名称取文案 `resize`）里的区名：给了 `title` 的选项卡显示 `title`，分隔条先取 `label`，都没有时用 `name`；左右两栏与画布之间、下栏与画布之间的分隔条按栏命名，取文案 `resizeLeft`、`resizeRight`、`resizeBottom`（左右按看到的方向，从右往左书写时开头那一栏在右边）；分隔条所在的布局取文案 `layout`。
+- `icon` 是选项卡、面板菜单与浮出小窗标题栏里的图标。`subtitle` 是选项卡一行行尾的一段说明，如属性面板当前对象的名字，只在翻开这一页时显示。`defaultHidden` 的面板缺省不显示。`closable`、`movable`、`floatable`、`minimizable` 缺省都是 `true`，写 `false` 就不出对应的钮与菜单项；没给 `title` 的区只能翻页、显示或隐藏。
 - 隐藏的面板移出文档，内容保留，再显示时原样放回；隐藏的画布浮动件留在原处，写上 `hidden`。
-- 区的结构变了（比如换了一份不带标题的区表，卡片变回普通区）时，已经搬进去的作者内容跟着挪到新结构里；新结构里没有对应位置的（面板头操作区里的内容），收进外框里一个不显示的停放处（`data-part="parked"`），等结构里再有这个位置时自动放回。从 `regions` 里去掉的区（如关掉状态栏、切到预览时不登记的区），里面的作者内容同样收进停放处，区再登记时放回。带 `slot` 而外框没有对应位置的作者内容也收在那里。
+- 没翻开的那几页留在文档里、写 `hidden`，里面的状态（滚动位置除外）都在。
+- 区的结构变了（比如换了一份区表）时，已经搬进去的作者内容跟着挪到新结构里；新结构里没有对应位置的，收进外框里一个不显示的停放处（`data-part="parked"`），等结构里再有这个位置时自动放回。从 `regions` 里去掉的区（如关掉状态栏、切到预览时不登记的区），里面的作者内容同样收进停放处，区再登记时放回。带 `slot` 而外框没有对应位置的作者内容也收在那里。
 - 外框自己生成的结构都带 `data-scope="designer-frame"`（窄屏抽屉 `<xh-drawer>` 本身除外），区容器另带 `data-region`（区名）与 `data-position`（所在的栏或位置，浮出的写 `float`）。外框的样式只认这个 scope。
 
 `isDesignerDockRegion(region)`、`isDesignerOverlayRegion(region)` 判断一个区是不是三栏里的面板、是不是画布浮动件；`DESIGNER_LAYOUT_DOCKS` 是三栏 `start`、`end`、`bottom`。
@@ -17010,23 +17043,24 @@ frame.addEventListener("layout-change", event => save(DESIGNER_SETTING_KEYS.layo
 | 字段 | 说明 |
 | --- | --- |
 | `version` | 恒为 `1`（`DESIGNER_LAYOUT_VERSION`）；读到别的版本按缺省布局 |
-| `docks` | `{ start?, end?, bottom? }`：三栏里各面板 id 的先后。浮出的面板也留在原来的栏里，记着吸回去的位置；没列到的面板按缺省位置排在那一栏的后面 |
+| `docks` | `{ start?, end?, bottom? }`：三栏里选项卡的先后（面板 id）。浮出的面板也留在原来的栏里，记着吸回去的位置；没列到的面板按缺省位置排在那一栏的后面 |
+| `active` | `{ start?, end?, bottom? }`：三栏里翻开的那一页（面板 id）；没写、或那一页此刻不在选项卡里时翻开第一页 |
 | `hidden` | 隐藏的面板与画布浮动件；写了的盖过区登记的 `defaultHidden` |
-| `minimized` | 收成标题条的面板 |
+| `minimized` | 收起的面板：下栏的选项卡都收起时整栏只剩选项卡一行，浮出的小窗只剩标题栏；停在左右两栏时不起作用 |
 | `floating` | 面板 id → `{ x, y, width, height }`（`DesignerLayoutRect`）：浮出的小窗相对外框左上角的像素位置与大小 |
-| `sizes` | `DesignerLayoutSizes`：`{ start?, end?, bottom?, panels? }`，三栏的大小（百分比），以及同一栏里各面板分到的份额（百分比，键为面板 id） |
+| `sizes` | `DesignerLayoutSizes`：`{ start?, end?, bottom?, panels? }`，三栏的大小（百分比），以及画布一列里上下排开的几个中间区分到的份额（百分比，键为区名） |
 | `collapsed` | 在分隔条上收起的栏 |
 
 - 写了的字段整项覆盖缺省布局，没写的取缺省：缺省布局是宿主的 `defaultLayout`，再缺省是各面板按登记顺序停在 `position` 那一栏、`defaultHidden` 的隐藏。
 - 认不得的面板 id、不合法的值去掉，不报错：存下的布局里可能有已经卸掉的扩展面板。不能挪的面板只认它缺省的那一栏。登记了却没出现在布局里的面板（后装的扩展）按缺省位置放。
-- 同一栏当前显示的面板按 `sizes.panels` 的比例分高度，合计不必是 100，外框按比例归一；没有记录的面板按等分值补上。每块至少占 10%（面板多到放不下时取等分），归一后低于下限的定在下限，其余按比例分剩下的。隐藏其中一块时，其余按各自的比例分掉它的高度；记录仍在，再显示时恢复。
+- 登记了几个中间区时，它们上下排开、按 `sizes.panels` 的比例分高度，之间有分隔条；合计不必是 100，外框按比例归一，没有记录的按等分值补上，每块至少占 10%。
 - 外框派发的 `layout` 总是整份、只含登记着的面板，同一份布局派发出去又赋回来不会重排。
 
 宿主的管控：
 
 | `layoutPolicy` | 效果 |
 | --- | --- |
-| `{ locked: true }` | 整份布局只读：面板头不出收起、更多与关闭钮，面板头拖不动，面板菜单里的面板不可点，改布局的方法什么都不做 |
+| `{ locked: true }` | 整份布局只读：选项卡一行不出收起与更多钮，选项卡拖不动，面板菜单里的面板不可点，改布局的方法什么都不做；翻页照常，只是不派发 |
 | `{ panels: { <id>: "hidden" } }` | 这块面板不存在：不显示、不进面板菜单，布局里写了也不认 |
 | `{ panels: { <id>: "locked" } }` | 这块面板固定：不能隐藏、挪动、浮出、收起，别的面板照常 |
 
@@ -17041,7 +17075,8 @@ frame.addEventListener("layout-change", event => save(DESIGNER_SETTING_KEYS.layo
 | `designerLayoutEquals(a, b)` | 两份布局是不是同一份 |
 | `designerPanelAbilities(region, policy?)` | 一块面板此刻能做的事（`DesignerPanelAbilities`）：`{ closable, movable, floatable, minimizable }` |
 | `designerPanelDock(layout, id)` | 面板停在哪一栏（`DesignerLayoutDock`） |
-| `withDesignerPanelVisible`、`withDesignerPanelMoved`、`withDesignerPanelMinimized`、`withDesignerPanelFloating`、`withDesignerDockSize`、`withDesignerPanelShares` | 几种改法，返回新的一份，不改输入 |
+| `designerDockPage(layout, dock, visible)` | 一栏翻开的那一页：`visible` 是这一栏此刻看得见的面板，记着的不在里面时取第一页 |
+| `withDesignerPanelVisible`、`withDesignerPanelActive`、`withDesignerPanelMoved`、`withDesignerPanelMinimized`、`withDesignerPanelFloating`、`withDesignerDockSize`、`withDesignerPanelShares` | 几种改法，返回新的一份，不改输入 |
 
 ### 菜单栏
 
@@ -17104,25 +17139,26 @@ zoom.update({ label: "缩放", value: "100%" });
 
 返回 `DesignerStatusItem`：`{ element, update(state) }`，`update` 换标签、值与语气（`DesignerStatusItemState`）。部件 `status-item`、`status-label`、`status-value`。
 
-### 面板卡片
+### 面板与选项卡
 
-三栏里的区给了 `title` 就画成一张卡片：承载面的底、描边与圆角，四周留出间距，上面是面板头，下面是可以滚动的正文，作者内容放进正文。
+左、右、下三栏各是一个面板：承载面的底、描边与圆角，顶上一行是 [`<xh-tabs>`](/components/tabs) 的选项卡，下面是翻开那一页的正文，正文可以滚动，作者内容放在正文里。栏里没有显示着的面板时整栏收掉。
 
-- 面板头左边是标题与一行副标题（`subtitle`，不给不显示）；右边依次是操作区、帮助钮、收起钮、「更多」钮与关闭钮。标题至少留四个字宽（`--xh-designer-frame-title-min`），窄了先让操作区：面板头命令条放不下的钮收进「更多」菜单，排在布局条目的前面，点了照点钮那样执行。
-- 操作区放 `slot="<区名>-actions"` 的作者内容，没有内容时收起。扩展的面板给 `headerCommands` 时，面板宿主在这里铺一小条命令。操作区里有不会自己收起的内容（如问题列表挪进来的 `summary`），和标题、面板头的钮挤一行放不下时，操作区排到面板头末尾、另起一行占满，键盘顺序跟着在钮后面。
+- 停在同一栏的区各是一张选项卡，只有一块时也是一张。选项卡多到一行放不下时可以横向滚动，翻到的那一张滚进可见范围；左右方向键在选项卡间走，走到哪一张就翻开哪一页。
+- 选项卡一行的行尾只管翻开的那一页，依次是副标题（`subtitle`）、帮助钮、收起钮（只有下栏有）与「更多」钮。
+- 那一页的操作区放 `slot="<区名>-actions"` 的作者内容，没有内容时收起；扩展的面板给 `headerCommands` 时，面板宿主在这里铺一小条命令。选项卡一行放得下就排在行里，放不下时换到下面单独一行。单独一行也放不下的命令收进「更多」菜单，排在布局条目的前面，点了照点钮那样执行。
 - `help` 给了才出帮助钮，悬停或聚焦时用 [`<xh-tooltip>`](/components/tooltip) 弹出这段说明，按钮的名字取文案 `panelHelp`。
-- 收起钮把面板收成标题条：只剩面板头，留在原位、仍占满这一栏的宽度，同一栏的其余面板分剩下的高度；一栏全收起时几条面板头贴着栏顶，下栏全收起时下栏只剩面板头那么高。再点展开。双击面板头也是收起与展开。名字取文案 `minimizePanel` / `expandPanel`，带 `aria-expanded`。
-- 「更多」钮（名字取 `panelMenu`）打开一张 [`<xh-menu>`](/components/menu)，按此刻的布局列出能做的事：移到左栏、右栏、下栏，上移、下移，浮出或停靠，收成标题条或展开，隐藏。键盘与读屏挪面板靠它。从右往左写时左右两栏对调叫法。选了一项菜单就收起，焦点回到这块面板的「更多」钮（面板挪到别的栏也一样）。
-- 关闭钮隐藏这块面板，名字取文案 `closePanel`。
-- 卡片是 `role="region"`，以标题为名。
-- 物料、属性、问题、页面结构与历史记录零件放进卡片时写 `headless`：不画自己的标题，由面板头显示。
+- 「更多」钮（名字取 `panelMenu`）打开一张 [`<xh-menu>`](/components/menu)，按此刻的布局列出能做的事：移到左栏、右栏、下栏，前移、后移，浮出或停靠，收起或展开，隐藏。键盘与读屏挪面板靠它。从右往左写时左右两栏对调叫法。选了一项菜单就收起，焦点回到这块面板所在那一行的「更多」钮（面板挪到别的栏也一样）。
+- 隐藏一块面板：「更多」菜单里选「隐藏」，或焦点在它的选项卡上时按 Delete。
+- 下栏的收起钮把整栏收成选项卡一行，再点、或翻到任一页时展开；双击选项卡一行也是收起与展开。名字取文案 `minimizePanel` / `expandPanel`，带 `aria-expanded`。左右两栏要让出地方时在分隔条上收起整栏。
+- 每一页是 `role="tabpanel"`，以选项卡上的字为名。
+- 物料、属性、问题、页面结构与历史记录零件放进面板时写 `headless`：不画自己的标题，由选项卡显示。
 
 ### 拖动面板与浮出
 
-- 按住面板头（不在按钮与操作区上）拖动，越过激活距离才开始，跟手的是面板头的副本。外框盖上一层落点层：左、右、下三条停靠条，栏空着也能停；拖进一栏两块面板之间画一条插入线；拖到画布上画出浮出的落位框。松手在停靠条上停到那一栏末尾，在插入线处插在那里，在画布上就地浮出；停回原处不算。Esc 取消。窄屏不拖。
-- 浮出的面板放进一个 [`<xh-floating-panel>`](/components/floating-panel) 小窗：标题栏是图标、标题与拖动把手，加停靠、收拢与关闭三颗钮，八个边角可以改尺（不小于 200 × 120）。卡片的标题、收起、更多与关闭由小窗的标题栏代替，帮助钮也挪到小窗的标题栏上，面板头只留副标题与操作区，两样都没有就整条收起。小窗里卡片的正文按小窗的高度滚动。
+- 按住选项卡拖动，越过激活距离才开始，跟手的是选项卡的副本。外框盖上一层落点层：左、右、下三条停靠条，栏空着也能停；拖到一栏的选项卡之间画一条竖的插入线；拖到画布上画出浮出的落位框。松手在停靠条或那一栏的正文上并进那一栏的末尾，在插入线处插在那里，在画布上就地浮出；停回原处不算。一栏始终只有一个面板，不能再上下拆开。Esc 取消。窄屏不拖。
+- 浮出的面板放进一个 [`<xh-floating-panel>`](/components/floating-panel) 小窗：标题栏是图标、标题与拖动把手，加停靠、收拢与关闭三颗钮，八个边角可以改尺（不小于 200 × 120）。帮助钮也在小窗的标题栏上；标题栏下面只有副标题与操作区一行，两样都没有就整条收起。小窗里的正文按小窗的高度滚动。
 - 小窗限在外框里：挪出去、改得比外框大时夹回框内；外框变小、页面滚动时跟着外框重新落位。位置按外框左上角记，`floating` 里存的就是这个。
-- 拖着小窗的标题栏时外框同样盖上落点层：松在停靠条上停到那一栏末尾，松在一栏两块面板之间插在那里；松在别处就是挪动。停靠钮把小窗吸回浮出前的栏与位置；收拢就是小窗的收拢形态，记在 `minimized` 里；关闭是隐藏这块面板，再显示时仍是小窗。
+- 拖着小窗的标题栏时外框同样盖上落点层：松在停靠条上停到那一栏末尾，松在一栏的选项卡之间插在那里；松在别处就是挪动。停靠钮把小窗吸回浮出前的栏与位置；收拢就是小窗的收拢形态，记在 `minimized` 里；关闭是隐藏这块面板，再显示时仍是小窗。
 
 ### 画布区的浮动条
 
@@ -17147,12 +17183,14 @@ zoom.update({ label: "缩放", value: "100%" });
 | `--xh-designer-frame-start-min` | `--xh-layout-col-min-sm` | 左栏拖动的下限 |
 | `--xh-designer-frame-end-min` | `--xh-layout-col-min-md` | 右栏拖动的下限 |
 | `--xh-designer-frame-bottom-min` | `--xh-layout-col-min-xs` | 下栏拖动的下限（高度） |
-| `--xh-designer-frame-title-min` | `calc(var(--xh-font-size-sm) * 4)` | 面板头标题至少留的宽 |
-| `--xh-designer-frame-gap` | `--xh-space-2` | 卡片与四周、画布浮动条与边缘的间距 |
-| `--xh-designer-frame-panel-px` / `-py` | `--xh-space-3` / `--xh-space-2` | 面板头的内边距；`-panel-px` 也用在状态栏与菜单栏行尾 |
+| `--xh-designer-frame-dock-gap` | `--xh-space-1` | 三栏的面板与四周的间距 |
+| `--xh-designer-frame-gap` | `--xh-space-2` | 画布浮动条与边缘的间距 |
+| `--xh-designer-frame-tabs-px` / `-py` | `--xh-space-1` / `--xh-space-0_5` | 选项卡一行的内边距 |
+| `--xh-designer-frame-panel-px` | `--xh-space-3` | 状态栏与菜单栏行尾的内边距 |
+| `--xh-designer-frame-title-min` | `calc(var(--xh-font-size-sm) * 4)` | 菜单栏正中标题的最小宽度，空当窄过它时藏起标题 |
 | `--xh-designer-frame-status-h` | `--xh-control-h-sm` | 状态栏的最小高度 |
 
-- 三个下限是像素，外框量出后按自己的主体当前的宽高折成百分比交给分隔条（至多 80%），外框变宽变窄时重新折算。收成标题条的面板同样按量出的面板头高度折算。
+- 三个下限是像素，外框量出后按自己的主体当前的宽高折成百分比交给分隔条（至多 80%），外框变宽变窄时重新折算。下栏收起时同样按量出的选项卡一行的高度折算。
 - 三栏在分隔条上可以收起：双击分隔条，或聚焦后按 Enter，收起它旁边那一栏，再来一次按收起前的大小放回；左边那条管左栏，右边那条管右栏，中间一栏下方那条管下栏。
 - 收着期间外框重排后仍收着，再双击或按 Enter 照样放回收起前的大小，焦点留在那条分隔条上。布局的 `sizes` 记的是收起前的大小，收起的栏记在 `collapsed` 里。
 - 拖面板期间外框写 `data-panel-drag`。
@@ -17172,7 +17210,7 @@ zoom.update({ label: "缩放", value: "100%" });
 
 - 中间一栏占满整行，下栏仍在中间一栏下面；左右两栏收进从两边滑出的 [`<xh-drawer>`](/components/drawer)，缺省收着。抽屉在外框里面（`contained`）、非模态，压在画布上，不挤窄画布。
 - 「面板」命令与 `togglePanel` 开关抽屉，同时只开一侧，开另一侧时这一侧收起，不改布局；隐藏着的面板开抽屉时先显示并派发一次 `layout-change`。
-- 面板头的关闭钮与 Esc 只收起抽屉，布局不变。抽屉以它里面各面板的标题为名，按当前 `locale` 列成一句（中文如「属性和大纲」，英文如「Properties and Outline」）；从右往左写时两侧对调。
+- 抽屉里同样是一行选项卡，行尾多一颗关闭钮；它与 Esc 只收起抽屉，布局不变。抽屉以它里面各面板的标题为名，按当前 `locale` 列成一句（中文如「属性和大纲」，英文如「Properties and Outline」）；从右往左写时两侧对调。
 - 浮出的面板窄屏时按停靠显示在原来那一栏的抽屉里，不改存下的布局，回到宽屏再浮出来。窄屏不能拖动面板，「更多」菜单里不出换栏与浮出。
 - 菜单栏收成行首一颗「菜单」钮，点开一张 `<xh-menu>`，每张菜单是它的一个子菜单。焦点在菜单栏里时宽窄一换，焦点落到此刻看得见的入口上。
 - 视口变宽回到三栏，抽屉收起；再变窄时两侧都收着。
@@ -17180,9 +17218,9 @@ zoom.update({ label: "缩放", value: "100%" });
 
 ### 部件与文案
 
-部件（都带 `data-scope="designer-frame"`）：`top`、`menubar`、`menus`、`menubar-close`、`main`、`stack`、`region`、`splitter`、`body`、`overlay`、`zone`、`status`、`panel-header`、`panel-heading`、`panel-title`、`panel-subtitle`、`panel-actions`、`panel-help-tip`、`panel-minimize`、`panel-menu-trigger`、`panel-close`、`panel-body`、`floats`、`float`、`float-icon`、`float-dock`、`drop`、`drop-edge`、`drop-line`、`drawer-body`、`probes`、`probe`、`parked`。
+部件（都带 `data-scope="designer-frame"`）：`top`、`menubar`、`menus`、`menubar-close`、`main`、`stack`、`region`、`splitter`、`body`、`overlay`、`zone`、`status`、`tab-bar`、`tab-tools`、`tab-label`、`tab-more-glyph`、`drag-tab`、`panel-header`（浮出的小窗与放不进选项卡一行的操作区）、`panel-subtitle`、`panel-actions`、`panel-help-tip`、`panel-minimize`、`panel-menu-trigger`、`panel-close`、`panel-body`、`floats`、`float`、`float-icon`、`float-dock`、`drop`、`drop-edge`、`drop-line`、`drawer-body`、`probes`、`probe`、`parked`。
 
-文案键：`layout`、`resize(label)`、`resizeLeft`、`resizeRight`、`resizeBottom`、`close`，面板头与小窗的 `closePanel(label)`、`panelHelp(label)`、`minimizePanel(label)`、`expandPanel(label)`、`panelMenu(label)`、`dockPanel(label)`，「更多」菜单的 `moveLeft`、`moveRight`、`moveBottom`、`moveUp`、`moveDown`、`float`、`dock`、`minimize`、`expand`、`hide`，落点层的 `dockLeft`、`dockRight`、`dockBottom`，播报的 `announceMoved(label, dock, position)`、`announceFloated(label)`、`announceDocked(label, dock)`、`announceMinimized(label)`、`announceExpanded(label)`、`announceHidden(label)`。
+文案键：`layout`、`resize(label)`、`resizeLeft`、`resizeRight`、`resizeBottom`、`close`、`panels(dock)`（选项卡一行的名字），选项卡一行与小窗的 `closePanel(label)`、`panelHelp(label)`、`minimizePanel(label)`、`expandPanel(label)`、`panelMenu(label)`、`dockPanel(label)`，「更多」菜单的 `moveLeft`、`moveRight`、`moveBottom`、`moveUp`、`moveDown`、`float`、`dock`、`minimize`、`expand`、`hide`，落点层的 `dockLeft`、`dockRight`、`dockBottom`，播报的 `announceMoved(label, dock, position)`、`announceFloated(label)`、`announceDocked(label, dock)`、`announceMinimized(label)`、`announceExpanded(label)`、`announceHidden(label)`。
 
 ## 设置
 
@@ -17332,10 +17370,10 @@ end(() => ({ pages: dom.length }));
 
 ### 「布局」分区
 
-对话框给了 `frame`（`DesignerSettingsFrame`，外框元素本身即可）且外框里有面板时，「语言」后面多一页「布局」：一张面板表，逐块面板一行，列出显示开关、位置（左栏、右栏、下栏、浮动）、上移下移与收成标题条，表下一颗「恢复默认布局」。它和面板头的「更多」菜单一样，是不靠拖动也能改布局的路。
+对话框给了 `frame`（`DesignerSettingsFrame`，外框元素本身即可）且外框里有面板时，「语言」后面多一页「布局」：一张面板表，逐块面板一行，列出显示开关、位置（左栏、右栏、下栏、浮动）、前移后移与收起，表下一颗「恢复默认布局」。它和选项卡一行的「更多」菜单一样，是不靠拖动也能改布局的路。
 
 - 表直接调外框的方法改布局（`setPanelVisible`、`movePanel`、`floatPanel`、`dockPanel`、`setPanelMinimized`、`resetLayout`），外框派发 `layout-change`，设计器照常把它写进设置；这一页自己不派发 `settings-change`。
-- 三栏按布局里的先后排，画布浮动件排在最后、位置写「画布上」、只有显示开关。不能挪但能浮出的面板，位置下拉里只有原来那一栏与「浮动」；不能挪的面板上下移不可用，不能浮出的没有「浮动」，不能收起的收起开关不可用；浮着的面板不能上下移。从右往左写时左右两栏的叫法对调。
+- 三栏按布局里的先后排，画布浮动件排在最后、位置写「画布上」、只有显示开关。不能挪但能浮出的面板，位置下拉里只有原来那一栏与「浮动」；不能挪的面板前后移不可用，不能浮出的没有「浮动」，不能收起的收起开关不可用；浮着的面板不能前后移。从右往左写时左右两栏的叫法对调。
 - 管控：`layout.panels`（或整个 `layout` 分区）`hidden` 时没有这一页，`locked` 时表只读、说明换成文案 `locked`；锁定一块面板（外框的 `layoutPolicy`）只锁那一行。
 
 ### 「工具栏」分区
@@ -17573,7 +17611,7 @@ if (autoTour && !tourDoneOf(settings))
 | 字段 | 说明 |
 | --- | --- |
 | `id` | 全局唯一：零件的写 `shell.<名>`，各款写 `<产品>.<名>`，扩展写扩展 id 加点 |
-| `target` | 要高亮的目标（`DesignerTourTarget`），不给就不锚定、浮层居中：`{ panel, part? }` 面板卡片（给了 `part` 就是面板里 `data-part` 为它的节点）；`{ command }` 工具栏上这条命令的按钮，收在「更多」里时是「更多」钮；`{ region }` 外框的区（`menubar`、`toolbar`、`canvas`、`status`）；`{ menubar }` 菜单栏上这张菜单的入口，窄屏时是那颗「菜单」钮；`{ selector }` 设计器元素里的任意节点 |
+| `target` | 要高亮的目标（`DesignerTourTarget`），不给就不锚定、浮层居中：`{ panel, part? }` 一块面板（先翻到它这一页；给了 `part` 就是面板里 `data-part` 为它的节点）；`{ command }` 工具栏上这条命令的按钮，收在「更多」里时是「更多」钮；`{ region }` 外框的区（`menubar`、`toolbar`、`canvas`、`status`）；`{ menubar }` 菜单栏上这张菜单的入口，窄屏时是那颗「菜单」钮；`{ selector }` 设计器元素里的任意节点 |
 | `title`、`description` | 标题与说明，可以是按上下文现算的函数 |
 | `placement` | 浮层相对目标的首选位置，缺省 `bottom` |
 | `order` | 排序，缺省 0：零件的通用步骤见下，各款从 100 起，扩展从 200 起；同值按登记顺序 |
@@ -17714,7 +17752,7 @@ menu.addEventListener("item-select", event => runCommand(commands, event.detail.
 | `settings` | `openSettings` | Mod+, | `menubar:file` | 打开设置对话框 |
 | `shortcuts` / `about` | `openSettings` | — | `menubar:help` | 翻到快捷键页、关于页 |
 | `help` | `helpUrl` | — | `menubar:help` | 在新窗口打开各款文档站的帮助页；`helpUrl` 返回 `undefined` 时不可用 |
-| `import-fields` | `openFieldImport` | — | 不排位置 | 打开导入字段对话框；`fieldImportDisabled` 返回 true 时不可用。各款放进面板头或菜单 |
+| `import-fields` | `openFieldImport` | — | 不排位置 | 打开导入字段对话框；`fieldImportDisabled` 返回 true 时不可用。各款放进面板的操作区或菜单 |
 | `edit-json` | `openJsonEditor` | Mod+Shift+J | `menubar:edit` | 打开 JSON 编辑框，只读时也能打开；同时给了 `settings` 时只在开发者模式开着时存在 |
 | `start-tour` | `startTour` | — | `menubar:help` | 开始新手引导 |
 | `show-toolbar` / `show-status-bar` | `settings` | — | 「外观」子菜单里 | 开关式：勾选读 `toolbar.visible`、`general.statusBar`，执行时取反经 `settings.change(context, key, value)` 写回；`settings.policy` 里藏起或锁定了那一条（或它所在的分区）时不可用 |
@@ -17834,17 +17872,17 @@ designer.extensions = [...presets, {
 ```ts
 import { createPanelHost } from "@xihan-ui/designer-shell";
 
-// regions 是产品自己的内置区，不给即 DESIGNER_FRAME_REGIONS；给了 commands，面板头的命令按它铺
+// regions 是产品自己的内置区，不给即 DESIGNER_FRAME_REGIONS；给了 commands，面板的 headerCommands 按它铺
 const panels = createPanelHost(frame, { regions, commands: () => commandTable, actionsLabel: (context, title) => title });
 panels.assign(host.list, context); // 每次 extensions 变化后调用
 panels.update(context); // 设计器状态变化后刷新
 panels.dispose();
 ```
 
-- 扩展的面板（`DesignerPanel`）是 `{ region, create(context) => { element, update?, destroy? }, headerCommands? }`：`region` 是外框的命名区，也就是面板的登记（名字、缺省停的栏、标题、图标、能不能挪与浮出等），追加在内置区之后，同一栏按扩展顺序上下排；`element` 以 `slot` 交给外框，放进那个区。`create` 返回的实例是 `DesignerPanelInstance`。
+- 扩展的面板（`DesignerPanel`）是 `{ region, create(context) => { element, update?, destroy? }, headerCommands? }`：`region` 是外框的命名区，也就是面板的登记（名字、缺省停的栏、标题、图标、能不能挪与浮出等），追加在内置区之后，同一栏的选项卡按扩展顺序排；`element` 以 `slot` 交给外框，放进那个区。`create` 返回的实例是 `DesignerPanelInstance`。
 - `assign(extensions, context)` 把外框的 `regions` 写成内置区加各扩展的面板区；`dispose()` 撤掉全部面板，把 `regions` 还原成内置区。区名与内置区或别的扩展重名时 `assign` 抛 `DesignerExtensionError`（名字空间 `panel`，与内置区重名时 `extensions` 里前一个是 `builtin`），什么都不变。
 - 按面板对象的引用比对：留下来的不重建，去掉的调 `destroy` 后撤掉。
-- `headerCommands` 是面板头操作区里的命令 id（或按上下文现算的函数）：面板宿主按选项 `commands` 给的命令表铺成一小条只显示图标的工具栏，放进 `slot="<区名>-actions"`，每次 `update` 刷新，命令表里没有的 id 跳过；一条命令都没有时整条藏起。命令条的名字是 `actionsLabel(context, 面板标题)`。这条命令条放不下的钮不收进自己的「更多」，由外框列进面板头的「更多」菜单。
+- `headerCommands` 是面板操作区里的命令 id（或按上下文现算的函数）：面板宿主按选项 `commands` 给的命令表铺成一小条只显示图标的工具栏，放进 `slot="<区名>-actions"`，每次 `update` 刷新，命令表里没有的 id 跳过；一条命令都没有时整条藏起。命令条的名字是 `actionsLabel(context, 面板标题)`。这条命令条放不下的钮不收进自己的「更多」，由外框列进选项卡一行的「更多」菜单。
 - 内置面板（不是扩展登记的面板）用 `createPanelActions(document, 面板 id)` 建同样的一条，返回 `DesignerPanelActions`：`{ element, update(ids, commands, context, label) }`，由各款放进外框。
 - 扩展登记的面板与内置面板一样进布局：能换栏、浮出、收起、隐藏，记在 `layout` 里。宿主写在 HTML 里的内容照样用 `slot="<区名>"` 交给外框，不必经扩展。
 
@@ -17901,7 +17939,7 @@ canvas.addEventListener("drop", (event) => {
 
 ### 自己写零件
 
-要一块零件没有的面板（如数据源列表），按同一套约定写成扩展面板：`create` 里建元素，内部用库内元素与语义令牌，部件写 `data-part` 并加自己的 `data-scope`，修改经事件交回设计器；放进外框的卡片后标题与帮助由面板头显示，不画自己的标题。
+要一块零件没有的面板（如数据源列表），按同一套约定写成扩展面板：`create` 里建元素，内部用库内元素与语义令牌，部件写 `data-part` 并加自己的 `data-scope`，修改经事件交回设计器；放进外框的面板后标题与帮助由选项卡一行显示，不画自己的标题。
 
 ## 大型项目建议
 
