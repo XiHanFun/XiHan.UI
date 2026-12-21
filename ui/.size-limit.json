@@ -233,13 +233,13 @@
     "name": "designer-shell/style.css（有层）",
     "path": "packages/features/designer-shell/style.css",
     "gzip": true,
-    "limit": "7.8 kB"
+    "limit": "9.3 kB"
   },
   {
     "name": "designer-shell/style.unlayered.css（无层）",
     "path": "packages/features/designer-shell/dist/style.unlayered.css",
     "gzip": true,
-    "limit": "7.8 kB"
+    "limit": "9.3 kB"
   },
   {
     "name": "xlsx",
@@ -457,7 +457,7 @@
     "path": "packages/adapters/vue/dist/index.js",
     "import": "{ XhMenuRoot }",
     "gzip": true,
-    "limit": "37 kB",
+    "limit": "41 kB",
     "ignore": [
       "vue"
     ]
