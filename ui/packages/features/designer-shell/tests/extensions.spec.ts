@@ -117,11 +117,11 @@ describe('createPanelHost', () => {
     await frame.updateComplete
     const actions = frame.querySelector<HTMLElement>('[data-part="tab-tools"][data-panel="history"] > [data-part="panel-actions"]')!
     const button = actions.querySelector<HTMLButtonElement>('button[value="clear-history"]')!
-    expect([actions.hidden, button.getAttribute('aria-label'), button.disabled]).toEqual([false, '清空历史', true])
+    expect([actions.hidden, button.getAttribute('aria-label'), button.getAttribute('aria-disabled')]).toEqual([false, '清空历史', 'true'])
     expect(actions.querySelector('xh-toolbar [data-xh-part="root"]')!.getAttribute('aria-label')).toBe('历史操作')
     host.update({ selected: 1 })
     await frame.updateComplete
-    expect(button.disabled).toBe(false)
+    expect(button.getAttribute('aria-disabled')).toBe('false')
     button.click()
     expect(log.at(-1)).toBe('clear')
     host.dispose()
@@ -209,7 +209,7 @@ describe('命令', () => {
     document.body.append(toolbar.element)
     toolbar.update([['undo', 'delete'], ['sim.run']], commands, { selected: 0 }, '工具')
     const buttons = () => [...toolbar.element.querySelectorAll<HTMLButtonElement>('[data-xh-part="item"]')]
-    expect(buttons().map(button => [button.value, button.textContent, button.getAttribute('aria-label'), button.disabled, button.getAttribute('aria-pressed')])).toEqual([
+    expect(buttons().map(button => [button.value, button.textContent, button.getAttribute('aria-label'), button.getAttribute('aria-disabled') === 'true', button.getAttribute('aria-pressed')])).toEqual([
       ['undo', 'UNDO', 'UNDO', false, null],
       ['delete', 'DELETE', 'DELETE', true, null],
       ['sim.run', '运行 0', '运行 0', false, 'true'],

@@ -90,7 +90,7 @@ describe('命令工具栏（Chromium）', () => {
     await settle()
     await userEvent.hover(button('undo'))
     await until(() => content().dataset.state === 'open')
-    expect(button('redo').disabled).toBe(true)
+    expect(button('redo').getAttribute('aria-disabled')).toBe('true')
     await userEvent.hover(button('redo'))
     await until(() => tooltipText('text') === 'Redo')
     expect(tooltipText('shortcut')).toBe('Ctrl+Shift+Z')
@@ -160,6 +160,62 @@ describe('命令工具栏（Chromium）', () => {
     const idle = getComputedStyle(button('snap')).backgroundColor
     expect(button('grid').getAttribute('aria-pressed')).toBe('true')
     expect(pressed).not.toBe(idle)
+  })
+})
+
+/** 一段最小的撤销栈：done 是还能撤几步，undone 是撤掉、还能重做几步。 */
+interface Steps { readonly done: number, readonly undone: number }
+
+/** 挂一条接着撤销栈的工具栏，外面的宿主照设计器那样在自己身上收按键；执行撤销、重做后随即按新状态刷新工具栏。 */
+function mountHistory(start: Steps): { readonly steps: () => Steps, readonly keys: string[] } {
+  let steps = start
+  const keys: string[] = []
+  const commands = new Map<string, DesignerCommand<Steps>>([
+    ['undo', { id: 'undo', label: 'Undo', icon: LINE, enabled: ({ done }) => done > 0, run: ({ done, undone }) => refresh({ done: done - 1, undone: undone + 1 }) }],
+    ['redo', { id: 'redo', label: 'Redo', icon: LINE, enabled: ({ undone }) => undone > 0, run: ({ done, undone }) => refresh({ done: done + 1, undone: undone - 1 }) }],
+    ['grid', { id: 'grid', label: 'Show grid', icon: LINE, run: () => {} }],
+  ])
+  const bar = createCommandToolbar<Steps>(document)
+  function refresh(next: Steps): void {
+    steps = next
+    bar.update([['undo', 'redo'], ['grid']], commands, steps, 'Designer actions')
+  }
+  host = document.createElement('div')
+  host.style.cssText = 'inline-size: 640px; padding: 48px'
+  host.addEventListener('keydown', event => void keys.push(event.key))
+  host.append(bar.element)
+  document.body.append(host)
+  refresh(start)
+  return { steps: () => steps, keys }
+}
+
+describe('命令执行后变得不可用时的焦点（Chromium）', () => {
+  it('点撤销撤到底、点重做重做到头：焦点留在那颗按钮上，按键照样传到设计器', async () => {
+    const { steps, keys } = mountHistory({ done: 1, undone: 0 })
+    await settle()
+    for (const id of ['undo', 'redo']) {
+      await userEvent.click(button(id))
+      await settle()
+      expect([button(id).getAttribute('aria-disabled'), document.activeElement === button(id)], id).toEqual(['true', true])
+      keys.length = 0
+      await userEvent.keyboard('s')
+      expect(keys, id).toEqual(['s'])
+    }
+    expect(steps()).toEqual({ done: 1, undone: 0 })
+  })
+
+  it('键盘按到不可用：焦点不离开工具栏，再按不执行，方向键从这颗按钮接着走', async () => {
+    const { steps } = mountHistory({ done: 1, undone: 0 })
+    await settle()
+    await userEvent.tab()
+    expect(document.activeElement).toBe(button('undo'))
+    await userEvent.keyboard('{Enter}')
+    await settle()
+    expect(document.activeElement).toBe(button('undo'))
+    await userEvent.keyboard('{Enter}')
+    expect(steps()).toEqual({ done: 0, undone: 1 })
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(button('redo'))
   })
 })
 

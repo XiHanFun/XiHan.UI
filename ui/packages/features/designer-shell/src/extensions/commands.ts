@@ -10,7 +10,7 @@ import type { IconRecord } from '@xihan-ui/core'
 import type { KbdPlatform, KbdResolvedPlatform } from '@xihan-ui/core/hotkey'
 import type { DesignerCommand, DesignerCommandMenuEntry, DesignerCommandPanel, DesignerCommandPlacement } from '@xihan-ui/designer-kit'
 import type { XhMenuElement, XhPopoverElement } from '@xihan-ui/web-components/define'
-import { DIAGNOSTIC_WARN, isDev, reportDiagnostic } from '@xihan-ui/core'
+import { DIAGNOSTIC_WARN, isDev, isItemDisabled, reportDiagnostic } from '@xihan-ui/core'
 import { ariaKeyshortcut, detectKbdPlatform, resolveKbdPlatform } from '@xihan-ui/core/hotkey'
 import { commandShortcuts, commandVisible, formatShortcut, isCommandMenuSeparator } from '@xihan-ui/designer-kit'
 import { createAuthoredElement, setAttributes, setText } from '@xihan-ui/web-components/authoring'
@@ -490,7 +490,7 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
   // 按钮不存在、被禁用，或还没收到过 update：忽略点击
   const activate = (id: string): void => {
     const item = items.get(id)?.item
-    if (!item || item.disabled || !current)
+    if (!item || isItemDisabled(item) || !current)
       return
     const command = current.commands.get(id)
     // 弹层或菜单命令：点开着的那条是收起，点另一条是换过去；其余命令直接执行
@@ -512,7 +512,7 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
   })
   // 被收进「更多」的命令（对应按钮被隐藏的）
   const overflowed = (): { id: string, label: string, disabled: boolean }[] =>
-    [...items].filter(([, button]) => button.item.hidden).map(([id, button]) => ({ id, label: button.item.getAttribute('aria-label') ?? id, disabled: button.item.disabled }))
+    [...items].filter(([, button]) => button.item.hidden).map(([id, button]) => ({ id, label: button.item.getAttribute('aria-label') ?? id, disabled: isItemDisabled(button.item) }))
   // 溢出列表放在外部时：按钮的 hidden 变了，收起的集合变了才派发 overflow-change，好让调用方重排自己的列表
   if (external) {
     // 收起的条目变了就告诉调用方，好让它重排自己列出这些条目的地方
@@ -605,9 +605,10 @@ export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbar
           'data-icon': command.icon !== undefined,
         })
         const disabled = !commandEnabled(command, context)
-        // 状态变了才写，减少无谓的 DOM 改动
-        if (button.item.disabled !== disabled)
-          button.item.disabled = disabled
+        // 禁用写 aria-disabled，不写原生 disabled：命令执行后自己变得不可用时（撤到底的撤销），焦点还留在按钮上，
+        // 键盘接着走、快捷键照样传到设计器；原生 disabled 会让浏览器把焦点丢到 body。状态变了才写
+        if (isItemDisabled(button.item) !== disabled)
+          button.item.setAttribute('aria-disabled', String(disabled))
         // 图标变了才写
         if (button.icon.icon !== command.icon)
           button.icon.icon = command.icon
