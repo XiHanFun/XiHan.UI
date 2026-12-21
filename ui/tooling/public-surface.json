@@ -12817,6 +12817,7 @@
       "createPanelActions",
       "createPanelHost",
       "createPropertyField",
+      "createPropertyFieldGrid",
       "createStatusItem",
       "debugLogOf",
       "defaultDesignerLayout",

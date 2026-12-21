@@ -98,7 +98,7 @@ export { XhDesignerPaletteElement } from './palette/palette-element'
 export type { DesignerPaletteDragPayload, DesignerPaletteEventMap, DesignerPaletteGroup, DesignerPaletteItem } from './palette/palette-element'
 export { collectPaletteSources, resolvePaletteSources } from './palette/palette-sources'
 export type { DesignerPaletteSource, DesignerPaletteView } from './palette/palette-sources'
-export { createPropertyField } from './properties/field'
+export { createPropertyField, createPropertyFieldGrid } from './properties/field'
 export type { PropertyField, PropertyFieldOptions, PropertyFieldState } from './properties/field'
 export { XhDesignerPropertiesElement } from './properties/properties-element'
 export type {

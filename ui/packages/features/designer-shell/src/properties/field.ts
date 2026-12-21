@@ -11,9 +11,11 @@ import type { DataField } from '@xihan-ui/designer-kit'
 import type { PropertyControl, PropertyIssue, PropertyOption } from '@xihan-ui/designer-kit/properties'
 import type { DesignerPropertiesTranslations } from '../translations'
 import type { FieldContext, FieldInstance } from './editors/shared'
+import type { FieldLayout } from './field-layout'
 import { createCounterIdGenerator } from '@xihan-ui/core'
 import { resolveXhConfig } from '@xihan-ui/web-components'
 import { builtinEditor } from './editors'
+import { createFieldGrid, fieldLayoutOf } from './field-layout'
 import { createFieldRow, placeAsGroup, placeInField, refreshFieldRow } from './field-row'
 
 /** 属性面板与独立字段的缺省文案（英文）；配置里 xh-designer-properties 那一桶压在它上面。 */
@@ -64,6 +66,8 @@ export interface PropertyFieldOptions {
   readonly toggleLimit?: number
   /** 压在配置文案之上的文案。 */
   readonly translations?: Partial<DesignerPropertiesTranslations>
+  /** 放进 createPropertyFieldGrid 时占半行还是整行；不给时数字、开关与颜色占半行，其余占整行。 */
+  readonly span?: 'half' | 'full'
 }
 
 /** 字段此刻的状态：每次 update 整份给。 */
@@ -87,6 +91,23 @@ export interface PropertyField {
   /** 放进复合编辑器的一行：控件在 xh-field 里；sides 这类一组控件时整行是 role=group。 */
   readonly element: HTMLElement
   readonly update: (state: PropertyFieldState) => void
+}
+
+/** 各字段的排法，由 createPropertyField 记下，createPropertyFieldGrid 取用。 */
+const LAYOUTS = new WeakMap<PropertyField, FieldLayout>()
+
+/**
+ * 把几个独立字段排成与属性面板同样的样子：标题在控件左边、各行对齐，相邻两条占半行的并成一行。
+ * 复合编辑器把返回的元素放进自己的内容里；字段照旧各自 update。
+ */
+export function createPropertyFieldGrid(doc: Document, fields: readonly PropertyField[]): HTMLElement {
+  return createFieldGrid(doc, fields.map((field) => {
+    const layout = LAYOUTS.get(field)
+    // 不是 createPropertyField 建出来的：排不了，直接抛错
+    if (layout === undefined)
+      throw new TypeError('[xh] createPropertyFieldGrid 只收 createPropertyField 建出来的字段')
+    return { element: field.element, layout }
+  }))
 }
 
 /**
@@ -169,11 +190,13 @@ export function createPropertyField(options: PropertyFieldOptions, initial: Prop
   else
     placeInField(doc, row, instance.element)
   refresh()
-  return {
+  const field: PropertyField = {
     element: row.element,
     update: (next) => {
       state = next
       refresh()
     },
   }
+  LAYOUTS.set(field, fieldLayoutOf({ control: options.control, ...(options.span === undefined ? {} : { span: options.span }) }, 'builtin'))
+  return field
 }

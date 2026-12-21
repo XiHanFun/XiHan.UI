@@ -80,7 +80,7 @@ describe('属性面板的绑定字段、四边与格式（Chromium）', () => {
     expect(changes).toEqual([['field', 'order.buyer.name']])
   })
 
-  it('四边：面板窄时四个框排成两列、不越出行，边名在框上方、输入框留得下数字；点开关在一个框与四个框之间切换，改一边写入整个对象', async () => {
+  it('四边：面板窄时四个框排成两列、不越出行，边名在框左边、输入框留得下数字；点开关在一个框与四个框之间切换，改一边写入整个对象', async () => {
     const { changes, row } = await mountComposite()
     const padding = row('padding')
     const roots = (): HTMLElement[] => Array.from(padding.querySelectorAll<HTMLElement>('xh-number-field > [data-xh-part="root"]'))
@@ -94,9 +94,15 @@ describe('属性面板的绑定字段、四边与格式（Chromium）', () => {
       expect(inside(root, padding)).toBe(true)
     const input = roots()[1]!.querySelector('input')!
     expect(input.labels?.[0]?.textContent).toBe('Right')
-    // 边名在框上方，输入框留得下三四位数
-    for (const root of roots())
-      expect(root.querySelector('input')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(64)
+    // 边名与框在同一行，输入框除去内衬还留得下四位数
+    for (const root of roots()) {
+      const box = root.querySelector('input')!
+      const name = root.querySelector('label')!.getBoundingClientRect()
+      const area = box.getBoundingClientRect()
+      const style = getComputedStyle(box)
+      expect([name.right <= area.left, Math.abs(name.top + name.height / 2 - area.top - area.height / 2) < 2]).toEqual([true, true])
+      expect(area.width - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)).toBeGreaterThanOrEqual(Number.parseFloat(style.fontSize) * 2.4)
+    }
     await userEvent.clear(input)
     await userEvent.type(input, '3')
     expect(changes.at(-1)).toEqual(['padding', { top: 2, right: 3, bottom: 2, left: 2 }])

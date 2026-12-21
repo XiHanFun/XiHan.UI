@@ -179,6 +179,13 @@ panel.addEventListener("property-commit", () => history.seal());
 - 描述的 `enabledWhen` 在任一对象上不满足时，这一行只读。
 - 换选择只换数据时，同一属性、同一编辑器的字段原样复用，焦点与光标不丢。
 
+### 一行放几条
+
+- 数字、开关与颜色占半行，相邻两条并排：X 与 Y、宽与高、加粗与倾斜各占一行。其余占整行；描述写了 `span` 的按它。后面没有另一条半行可配时自己占满整行，显示条件变了重新配对。
+- 标题在控件左边，同一组的标题列等宽、控件左右对齐；多行文字、JSON、选项表、选项树、条件树，以及没写 `data-xh-part="control"` 的宿主编辑器，标题在控件上面、占整行。条件树里一条条件占两行：字段与运算符一行，取值与删除一行。
+- 说明与错误排在控件下面；没有错误时不留空行。
+- 标题列按最长的标题取宽，最宽到 `--xh-designer-properties-label-max`（缺省六个字宽），再长的折行；控件列不窄过 `--xh-designer-properties-control-min`（缺省两个半控件高）。面板窄时标题先让位。
+
 ### 内建编辑器
 
 字段用 [`<xh-field>`](/components/field) 包库内控件，标签、说明与错误接到控件的可聚焦部件上。
@@ -204,11 +211,11 @@ panel.addEventListener("property-commit", () => history.seal());
 
 **绑定字段**（`dataField`）：字段树先取描述里的 `fields`，没写时取面板的 `dataFields`。按描述的 `kinds` 与 `base` 列出起点之下的字段，同 `listDataFields`（进入对象的子字段，不进入列表的子字段）；不能选的对象是禁用的分支，没有可选后代的字段不列，分支起初都展开。字段有 `label` 时条目显示它，下面一行是字段路径。没有字段树时是文本框，写法不对时就地报错、不派发。
 
-**四边**（`sides`）：整行 `role="group"`。「四边相同」开关加一个数字框，关掉后换成上、右、下、左四个（两列），每个框上方是这一边的名字、后缀是单位；四边相同时那一个框以「四边」为名。四边都按描述的数值约束校验，有边空着或违反约束时就地报错、不派发；四边全空即清除。打开开关时四边不同就按上边统一。多个对象取值不同时开关禁用，只能四边一起改。
+**四边**（`sides`）：整行 `role="group"`。「四边相同」开关加一个数字框，关掉后下面换成上、右、下、左四个（两列），每个框左边是这一边的名字、后缀是单位；四边相同时那一个框以「四边」为名。四边都按描述的数值约束校验，有边空着或违反约束时就地报错、不派发；四边全空即清除。打开开关时四边不同就按上边统一。多个对象取值不同时开关禁用，只能四边一起改。
 
 **格式**（`format`）：种类限在描述的 `kinds`，不是必填时种类里多一项「不设格式」，选它即清除。多个对象取值不同时输入框标 `mixed`，种类显示「多个值」，选了种类就写给每个对象。
 
-**颜色预设**（`swatch`）：整行 `role="group"`。上面是色板，一项一格，格子画选项的 `color`，选中写入选项的 `value`；描述写了 `custom` 时下面另有一个颜色框，填任意颜色。取值不在选项里时显示在颜色框里，色板不选中任何一格。描述写了 `none` 时色板前另有一颗开关钮（[`<xh-toggle>`](/components/toggle)），文字就是它：取值没写时按下，按下即不写值（删掉这个键）；松开不算一种取值，等选了色板或填了颜色才松开。
+**颜色预设**（`swatch`）：整行 `role="group"`。先是色板，一项一格，格子画选项的 `color`，选中写入选项的 `value`；描述写了 `custom` 时后面另有一个颜色框，填任意颜色。取值不在选项里时显示在颜色框里，色板不选中任何一格。描述写了 `none` 时色板前另有一颗开关钮（[`<xh-toggle>`](/components/toggle)），文字就是它：取值没写时按下，按下即不写值（删掉这个键）；松开不算一种取值，等选了色板或填了颜色才松开。
 
 **条件树**（`filter`）：字段先取描述里的 `fields`，没写时由面板的 `dataFields` 按 `listFilterFields` 列出值字段（没写 `type` 的按文本）；参数与子组层数取描述的 `parameters`、`maxDepth`，`ids` 为 true 时新建的条件与组按 `c1`、`g1` 这样取树里没用过的 id。写入即封口。多个对象取值不同时显示空树，空态写「多个值」，在上面加的条件整体写给这几个对象。
 
@@ -281,12 +288,21 @@ const stroke: DesignerPropertyEditor = (initial) => {
 | `ownerDocument` | 建元素用的文档，必填 |
 | `control` | 内建的编辑方式；别的种类抛 `TypeError` |
 | `label` / `required` | 字段的标题与必填标记 |
+| `span` | 放进 `createPropertyFieldGrid` 时占多宽，同描述的 `span` |
 | `setValue` / `commit` | 写入新值（`undefined` 为清除）与一次编辑结束；只读时不调用 |
 | `optionLabel` | `(option) => string`：select 选项的文案 |
 | `unitLabel` / `dataFields` / `toggleLimit` | 同属性面板的同名属性 |
 | `translations` | 压在配置文案之上；配置取字段所在位置的 `xh-designer-properties` 那一桶 |
 
 `initial` 与 `update(state)` 都是整份状态 `PropertyFieldState`：`value`、`readonly`、`mixed`（多个值）、`label`（给了就换掉标题，如切换语言后）、`hint`（说明）、`error`（外面给的错误，控件自己发现的错误优先显示）与 `issues`（落在这个字段值里层的问题，路径相对字段的值，四边按它标出对应那一边）。返回的 `PropertyField` 是 `{ element, update }`：`element` 是一整行，控件在 `<xh-field>` 里；四边这类一组控件时整行是 `role="group"`。
+
+几个字段用 `createPropertyFieldGrid(ownerDocument, fields)` 排成一块，排法与属性面板的一组相同：短控件两条并排，标题在左、控件对齐。它只收 `createPropertyField` 建出来的字段，别的抛 `TypeError`；返回的 `div[data-part="field-grid"]` 放进属性面板里才有样式。
+
+```ts
+import { createPropertyFieldGrid } from "@xihan-ui/designer-shell";
+
+const element = createPropertyFieldGrid(document, [width, color, style]);
+```
 
 复合编辑器把里层的问题标到子项上（如选项表某一行的错）：读 `context.issues`，按路径分给子项，实例上写 `nestedIssues: true`，行下就不重复。读屏约定与 `<xh-field>` 一致：
 
@@ -329,7 +345,7 @@ const options: DesignerPropertyEditor = (initial) => {
 
 ### 部件与文案
 
-部件都带 `data-scope="designer-properties"`（折叠分组的 `accordion` 与宿主编辑器外面那层 `div[data-control="custom"]` 除外）：`header`、`title`、`heading`、`header-slot`、`body`、`empty`、`groups`、`footer-slot`、`accordion`、`group`、`group-label`、`group-rows`、`property`、`property-line`、`property-label`、`property-hint`、`property-error`，以及四边的 `sides`、`sides-fields`，颜色预设的 `swatch`、`swatch-none`，选项树的 `tree-options`、`tree-option-*`。
+部件都带 `data-scope="designer-properties"`（折叠分组的 `accordion` 与宿主编辑器外面那层 `div[data-control="custom"]` 除外）：`header`、`title`、`heading`、`header-slot`、`body`、`empty`、`groups`、`footer-slot`、`accordion`、`group`、`group-label`、`group-rows`、`field-grid`、`property`（带 `data-span` 与 `data-layout`）、`property-line`、`property-label`、`property-hint`、`property-error`，以及四边的 `sides`、`sides-fields`，颜色预设的 `swatch`、`swatch-none`，选项树的 `tree-options`、`tree-option-*`。
 
 文案键：`title`、`empty`、`mixed`、`invalidJson`、`notInteger`、`belowMinimum(min)`、`aboveMaximum(max)`、`notAboveMinimum(min)`、`invalidDataField`、`sidesLinked`、`sides`（`all`、`top`、`right`、`bottom`、`left`）、`sidesIncomplete`、`customColor`、`optionColumns`（`value`、`label`、`disabled`）、`optionCell(column, row)`、`optionBoolean`（`true`、`false`）、`optionTreeCell(column, outline)`、`optionActions`、`optionAddChild(outline)`、`optionRemove(outline)`、`optionAdd`。
 

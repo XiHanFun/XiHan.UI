@@ -591,6 +591,7 @@ const issues = checkProperties(descriptors, node, { path: ["nodes", 3], target: 
 | `default` | 新建时写入的缺省值，`applyDefaults` 只写还没有值的路径 |
 | `visibleWhen` | 显示条件：`{ path, equals }`、`{ path, oneOf }`、`{ path, filled }`，可用 `all` / `any` / `not` 组合；`path` 同样相对被编辑对象 |
 | `enabledWhen` | 可用条件，写法同 `visibleWhen`：不满足时照样显示、但只读，如「依赖另一项开着才能改」 |
+| `span` | 在属性面板里占多宽：`half` 占半行，相邻两条 `half` 并排一行；`full` 占整行。不写时数字、开关与颜色占半行，其余占整行。只给属性面板用 |
 | `meta` | 产品自用的 JSON 对象，内核不解释 |
 
 ### 内建编辑方式

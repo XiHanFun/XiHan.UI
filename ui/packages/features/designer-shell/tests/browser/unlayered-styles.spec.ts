@@ -228,11 +228,16 @@ describe('外壳零件在有层与无层两种搭配下算出同一套计算样�
     properties.targets = [{
       kind: 'column',
       id: 'c1',
-      value: { width: 80, span: 2, title: 'Name' },
+      value: { width: 80, span: 2, title: 'Name', padding: { top: 1, right: 2, bottom: 1, left: 2 } },
       descriptors: [
         { path: ['title'], control: { kind: 'string' }, label: 'Title' },
         { path: ['width'], control: { kind: 'number', exclusiveMin: 0 }, label: 'Width' },
         { path: ['span'], control: { kind: 'number', integer: true, min: 1, max: 4 }, label: 'Span' },
+        { path: ['bold'], control: { kind: 'boolean' }, label: 'Bold' },
+        { path: ['color'], control: { kind: 'color' }, label: 'Color' },
+        { path: ['padding'], control: { kind: 'sides', unit: 'mm' }, label: 'Padding' },
+        { path: ['format'], control: { kind: 'format' }, label: 'Format' },
+        { path: ['note'], control: { kind: 'text', multiline: true }, label: 'Note' },
       ],
     }]
     const issues = document.createElement('xh-designer-issues')

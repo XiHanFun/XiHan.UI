@@ -709,6 +709,59 @@ describe('<xh-designer-properties>', () => {
   })
 })
 
+describe('<xh-designer-properties> 一行放几条', () => {
+  const target = (extra: DesignerPropertyTarget['descriptors'] = [], value: JsonValue = {}): DesignerPropertyTarget => ({
+    kind: 'text',
+    id: 't1',
+    value,
+    descriptors: [
+      { path: ['x'], control: { kind: 'number' }, label: 'X' },
+      { path: ['y'], control: { kind: 'number' }, label: 'Y' },
+      { path: ['rotation'], control: { kind: 'number' }, label: '旋转', visibleWhen: { path: ['fixed'], filled: false } },
+      { path: ['name'], control: { kind: 'text' }, label: '名称' },
+      { path: ['bold'], control: { kind: 'boolean' }, label: '加粗' },
+      { path: ['color'], control: { kind: 'color' }, label: '颜色' },
+      ...extra,
+    ],
+  })
+  const spans = (panel: Element): string[] => Array.from(panel.querySelectorAll<HTMLElement>('[data-part="property"]'), node => `${node.dataset.path} ${node.dataset.span} ${node.dataset.layout}`)
+
+  it('相邻两条数字、开关、颜色并排，落单的与其余的占整行；显示条件变了重新配对', async () => {
+    const panel = await mount((element) => {
+      element.targets = [target()]
+    })
+    expect(spans(panel)).toEqual(['x half inline', 'y half inline', 'rotation full inline', 'name full inline', 'bold half inline', 'color half inline'])
+    panel.targets = [target([{ path: ['size'], control: { kind: 'number' }, label: '字号' }], { fixed: true })]
+    await panel.updateComplete
+    expect(spans(panel)).toEqual(['x half inline', 'y half inline', 'name full inline', 'bold half inline', 'color half inline', 'size full inline'])
+  })
+
+  it('描述的 span 优先；多行文字、JSON、选项表与宿主的一组控件标题在上面，宿主的单个控件标题在左边', async () => {
+    const panel = await mount((element) => {
+      element.editors = { byControl: {
+        group: () => ({ element: document.createElement('div') }),
+        single: () => {
+          const input = document.createElement('input')
+          input.setAttribute('data-xh-part', 'control')
+          return { element: input }
+        },
+      } }
+      element.targets = [{ kind: 'text', id: 't1', value: {}, descriptors: [
+        { path: ['a'], control: { kind: 'number' }, label: 'A', span: 'full' },
+        { path: ['b'], control: { kind: 'text' }, label: 'B', span: 'half' },
+        { path: ['c'], control: { kind: 'select', options: [] }, label: 'C', span: 'half' },
+        { path: ['d'], control: { kind: 'text', multiline: true }, label: 'D' },
+        { path: ['e'], control: { kind: 'json' }, label: 'E' },
+        { path: ['f'], control: { kind: 'options' }, label: 'F' },
+        { path: ['g'], control: { kind: 'group' }, label: 'G' },
+        { path: ['h'], control: { kind: 'single' }, label: 'H' },
+        { path: ['i'], control: { kind: 'sides' }, label: 'I' },
+      ] }]
+    })
+    expect(spans(panel)).toEqual(['a full inline', 'b half inline', 'c half inline', 'd full stacked', 'e full stacked', 'f full stacked', 'g full stacked', 'h full inline', 'i full inline'])
+  })
+})
+
 describe('<xh-designer-properties> 里层的问题', () => {
   const sheet: DesignerPropertyTarget = {
     kind: 'form',

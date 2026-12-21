@@ -12,6 +12,7 @@ import type { PropertyControl, PropertyDescriptor, PropertyEditor, PropertyEdito
 import type { PropertyValues } from '@xihan-ui/web-components/authoring'
 import type { DesignerPropertiesTranslations } from '../translations'
 import type { FieldContext, FieldInstance } from './editors/shared'
+import type { FieldSource, LaidOutRow } from './field-layout'
 import type { FieldRow } from './field-row'
 import { createCounterIdGenerator } from '@xihan-ui/core'
 import { formatJsonPath, getJsonAt, jsonEquals } from '@xihan-ui/core/json'
@@ -24,6 +25,7 @@ import { builtinEditor } from './editors'
 import { dataFieldsOf } from './editors/data-field'
 import { PROPERTIES_SCOPE } from './editors/shared'
 import { DEFAULT_PROPERTIES_TRANSLATIONS } from './field'
+import { fieldLayoutOf, layoutFieldRows } from './field-layout'
 import { createFieldRow, placeAsGroup, placeInField, refreshFieldRow } from './field-row'
 import { propertyIssuesAt } from './issues'
 
@@ -102,6 +104,8 @@ interface Row extends FieldRow {
   localError: string | undefined
   /** 编辑器自己把里层的问题标到子项上，行下不重复。 */
   nestedIssues: boolean
+  /** 控件从哪里来，定标题在控件左边还是上面。 */
+  source: FieldSource
 }
 
 interface Group {
@@ -301,15 +305,16 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
       // 有分组 id 的才记入折叠状态要用的分组列表
       if (group.group !== undefined)
         this.#shownGroups.push(group.group)
-      const rowElements: HTMLElement[] = []
+      const rows: LaidOutRow[] = []
       // 取（或建）这一属性的行，登记为本轮在用
       for (const item of group.properties) {
         const descriptor = original.get(item)!
         const row = this.#row(kind, descriptor, targets)
         usedRows.add(row.key)
-        rowElements.push(row.element)
+        rows.push({ element: row.element, layout: fieldLayoutOf(descriptor, row.source) })
       }
-      placeChildren(container.rows, rowElements)
+      layoutFieldRows(rows)
+      placeChildren(container.rows, rows.map(row => row.element))
     }
     // 本轮没用到的行：销毁并丢掉缓存
     for (const [key, row] of this.#rows) {
@@ -446,13 +451,14 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
   /** 建一行：内建编辑器、自定义编辑器，或不支持时只显示标题与种类名 */
   #createRow(key: string, descriptor: DesignerPropertyDescriptor, editor: DesignerPropertyEditor | undefined, targets: readonly DesignerPropertyTarget[]): Row {
     const doc = this.ownerDocument
-    const row: Row = { ...createFieldRow(doc, this.#ids, { 'data-path': formatJsonPath(descriptor.path) }), key, control: {}, descriptor, localError: undefined, nestedIssues: false }
+    const row: Row = { ...createFieldRow(doc, this.#ids, { 'data-path': formatJsonPath(descriptor.path) }), key, control: {}, descriptor, localError: undefined, nestedIssues: false, source: 'group' }
     const builtin = editor ? undefined : builtinEditor(descriptor.control.kind)
     // 内建编辑器：一组控件排成分组，单个控件放进字段
     if (builtin) {
       const created: FieldInstance = builtin(this.#context(row, targets))
       Object.assign(row, { control: created })
       row.nestedIssues = created.nestedIssues === true
+      row.source = 'builtin'
       if (created.group)
         placeAsGroup(row, created.element)
       else
@@ -467,10 +473,13 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
       Object.assign(row, { control: { update: (next: FieldContext) => created.update?.(plainContext(next)), destroy: created.destroy } })
       const custom = createAuthoredElement(doc, 'div', { 'data-control': 'custom' }, [created.element])
       // 作者的元素是 control 部件：放进字段
-      if (created.element.getAttribute('data-xh-part') === 'control')
+      if (created.element.getAttribute('data-xh-part') === 'control') {
+        row.source = 'control'
         placeInField(doc, row, custom)
-      else
+      }
+      else {
         placeAsGroup(row, custom)
+      }
       return row
     }
     // 没有对应的编辑方式：只显示标题与「不支持」的控件种类

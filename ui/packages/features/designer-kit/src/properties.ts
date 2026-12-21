@@ -156,6 +156,11 @@ export interface PropertyDescriptor<C extends { readonly kind: string } = Proper
   readonly visibleWhen?: PropertyCondition
   /** 可用条件，写法同 visibleWhen；不满足时照样显示、但只读。缺省总是可用。 */
   readonly enabledWhen?: PropertyCondition
+  /**
+   * 在属性面板里占多宽：half 占半行，相邻两条并排；full 占整行。不给时数字、开关与颜色占半行，其余占整行。
+   * 只给编辑器用，内核不解释。
+   */
+  readonly span?: 'half' | 'full'
   /** 产品自用，内核不解释。 */
   readonly meta?: JsonObject
 }

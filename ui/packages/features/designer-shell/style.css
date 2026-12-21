@@ -15,6 +15,9 @@
   /* —— 属性面板 —— */
 
   xh-designer-properties {
+    --xh-designer-properties-label-max: calc(var(--xh-font-size-xs) * 6);
+    --xh-designer-properties-control-min: calc(var(--xh-control-h-sm) * 2.5);
+
     display: flex;
     flex-direction: column;
     min-block-size: 0;
@@ -28,11 +31,26 @@
     display: none;
   }
 
+  /* 头部：标题占满这一行余下的宽度，作者放进来的按钮靠行尾，副标题另起一行；标题收起时作者内容占满整行 */
   xh-designer-properties > [data-scope='designer-properties'][data-part='header'] {
     display: flex;
-    flex-direction: column;
-    gap: var(--xh-space-0_5);
-    padding: var(--xh-space-3) var(--xh-space-3) var(--xh-space-2);
+    flex-wrap: wrap;
+    gap: var(--xh-space-0_5) var(--xh-space-2);
+    align-items: center;
+    padding-block-start: var(--xh-space-2);
+    padding-inline: var(--xh-space-2);
+  }
+
+  xh-designer-properties > [data-scope='designer-properties'][data-part='header'] > [data-part='title'],
+  xh-designer-properties > [data-scope='designer-properties'][data-part='header'] > [data-part='title'][hidden] ~ [data-part='header-slot'] {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  xh-designer-properties > [data-scope='designer-properties'][data-part='header'] > [data-part='heading'] {
+    flex: 1 0 100%;
+    order: 1;
+    min-inline-size: 0;
   }
 
   xh-designer-properties [data-scope='designer-properties'][data-part='title'] {
@@ -56,10 +74,10 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: var(--xh-space-4);
+    gap: var(--xh-space-3);
     min-block-size: 0;
     overflow: auto;
-    padding: var(--xh-space-1) var(--xh-space-3) var(--xh-space-3);
+    padding: var(--xh-space-2);
   }
 
   xh-designer-properties [data-scope='designer-properties'][data-part='empty'] {
@@ -67,27 +85,239 @@
   }
 
   xh-designer-properties [data-scope='designer-properties'][data-part='groups'],
-  xh-designer-properties [data-scope='designer-properties'][data-part='group'],
-  /* 分组可折叠时这一组的行放在手风琴的内容格（网格）里：网格子项缺省不窄过内容的最小宽，
-     一张放不下的选项表会把整组撑出面板、行尾的把手被裁掉；归零后表格本体照常横向滚动 */
-  xh-designer-properties [data-scope='designer-properties'][data-part='group-rows'] {
+  xh-designer-properties [data-scope='designer-properties'][data-part='group'] {
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
   }
 
   xh-designer-properties [data-scope='designer-properties'][data-part='groups'] {
-    gap: var(--xh-space-4);
-  }
-
-  xh-designer-properties [data-scope='designer-properties'][data-part='group'],
-  xh-designer-properties [data-scope='designer-properties'][data-part='group-rows'] {
     gap: var(--xh-space-3);
   }
 
-  xh-designer-properties div[data-scope='designer-properties'][data-part='group-label'] {
-    color: var(--xh-fg-muted);
+  xh-designer-properties [data-scope='designer-properties'][data-part='group'] {
+    gap: var(--xh-space-1_5);
+  }
+
+  /* 一组属性与复合编辑器里的字段区：四列，两列标题、两列控件，占半行的属性一行放两条，占整行的横跨四列，标题与控件各自对齐。
+     标题列按最长的标题取宽、不超过 label-max，再长的标题折行；控件列有下限，窄面板里标题先让位。
+     分组可折叠时这一组的行放在手风琴的内容格（网格）里：网格子项缺省不窄过内容的最小宽，
+     一张放不下的选项表会把整组撑出面板、行尾的把手被裁掉；归零后表格本体照常横向滚动 */
+  xh-designer-properties [data-scope='designer-properties']:is([data-part='group-rows'], [data-part='field-grid']) {
+    --xh-_designer-properties-label: fit-content(var(--xh-designer-properties-label-max));
+    --xh-_designer-properties-control: minmax(min(var(--xh-designer-properties-control-min), 33%), 1fr);
+
+    display: grid;
+    grid-template-columns: repeat(2, var(--xh-_designer-properties-label) var(--xh-_designer-properties-control));
+    gap: var(--xh-space-1_5) var(--xh-space-2);
+    align-items: start;
+    min-inline-size: 0;
+  }
+
+  xh-designer-properties [data-scope='designer-properties']:is([data-part='group-rows'], [data-part='field-grid']) > [data-scope='designer-properties'][data-part='property'] {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+  }
+
+  xh-designer-properties [data-scope='designer-properties']:is([data-part='group-rows'], [data-part='field-grid']) > [data-scope='designer-properties'][data-part='property'][data-span='half'] {
+    grid-column: span 2;
+  }
+
+  /* 标题在控件左边：沿用外面的列；认不出 subgrid 的浏览器里各行自己分两列，标题与控件照样在一行 */
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'],
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > xh-field > [data-scope='field'][data-part='root'] {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: var(--xh-_designer-properties-label) minmax(0, 1fr);
+    column-gap: var(--xh-space-2);
+    row-gap: 0;
+    align-items: start;
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'][data-span='half'] {
+    grid-column: span 2;
+  }
+
+  @supports (grid-template-columns: subgrid) {
+    xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'],
+    xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > xh-field > [data-scope='field'][data-part='root'] {
+      grid-template-columns: subgrid;
+    }
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > xh-field {
+    display: contents;
+  }
+
+  /* 标题占第一列，控件、说明与错误排在它右边 */
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline']:not(:has(> xh-field)) > *,
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > xh-field > [data-scope='field'][data-part='root'] > * {
+    grid-column: 2 / -1;
+    min-inline-size: 0;
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='property-label'],
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > xh-field > [data-scope='field'][data-part='root'] > [data-scope='field'][data-part='label'] {
+    grid-column: 1;
+    /* 跨过说明与错误那两行：标题折成两行时说明仍紧贴控件 */
+    grid-row: 1 / span 3;
+    /* 单行标题与控件的首行对齐：上下各补控件高减一行字高的一半，折行时从控件顶上往下排 */
+    margin-block-end: 0;
+    line-height: var(--xh-leading-normal);
+    padding-block: calc((var(--xh-control-h-sm) - var(--xh-font-size-xs) * var(--xh-leading-normal)) / 2);
+  }
+
+  /* 面板里的标题小一号；标题在控件上面时两者贴近 */
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'] {
+    --xh-field-label-font-size: var(--xh-font-size-xs);
+    --xh-field-label-gap-block: var(--xh-space-1);
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'] [data-scope='designer-properties'][data-part='property-label'] {
     font-size: var(--xh-font-size-xs);
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='stacked'][role='group'] {
+    /* 宿主编辑器里的输入控件与字段里的一样占满整宽 */
+    --xh-control-w: 100%;
+
+    gap: var(--xh-space-1);
+  }
+
+  /* 条件树：字段与运算符并排占一行，取值来源、取值与删除钮占下一行 */
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'] [data-scope='filter-builder'][data-part='root'] {
+    --xh-filter-builder-gap: var(--xh-space-1_5);
+    --xh-filter-builder-group-gap: var(--xh-space-1_5);
+    --xh-filter-builder-items-gap: var(--xh-space-1_5);
+    --xh-filter-builder-condition-gap: var(--xh-space-1);
+    --xh-filter-builder-indent: var(--xh-space-2);
+    --xh-filter-builder-select-w: calc(50% - var(--xh-space-1) / 2);
+    --xh-filter-builder-operand-w: calc(var(--xh-control-h-sm) * 3);
+  }
+
+  /* 字段不留辅助行占位：没报错时一行挨一行，报错时错误文案再把这一行撑开。
+     字段皮肤的那一行由根的下内边距留出（条件同下面的 :has），收起的错误文案再落进这一行里；两处都收掉 */
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property']
+    > xh-field > [data-scope='field'][data-part='root']:has(> [data-scope='field'][data-part='error-text'][hidden]) {
+    padding-block-end: 0;
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property']
+    > xh-field
+    > [data-scope='field'][data-part='root']
+    > [data-scope='field'][data-part='error-text'][hidden] {
+    position: absolute;
+    block-size: 0;
+    transition: none;
+  }
+
+  /* 控件的宿主占住标题右边的格子；开关比输入框矮，在一行里居中 */
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > xh-field > [data-scope='field'][data-part='root'] > [data-xh-part='control'] {
+    display: block;
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > xh-field > [data-scope='field'][data-part='root'] > xh-switch[data-xh-part='control'] {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--xh-control-h-sm);
+  }
+
+  /* 数字框窄：内衬收一档；加减钮平时收着，不给它让位，悬停时浮在单位上面 */
+  xh-designer-properties [data-scope='designer-properties'][data-part] {
+    --xh-number-field-input-px: var(--xh-space-1_5);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'] [data-scope='number-field'][data-part='control']:has([data-part='increment-trigger'], [data-part='decrement-trigger']) {
+      padding-inline-end: var(--xh-space-1_5);
+    }
+  }
+
+  /* 格式输入框排在标题右边：自己的标题与属性的标题重复，只留给读屏；参数与样例贴紧 */
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] [data-scope='format-input'][data-part='root'] {
+    --xh-format-input-gap: var(--xh-space-1_5);
+    --xh-format-input-field-group-gap: var(--xh-space-1_5) var(--xh-space-2);
+    --xh-format-input-label-font-size: var(--xh-font-size-xs);
+    --xh-format-input-item-label-font-size: var(--xh-font-size-xs);
+    --xh-format-input-item-label-gap: var(--xh-space-1);
+    --xh-format-input-preview-font-size: var(--xh-font-size-xs);
+
+    position: relative;
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part] > [data-scope='designer-properties'][data-part='property'][data-layout='inline'] [data-scope='format-input'][data-part='root'] > [data-scope='format-input'][data-part='kind'] :is([data-part='label'], [data-part='item-label']) {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    white-space: nowrap;
+  }
+
+  /* 四边排在标题右边：开关与「四边」的数字框同一行；分开时四个框换到下面、占满整行排两列，边名在框左边 */
+  xh-designer-properties [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='sides'] {
+    flex-flow: row wrap;
+    gap: var(--xh-space-1_5) var(--xh-space-2);
+    align-items: center;
+    min-block-size: var(--xh-control-h-sm);
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='sides']:not([data-linked]) {
+    display: contents;
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='sides'] > xh-switch {
+    display: flex;
+    grid-column: 2 / -1;
+    align-items: center;
+    min-block-size: var(--xh-control-h-sm);
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='sides'] > [data-scope='designer-properties'][data-part='sides-fields'] {
+    grid-column: 1 / -1;
+    gap: var(--xh-space-1_5) var(--xh-space-2);
+    margin-block-start: var(--xh-space-1);
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='sides'][data-linked] > [data-scope='designer-properties'][data-part='sides-fields'] {
+    flex: 1 1 calc(var(--xh-control-h-sm) * 3);
+    margin-block-start: 0;
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='sides'] [data-scope='number-field'][data-part='root']:has(> [data-scope='number-field'][data-part='label']) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--xh-space-1_5);
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  xh-designer-properties [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='sides'] [data-scope='number-field'][data-part='root'] > [data-scope='number-field'][data-part='label'] {
+    margin: 0;
+    font-size: var(--xh-font-size-xs);
+  }
+
+  /* 颜色预设排在标题右边：钮、色板与颜色框能排一行就排一行 */
+  xh-designer-properties [data-scope='designer-properties'][data-part='property'][data-layout='inline'] > [data-scope='designer-properties'][data-part='swatch'] {
+    flex-flow: row wrap;
+    gap: var(--xh-space-1_5) var(--xh-space-2);
+    align-items: center;
+  }
+
+  /* 可折叠分组：标题行与正文收紧，正文与标题同一条起始边 */
+  xh-designer-properties xh-accordion[data-part='accordion'] {
+    --xh-accordion-trigger-px: var(--xh-space-1);
+    --xh-accordion-trigger-py: var(--xh-space-1_5);
+    --xh-accordion-content-px: var(--xh-space-1);
+    --xh-accordion-content-pt: var(--xh-space-0_5);
+    --xh-accordion-content-pb: var(--xh-space-2_5);
+  }
+
+  /* 分组标题与下面弱一档的属性标题分得开 */
+  xh-designer-properties div[data-scope='designer-properties'][data-part='group-label'] {
+    color: var(--xh-fg-default);
+    font-size: var(--xh-font-size-xs);
+    font-weight: var(--xh-font-weight-semibold);
   }
 
   /* 不进字段的两种行：一组控件（宿主编辑器）与只读的一行（没有编辑器），文字层级与字段一致 */

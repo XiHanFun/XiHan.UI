@@ -4,7 +4,7 @@ import type { JsonValue } from '@xihan-ui/core/json'
 import type { PropertyFieldState } from '../src'
 import { setXhConfig } from '@xihan-ui/web-components'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createPropertyField, defineDesignerShell } from '../src'
+import { createPropertyField, createPropertyFieldGrid, defineDesignerShell } from '../src'
 import { designerShellZhCN } from '../src/locale'
 
 defineDesignerShell()
@@ -88,6 +88,15 @@ describe('createPropertyField', () => {
     expect([invalid(), field.element.querySelector('[data-part="property-error"]')!.textContent]).toEqual([[false, false, true, false], '下边太窄'])
     field.update({ value: { top: 1, right: 2, bottom: 3, left: 4 } })
     expect(invalid()).toEqual([false, false, false, false])
+  })
+
+  it('createPropertyFieldGrid 排成与属性面板同样的样子：相邻两条短控件并排，落单的与 span 写了 full 的占整行；不是 createPropertyField 建的抛 TypeError', () => {
+    const make = (control: Parameters<typeof createPropertyField>[0]['control'], extra: Partial<Parameters<typeof createPropertyField>[0]> = {}) =>
+      createPropertyField({ ownerDocument: document, control, label: 'x', setValue: () => {}, commit: () => {}, ...extra }, { value: undefined })
+    const fields = [make({ kind: 'number' }), make({ kind: 'color' }), make({ kind: 'boolean' }), make({ kind: 'text' }), make({ kind: 'number' }, { span: 'full' }), make({ kind: 'text' }, { span: 'half' }), make({ kind: 'text' }, { span: 'half' })]
+    const grid = createPropertyFieldGrid(document, fields)
+    expect([grid.dataset.part, Array.from(grid.children, child => (child as HTMLElement).dataset.span)]).toEqual(['field-grid', ['half', 'half', 'full', 'full', 'full', 'half', 'half']])
+    expect(() => createPropertyFieldGrid(document, [{ element: document.createElement('div'), update: () => {} }])).toThrow(TypeError)
   })
 
   it('只认内建的编辑方式，别的种类抛 TypeError', () => {

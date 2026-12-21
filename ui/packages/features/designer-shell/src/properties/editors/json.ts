@@ -17,7 +17,7 @@ export function jsonEditor(initial: FieldContext): FieldInstance {
   const field: ControlElement = createAuthoredElement(doc, 'xh-text-field', { 'data-xh-part': 'control', 'size': 'sm', 'data-json': '' }, [
     createAuthoredElement(doc, 'div', { 'data-xh-part': 'root' }, [createAuthoredElement(doc, 'div', { 'data-xh-part': 'control' }, [createAuthoredElement(doc, 'textarea', { 'data-xh-part': 'input', 'spellcheck': 'false' })])]),
   ])
-  field.autoSize = { minRows: 3, maxRows: 10 }
+  field.autoSize = { minRows: 2, maxRows: 10 }
   const format = (value: JsonValue | undefined): string => value === undefined ? '' : JSON.stringify(value, null, 2)
   // 把文本解析成值：空文本是「没有值」（合法），解析失败返回 { ok: false }
   const parse = (text: string): { ok: true, value: JsonValue | undefined } | { ok: false } => {
