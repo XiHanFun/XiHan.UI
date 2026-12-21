@@ -1,0 +1,1 @@
+import{g as e}from"./select.RmzZTKA8.js";import{n as t}from"./normalize-props.Cv9O-VM4.js";var n=t(),r=[{value:`design`,label:`设计组`},{value:`frontend`,label:`前端组`},{value:`server`,label:`服务端组`}];function i(){return n.jsx(e,{collection:r,defaultValue:[`frontend`],translations:{clearTrigger:`清空所选`},clearable:!0,label:`所属小组`,placeholder:`选一个组`})}export{i as default};

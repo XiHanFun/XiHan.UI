@@ -1,0 +1,1 @@
+export{i as n}from"./define.Cg88WvY1.js";

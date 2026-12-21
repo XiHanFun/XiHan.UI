@@ -1,0 +1,1 @@
+import{n as e,t}from"./skeleton.D3Y2la1E.js";import{n}from"./normalize-props.Cv9O-VM4.js";var r=n();function i(){return r.jsxs(e,{style:{inlineSize:`260px`},children:[r.jsx(t,{shape:`rect`,style:{"--xh-skeleton-rect-min-h":`120px`}}),r.jsx(t,{style:{inlineSize:`60%`}}),r.jsx(t,{style:{inlineSize:`80%`}}),r.jsx(t,{style:{inlineSize:`40%`}})]})}export{i as default};

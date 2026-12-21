@@ -1,1 +1,0 @@
-import{t as e}from"./format-input.BDjHsiIw.js";import{n as t}from"./normalize-props.B4kqbFZI.js";var n=t();function r(){return n.jsxs(n.Fragment,{children:[n.jsx(e,{readOnly:!0,defaultValue:{kind:`number`,decimals:2,grouping:!0},"aria-label":`只读的金额格式`}),n.jsx(e,{disabled:!0,defaultValue:{kind:`percent`,decimals:1},"aria-label":`禁用的占比格式`})]})}export{r as default};
