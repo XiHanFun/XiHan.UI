@@ -1,5 +1,17 @@
 # @xihan-ui/designer-shell
 
+## 6.3.1
+
+### Patch Changes
+
+- a34d573: **修复** 命令工具栏上的命令执行后自己变得不可用时（如把撤销撤到底、清空历史），焦点丢到页面上，方向键与设计器的快捷键都不起作用。现在焦点留在那颗按钮上。不可用的按钮改写 `aria-disabled="true"`，不再写原生 `disabled`；宿主按 `disabled` 或 `:disabled` 查这些按钮的，改查 `aria-disabled`。
+- @xihan-ui/web-components@6.3.1
+  - @xihan-ui/tokens@6.3.1
+  - @xihan-ui/core@6.3.1
+  - @xihan-ui/pointer@6.3.1
+  - @xihan-ui/viz@6.3.1
+  - @xihan-ui/designer-kit@6.3.1
+
 ## 6.3.0
 
 ### Minor Changes

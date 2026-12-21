@@ -1,5 +1,15 @@
 # @xihan-ui/react
 
+## 6.3.1
+
+### Patch Changes
+
+- @xihan-ui/core@6.3.1
+  - @xihan-ui/expression@6.3.1
+  - @xihan-ui/headless@6.3.1
+  - @xihan-ui/pointer@6.3.1
+  - @xihan-ui/position@6.3.1
+
 ## 6.3.0
 
 ### Patch Changes
