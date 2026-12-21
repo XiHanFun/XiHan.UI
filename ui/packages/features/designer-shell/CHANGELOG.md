@@ -1,5 +1,29 @@
 # @xihan-ui/designer-shell
 
+## 6.3.0
+
+### Minor Changes
+
+- 2686556: **调整** 设计器属性面板排得更紧凑：标题在控件左边，数字、开关与颜色占半行、相邻两条并排（X 与 Y、宽与高各占一行），没有错误时不再留空行；条件树一条筛选条件占两行；JSON 框空着时两行高；头部的标题与操作排在一行。属性描述可以用 `span` 指定占半行还是整行；复合编辑器用新的 `createPropertyFieldGrid` 排出同样的字段区。标题列的上限与控件列的下限在 `--xh-designer-properties-label-max`、`--xh-designer-properties-control-min` 上调。
+- e69df84: **调整** 设计器外框的左、右、下三栏各只有一个面板，停在一栏里的区改成它的选项卡，同时翻开一页：
+
+  - 拖选项卡可以并进别的栏、调先后或浮出；「更多」菜单与焦点在选项卡上按 Delete 可以隐藏。左右两栏不再有收成标题条，下栏收起时整栏只剩选项卡一行。
+  - 布局 `DesignerLayout` 多了 `active`（每一栏翻开的那一页），`layout-change` 的 `reason` 多了 `activate`；外框多了 `activatePanel(name)`，另导出 `designerDockPage` 与 `withDesignerPanelActive`。`sizes.panels` 只记几个中间区的份额，以前存下的同栏份额不再起作用。
+  - 尺寸槽多了 `--xh-designer-frame-dock-gap`、`--xh-designer-frame-tabs-px`、`--xh-designer-frame-tabs-py`，`--xh-designer-frame-panel-py` 不再使用。
+- 67ee55d: **新增** `<xh-designer-transform>` 的 `edgeLines`（attribute `edge-lines`）：沿选中框四边画贯穿画布的虚线，左、上两条带坐标。`gesture` 只在移动、缩放、旋转中画，`selection` 有选中就画，缺省不画。
+- f2fa6d0: **新增** 物料面板 `<xh-designer-palette>` 的分组可以写 `layout: 'list'`（没有下级也一行一个地显示）与 `labelHidden`（组名只留给读屏），用来把字段这类长名字单独放一块面板。
+
+### Patch Changes
+
+- Updated dependencies [2686556]
+- Updated dependencies [7a26876]
+  - @xihan-ui/designer-kit@6.3.0
+  - @xihan-ui/web-components@6.3.0
+  - @xihan-ui/tokens@6.3.0
+  - @xihan-ui/core@6.3.0
+  - @xihan-ui/pointer@6.3.0
+  - @xihan-ui/viz@6.3.0
+
 ## 6.2.1
 
 ### Patch Changes

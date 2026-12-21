@@ -1,5 +1,17 @@
 # @xihan-ui/react
 
+## 6.3.0
+
+### Patch Changes
+
+- 7a26876: **修复** 对话框、弹出卡片一打开就关掉时不派发 `exit-complete`，命令式对话框排在后面的那一个也跟着弹不出来。
+- Updated dependencies [7a26876]
+  - @xihan-ui/headless@6.3.0
+  - @xihan-ui/core@6.3.0
+  - @xihan-ui/expression@6.3.0
+  - @xihan-ui/pointer@6.3.0
+  - @xihan-ui/position@6.3.0
+
 ## 6.2.1
 
 ### Patch Changes
