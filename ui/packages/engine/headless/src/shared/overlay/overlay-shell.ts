@@ -612,7 +612,7 @@ export interface PresenceResourceOptions {
   flush?: (fn: () => void) => void
   /** 取下一帧的窗口，取机器的 scope。 */
   scope?: { getWin: () => Window }
-  /** 退场播完、资源释放之后通知（逻辑仍关着才通知）：Dialog 的 onExitComplete 在这里发。 */
+  /** 退场播完、资源释放之后通知（逻辑仍关着才通知）：Dialog 的 onExitComplete 在这里发。按需块到之前就关了、没取过资源的也在退场播完时通知。 */
   onReleased?: () => void
   /** 退场途中重开时是否丢掉原资源重建：资源建立时依据的策略变了（Dialog 的 role）就要重建。 */
   shouldRebuildOnReopen?: () => boolean
@@ -643,12 +643,22 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
   let offReleaseReady: Cleanup | undefined
   const gate = typeof document === 'undefined' ? null : createOverlayKitGate(o.doc)
   const releaseGate = createLayerReleaseGate()
+  // 这一轮展开过、但按需块没到所以还没取资源
+  let unacquired = false
 
-  // 退场结束后尝试释放资源：仍展开、已卸载或没有资源则不做；暂不能释放或开在本层里的层还没退栈就登记等待，之后重试
+  // 退场结束后尝试释放资源：仍展开或已卸载则不做；没取到资源就关了的只通知；暂不能释放或开在本层里的层还没退栈就登记等待，之后重试
   const finish = (): void => {
-    // 仍展开、已卸载或没有资源：不释放
-    if (disposed || o.open() || !release)
+    // 仍展开或已卸载：不释放
+    if (disposed || o.open())
       return
+    // 没有资源可释放：按需块到之前就关了的照样通知退场完成，其余不做
+    if (!release) {
+      if (unacquired) {
+        unacquired = false
+        o.onReleased?.()
+      }
+      return
+    }
     // 调用方说现在不能释放：登记等待就绪后再试
     if (o.canRelease && !o.canRelease()) {
       offReleaseReady ??= o.onReleaseReady?.(finish)
@@ -716,8 +726,11 @@ export function trackPresenceResources(o: PresenceResourceOptions): Cleanup {
       }
       currentPresence?.update(true)
       // 按需块还没到：先不取，到了重走一遍
-      if (!release && gate && !gate.ready(sync))
+      if (!release && gate && !gate.ready(sync)) {
+        unacquired = true
         return
+      }
+      unacquired = false
       release ??= o.acquire()
       // 退场途中重开：通知调用方恢复需重新激活的能力
       if (reopening) {

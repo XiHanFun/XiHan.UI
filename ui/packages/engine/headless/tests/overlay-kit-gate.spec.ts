@@ -65,6 +65,47 @@ describe('浮层资源等按需块', () => {
     stop()
   })
 
+  it('等的时候已经关掉：没建过资源也照样通知退场完成，只通知一次；重开后再关按有资源的那条路通知', async () => {
+    const { core, shell } = await fresh()
+    const open = openState(false)
+    const onReleased = vi.fn()
+    const stop = shell.trackPresenceResources({ presence: null, open: open.get, track: open.track, acquire: () => () => {}, onReleased })
+    expect(onReleased).not.toHaveBeenCalled()
+
+    open.set(true)
+    open.set(false)
+    expect(onReleased).toHaveBeenCalledOnce()
+    await core.loadOverlayKit()
+    expect(onReleased).toHaveBeenCalledOnce()
+
+    open.set(true)
+    open.set(false)
+    expect(onReleased).toHaveBeenCalledTimes(2)
+    stop()
+  })
+
+  it('等的时候关掉、退场还在播：播完才通知退场完成', async () => {
+    const { shell } = await fresh()
+    const { createPresence } = await import('@xihan-ui/core/presence')
+    const presence = createPresence({ open: false, onRenderedChange: () => {} })
+    let exit: { done: () => void } | undefined
+    presence.onBeforeExit(() => {
+      exit = presence.claimExit('test')
+    })
+    const open = openState(false)
+    const onReleased = vi.fn()
+    const stop = shell.trackPresenceResources({ presence, open: open.get, track: open.track, acquire: () => () => {}, onReleased })
+
+    open.set(true)
+    presence.update(true)
+    open.set(false)
+    presence.update(false)
+    expect(onReleased).not.toHaveBeenCalled()
+    exit!.done()
+    expect(onReleased).toHaveBeenCalledOnce()
+    stop()
+  })
+
   it('等的时候卸掉：到了不再 acquire', async () => {
     const { core, shell } = await fresh()
     const open = openState(true)
