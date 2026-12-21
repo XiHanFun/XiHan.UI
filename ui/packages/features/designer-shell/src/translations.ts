@@ -80,7 +80,7 @@ export interface DesignerIssuesTranslations {
 export interface DesignerOutlineTranslations {
   /** 面板标题，也是树的名字。 */
   readonly title: string
-  /** 面板头里的帮助：这块面板列的是什么、怎么用。 */
+  /** 面板的帮助：这块面板列的是什么、怎么用。 */
   readonly help: string
   /** 搜索框的名称与占位。 */
   readonly search: string
@@ -96,7 +96,7 @@ export interface DesignerOutlineTranslations {
 export interface DesignerHistoryTranslations {
   /** 面板标题，也是列表的名字。 */
   readonly title: string
-  /** 面板头里的帮助。 */
+  /** 面板的帮助。 */
   readonly help: string
   /** 起点那一行：打开、重新载入或清空之后的状态。 */
   readonly origin: string
@@ -152,7 +152,7 @@ export interface DesignerRulerTranslations {
 export interface DesignerFrameTranslations {
   /** 分隔条所在布局的无障碍名称。 */
   readonly layout: string
-  /** 一栏里两块面板之间那条分隔条的无障碍名称，入参是它上面那个区的名称。 */
+  /** 画布一列里两个中间区之间那条分隔条的无障碍名称，入参是它上面那个区的名称。 */
   readonly resize: (label: string) => string
   /** 左栏与画布之间那条分隔条的无障碍名称（按看到的左右，从右往左书写时是开头那一栏）。 */
   readonly resizeLeft: string
@@ -160,17 +160,19 @@ export interface DesignerFrameTranslations {
   readonly resizeRight: string
   /** 下栏与画布之间那条分隔条的无障碍名称。 */
   readonly resizeBottom: string
+  /** 一栏选项卡行的无障碍名称，入参是这一栏的叫法。 */
+  readonly panels: (dock: string) => string
   /** 菜单栏最右端关闭钮（closable 开着时）的名字。 */
   readonly close: string
-  /** 面板头关闭钮的名字，入参是面板标题。 */
+  /** 小窗标题栏上关闭钮与窄屏抽屉关闭钮的名字，入参是面板标题。 */
   readonly closePanel: (label: string) => string
-  /** 面板头帮助钮的名字，入参是面板标题。 */
+  /** 选项卡行里帮助钮的名字，入参是面板标题。 */
   readonly panelHelp: (label: string) => string
-  /** 面板头收起钮（收成标题条）的名字，入参是面板标题。 */
+  /** 收起钮的名字：下栏收成选项卡一行，小窗收成标题栏；入参是面板标题。 */
   readonly minimizePanel: (label: string) => string
-  /** 收成标题条以后展开钮的名字，入参是面板标题。 */
+  /** 收起以后展开钮的名字，入参是面板标题。 */
   readonly expandPanel: (label: string) => string
-  /** 面板头「更多」钮的名字与菜单的无障碍名称，入参是面板标题。 */
+  /** 选项卡行里「更多」钮的名字与菜单的无障碍名称，入参是面板标题。 */
   readonly panelMenu: (label: string) => string
   /** 浮出小窗标题栏上停靠钮的名字，入参是面板标题。 */
   readonly dockPanel: (label: string) => string
@@ -180,15 +182,15 @@ export interface DesignerFrameTranslations {
   readonly moveRight: string
   /** 「更多」菜单：移到下栏。 */
   readonly moveBottom: string
-  /** 「更多」菜单：在这一栏里上移。 */
+  /** 「更多」菜单：选项卡往前挪一位。 */
   readonly moveUp: string
-  /** 「更多」菜单：在这一栏里下移。 */
+  /** 「更多」菜单：选项卡往后挪一位。 */
   readonly moveDown: string
   /** 「更多」菜单：浮出成小窗。 */
   readonly float: string
   /** 「更多」菜单：吸回原来的栏。 */
   readonly dock: string
-  /** 「更多」菜单：收成标题条。 */
+  /** 「更多」菜单：下栏收成选项卡一行。 */
   readonly minimize: string
   /** 「更多」菜单：展开。 */
   readonly expand: string
@@ -206,7 +208,7 @@ export interface DesignerFrameTranslations {
   readonly announceFloated: (label: string) => string
   /** 播报：面板停靠到某一栏。 */
   readonly announceDocked: (label: string, dock: string) => string
-  /** 播报：面板收成了标题条。 */
+  /** 播报：面板收起了。 */
   readonly announceMinimized: (label: string) => string
   /** 播报：面板展开了。 */
   readonly announceExpanded: (label: string) => string
@@ -306,9 +308,9 @@ export interface DesignerSettingsTranslations {
   readonly layoutVisible: (label: string) => string
   /** 面板表里位置下拉的名字。 */
   readonly layoutDock: (label: string) => string
-  /** 面板表里上移钮的名字。 */
+  /** 面板表里把选项卡往前挪一位的钮的名字。 */
   readonly layoutMoveUp: (label: string) => string
-  /** 面板表里下移钮的名字。 */
+  /** 面板表里把选项卡往后挪一位的钮的名字。 */
   readonly layoutMoveDown: (label: string) => string
   /** 面板表里收起开关的名字。 */
   readonly layoutMinimized: (label: string) => string

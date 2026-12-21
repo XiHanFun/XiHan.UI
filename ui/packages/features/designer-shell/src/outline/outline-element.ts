@@ -183,7 +183,7 @@ export class XhDesignerOutlineElement extends XhReactiveElement {
   declare searchable?: boolean
   /** 只读：能选、能标出，不能删、不能挪。 */
   declare readonly?: boolean
-  /** 放进外框的卡片时写上：不画自己的标题，标题由外框的面板头显示，仍给树命名。 */
+  /** 放进外框的面板时写上：不画自己的标题，标题由外框的选项卡显示，仍给树命名。 */
   declare headless?: boolean
   /** 元素自己的文案，压在全局配置之上。 */
   declare translations: Partial<DesignerOutlineTranslations> | undefined

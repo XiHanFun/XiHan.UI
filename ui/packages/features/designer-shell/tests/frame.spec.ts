@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 // 外框：作者内容按 slot 进区、没写 slot 的进中间区，按布局搭分隔条，隐藏再显示时内容还在，
-// 产品自己登记的区与同一栏的堆叠（堆叠面板之间的分隔条、等分、恢复与按比例重分），分隔条的文案，恢复大小与 layout-change；
-// 面板头的收起、「更多」菜单（换栏、调序、浮出、隐藏），浮出与吸回，全部显隐、还原与恢复默认，画布浮动件，宿主的缺省布局与管控。
+// 同一栏的面板并成选项卡（翻页、记住翻开的页），中间一列几个区上下排开（等分、恢复与按比例重分），分隔条的文案，恢复大小与 layout-change；
+// 选项卡行的操作钮、「更多」菜单（换栏、调先后、浮出、隐藏）、下栏收成一行，浮出与吸回，全部显隐、还原与恢复默认，画布浮动件，宿主的缺省布局与管控。
 import type { DesignerFrameEventMap, DesignerFrameRegion, DesignerLayoutChangeReason, ResolvedDesignerLayout, XhDesignerFrameElement } from '../src'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineDesignerShell, DESIGNER_FRAME_REGIONS, forwardFrameSlots } from '../src'
@@ -35,6 +35,21 @@ function region(name: string): HTMLElement | null {
   return frame.querySelector<HTMLElement>(`[data-part="region"][data-region="${name}"]`)
 }
 
+/** 一块面板的选项卡；不在选项卡里（隐藏、浮出或没画选项卡行）为 null。 */
+function tab(name: string): HTMLButtonElement | null {
+  return frame.querySelector<HTMLButtonElement>(`[data-part="tab-bar"] > [data-xh-part="list"] > [value="${name}"]`)
+}
+
+/** 一块面板停靠时排在选项卡行行尾的操作钮。 */
+function tools(name: string): HTMLElement | null {
+  return frame.querySelector<HTMLElement>(`[data-part="tab-bar"] > [data-part="tab-tools"][data-panel="${name}"]`)
+}
+
+/** 一栏里各选项卡的面板 id，按先后。 */
+function tabNames(dock: string): (string | null)[] {
+  return Array.from(frame.querySelectorAll(`[data-part="dock"][data-dock="${dock}"] [data-xh-part="trigger"][value]`), node => node.getAttribute('value'))
+}
+
 function splitter(orientation: string): HTMLElement | null {
   return frame.querySelector<HTMLElement>(`[data-part="splitter"][data-orientation="${orientation}"]`)
 }
@@ -46,7 +61,7 @@ function record(): { layout: ResolvedDesignerLayout, reason: DesignerLayoutChang
   return seen
 }
 
-/** 带标题的一套区：三栏里的面板都是卡片。 */
+/** 带标题的一套区：三栏里各一块面板。 */
 const CARDS: readonly DesignerFrameRegion[] = [
   { name: 'toolbar', position: 'top' },
   { name: 'palette', position: 'start', title: '物料' },
@@ -188,7 +203,7 @@ describe('<xh-designer-frame>', () => {
     host.remove()
   })
 
-  it('三栏的区给了标题就是卡片：面板头写标题、副标题，帮助、收起、更多与关闭钮，操作区按 slot 放内容；点关闭隐藏这块并派发 layout-change', async () => {
+  it('三栏的面板是选项卡：标题写在选项卡上，副标题、操作区、帮助与「更多」排在选项卡行的行尾；焦点在选项卡上按 Delete 隐藏这块并派发 layout-change', async () => {
     const content = await mount((element) => {
       element.regions = [
         { name: 'toolbar', position: 'top' },
@@ -198,38 +213,40 @@ describe('<xh-designer-frame>', () => {
         { name: 'issues', position: 'bottom', title: '问题' },
       ]
     })
-    const card = region('properties')!
-    const title = card.querySelector('[data-part="panel-title"]')!
-    expect([card.hasAttribute('data-card'), card.getAttribute('role'), card.getAttribute('aria-labelledby')]).toEqual([true, 'region', title.id])
-    expect([title.textContent, card.querySelector('[data-part="panel-subtitle"]')!.textContent]).toEqual(['属性', '审批'])
+    const list = tab('properties')!.parentElement!
+    expect([tab('properties')!.textContent, tab('properties')!.getAttribute('aria-selected'), list.getAttribute('role'), list.getAttribute('aria-label')]).toEqual(['属性', 'true', 'tablist', 'Panels: right side'])
+    const page = region('properties')!.parentElement!
+    expect([page.getAttribute('role'), page.getAttribute('aria-labelledby')]).toEqual(['tabpanel', tab('properties')!.id])
     expect(content.properties!.parentElement!.getAttribute('data-part')).toBe('panel-body')
-    const help = card.querySelector<HTMLElement>('[data-part="panel-help-tip"] > button')!
-    expect([help.getAttribute('aria-label'), card.querySelector('[data-xh-part="content"]')!.textContent]).toEqual(['About 属性', '选中节点或连线，在这里编辑它们的属性'])
-    expect(card.querySelector<HTMLElement>('[data-part="panel-close"]')!.hidden).toBe(true)
-    const minimize = card.querySelector<HTMLElement>('[data-part="panel-minimize"]')!
-    expect([minimize.hidden, minimize.getAttribute('aria-label'), minimize.getAttribute('aria-expanded')]).toEqual([false, 'Collapse 属性', 'true'])
-    const more = card.querySelector<HTMLElement>('[data-part="panel-menu-trigger"]')!
+    const row = tools('properties')!
+    expect(row.querySelector('[data-part="panel-subtitle"]')!.textContent).toBe('审批')
+    const help = row.querySelector<HTMLElement>('[data-part="panel-help-tip"] > button')!
+    expect([help.getAttribute('aria-label'), row.querySelector('[data-xh-part="content"]')!.textContent]).toEqual(['About 属性', '选中节点或连线，在这里编辑它们的属性'])
+    // 只有下栏有收起钮
+    expect([row, tools('issues')!].map(item => item.querySelector<HTMLElement>('[data-part="panel-minimize"]')!.hidden)).toEqual([true, false])
+    const more = row.querySelector<HTMLElement>('[data-part="panel-menu-trigger"]')!
     expect([more.hidden, more.getAttribute('aria-label'), more.getAttribute('aria-haspopup')]).toEqual([false, 'More actions for 属性', 'menu'])
 
-    const palette = region('palette')!
-    expect([palette.querySelector<HTMLElement>('[data-part="panel-subtitle"]')!.hidden, palette.querySelector<HTMLElement>('[data-part="panel-help-tip"]')!.hidden]).toEqual([true, true])
-    expect(palette.querySelector<HTMLElement>('[data-part="panel-actions"]')!.hidden).toBe(true)
+    const palette = tools('palette')!
+    expect(['panel-subtitle', 'panel-help-tip', 'panel-actions'].map(part => palette.querySelector<HTMLElement>(`[data-part="${part}"]`)!.hidden)).toEqual([true, true, true])
     const counts = document.createElement('span')
     counts.slot = 'issues-actions'
     frame.append(counts)
     await settle()
-    expect(counts.parentElement!.getAttribute('data-part')).toBe('panel-actions')
-    expect(counts.parentElement!.hidden).toBe(false)
+    expect([counts.parentElement!.getAttribute('data-part'), tools('issues')!.contains(counts), counts.parentElement!.hidden]).toEqual(['panel-actions', true, false])
 
     const seen = record()
-    const close = palette.querySelector<HTMLElement>('[data-part="panel-close"]')!
-    expect(close.getAttribute('aria-label')).toBe('Close 物料')
-    close.click()
-    await frame.updateComplete
+    // 不能隐藏的面板按 Delete 不动
+    for (const name of ['properties', 'palette']) {
+      tab(name)!.focus()
+      await settle()
+      tab(name)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }))
+      await settle()
+    }
     expect(seen.map(change => [change.reason, change.layout.hidden])).toEqual([['toggle', ['palette']]])
-    expect([frame.layout, region('palette')]).toEqual([seen[0]!.layout, null])
+    expect([frame.layout, region('palette'), tab('palette')]).toEqual([seen[0]!.layout, null, null])
 
-    // 「面板」菜单的数据：三栏里没写 closable: false 的面板，名字取标题；togglePanel 与关闭钮同一条路
+    // 「面板」菜单的数据：三栏里没写 closable: false 的面板，名字取标题；togglePanel 与按 Delete 同一条路
     expect(frame.panelEntries().map(entry => [entry.name, entry.label, entry.shown, entry.dock])).toEqual([['palette', '物料', false, 'start'], ['issues', '问题', true, 'bottom']])
     frame.togglePanel('palette')
     await frame.updateComplete
@@ -237,6 +254,51 @@ describe('<xh-designer-frame>', () => {
     await frame.updateComplete
     expect(seen.slice(1).map(change => change.layout.hidden)).toEqual([[], ['issues']])
     expect([region('palette') !== null, region('issues')]).toEqual([true, null])
+  })
+
+  it('同一栏的面板并成一排选项卡，同时只翻开一页；点选项卡翻页并派发 layout-change，只露出这一页的操作钮，别的页内容还在', async () => {
+    const content = await mount(element => element.regions = [...CARDS, { name: 'outline', position: 'start', title: '结构', help: '结构树' }])
+    const outline = document.createElement('div')
+    outline.slot = 'outline'
+    frame.append(outline)
+    await settle()
+    expect(tabNames('start')).toEqual(['palette', 'outline'])
+    const shown = (): boolean[] => ['palette', 'outline'].map(name => region(name)!.parentElement!.hidden === true)
+    const toolsHidden = (): boolean[] => ['palette', 'outline'].map(name => tools(name)!.hidden === true)
+    expect([shown(), toolsHidden()]).toEqual([[false, true], [false, true]])
+    const seen = record()
+    tab('outline')!.click()
+    await settle()
+    expect([shown(), toolsHidden(), tab('outline')!.getAttribute('aria-selected')]).toEqual([[true, false], [true, false], 'true'])
+    expect(seen.map(change => [change.reason, change.layout.active])).toEqual([['activate', { start: 'outline' }]])
+    expect([content.palette!.isConnected, outline.closest('[data-region]')]).toEqual([true, region('outline')])
+    // 翻着的页再点一次不派发
+    tab('outline')!.click()
+    await settle()
+    expect(seen).toHaveLength(1)
+    // 隐藏翻开的那一页：翻到相邻的一页；再显示时翻到它
+    frame.setPanelVisible('outline', false)
+    await settle()
+    expect([tabNames('start'), region('palette')!.parentElement!.hidden]).toEqual([['palette'], false])
+    frame.setPanelVisible('outline', true)
+    await settle()
+    expect([tabNames('start'), shown()]).toEqual([['palette', 'outline'], [true, false]])
+  })
+
+  it('翻页不重建结构：分隔条与面板还是原来的节点；宿主只改别的字段、没写翻开哪一页时留在此刻这一页', async () => {
+    await mount(element => element.regions = [...CARDS, { name: 'outline', position: 'start', title: '结构' }])
+    const nodes = (): Element[] => [splitter('horizontal')!, region('palette')!, region('outline')!, tab('palette')!]
+    const before = nodes()
+    frame.activatePanel('outline')
+    await settle()
+    expect(nodes()).toEqual(before)
+    frame.layout = { version: 1, sizes: { start: 25 } }
+    await settle()
+    expect([frame.resolvedLayout.active.start, tab('outline')!.getAttribute('aria-selected')]).toEqual(['outline', 'true'])
+    // 写了就照它的
+    frame.layout = { version: 1, active: { start: 'palette' } }
+    await settle()
+    expect([frame.resolvedLayout.active.start, tab('palette')!.getAttribute('aria-selected')]).toEqual(['palette', 'true'])
   })
 
   it('没给 layout 时按缺省布局全部显示，togglePanel 隐藏一块并派发改完的整份布局', async () => {
@@ -247,7 +309,7 @@ describe('<xh-designer-frame>', () => {
     await frame.updateComplete
     expect(seen).toEqual([{
       reason: 'toggle',
-      layout: { version: 1, docks: { start: ['palette'], end: ['properties'], bottom: ['issues'] }, hidden: ['properties'], minimized: [], floating: {}, sizes: {}, collapsed: [] },
+      layout: { version: 1, docks: { start: ['palette'], end: ['properties'], bottom: ['issues'] }, active: {}, hidden: ['properties'], minimized: [], floating: {}, sizes: {}, collapsed: [] },
     }])
   })
 
@@ -265,7 +327,7 @@ describe('<xh-designer-frame>', () => {
     expect([frame.showsPanel('palette'), frame.resolvedLayout.hidden]).toEqual([false, ['palette']])
   })
 
-  it('卡片先换成普通区再换回来：面板头操作区里的作者内容先收进停放处，再回到新面板头里', async () => {
+  it('面板去掉标题再加回来：操作区里的作者内容先收进停放处，再回到选项卡行里', async () => {
     await mount(element => element.regions = CARDS)
     const counts = document.createElement('span')
     counts.slot = 'issues-actions'
@@ -279,13 +341,13 @@ describe('<xh-designer-frame>', () => {
 
     frame.regions = CARDS
     await settle()
-    const actions = region('issues')!.querySelector<HTMLElement>('[data-part="panel-actions"]')!
+    const actions = tools('issues')!.querySelector<HTMLElement>('[data-part="panel-actions"]')!
     expect([counts.parentElement, counts.isConnected, actions.hidden]).toEqual([actions, true, false])
   })
 
-  it('区后来加了标题就换成卡片，已经搬进去的内容挪进正文；画布区的作者内容可以放进四角与右侧的浮动条', async () => {
+  it('只有一块没标题的区时不画选项卡行；后来加了标题就换成选项卡，已经搬进去的内容挪进正文；画布区的作者内容可以放进四角与右侧的浮动条', async () => {
     const content = await mount()
-    expect(region('properties')!.hasAttribute('data-card')).toBe(false)
+    expect([region('properties')!.hasAttribute('data-card'), region('properties')!.parentElement!.getAttribute('data-part'), tab('properties')]).toEqual([false, 'stack', null])
     frame.regions = [
       { name: 'toolbar', position: 'top' },
       { name: 'palette', position: 'start' },
@@ -294,7 +356,7 @@ describe('<xh-designer-frame>', () => {
       { name: 'issues', position: 'bottom' },
     ]
     await frame.updateComplete
-    expect(region('properties')!.hasAttribute('data-card')).toBe(true)
+    expect([region('properties')!.hasAttribute('data-card'), tab('properties')!.textContent]).toEqual([true, '属性'])
     expect(content.properties!.parentElement!.getAttribute('data-part')).toBe('panel-body')
 
     const minimap = document.createElement('div')
@@ -334,26 +396,25 @@ describe('<xh-designer-frame>', () => {
     expect(region('properties')!.isConnected).toBe(true)
   })
 
-  it('产品登记自己的区：同一栏的多块面板按顺序上下排列；栏宽的分隔条按栏命名', async () => {
+  it('产品登记自己的区：同一栏的几块面板按登记的先后排成选项卡，没标题的取标签再取区名；栏宽取登记的最大的，分隔条按栏命名', async () => {
     await mount((element) => {
       element.regions = [
         { name: 'toolbar', position: 'top' },
         { name: 'pages', position: 'top' },
         { name: 'canvas', position: 'center' },
         { name: 'properties', position: 'end', size: 30, label: '属性' },
-        { name: 'minimap', position: 'end' },
+        { name: 'minimap', position: 'end', size: 20 },
       ]
       element.translations = { layout: '布局', resize: label => `调整「${label}」`, resizeRight: '调整右栏的宽度' }
     })
     expect(Array.from(frame.querySelectorAll('[data-part="top"] > [data-region]'), node => node.getAttribute('data-region'))).toEqual(['toolbar', 'pages'])
-    const end = frame.querySelector('[data-part="stack"][data-position="end"]')!
-    expect(Array.from(end.querySelectorAll('[data-part="region"]'), node => node.getAttribute('data-region'))).toEqual(['properties', 'minimap'])
+    expect([tabNames('end'), ['properties', 'minimap'].map(name => tab(name)!.textContent)]).toEqual([['properties', 'minimap'], ['属性', 'minimap']])
     expect(splitter('horizontal')!.getAttribute('default-sizes')).toBe('70,30')
     expect(frame.querySelector('[data-xh-part="resize-trigger"], [data-part="resize-trigger"]')!.getAttribute('aria-label')).toBe('调整右栏的宽度')
     expect(region('palette')).toBeNull()
   })
 
-  it('面板标题的 id 全页唯一：同一页两个外框，各自的区按自己的标题命名', async () => {
+  it('同一页两个外框：选项卡的 id 不重，各自的页按自己的选项卡命名', async () => {
     const regions = [
       { name: 'canvas', position: 'center' as const },
       { name: 'palette', position: 'start' as const, title: '物料' },
@@ -366,10 +427,10 @@ describe('<xh-designer-frame>', () => {
     }
     await Promise.all(frames.map(element => element.updateComplete))
     try {
-      const ids = frames.flatMap(element => Array.from(element.querySelectorAll('[data-part="region"][aria-labelledby]'), node => node.getAttribute('aria-labelledby')!))
+      const ids = frames.flatMap(element => Array.from(element.querySelectorAll('[role="tabpanel"][aria-labelledby]'), node => node.getAttribute('aria-labelledby')!))
       expect(ids).toHaveLength(4)
       expect(new Set(ids).size).toBe(4)
-      const title = document.getElementById(frames[1]!.querySelector('[data-region="outline"]')!.getAttribute('aria-labelledby')!)!
+      const title = document.getElementById(frames[1]!.querySelector('[data-region="outline"]')!.parentElement!.getAttribute('aria-labelledby')!)!
       expect([title.textContent, frames[1]!.contains(title)]).toEqual(['结构', true])
     }
     finally {
@@ -378,35 +439,35 @@ describe('<xh-designer-frame>', () => {
     }
   })
 
-  it('同一栏堆叠的面板之间有分隔条：缺省等分，layout.sizes.panels 恢复，隐藏其中一块后其余按比例重分，拖动松手后派发 layout-change', async () => {
+  it('中间一列几个区上下排开，之间有分隔条：缺省等分，layout.sizes.panels 恢复，少了一个后其余按比例重分，拖动松手后派发 layout-change', async () => {
     const regions = [
-      { name: 'canvas', position: 'center' as const },
-      { name: 'properties', position: 'end' as const, label: '属性' },
-      { name: 'outline', position: 'end' as const },
-      { name: 'minimap', position: 'end' as const },
+      { name: 'canvas', position: 'center' as const, label: '画布' },
+      { name: 'preview', position: 'center' as const },
+      { name: 'data', position: 'center' as const },
+      { name: 'properties', position: 'end' as const },
     ]
     await mount(element => element.regions = regions)
-    const stack = (): HTMLElement | null => frame.querySelector('[data-part="stack"][data-position="end"] [data-part="splitter"]')
+    const stack = (): HTMLElement | null => frame.querySelector('[data-part="stack"][data-position="center"] [data-part="splitter"]')
     expect([stack()!.getAttribute('data-orientation'), stack()!.getAttribute('default-sizes')]).toEqual(['vertical', '33.333,33.333,33.333'])
     const panels = Array.from(stack()!.querySelectorAll(':scope > div > [data-xh-part="panel"]'), panel => panel.querySelector('[data-part="region"]')!.getAttribute('data-region'))
-    expect(panels).toEqual(['properties', 'outline', 'minimap'])
-    expect(Array.from(stack()!.querySelectorAll('[data-xh-part="resize-trigger"]'), trigger => trigger.getAttribute('aria-label'))).toEqual(['Resize 属性', 'Resize outline'])
+    expect(panels).toEqual(['canvas', 'preview', 'data'])
+    expect(Array.from(stack()!.querySelectorAll('[data-xh-part="resize-trigger"]'), trigger => trigger.getAttribute('aria-label'))).toEqual(['Resize 画布', 'Resize preview'])
 
-    frame.layout = { version: 1, sizes: { panels: { properties: 50, outline: 25 } } }
+    frame.layout = { version: 1, sizes: { panels: { canvas: 50, preview: 25 } } }
     await frame.updateComplete
     expect(stack()!.getAttribute('default-sizes')).toBe('46.154,23.077,30.769')
-    // layout 是整份：没写份额的面板按等分算
-    frame.layout = { version: 1, sizes: { panels: { minimap: 25 } } }
+    // layout 是整份：没写份额的按等分算
+    frame.layout = { version: 1, sizes: { panels: { data: 25 } } }
     await frame.updateComplete
     expect(stack()!.getAttribute('default-sizes')).toBe('36.364,36.364,27.273')
-    frame.layout = { version: 1, sizes: { panels: { minimap: 25 } }, hidden: ['outline'] }
+    frame.regions = regions.filter(item => item.name !== 'preview')
     await frame.updateComplete
     expect(stack()!.getAttribute('default-sizes')).toBe('66.667,33.333')
-    frame.layout = { version: 1, hidden: ['outline', 'minimap'] }
+    frame.regions = regions.filter(item => item.name !== 'preview' && item.name !== 'data')
     await frame.updateComplete
-    expect(stack()).toBeNull()
-    expect(frame.querySelector('[data-part="stack"][data-position="end"] > [data-region="properties"]')).not.toBeNull()
+    expect([stack(), region('canvas')!.parentElement!.getAttribute('data-part')]).toEqual([null, 'stack'])
 
+    frame.regions = regions
     frame.layout = undefined
     await frame.updateComplete
     const seen = record()
@@ -418,28 +479,28 @@ describe('<xh-designer-frame>', () => {
     splitter('horizontal')!.dispatchEvent(new CustomEvent('sizes-change', { detail: { sizes: [70, 30] }, bubbles: true }))
     splitter('horizontal')!.dispatchEvent(new CustomEvent('sizes-change-end', { detail: { sizes: [70, 30], index: 0 }, bubbles: true }))
     expect(seen.map(change => [change.reason, change.layout.sizes])).toEqual([
-      ['resize', { panels: { properties: 20, outline: 30, minimap: 50 } }],
-      ['resize', { panels: { properties: 20, outline: 30, minimap: 50 }, end: 30 }],
+      ['resize', { panels: { canvas: 20, preview: 30, data: 50 } }],
+      ['resize', { panels: { canvas: 20, preview: 30, data: 50 }, end: 30 }],
     ])
   })
 
-  it('回填面板份额：过期 id 与无效值忽略，合计不是 100 的按比例归一，归一后低于 10% 的定在下限', async () => {
+  it('回填中间各区的份额：过期 id 与无效值忽略，合计不是 100 的按比例归一，归一后低于 10% 的定在下限', async () => {
     await mount((element) => {
       element.regions = [
         { name: 'canvas', position: 'center' },
+        { name: 'preview', position: 'center' },
+        { name: 'data', position: 'center' },
         { name: 'properties', position: 'end' },
-        { name: 'outline', position: 'end' },
-        { name: 'minimap', position: 'end' },
       ]
-      element.layout = { version: 1, sizes: { end: Number.NaN, panels: { properties: 1000, outline: 1, ghost: 50, minimap: -5 } } }
+      element.layout = { version: 1, sizes: { end: Number.NaN, panels: { canvas: 1000, preview: 1, properties: 50, ghost: 50, data: -5 } } }
     })
-    const stack = frame.querySelector('[data-part="stack"][data-position="end"] [data-part="splitter"]')!
+    const stack = frame.querySelector('[data-part="stack"][data-position="center"] [data-part="splitter"]')!
     expect(stack.getAttribute('default-sizes')).toBe('80,10,10')
     expect(splitter('horizontal')!.getAttribute('default-sizes')).toBe('80,20')
     const seen = record()
     stack.dispatchEvent(new CustomEvent('sizes-change', { detail: { sizes: [70, 15, 15] }, bubbles: true }))
     stack.dispatchEvent(new CustomEvent('sizes-change-end', { detail: { sizes: [70, 15, 15], index: 0 }, bubbles: true }))
-    expect(seen.map(change => change.layout.sizes)).toEqual([{ panels: { properties: 70, outline: 15, minimap: 15 } }])
+    expect(seen.map(change => change.layout.sizes)).toEqual([{ panels: { canvas: 70, preview: 15, data: 15 } }])
   })
 
   it('分隔条跟着外框的文字方向，外框的 dir 变了就重排', async () => {
@@ -479,15 +540,15 @@ describe('<xh-designer-frame>', () => {
   })
 })
 
-describe('<xh-designer-frame> 面板头与布局', () => {
-  /** 这块面板的「更多」菜单：宿主放在外框的 menus 里，锚在面板头的「更多」钮上。 */
+describe('<xh-designer-frame> 选项卡行与布局', () => {
+  /** 这块面板的「更多」菜单：宿主放在外框的 menus 里，锚在它的「更多」钮上。 */
   function menuOf(name: string): HTMLElement & { collection?: { value: string, label: string }[], open?: boolean } {
-    const trigger = region(name)!.querySelector('[data-part="panel-menu-trigger"]')
+    const trigger = tools(name)!.querySelector('[data-part="panel-menu-trigger"]')
     return Array.from(frame.querySelectorAll<HTMLElement & { anchor?: Element | null }>('[data-part="menus"] > xh-menu')).find(menu => menu.anchor === trigger)!
   }
 
   async function openMenu(name: string): Promise<string[]> {
-    region(name)!.querySelector<HTMLElement>('[data-part="panel-menu-trigger"]')!.click()
+    tools(name)!.querySelector<HTMLElement>('[data-part="panel-menu-trigger"]')!.click()
     await frame.updateComplete
     return menuOf(name).collection!.map(item => item.value)
   }
@@ -496,25 +557,59 @@ describe('<xh-designer-frame> 面板头与布局', () => {
     menuOf(name).dispatchEvent(new CustomEvent('item-select', { detail: { value }, bubbles: true }))
   }
 
-  it('收起钮把面板收成标题条：正文不显示，再点展开；改完派发 layout-change 并播报', async () => {
-    await mount(element => element.regions = CARDS)
+  it('下栏的收起钮把整栏收成选项卡一行：页面不显示，再点展开；点选项卡也展开并翻到那一页；改完派发 layout-change 并播报', async () => {
+    await mount(element => element.regions = [...CARDS, { name: 'log', position: 'bottom', title: '日志' }])
     const seen = record()
-    const minimize = region('palette')!.querySelector<HTMLElement>('[data-part="panel-minimize"]')!
+    const dock = (): HTMLElement => frame.querySelector<HTMLElement>('[data-part="dock"][data-dock="bottom"]')!
+    const minimize = tools('issues')!.querySelector<HTMLElement>('[data-part="panel-minimize"]')!
+    expect([minimize.getAttribute('aria-label'), minimize.getAttribute('aria-expanded')]).toEqual(['Collapse 问题', 'true'])
     minimize.click()
-    await frame.updateComplete
-    expect([region('palette')!.hasAttribute('data-minimized'), minimize.getAttribute('aria-expanded'), minimize.getAttribute('data-state'), minimize.getAttribute('aria-label')]).toEqual([true, 'false', 'closed', 'Expand 物料'])
-    expect(seen.map(change => [change.reason, change.layout.minimized])).toEqual([['minimize', ['palette']]])
+    await settle()
+    expect([dock().hasAttribute('data-folded'), minimize.getAttribute('aria-expanded'), minimize.getAttribute('data-state'), minimize.getAttribute('aria-label')]).toEqual([true, 'false', 'closed', 'Expand 问题'])
+    expect(seen.map(change => [change.reason, change.layout.minimized])).toEqual([['minimize', ['issues', 'log']]])
     await new Promise(resolve => setTimeout(resolve, 80))
-    expect([document.querySelector('[data-xh-announcer]')!.parentElement, document.querySelector('[data-xh-announcer]')!.textContent]).toEqual([document.body, '物料 collapsed'])
+    expect([document.querySelector('[data-xh-announcer]')!.parentElement, document.querySelector('[data-xh-announcer]')!.textContent]).toEqual([document.body, '问题 collapsed'])
     minimize.click()
-    await frame.updateComplete
-    expect([region('palette')!.hasAttribute('data-minimized'), seen.at(-1)!.layout.minimized]).toEqual([false, []])
+    await settle()
+    expect([dock().hasAttribute('data-folded'), seen.at(-1)!.layout.minimized]).toEqual([false, []])
+
+    minimize.click()
+    await settle()
+    // 点翻开着的那一枚也展开
+    tab('issues')!.click()
+    await settle()
+    expect([dock().hasAttribute('data-folded'), seen.at(-1)!.layout.minimized, seen.at(-1)!.layout.active.bottom]).toEqual([false, [], 'issues'])
+    minimize.click()
+    await settle()
+    tab('log')!.click()
+    await settle()
+    expect([dock().hasAttribute('data-folded'), seen.at(-1)!.layout.active.bottom]).toEqual([false, 'log'])
+    // 停在左右两栏的没有收起
+    frame.setPanelMinimized('palette', true)
+    expect(frame.resolvedLayout.minimized).toEqual([])
   })
 
-  it('「更多」菜单按此刻的布局列出能做的事：换栏、调序、浮出、收起、隐藏；选了就照做', async () => {
+  it('右键选项卡：翻到那一页并打开它的「更多」菜单；整份锁定时照浏览器的来', async () => {
     await mount(element => element.regions = [...CARDS, { name: 'outline', position: 'end', title: '结构' }])
-    expect(await openMenu('properties')).toEqual(['move:start', 'move:bottom', 'move:down', 'float', 'minimize', 'hide'])
-    expect(await openMenu('outline')).toEqual(['move:start', 'move:bottom', 'move:up', 'float', 'minimize', 'hide'])
+    const press = (): MouseEvent => {
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+      tab('outline')!.dispatchEvent(event)
+      return event
+    }
+    const event = press()
+    await settle()
+    expect([event.defaultPrevented, frame.resolvedLayout.active.end, menuOf('outline').open]).toEqual([true, 'outline', true])
+    menuOf('outline').open = false
+    frame.layoutPolicy = { locked: true }
+    await settle()
+    expect(press().defaultPrevented).toBe(false)
+  })
+
+  it('「更多」菜单按此刻的布局列出能做的事：换栏、调先后、浮出、隐藏，下栏还有收起；选了就照做', async () => {
+    await mount(element => element.regions = [...CARDS, { name: 'outline', position: 'end', title: '结构' }])
+    expect(await openMenu('properties')).toEqual(['move:start', 'move:bottom', 'move:down', 'float', 'hide'])
+    expect(await openMenu('outline')).toEqual(['move:start', 'move:bottom', 'move:up', 'float', 'hide'])
+    expect(await openMenu('issues')).toEqual(['move:start', 'move:end', 'float', 'minimize', 'hide'])
     const seen = record()
     choose('outline', 'move:up')
     await frame.updateComplete
@@ -522,7 +617,7 @@ describe('<xh-designer-frame> 面板头与布局', () => {
     choose('outline', 'move:start')
     await frame.updateComplete
     expect(seen.at(-1)!.layout.docks).toEqual({ start: ['palette', 'outline'], end: ['properties'], bottom: ['issues'] })
-    expect(region('outline')!.closest('[data-part="stack"]')!.getAttribute('data-position')).toBe('start')
+    expect([region('outline')!.closest('[data-part="stack"]')!.getAttribute('data-position'), tabNames('start'), seen.at(-1)!.layout.active.start]).toEqual(['start', ['palette', 'outline'], 'outline'])
     await new Promise(resolve => setTimeout(resolve, 80))
     expect(document.querySelector('[data-xh-announcer]')!.textContent).toBe('结构 moved to left side, position 2')
     choose('outline', 'hide')
@@ -535,11 +630,11 @@ describe('<xh-designer-frame> 面板头与布局', () => {
       element.regions = CARDS
       element.setAttribute('dir', 'rtl')
     })
-    region('properties')!.querySelector<HTMLElement>('[data-part="panel-menu-trigger"]')!.click()
+    tools('properties')!.querySelector<HTMLElement>('[data-part="panel-menu-trigger"]')!.click()
     expect(menuOf('properties').collection!.find(item => item.value === 'move:start')!.label).toBe('Move to right side')
   })
 
-  it('浮出：卡片搬进小窗，标题、停靠与关闭在小窗的标题栏上；停靠钮吸回原来的栏', async () => {
+  it('浮出：面板搬进小窗，选项卡撤掉，标题、停靠与关闭在小窗的标题栏上；停靠钮吸回原来的栏', async () => {
     await mount(element => element.regions = CARDS)
     const seen = record()
     frame.floatPanel('properties', { x: 40, y: 30, width: 280, height: 200 })
@@ -547,7 +642,7 @@ describe('<xh-designer-frame> 面板头与布局', () => {
     const float = frame.querySelector<HTMLElement & { open?: boolean }>('xh-floating-panel[data-part="float"][data-region="properties"]')!
     expect(float).not.toBeNull()
     expect(region('properties')!.closest('xh-floating-panel')).toBe(float)
-    expect([region('properties')!.hasAttribute('data-floating'), float.open]).toEqual([true, true])
+    expect([region('properties')!.hasAttribute('data-floating'), float.open, tab('properties'), tools('properties')]).toEqual([true, true, null, null])
     expect(float.querySelector('[data-xh-part="title"]')!.textContent).toBe('属性')
     expect(seen.map(change => [change.reason, change.layout.floating])).toEqual([['float', { properties: { x: 40, y: 30, width: 280, height: 200 } }]])
     // 浮着的面板不在栏里，右栏没有别的面板就不出
@@ -560,7 +655,7 @@ describe('<xh-designer-frame> 面板头与布局', () => {
     await frame.updateComplete
     expect([seen.at(-1)!.reason, seen.at(-1)!.layout.floating]).toEqual(['dock', {}])
     expect(frame.querySelector('xh-floating-panel[data-part="float"]')).toBeNull()
-    expect(region('properties')!.closest('[data-part="stack"]')!.getAttribute('data-position')).toBe('end')
+    expect([region('properties')!.closest('[data-part="stack"]')!.getAttribute('data-position'), tab('properties')!.getAttribute('aria-selected'), tools('properties') !== null]).toEqual(['end', 'true', true])
   })
 
   it('全部显隐：有面板显示着就全部隐藏，再按一次放回；还原只管显隐，恢复默认连位置一起复原', async () => {
@@ -599,14 +694,22 @@ describe('<xh-designer-frame> 面板头与布局', () => {
     expect(seen.at(-1)!.layout).toMatchObject({ hidden: ['issues'], docks: { start: ['properties', 'palette'], end: [] } })
   })
 
-  it('宿主管控：整份锁定时面板头不出收起、更多与关闭，各种改法都不动；藏掉的面板不存在，锁定的面板固定', async () => {
+  it('宿主管控：整份锁定时没有收起与更多，各种改法都不动，翻页照常但不派发；藏掉的面板不存在，锁定的面板固定', async () => {
     await mount((element) => {
-      element.regions = CARDS
+      element.regions = [...CARDS, { name: 'outline', position: 'start', title: '结构' }]
       element.layoutPolicy = { locked: true }
     })
-    const card = region('palette')!
-    expect(['panel-minimize', 'panel-menu-trigger', 'panel-close'].map(part => card.querySelector<HTMLElement>(`[data-part="${part}"]`)!.hidden)).toEqual([true, true, true])
+    expect(['panel-minimize', 'panel-menu-trigger'].map(part => tools('issues')!.querySelector<HTMLElement>(`[data-part="${part}"]`)!.hidden)).toEqual([true, true])
     const seen = record()
+    tab('outline')!.click()
+    await settle()
+    expect([seen, tab('outline')!.getAttribute('aria-selected'), region('outline')!.parentElement!.hidden]).toEqual([[], 'true', false])
+    // 宿主这时整份重写布局：翻开的页不变
+    frame.layout = { version: 1, active: { start: 'palette' } }
+    await settle()
+    expect(tab('outline')!.getAttribute('aria-selected')).toBe('true')
+    frame.layout = undefined
+    frame.regions = CARDS
     frame.setPanelVisible('palette', false)
     frame.movePanel('palette', 'end')
     frame.setPanelMinimized('palette', true)
@@ -620,7 +723,7 @@ describe('<xh-designer-frame> 面板头与布局', () => {
     frame.layoutPolicy = { panels: { issues: 'hidden', palette: 'locked' } }
     await frame.updateComplete
     expect([region('issues'), frame.panelEntries().map(entry => [entry.name, entry.locked])]).toEqual([null, [['palette', true], ['properties', false]]])
-    expect(region('properties')!.querySelector<HTMLElement>('[data-part="panel-close"]')!.hidden).toBe(false)
+    expect(['palette', 'properties'].map(name => tools(name)!.querySelector<HTMLElement>('[data-part="panel-menu-trigger"]')!.hidden)).toEqual([true, false])
     frame.layout = { version: 1, hidden: ['issues'] }
     await frame.updateComplete
     expect(region('issues')).toBeNull()
@@ -644,15 +747,16 @@ describe('<xh-designer-frame> 面板头与布局', () => {
     expect([overlay.hidden, overlay.isConnected, frame.showsPanel('minimap')]).toEqual([true, true, false])
   })
 
-  it('revealPanel：隐藏的面板返回 false；收起的栏放回、收成标题条的展开', async () => {
+  it('revealPanel：隐藏的面板返回 false；收起的栏放回并翻到它那一页，下栏收成一行时展开', async () => {
     await mount((element) => {
-      element.regions = CARDS
-      element.layout = { version: 1, hidden: ['issues'], minimized: ['palette'], collapsed: ['start'] }
+      element.regions = [...CARDS, { name: 'outline', position: 'start', title: '结构' }, { name: 'log', position: 'bottom', title: '日志', defaultHidden: true }]
+      element.layout = { version: 1, hidden: ['log'], minimized: ['issues'], collapsed: ['start'] }
     })
-    expect(frame.revealPanel('issues')).toBe(false)
+    expect(frame.revealPanel('log')).toBe(false)
     const seen = record()
-    expect(frame.revealPanel('palette')).toBe(true)
+    expect(frame.revealPanel('outline')).toBe(true)
+    expect(frame.revealPanel('issues')).toBe(true)
     await frame.updateComplete
-    expect([seen.at(-1)!.layout.collapsed, seen.at(-1)!.layout.minimized]).toEqual([[], []])
+    expect([seen.at(-1)!.layout.collapsed, seen.at(-1)!.layout.active.start, seen.at(-1)!.layout.minimized]).toEqual([[], 'outline', []])
   })
 })

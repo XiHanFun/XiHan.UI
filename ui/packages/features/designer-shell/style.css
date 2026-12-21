@@ -2031,7 +2031,7 @@
     min-block-size: 0;
   }
 
-  /* 窄屏：左右两侧的区收进局部抽屉，抽屉以中间这一行为容器；抽屉里只放区的卡片，不再套一层内衬 */
+  /* 窄屏：左右两侧的区收进局部抽屉，抽屉以中间这一行为容器；抽屉里只放那一栏的面板，不再套一层内衬 */
   xh-designer-frame[data-narrow] > [data-scope='designer-frame'][data-part='body'] {
     position: relative;
   }
@@ -2077,16 +2077,19 @@
     overflow: hidden;
   }
 
-  /* 外框的尺寸槽：左右与下方拖动的下限（外框量出像素后折成百分比交给分隔条），卡片的间距，面板头与状态栏的内边距 */
+  /* 外框的尺寸槽：左右与下方拖动的下限（外框量出像素后折成百分比交给分隔条），三栏面板与画布浮动条的间距，
+     选项卡行的内边距，菜单栏与状态栏的行向内边距 */
   xh-designer-frame {
     --xh-designer-frame-start-min: var(--xh-layout-col-min-sm);
     --xh-designer-frame-end-min: var(--xh-layout-col-min-md);
     --xh-designer-frame-bottom-min: var(--xh-layout-col-min-xs);
     --xh-designer-frame-gap: var(--xh-space-2);
+    --xh-designer-frame-dock-gap: var(--xh-space-1);
     --xh-designer-frame-panel-px: var(--xh-space-3);
-    --xh-designer-frame-panel-py: var(--xh-space-2);
+    --xh-designer-frame-tabs-px: var(--xh-space-1);
+    --xh-designer-frame-tabs-py: var(--xh-space-0_5);
     --xh-designer-frame-status-h: var(--xh-control-h-sm);
-    /* 面板标题的最小宽度：四个字宽 */
+    /* 菜单栏正中标题的最小宽度：四个字宽 */
     --xh-designer-frame-title-min: calc(var(--xh-font-size-sm) * 4);
 
     position: relative;
@@ -2271,72 +2274,168 @@
     display: none;
   }
 
-  /* 卡片：左右与下方给了标题的区，留出间距，底与描边取承载面，面板头下面是可以滚动的正文 */
-  xh-designer-frame [data-scope='designer-frame'][data-part='region'][data-card] {
+  /* 三栏的面板：一栏一块，留出间距，底与描边取承载面；里面第一行是选项卡，下面是翻开的那一页 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'] {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    margin: var(--xh-designer-frame-dock-gap);
     overflow: hidden;
-    margin: var(--xh-designer-frame-gap);
     border: var(--xh-stroke-thin) solid var(--xh-border-default);
     border-radius: var(--xh-shape-surface);
     background: var(--xh-bg-surface);
   }
 
-  xh-designer-frame [data-scope='designer-frame'][data-part='panel-header'] {
+  /* 抽屉自己有面与边，里面的面板铺满它 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='drawer-body'] > [data-scope='designer-frame'][data-part='stack'] > [data-scope='designer-frame'][data-part='dock'] {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* 选项卡行与页面之间不留缝 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'] > [data-scope='tabs'][data-part='root'] {
+    flex: 1 1 auto;
+    gap: 0;
+    min-block-size: 0;
+  }
+
+  /* 选项卡行：选项卡在行首，翻开那一页的操作钮在行尾，底边一道线；一枚选项卡与钮同高，内衬收窄，一行放得下更多。
+     选项卡的槽写在这一行上，不写在选项卡的根上：页面里的作者内容也可能有选项卡，不跟着变 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-bar'] {
+    --xh-tabs-trigger-h: var(--xh-control-h-sm);
+    --xh-tabs-trigger-px: var(--xh-space-2);
+    --xh-tabs-list-border: transparent;
+
     display: flex;
     flex: none;
     gap: var(--xh-space-1);
-    align-items: flex-start;
-    padding: var(--xh-designer-frame-panel-py) var(--xh-designer-frame-panel-px);
+    align-items: center;
+    min-block-size: calc(var(--xh-control-h-sm) + 2 * var(--xh-designer-frame-tabs-py));
+    padding-inline: var(--xh-designer-frame-tabs-px);
     border-block-end: var(--xh-stroke-thin) solid var(--xh-border-subtle);
   }
 
-  /* 标题至少留几个字宽，操作区先让：放不下的操作钮收进面板头的「更多」菜单 */
-  xh-designer-frame [data-scope='designer-frame'][data-part='panel-heading'] {
+  /* 选项卡带占满行高并压住这一行的底边，指示条落在那道线上；放不下时先收窄它，选不到的列进「更多选项卡」 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'] > [data-scope='tabs'][data-part='root'] > [data-scope='designer-frame'][data-part='tab-bar'] > [data-scope='tabs'][data-part='list'] {
+    flex: 0 1 auto;
+    align-self: stretch;
+    min-inline-size: 0;
+    margin-block-end: calc(-1 * var(--xh-stroke-thin));
+  }
+
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'] > [data-scope='tabs'][data-part='root'] > [data-scope='designer-frame'][data-part='tab-bar'] > [data-scope='tabs'][data-part='overflow-trigger'] {
+    flex: none;
+  }
+
+  /* 能挪的面板按住选项卡拖，按住这一行的空白处拖翻开的那一块；窄屏时不拖 */
+  xh-designer-frame:not([data-narrow]) [data-scope='designer-frame'][data-part='tab-bar'] {
+    user-select: none;
+  }
+
+  /* 收起的选项卡在这颗钮里：向下的字形，与面板的「更多」区分开 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-more-glyph'] {
+    display: inline-block;
+    inline-size: var(--xh-glyph-size-text);
+    block-size: var(--xh-glyph-size-text);
+    background-color: currentColor;
+    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+  }
+
+  /* 翻开那一页的副标题与操作钮：占满选项卡后面剩下的宽，靠行尾；各颗钮始终整颗留着 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-tools'] {
     display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-inline-size: var(--xh-designer-frame-title-min);
+    flex: 1 1 0;
+    gap: var(--xh-space-0_5);
+    align-items: center;
+    justify-content: flex-end;
+    min-inline-size: min-content;
   }
 
-  xh-designer-frame [data-scope='designer-frame']:is([data-part='panel-title'], [data-part='panel-subtitle']) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* 标题第一行与面板头的钮同一中线：行高取正文行距，上面补到钮高；副标题紧跟在下面一行。
-     级联兜底：先写字号 × 行距的算式，再写 1lh，取不到 1lh 的引擎留下前一条 */
-  xh-designer-frame [data-scope='designer-frame'][data-part='panel-title'] {
-    padding-block-start: calc((var(--xh-control-h-sm) - var(--xh-font-size-sm) * var(--xh-leading-normal)) / 2);
-    padding-block-start: calc((var(--xh-control-h-sm) - 1lh) / 2);
-    color: var(--xh-fg-default);
-    font-size: var(--xh-font-size-sm);
-    font-weight: var(--xh-font-weight-semibold);
-    line-height: var(--xh-leading-normal);
+  /* 副标题与操作区不撑宽这一行，只用剩下的宽：副标题截断加省略号，命令条放不下的钮收进「更多」菜单 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-tools'] > [data-scope='designer-frame']:is([data-part='panel-subtitle'], [data-part='panel-actions']) {
+    flex: 1 1 0;
+    inline-size: 0;
+    min-inline-size: 0;
   }
 
   xh-designer-frame [data-scope='designer-frame'][data-part='panel-subtitle'] {
+    overflow: hidden;
     color: var(--xh-fg-muted);
     font-size: var(--xh-font-size-xs);
     line-height: var(--xh-leading-normal);
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* 操作区至少一颗钮高，里面矮一些的内容也落在钮的中线上 */
   xh-designer-frame [data-scope='designer-frame'][data-part='panel-actions'] {
     display: flex;
-    flex: 0 1 auto;
     gap: var(--xh-space-1);
     align-items: center;
+    justify-content: flex-end;
     min-block-size: var(--xh-control-h-sm);
     min-inline-size: 0;
   }
 
-  /* 操作区里有放不下又不会自己收起的内容：操作区排在面板头末尾，另起一行占满 */
-  xh-designer-frame [data-scope='designer-frame'][data-part='panel-header'][data-wrapped] {
-    flex-wrap: wrap;
+  /* 正文上面的一行：选项卡行里放不下的操作区，浮出的小窗里还有副标题 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='panel-header'] {
+    display: flex;
+    flex: none;
+    gap: var(--xh-space-1);
+    align-items: center;
+    padding: var(--xh-designer-frame-tabs-py) var(--xh-space-2);
+    border-block-end: var(--xh-stroke-thin) solid var(--xh-border-subtle);
+  }
+
+  xh-designer-frame [data-scope='designer-frame'][data-part='panel-header'] > [data-scope='designer-frame'][data-part='panel-subtitle'] {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    text-align: start;
   }
 
   xh-designer-frame [data-scope='designer-frame'][data-part='panel-header'][data-wrapped] > [data-scope='designer-frame'][data-part='panel-actions'] {
-    flex: 1 0 100%;
+    flex: 1 1 auto;
+    justify-content: flex-start;
+  }
+
+  /* 翻开的那一页占满选项卡行下面，不留选项卡自带的内衬；滚动归里面的面板 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'] > [data-scope='tabs'][data-part='root'] > [data-scope='tabs'][data-part='content'] {
+    padding: 0;
+  }
+
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'] > [data-scope='tabs'][data-part='root'] > [data-scope='tabs'][data-part='content']:not([hidden]) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  /* 下栏收成一行：只剩选项卡，不要那道底边与指示条 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'][data-folded] {
+    flex: none;
+  }
+
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'][data-folded] > [data-scope='tabs'][data-part='root'] > [data-scope='tabs'][data-part='content'] {
+    display: none;
+  }
+
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'][data-folded] [data-scope='designer-frame'][data-part='tab-bar'] {
+    border-block-end-color: transparent;
+  }
+
+  xh-designer-frame [data-scope='designer-frame'][data-part='dock'][data-folded] [data-scope='designer-frame'][data-part='tab-bar'] > [data-scope='tabs'][data-part='list'] > [data-scope='tabs'][data-part='indicator'] {
+    visibility: hidden;
+  }
+
+  /* 有标题的面板：正文自己滚动 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='region'][data-card] {
+    overflow: hidden;
   }
 
   /* 帮助与关闭：只有字形的按钮，静息透明，悬停与按下换淡底；
@@ -2374,6 +2473,13 @@
     outline-offset: var(--xh-ring-offset);
   }
 
+  /* 选项卡行里的钮收窄，把宽度让给选项卡 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-bar'] > [data-scope='designer-frame'][data-part='panel-close'],
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-tools'] > [data-scope='designer-frame']:is([data-part='panel-minimize'], [data-part='panel-menu-trigger']),
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-tools'] > [data-scope='designer-frame'][data-part='panel-help-tip'] > button {
+    inline-size: var(--xh-control-action-size);
+  }
+
   /* 缺省画关闭的图形；帮助钮那一支的 button 写在 :where 里，整条与下面各钮的图形规则同一档特异度，排在后面的盖得住 */
   :is(xh-designer-frame [data-scope='designer-frame'][data-part='panel-help-tip'] > :where(button), xh-designer-frame [data-scope='designer-frame']:is([data-part='panel-close'], [data-part='menubar-close'], [data-part='panel-minimize'], [data-part='panel-menu-trigger'], [data-part='float-dock']))::before {
     content: '';
@@ -2390,15 +2496,15 @@
     mask-image: var(--xh-glyph-mark-info);
   }
 
-  /* 收起：展开着时朝上，收成标题条以后朝下 */
+  /* 下栏的收起：展开着时朝下，收成一行以后朝上 */
   xh-designer-frame [data-scope='designer-frame'][data-part='panel-minimize']::before {
-    -webkit-mask-image: var(--xh-glyph-mark-chevron-up);
-    mask-image: var(--xh-glyph-mark-chevron-up);
+    -webkit-mask-image: var(--xh-glyph-mark-chevron-down);
+    mask-image: var(--xh-glyph-mark-chevron-down);
   }
 
   xh-designer-frame [data-scope='designer-frame'][data-part='panel-minimize'][data-state='closed']::before {
-    -webkit-mask-image: var(--xh-glyph-mark-chevron-down);
-    mask-image: var(--xh-glyph-mark-chevron-down);
+    -webkit-mask-image: var(--xh-glyph-mark-chevron-up);
+    mask-image: var(--xh-glyph-mark-chevron-up);
   }
 
   xh-designer-frame [data-scope='designer-frame'][data-part='panel-menu-trigger']::before {
@@ -2411,47 +2517,10 @@
     mask-image: var(--xh-glyph-mark-restore);
   }
 
-  /* 能挪的面板：面板头是拖动的把手，窄屏时不拖 */
-  xh-designer-frame:not([data-narrow]) [data-scope='designer-frame'][data-part='region'][data-movable]:not([data-floating]) > [data-scope='designer-frame'][data-part='panel-header'] {
-    cursor: grab;
-    user-select: none;
-  }
-
-  /* 收成标题条：只剩面板头，不随所在栏伸长；放在分隔条的面板里时高度由面板钉住，宽度照旧占满 */
-  xh-designer-frame [data-scope='designer-frame'][data-part='stack'] > [data-scope='designer-frame'][data-part='region'][data-minimized] {
-    flex: none;
-  }
-
-  xh-designer-frame [data-scope='designer-frame'][data-part='region'][data-minimized] > [data-scope='designer-frame'][data-part='panel-body'] {
-    display: none;
-  }
-
-  xh-designer-frame [data-scope='designer-frame'][data-part='region'][data-minimized] > [data-scope='designer-frame'][data-part='panel-header'] {
-    border-block-end: 0;
-  }
-
-  /* 一栏里的面板全都收成了标题条：几条面板头贴着栏顶 */
-  xh-designer-frame [data-scope='designer-frame'][data-part='stack'][data-folded] {
-    justify-content: flex-start;
-  }
-
-  /* 浮出的面板：卡片铺满小窗的正文，不再画自己的间距、描边与圆角；标题在小窗的标题栏上 */
+  /* 浮出的面板铺满小窗的正文；标题在小窗的标题栏上 */
   xh-designer-frame [data-scope='designer-frame'][data-part='region'][data-floating] {
     flex: 1 1 auto;
     min-block-size: 0;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-  }
-
-  xh-designer-frame [data-scope='designer-frame'][data-part='region'][data-floating] > [data-scope='designer-frame'][data-part='panel-header'] > [data-scope='designer-frame'][data-part='panel-heading'] > [data-scope='designer-frame'][data-part='panel-title'] {
-    display: none;
-  }
-
-  /* 标题收起后副标题是面板头的第一行，与操作区同一中线 */
-  xh-designer-frame [data-scope='designer-frame'][data-part='region'][data-floating] > [data-scope='designer-frame'][data-part='panel-header'] > [data-scope='designer-frame'][data-part='panel-heading'] > [data-scope='designer-frame'][data-part='panel-subtitle'] {
-    padding-block-start: calc((var(--xh-control-h-sm) - var(--xh-font-size-xs) * var(--xh-leading-normal)) / 2);
-    padding-block-start: calc((var(--xh-control-h-sm) - 1lh) / 2);
   }
 
   /* 小窗与面板「更多」菜单的宿主：贴在外框左上角、不占排版，小窗与菜单自己定位；
@@ -2476,7 +2545,7 @@
     color: var(--xh-fg-muted);
   }
 
-  /* 拖面板时盖在三栏与画布上的落点层：左、右、下三条停靠条，栏内的插入线，画布上浮出的落位框 */
+  /* 拖面板时盖在三栏与画布上的落点层：空栏那一侧的停靠条，选项卡之间的插入线，框住整栏的框，画布上浮出的落位框 */
   xh-designer-frame > [data-scope='designer-frame'][data-part='drop'] {
     position: absolute;
     z-index: 2;
@@ -2524,13 +2593,37 @@
     pointer-events: none;
   }
 
+  /* 插在两枚选项卡之间：一道竖线，跨在那条边的两侧 */
+  xh-designer-frame [data-scope='designer-frame'][data-part='drop-line'][data-kind='tab'] {
+    margin-inline-start: calc(-1 * var(--xh-ring-width) / 2);
+    border-inline-start: var(--xh-ring-width) solid var(--xh-ring-focus);
+  }
+
+  /* 并进整栏：框住它 */
   xh-designer-frame [data-scope='designer-frame'][data-part='drop-line'][data-kind='dock'] {
-    border-block-start: var(--xh-ring-width) solid var(--xh-ring-focus);
+    border: var(--xh-ring-width) solid var(--xh-ring-focus);
+    border-radius: var(--xh-shape-surface);
+    background: var(--xh-bg-brand-subtle);
   }
 
   xh-designer-frame [data-scope='designer-frame'][data-part='drop-line'][data-kind='float'] {
     border: var(--xh-ring-width) dashed var(--xh-ring-focus);
     border-radius: var(--xh-shape-overlay);
+  }
+
+  /* 拖动时跟着指针走的一小块：面板的图标与名字；它挂在页面上，不在外框里 */
+  [data-scope='designer-frame'][data-part='drag-tab'] {
+    display: inline-flex;
+    gap: var(--xh-space-1);
+    align-items: center;
+    block-size: var(--xh-control-h-sm);
+    padding-inline: var(--xh-space-2);
+    border: var(--xh-stroke-thin) solid var(--xh-border-default);
+    border-radius: var(--xh-shape-control);
+    background: var(--xh-bg-surface-raised);
+    color: var(--xh-fg-default);
+    font-size: var(--xh-font-size-sm);
+    white-space: nowrap;
   }
 
   xh-designer-frame [data-scope='designer-frame'][data-part='panel-help-tip'] {
@@ -2587,6 +2680,8 @@
 
   /* 上面的部件声明了 display，盖掉了 UA 的 [hidden]{display:none}，收起时补回来 */
   xh-designer-frame [data-scope='designer-frame'][hidden],
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-tools'] > [data-scope='designer-frame'][hidden],
+  xh-designer-frame [data-scope='designer-frame'][data-part='tab-tools'][hidden],
   xh-designer-frame [data-scope='designer-frame'][data-part='splitter'] > [data-scope='splitter'][data-part='root'][hidden],
   xh-designer-frame [data-scope='designer-frame'][data-part='splitter'] > [data-scope='splitter'][data-part='root'] > [data-scope='splitter'][data-part='panel'][hidden] {
     display: none;
@@ -2657,9 +2752,19 @@
     visibility: hidden;
   }
 
-  /* 放进弹性容器（如面板头的操作区）时工具栏能缩到容器的宽度，量得出放不下，多的收进「更多」 */
+  /* 放进弹性容器（如面板的操作区）时工具栏能缩到容器的宽度，量得出放不下，多的收进「更多」 */
   xh-tooltip[data-scope='designer-commands'] > [data-scope='tooltip'][data-part='trigger'] > xh-toolbar {
     min-inline-size: 0;
+  }
+
+  /* 面板的命令条占满操作区：宽跟着剩下的空当变，空当宽回来时收起的钮才放得回来 */
+  xh-tooltip[data-scope='designer-commands'][data-overflow='external'] > [data-scope='tooltip'][data-part='trigger'] > xh-toolbar {
+    flex: 1 1 auto;
+  }
+
+  /* 钮靠行尾：由第一组的外边距推过去，放不下时外边距归零、从行首排起，工具条才量得出哪几颗放不下 */
+  xh-tooltip[data-scope='designer-commands'][data-overflow='external'] > [data-scope='tooltip'][data-part='trigger'] > xh-toolbar > [data-scope='toolbar'][data-part='root'] > :first-child {
+    margin-inline-start: auto;
   }
 
   /* 只显示图标：有图标的命令收起文字，名字由按钮的 aria-label 给 */

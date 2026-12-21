@@ -1,5 +1,5 @@
 // 新手引导在真实 Chromium 与组件皮肤下：第一步居中，往下走时高亮框落在外框的工具栏与面板上；
-// 收成标题条的面板走到那一步时被展开；Esc 收起并派发 tour-end（skip）；没有 wc.* 诊断，axe 也没有违规。
+// 没翻开的面板走到那一步时翻到它；Esc 收起并派发 tour-end（skip）；没有 wc.* 诊断，axe 也没有违规。
 // 引导限在外框里：遮罩与居中步只铺外框，高亮框的暗幕裁在外框里，外框外照常能点；同一页只跑一个引导；
 // 窄屏时引导打开的抽屉不盖住提示框，换到别的步骤与收起时收回。
 import type { DiagnosticRecord } from '@xihan-ui/core'
@@ -334,9 +334,11 @@ describe('新手引导', () => {
     expect(covers(part('spotlight').getBoundingClientRect(), region(frame, 'palette'))).toBe(true)
   })
 
-  it('收成标题条的面板走到那一步时被展开，高亮框盖住展开后的卡片', async () => {
+  it('没翻开的面板走到那一步时翻到它，高亮框盖住翻开后的面板', async () => {
     const { frame, tour } = await mount()
-    frame.setPanelMinimized('properties', true)
+    // 属性挪到物料那一栏后翻回物料：属性成了没翻开的一页
+    frame.movePanel('properties', 'start')
+    frame.activatePanel('palette')
     await frame.updateComplete
     await frames()
     tour.start()
@@ -347,7 +349,7 @@ describe('新手引导', () => {
       await settle()
     }
     expect(part('title').textContent).toBe('Properties')
-    expect(frame.resolvedLayout.minimized).toEqual([])
+    expect(frame.resolvedLayout.active.start).toBe('properties')
     await frame.updateComplete
     await settle()
     const card = region(frame, 'properties')

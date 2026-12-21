@@ -1,5 +1,5 @@
 // 外框在真实 Chromium 里：区按缺省比例排开，拖动分隔条后区宽跟着变，松手派发 layout-change；
-// 隐藏再显示时保留拖过的大小；中间区始终填满剩下的空间；同一栏堆叠的面板按分隔条等分，不随内容多少分高度。
+// 隐藏再显示时保留拖过的大小；中间区始终填满剩下的空间；中间一列有两个区时按分隔条等分。
 import type { DesignerFrameEventMap, ResolvedDesignerLayout, XhDesignerFrameElement } from '../../src'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createStatusItem, defineDesignerShell, DESIGNER_FRAME_REGIONS } from '../../src'
@@ -144,64 +144,56 @@ describe('<xh-designer-frame>（Chromium）', () => {
     expect(frame.querySelector('[data-region="issues"]')!.getBoundingClientRect().height).toBeCloseTo(before + 60, -1)
   })
 
-  it('同一栏堆叠的两块面板缺省等分，内容多的不挤内容少的；拖动两块之间的分隔条后高度跟着变，松手并进 layout-change', async () => {
+  it('中间一列有两个区时缺省等分；拖动两块之间的分隔条后高度跟着变，松手并进 layout-change', async () => {
     frame.regions = [
       { name: 'toolbar', position: 'top' },
-      { name: 'palette', position: 'start', size: 18 },
       { name: 'canvas', position: 'center' },
-      { name: 'properties', position: 'end', size: 24 },
-      { name: 'minimap', position: 'end' },
+      { name: 'preview', position: 'center' },
     ]
-    frame.querySelector('[slot="properties"], [data-region="properties"] > div')!.replaceChildren(Object.assign(document.createElement('div'), { style: 'height:2000px' }))
-    const minimap = document.createElement('div')
-    minimap.setAttribute('slot', 'minimap')
-    minimap.style.cssText = 'height:40px'
-    frame.append(minimap)
     await frame.updateComplete
     await new Promise(resolve => requestAnimationFrame(resolve))
     const height = (name: string): number => frame.querySelector(`[data-part="region"][data-region="${name}"]`)!.getBoundingClientRect().height
-    const stack = frame.querySelector('[data-part="stack"][data-position="end"]')!.getBoundingClientRect()
-    expect(height('properties')).toBeCloseTo(height('minimap'), -1)
-    expect(height('properties') + height('minimap')).toBeGreaterThan(stack.height - 20)
-    expect(height('minimap')).toBeGreaterThan(200)
+    const stack = frame.querySelector('[data-part="stack"][data-position="center"]')!.getBoundingClientRect()
+    expect(height('canvas')).toBeCloseTo(height('preview'), -1)
+    expect(height('canvas') + height('preview')).toBeGreaterThan(stack.height - 20)
 
     const seen = layouts()
-    const before = { properties: height('properties'), minimap: height('minimap') }
-    const trigger = frame.querySelector('[data-part="stack"][data-position="end"] [data-xh-part="resize-trigger"]')!
+    const before = { canvas: height('canvas'), preview: height('preview') }
+    const trigger = frame.querySelector('[data-part="stack"][data-position="center"] [data-xh-part="resize-trigger"]')!
     await drag(trigger, 0, 80)
-    expect(height('properties')).toBeCloseTo(before.properties + 80, -1)
-    expect(height('minimap')).toBeCloseTo(before.minimap - 80, -1)
+    expect(height('canvas')).toBeCloseTo(before.canvas + 80, -1)
+    expect(height('preview')).toBeCloseTo(before.preview - 80, -1)
     const shares = seen.at(-1)!.sizes.panels!
-    expect(shares.properties! / 100).toBeCloseTo(height('properties') / (height('properties') + height('minimap')), 1)
+    expect(shares.canvas! / 100).toBeCloseTo(height('canvas') / (height('canvas') + height('preview')), 1)
   })
 
-  it('堆叠面板之间的分隔条带名称，可用方向键调高度；回填含过期 id、合计不是 100 的份额时按比例排开', async () => {
+  it('中间各区之间的分隔条带名称，可用方向键调高度；回填含过期 id、合计不是 100 的份额时按比例排开', async () => {
     frame.regions = [
       { name: 'toolbar', position: 'top' },
-      { name: 'canvas', position: 'center' },
-      { name: 'properties', position: 'end', size: 24, label: '属性' },
-      { name: 'minimap', position: 'end' },
+      { name: 'canvas', position: 'center', label: '画布' },
+      { name: 'preview', position: 'center' },
     ]
     frame.translations = { resize: label => `调整「${label}」的大小` }
-    frame.layout = { version: 1, sizes: { panels: { properties: 300, ghost: 40, minimap: 100 } } }
+    frame.layout = { version: 1, sizes: { panels: { canvas: 300, ghost: 40, preview: 100 } } }
     await frame.updateComplete
     await new Promise(resolve => requestAnimationFrame(resolve))
     const height = (name: string): number => frame.querySelector(`[data-part="region"][data-region="${name}"]`)!.getBoundingClientRect().height
-    const total = (): number => height('properties') + height('minimap')
-    expect(height('properties') / total()).toBeCloseTo(0.75, 1)
+    const total = (): number => height('canvas') + height('preview')
+    expect(height('canvas') / total()).toBeCloseTo(0.75, 1)
     expect(frame.querySelector('[data-region="ghost"]')).toBeNull()
 
-    const trigger = frame.querySelector<HTMLElement>('[data-part="stack"][data-position="end"] [data-xh-part="resize-trigger"]')!
-    expect([trigger.getAttribute('role'), trigger.getAttribute('aria-label')]).toEqual(['separator', '调整「属性」的大小'])
+    const trigger = frame.querySelector<HTMLElement>('[data-part="stack"][data-position="center"] [data-xh-part="resize-trigger"]')!
+    expect([trigger.getAttribute('role'), trigger.getAttribute('aria-label')]).toEqual(['separator', '调整「画布」的大小'])
     const seen = layouts()
-    const before = height('properties')
+    const before = height('canvas')
     trigger.focus()
     trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, bubbles: true, cancelable: true }))
     await frame.updateComplete
     await new Promise(resolve => requestAnimationFrame(resolve))
-    expect(height('properties')).toBeCloseTo(before - total() * 0.1, -1)
-    expect(seen.at(-1)!.sizes.panels).toEqual({ properties: expect.closeTo(65, 0), minimap: expect.closeTo(35, 0) })
+    expect(height('canvas')).toBeCloseTo(before - total() * 0.1, -1)
+    expect(seen.at(-1)!.sizes.panels).toEqual({ canvas: expect.closeTo(65, 0), preview: expect.closeTo(35, 0) })
   })
+
   it('尺寸槽给的下限按外框的宽高折成百分比：外框窄时侧栏不小于槽的像素宽；在分隔条上按 Enter 收起，再按一次展开回来', async () => {
     frame.style.width = '800px'
     await new Promise(resolve => requestAnimationFrame(resolve))
@@ -223,7 +215,7 @@ describe('<xh-designer-frame>（Chromium）', () => {
     expect(width('palette')).toBeGreaterThanOrEqual(14 * rem - 1)
   })
 
-  it('给了标题的区画成卡片：承载面的底、描边与圆角，面板头在上、正文滚动；状态栏有内容时占最下一条', async () => {
+  it('一栏画成一张卡片：承载面的底、描边与圆角，选项卡行在上、正文滚动；副标题在选项卡行里、名字右边；状态栏有内容时占最下一条', async () => {
     frame.regions = [
       { name: 'toolbar', position: 'top' },
       { name: 'palette', position: 'start', title: '物料', subtitle: '拖到画布上', help: '点一下放到视口中间' },
@@ -239,12 +231,15 @@ describe('<xh-designer-frame>（Chromium）', () => {
     await new Promise(resolve => setTimeout(resolve))
     await frame.updateComplete
     await new Promise(resolve => requestAnimationFrame(resolve))
-    const card = frame.querySelector<HTMLElement>('[data-part="region"][data-region="palette"]')!
+    const card = frame.querySelector<HTMLElement>('[data-part="dock"][data-dock="start"]')!
     const style = getComputedStyle(card)
     expect([style.borderTopStyle, Number.parseFloat(style.borderTopWidth) > 0, Number.parseFloat(style.borderTopLeftRadius) > 0, style.overflow]).toEqual(['solid', true, true, 'hidden'])
-    const header = card.querySelector<HTMLElement>('[data-part="panel-header"]')!.getBoundingClientRect()
+    const bar = card.querySelector<HTMLElement>('[data-part="tab-bar"]')!.getBoundingClientRect()
     const body = card.querySelector<HTMLElement>('[data-part="panel-body"]')!.getBoundingClientRect()
-    expect(header.bottom).toBeLessThanOrEqual(body.top + 1)
+    expect(bar.bottom).toBeLessThanOrEqual(body.top + 1)
+    const tab = card.querySelector<HTMLElement>('[data-xh-part="list"] > [data-xh-part="trigger"]')!.getBoundingClientRect()
+    const subtitle = card.querySelector<HTMLElement>('[data-part="panel-subtitle"]')!.getBoundingClientRect()
+    expect([subtitle.left >= tab.right, subtitle.top >= bar.top, subtitle.bottom <= bar.bottom]).toEqual([true, true, true])
     expect(getComputedStyle(card.querySelector('[data-part="panel-body"]')!).overflowY).toBe('auto')
     const status = frame.querySelector<HTMLElement>(':scope > [data-part="status"]')!.getBoundingClientRect()
     const frameBox = frame.getBoundingClientRect()
@@ -252,7 +247,7 @@ describe('<xh-designer-frame>（Chromium）', () => {
     expect(zoom.getBoundingClientRect().right).toBeGreaterThan(frameBox.right - 40)
   })
 
-  it('问题列表的 summary 移进面板头的操作区：带计数的开关排在标题右边，零件自己的头部收起', async () => {
+  it('问题列表的 summary 移进选项卡行的操作区：带计数的开关排在选项卡右边，零件自己的头部收起', async () => {
     frame.regions = [
       { name: 'canvas', position: 'center' },
       { name: 'issues', position: 'bottom', title: '问题' },
@@ -269,9 +264,9 @@ describe('<xh-designer-frame>（Chromium）', () => {
     await new Promise(resolve => setTimeout(resolve))
     await issues.updateComplete
     await new Promise(resolve => requestAnimationFrame(resolve))
-    const card = frame.querySelector<HTMLElement>('[data-part="region"][data-region="issues"]')!
-    const header = card.querySelector<HTMLElement>('[data-part="panel-header"]')!.getBoundingClientRect()
-    const title = card.querySelector<HTMLElement>('[data-part="panel-title"]')!.getBoundingClientRect()
+    const card = frame.querySelector<HTMLElement>('[data-part="dock"][data-dock="bottom"]')!
+    const header = card.querySelector<HTMLElement>('[data-part="tab-bar"]')!.getBoundingClientRect()
+    const title = card.querySelector<HTMLElement>('[data-xh-part="list"] > [data-xh-part="trigger"]')!.getBoundingClientRect()
     const box = summary.getBoundingClientRect()
     expect([box.width > 0, box.top >= header.top - 1, box.bottom <= header.bottom + 1, box.left >= title.right]).toEqual([true, true, true, true])
     expect(summary.textContent).toContain('1')
@@ -414,7 +409,7 @@ describe('<xh-designer-frame>（Chromium）', () => {
 })
 
 describe('<xh-designer-frame> 只换了一块区的副标题（Chromium）', () => {
-  it('只改那张卡片：书写方向只读一次，分隔条的文案不重设，菜单栏正中一段不重量', async () => {
+  it('只改那块面板：书写方向只读一次，分隔条的文案不重设，菜单栏正中一段不重量', async () => {
     const regions = (subtitle: string): typeof DESIGNER_FRAME_REGIONS => DESIGNER_FRAME_REGIONS.map((region) => {
       if (region.name === 'properties')
         return { ...region, title: 'Properties', subtitle }
@@ -451,6 +446,6 @@ describe('<xh-designer-frame> 只换了一块区的副标题（Chromium）', () 
     expect(splitters.length).toBeGreaterThan(0)
     expect(splitters.map(splitter => splitter.translations)).toEqual(before)
     expect(splitters.every((splitter, index) => splitter.translations === before[index])).toBe(true)
-    expect(frame.querySelector('[data-region="properties"] [data-part="panel-subtitle"]')!.textContent).toBe('Node B')
+    expect(frame.querySelector('[data-part="tab-tools"][data-panel="properties"] > [data-part="panel-subtitle"]')!.textContent).toBe('Node B')
   })
 })

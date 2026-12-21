@@ -83,7 +83,7 @@ export class XhDesignerHistoryElement extends XhReactiveElement {
   declare snapshot: HistorySnapshot | undefined
   /** 只读：能浏览，不能跳转，清空钮禁用。 */
   declare readonly?: boolean
-  /** 放进外框的卡片时写上：不画自己的标题与清空钮，标题由外框的面板头显示，仍给列表命名。 */
+  /** 放进外框的面板时写上：不画自己的标题与清空钮，标题由外框的选项卡显示，仍给列表命名。 */
   declare headless?: boolean
   /** 读屏播报：从这里选一行、跳转完成后礼貌级地读一句；不给就不播。 */
   declare announce: ((message: string) => void) | undefined

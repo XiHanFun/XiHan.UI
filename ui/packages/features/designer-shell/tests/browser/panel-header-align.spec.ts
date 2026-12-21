@@ -1,5 +1,5 @@
-// 面板头在真实 Chromium 里：标题第一行与同一排的钮（帮助、收起、更多、关闭，操作区的内容）中线对齐，副标题在下面一行；
-// 收成标题条、操作区另起一行时照样对齐；浮出的小窗标题栏里标题与停靠、收拢、关闭钮对齐，正文顶上的面板头副标题与操作区对齐。
+// 选项卡行在真实 Chromium 里：选项卡的字与同一排的副标题、操作区的内容、帮助、收起、更多钮中线对齐；
+// 下栏收成一行、操作区另起一行时照样对齐；浮出的小窗标题栏里标题与停靠、收拢、关闭钮对齐，正文上面一行的副标题与操作区对齐。
 // 有层（@xihan-ui/styles 配 style.css）与无层（index.unlayered.css 配 style.unlayered.css）两种搭配分别装进 iframe 量。
 import type { XhDesignerFrameElement } from '../../src'
 import shellUnlayeredUrl from '@xihan-ui/designer-shell/style.unlayered.css?url'
@@ -29,7 +29,7 @@ async function nextFrames(count = 2): Promise<void> {
     await new Promise(resolve => requestAnimationFrame(resolve))
 }
 
-/** 操作区里的一样作者内容：比面板头的钮矮一档。 */
+/** 操作区里的一样作者内容：比选项卡行里的钮矮一档。 */
 function action(region: string, width: number): HTMLElement {
   const element = document.createElement('button')
   element.slot = `${region}-actions`
@@ -42,24 +42,24 @@ beforeAll(async () => {
   frame = document.createElement('xh-designer-frame')
   frame.style.cssText = 'position:absolute;left:0;top:0;width:1200px;height:760px'
   frame.regions = [
-    { name: 'palette', position: 'start', title: 'Palette', subtitle: 'Drag onto the canvas', help: 'Drop at the center', closable: true, minimizable: true },
-    { name: 'layers', position: 'start', title: 'Layers', help: 'Layer order', closable: true, minimizable: true },
+    { name: 'palette', position: 'start', title: 'Palette', subtitle: 'Drag onto the canvas', help: 'Drop at the center' },
     { name: 'canvas', position: 'center' },
-    { name: 'properties', position: 'end', title: 'Properties', help: 'Selected node', closable: true, minimizable: true },
-    { name: 'outline', position: 'end', title: 'Outline', help: 'Document tree', closable: true, minimizable: true },
-    { name: 'history', position: 'end', title: 'History', subtitle: 'Undo steps', help: 'Go back', closable: true, minimizable: true, floatable: true },
+    { name: 'properties', position: 'end', title: 'Properties', help: 'Selected node' },
+    { name: 'outline', position: 'end', title: 'Outline', help: 'Document tree' },
+    { name: 'issues', position: 'bottom', title: 'Issues', subtitle: '2 errors', help: 'Problems' },
+    { name: 'history', position: 'start', title: 'History', subtitle: 'Undo steps', help: 'Go back' },
   ]
-  for (const name of ['palette', 'layers', 'properties', 'outline', 'history']) {
+  for (const name of ['palette', 'properties', 'outline', 'issues', 'history']) {
     const content = document.createElement('div')
     content.slot = name
     content.textContent = name
     frame.append(content)
   }
-  frame.append(action('layers', 160), action('properties', 48), action('history', 48), document.createElement('div'))
+  frame.append(action('palette', 48), action('properties', 260), action('issues', 48), action('history', 48), document.createElement('div'))
   document.body.prepend(frame)
   await frame.updateComplete
   await nextFrames()
-  frame.setPanelMinimized('outline', true)
+  frame.setPanelMinimized('issues', true)
   frame.floatPanel('history', { x: 420, y: 160, width: 300, height: 220 })
   await frame.updateComplete
   await nextFrames(4)
@@ -134,54 +134,66 @@ function misaligned(text: Element, controls: readonly Element[]): string[] {
     .map(control => `${nameOf(control)}: ${(middle(control) - line).toFixed(2)}px`)
 }
 
+/** 一栏的选项卡行。 */
+function barOf(doc: Document, dock: string): Element {
+  return doc.querySelector(`[data-part="dock"][data-dock="${dock}"] [data-part="tab-bar"]`)!
+}
+
+/** 一块面板的选项卡上的字。 */
+function labelOf(doc: Document, region: string): Element {
+  return doc.querySelector(`[data-part="dock"] [data-xh-part="list"] > [data-xh-part="trigger"][value="${region}"] > [data-part="tab-label"]`)!
+}
+
+/** 一块面板的操作钮。 */
+function toolsOf(doc: Document, region: string): Element {
+  return doc.querySelector(`[data-part="tab-tools"][data-panel="${region}"]`)!
+}
+
+/** 正文上面一行。 */
 function header(doc: Document, region: string): Element {
   return doc.querySelector(`[data-part="region"][data-region="${region}"] > [data-part="panel-header"]`)!
 }
 
-/** 面板头上和标题同一排的钮：帮助、收起、更多与关闭；操作区没有另起一行时还有操作区里的内容。 */
+/** 一排里看得见的钮与操作区里的内容。 */
 function rowControls(row: Element): Element[] {
-  const buttons = Array.from(row.querySelectorAll(':scope > button, :scope > [data-part="panel-help-tip"] > button'))
-  const actions = row.hasAttribute('data-wrapped') ? [] : Array.from(row.querySelectorAll(':scope > [data-part="panel-actions"] > *'))
-  return [...buttons, ...actions].filter(visible)
+  return Array.from(row.querySelectorAll(':scope > button, :scope > [data-part="panel-help-tip"] > button, :scope > [data-part="panel-actions"] > *')).filter(visible)
 }
 
-describe.each(Object.keys(SHEETS) as (keyof typeof SHEETS)[])('面板头的标题与钮中线对齐（%s）', (kind) => {
+describe.each(Object.keys(SHEETS) as (keyof typeof SHEETS)[])('选项卡行里的字与钮中线对齐（%s）', (kind) => {
   let doc: Document
 
   beforeAll(async () => {
     doc = await stage(SHEETS[kind])
   })
 
-  it('有副标题：标题第一行与钮对齐，副标题在下面一行', () => {
-    const row = header(doc, 'palette')
-    const title = row.querySelector('[data-part="panel-title"]')!
-    const subtitle = row.querySelector('[data-part="panel-subtitle"]')!
-    expect(misaligned(title, rowControls(row))).toEqual([])
-    expect(subtitle.getBoundingClientRect().top).toBeGreaterThanOrEqual(title.getBoundingClientRect().bottom - 0.5)
+  it('选项卡的字与副标题、操作区的内容、帮助和更多钮对齐，都排在选项卡行里', () => {
+    const label = labelOf(doc, 'palette')
+    const tools = toolsOf(doc, 'palette')
+    const subtitle = tools.querySelector('[data-part="panel-subtitle"]')!
+    const controls = rowControls(tools)
+    expect(controls.map(nameOf)).toEqual(expect.arrayContaining(['trigger', 'panel-menu-trigger', 'palette']))
+    expect(misaligned(label, controls)).toEqual([])
+    expect(Math.abs(firstLine(subtitle) - firstLine(label))).toBeLessThanOrEqual(0.5)
+    const bar = barOf(doc, 'start').getBoundingClientRect()
+    expect(controls.every(control => control.getBoundingClientRect().top >= bar.top - 0.5 && control.getBoundingClientRect().bottom <= bar.bottom + 0.5)).toBe(true)
   })
 
-  it('没有副标题：标题与钮、操作区里的内容对齐', () => {
+  it('下栏收成一行：选项卡的字与展开、更多钮对齐', () => {
+    expect(barOf(doc, 'bottom').closest('[data-part="dock"]')!.hasAttribute('data-folded')).toBe(true)
+    const controls = rowControls(toolsOf(doc, 'issues'))
+    expect(controls.map(nameOf)).toEqual(expect.arrayContaining(['panel-minimize', 'panel-menu-trigger']))
+    expect(misaligned(labelOf(doc, 'issues'), controls)).toEqual([])
+  })
+
+  it('操作区另起一行：选项卡的字仍与行里的钮对齐，操作区在选项卡行下面', () => {
     const row = header(doc, 'properties')
-    expect(row.querySelector('[data-part="panel-actions"] > button')!.checkVisibility()).toBe(true)
-    expect(misaligned(row.querySelector('[data-part="panel-title"]')!, rowControls(row))).toEqual([])
-  })
-
-  it('收成标题条：标题与展开、更多、关闭钮对齐', () => {
-    const row = header(doc, 'outline')
-    expect(row.parentElement!.hasAttribute('data-minimized')).toBe(true)
-    expect(misaligned(row.querySelector('[data-part="panel-title"]')!, rowControls(row))).toEqual([])
-  })
-
-  it('操作区另起一行：标题仍与面板头的钮对齐，操作区在钮的下面', () => {
-    const row = header(doc, 'layers')
     expect(row.hasAttribute('data-wrapped')).toBe(true)
-    const buttons = rowControls(row)
-    expect(misaligned(row.querySelector('[data-part="panel-title"]')!, buttons)).toEqual([])
+    expect(misaligned(labelOf(doc, 'properties'), rowControls(toolsOf(doc, 'properties')))).toEqual([])
     const actions = row.querySelector('[data-part="panel-actions"]')!
-    expect(actions.getBoundingClientRect().top).toBeGreaterThanOrEqual(Math.max(...buttons.map(button => button.getBoundingClientRect().bottom)) - 0.5)
+    expect(actions.getBoundingClientRect().top).toBeGreaterThanOrEqual(barOf(doc, 'end').getBoundingClientRect().bottom - 0.5)
   })
 
-  it('浮出窗口：小窗标题栏的标题与帮助、停靠、收拢、关闭钮对齐；正文顶上的副标题与操作区对齐', () => {
+  it('浮出窗口：小窗标题栏的标题与帮助、停靠、收拢、关闭钮对齐；正文上面的副标题与操作区对齐', () => {
     const float = doc.querySelector('xh-floating-panel[data-region="history"]')!
     const bar = float.querySelector('[data-scope="floating-panel"][data-part="header"]')!
     const controls = Array.from(bar.querySelectorAll(':scope > button, :scope > [data-part="panel-help-tip"] > button'))

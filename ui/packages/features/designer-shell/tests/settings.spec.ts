@@ -77,7 +77,7 @@ function row(key: string): HTMLElement {
 }
 
 function triggers(): string[] {
-  return [...document.querySelectorAll('xh-tabs [data-xh-part="list"] > button')].map(node => node.textContent ?? '')
+  return [...document.querySelectorAll('xh-tabs:not([data-scope="designer-frame"]) [data-xh-part="list"] > button')].map(node => node.textContent ?? '')
 }
 
 describe('设置模型', () => {
@@ -565,7 +565,8 @@ describe('<xh-designer-settings> 的「布局」页', () => {
     expect(control<SelectHost>('properties', 'panel-dock').value).toEqual(['end'])
     expect([control('minimap', 'panel-dock').hidden, control('minimap', 'panel-overlay').hidden, control('minimap', 'panel-overlay').textContent]).toEqual([true, false, english.layoutDocks.overlay])
     expect([control('minimap', 'panel-move-up').hidden, control('minimap', 'panel-minimized').hidden]).toEqual([true, true])
-    expect(control<SwitchHost>('issues', 'panel-minimized').disabled).toBe(true)
+    // 停在左右两栏的没有收起，下栏的不允许收起时开关不可用
+    expect([control('palette', 'panel-minimized').hidden, control('issues', 'panel-minimized').hidden, control<SwitchHost>('issues', 'panel-minimized').disabled]).toEqual([true, false, true])
   })
 
   it('显示开关、位置、上下移与收起改的是外框的布局：外框派发 layout-change，表跟着变', async () => {
@@ -585,11 +586,11 @@ describe('<xh-designer-settings> 的「布局」页', () => {
     expect(seen.at(-1)!.layout.docks.start).toEqual(['properties', 'palette'])
     expect(Array.from(document.querySelectorAll('[data-part="panel-row"][data-panel]'), node => node.getAttribute('data-panel')).slice(0, 2)).toEqual(['properties', 'palette'])
 
-    emit(control('properties', 'panel-minimized'), 'checked-change', { checked: true })
-    expect([seen.at(-1)!.reason, seen.at(-1)!.layout.minimized]).toEqual(['minimize', ['properties']])
-
     emit(control('palette', 'panel-dock'), 'value-change', { value: ['float'] })
     expect([seen.at(-1)!.reason, Object.keys(seen.at(-1)!.layout.floating)]).toEqual(['float', ['palette']])
+    // 浮出的小窗能收起
+    emit(control('palette', 'panel-minimized'), 'checked-change', { checked: true })
+    expect([control('palette', 'panel-minimized').hidden, seen.at(-1)!.reason, seen.at(-1)!.layout.minimized]).toEqual([false, 'minimize', ['palette']])
     expect(control<SelectHost>('palette', 'panel-dock').value).toEqual(['float'])
     expect(control<SwitchHost>('palette', 'panel-move-up').disabled).toBe(true)
     emit(control('palette', 'panel-dock'), 'value-change', { value: ['start'] })

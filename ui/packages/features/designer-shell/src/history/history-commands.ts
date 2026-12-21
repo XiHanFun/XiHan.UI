@@ -51,7 +51,7 @@ export interface DesignerHistoryCommandsOptions<Ctx> {
 
 /**
  * 建撤销、重做与清空历史三条命令。撤销 Mod+Z、重做 Mod+Shift+Z（另认 Ctrl+Y），两条缺省放在工具栏上，
- * 全名写「撤销：<说明>」，按钮上看得见的短文字仍是「撤销」；清空历史不上工具栏，由面板头或 commandLayout 放置。
+ * 全名写「撤销：<说明>」，按钮上看得见的短文字仍是「撤销」；清空历史不上工具栏，由面板的操作区或 commandLayout 放置。
  */
 export function designerHistoryCommands<Ctx>(options: DesignerHistoryCommandsOptions<Ctx>): DesignerCommand<Ctx>[] {
   const { history, icons } = options

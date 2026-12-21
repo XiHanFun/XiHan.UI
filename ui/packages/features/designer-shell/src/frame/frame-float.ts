@@ -32,7 +32,7 @@ export interface FrameFloat {
 /** 浮出的小窗缺省大小（像素），不超过外框的八成。 */
 const FLOAT_WIDTH = 320
 const FLOAT_HEIGHT = 360
-/** 浮出时缺省大小的下限：停靠时卡片很小也要看得到内容。 */
+/** 浮出时大小的下限：所在的一栏很小也要看得到内容。 */
 const FLOAT_MIN_WIDTH = 280
 const FLOAT_MIN_HEIGHT = 240
 /** 小窗用键盘挪动、改尺之后多久派发一次 layout-change（毫秒）；拖标题栏挪的松手即派发。 */
@@ -141,14 +141,22 @@ export function clampFloat(frame: HTMLElement, rect: DesignerLayoutRect): Design
   return { x: Math.round(clamp(rect.x, 0, box.width - width)), y: Math.round(clamp(rect.y, 0, box.height - height)), width: Math.round(width), height: Math.round(height) }
 }
 
-/** 浮出时缺省的小窗：卡片此刻的大小（不超过外框八成），放在中间一行的中央。cardElement 是那张卡片，bodyElement 是中间一行。 */
-export function defaultFloatRect(frame: HTMLElement, cardElement: HTMLElement | undefined, bodyElement: HTMLElement | undefined): DesignerLayoutRect {
+/** 浮出时小窗的大小：取它所在一栏此刻的大小，不小于看得到内容的下限，不超过外框八成；dockElement 量不出时取缺省大小。 */
+export function floatSize(frame: HTMLElement, dockElement: HTMLElement | undefined): { readonly width: number, readonly height: number } {
   const box = frame.getBoundingClientRect()
-  const card = cardElement?.getBoundingClientRect()
+  const dock = dockElement?.getBoundingClientRect()
   const maxWidth = box.width > 0 ? box.width * 0.8 : FLOAT_WIDTH
   const maxHeight = box.height > 0 ? box.height * 0.8 : FLOAT_HEIGHT
-  const width = Math.min(Math.max(card && card.width > 0 ? card.width : FLOAT_WIDTH, FLOAT_MIN_WIDTH), maxWidth)
-  const height = Math.min(Math.max(card && card.height > 0 ? card.height : FLOAT_HEIGHT, FLOAT_MIN_HEIGHT), maxHeight)
+  return {
+    width: Math.min(Math.max(dock && dock.width > 0 ? dock.width : FLOAT_WIDTH, FLOAT_MIN_WIDTH), maxWidth),
+    height: Math.min(Math.max(dock && dock.height > 0 ? dock.height : FLOAT_HEIGHT, FLOAT_MIN_HEIGHT), maxHeight),
+  }
+}
+
+/** 浮出时缺省的小窗：大小见 floatSize，放在中间一行 bodyElement 的中央。 */
+export function defaultFloatRect(frame: HTMLElement, dockElement: HTMLElement | undefined, bodyElement: HTMLElement | undefined): DesignerLayoutRect {
+  const box = frame.getBoundingClientRect()
+  const { width, height } = floatSize(frame, dockElement)
   const body = bodyElement?.getBoundingClientRect()
   const x = body && body.width > 0 ? body.left - box.left + (body.width - width) / 2 : 0
   const y = body && body.height > 0 ? body.top - box.top + (body.height - height) / 2 : 0

@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 设置对话框「布局」页的面板表：逐块面板一行，列出显示、位置、顺序与收起，改的是外框的布局（外框派发 layout-change，
+// 设置对话框「布局」页的面板表：逐块面板一行，列出显示、位置、在选项卡里的先后与收起，改的是外框的布局（外框派发 layout-change，
 // 设计器照常写进设置）。表下一颗「恢复默认布局」。画布浮动件只能显隐；锁定的面板与整页只读时控件都不可用。
 
 import type { DesignerPanelEntry, XhDesignerFrameElement } from '../frame/frame-element'
@@ -68,7 +68,7 @@ function switchControl(doc: Document, part: string, onChange: (checked: boolean)
   return element
 }
 
-/** 上移、下移的图形钮，点击交给 onClick。 */
+/** 前移、后移的图形钮（表里先后从上往下排，字形取上下），点击交给 onClick。 */
 function moveButton(doc: Document, direction: 'up' | 'down', onClick: () => void): ButtonElement {
   const element: ButtonElement = createAuthoredElement(doc, 'xh-button', { 'variant': 'ghost', 'size': 'sm', 'icon-only': true, 'data-scope': SCOPE, 'data-part': `panel-move-${direction}` }, [
     createAuthoredElement(doc, 'button', { 'data-xh-part': 'root', 'type': 'button' }, [
@@ -104,7 +104,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
   }
   reset.addEventListener('click', () => act(target => target.resetLayout()))
 
-  // 建一个面板的行：图标与名字、显示开关、位置下拉、上移下移钮与最小化开关；改动都经 act 写到外框
+  // 建一个面板的行：图标与名字、显示开关、位置下拉、前移后移钮与收起开关；改动都经 act 写到外框
   const createRow = (name: string): PanelRow => {
     const icon = createAuthoredElement(doc, 'xh-icon', { 'data-scope': SCOPE, 'data-part': 'panel-icon', 'aria-hidden': 'true' }) as PanelRow['icon']
     const label = createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'panel-label' })
@@ -153,7 +153,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
       })
     })
     const overlay = createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'panel-overlay' })
-    // 在所在停靠位里上移（-1）或下移（+1）一格
+    // 在所在那一栏的选项卡里前移（-1）或后移（+1）一位
     const step = (delta: number): void => act((target) => {
       const entry = target.panelEntries().find(item => item.name === name)
       // 没有停靠位（浮动在画布上）：不能换序
@@ -173,7 +173,7 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
     return { element: row, icon, label, visible, place, placeTexts, placeItems, overlay, up, down, minimized }
   }
 
-  // 刷新一行：图标、名字、显示开关、位置下拉与可选位置、上移下移与最小化开关的可用状态；只读或面板被锁定时都不可改
+  // 刷新一行：图标、名字、显示开关、位置下拉与可选位置、前移后移与收起开关的可用状态；只读或面板被锁定时都不可改
   const paintRow = (row: PanelRow, entry: DesignerPanelEntry, siblings: readonly string[], t: DesignerSettingsTranslations, readonly: boolean, rtl: boolean): void => {
     const locked = readonly || entry.locked
     const hidden = frame()?.resolvedLayout.hidden.includes(entry.name) ?? false
@@ -211,7 +211,8 @@ export function createPanelLayoutEditor(doc: Document, frame: () => DesignerSett
     row.minimized.setAttribute('aria-label', t.layoutMinimized(entry.label))
     row.minimized.checked = entry.minimized
     row.minimized.disabled = locked || !entry.minimizable
-    row.minimized.hidden = !docked
+    // 停在左右两栏的没有收起
+    row.minimized.hidden = entry.dock !== 'bottom' && !entry.floating
   }
 
   // 重铺整张表：列头与重置钮的文案，摘掉已不在的行，缺的行新建并按布局先后排好；焦点所在的钮尽量留在原处

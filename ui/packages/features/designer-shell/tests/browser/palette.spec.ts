@@ -125,7 +125,7 @@ describe('物料面板带下级的一组（Chromium）', () => {
     expect(getComputedStyle(row(palette, 'items.qty')).cursor).not.toBe('grab')
   })
 
-  it('放进外框的区里（headless）：区是唯一的同名地标，axe 没有违规', async () => {
+  it('放进外框的区里（headless）：选项卡的页面由选项卡取名，里面没有另一个同名地标，axe 没有违规', async () => {
     const frame = document.createElement('xh-designer-frame')
     frame.style.cssText = 'width:900px;height:480px'
     frame.regions = [{ name: 'palette', position: 'start', title: 'Elements' }, { name: 'canvas', position: 'center' }]
@@ -137,8 +137,11 @@ describe('物料面板带下级的一组（Chromium）', () => {
     fixture.append(frame)
     await frame.updateComplete
     await palette.updateComplete
-    expect(frame.querySelectorAll('[role="region"]')).toHaveLength(1)
-    await expectNoAxeViolations(frame.querySelector<HTMLElement>('[data-region="palette"]')!)
+    const pages = frame.querySelectorAll('[role="tabpanel"]')
+    const tab = frame.querySelector('[role="tab"]')!
+    expect([pages.length, pages[0]!.getAttribute('aria-labelledby'), tab.textContent]).toEqual([1, tab.id, 'Elements'])
+    expect(frame.querySelectorAll('[role="region"]')).toHaveLength(0)
+    await expectNoAxeViolations(frame.querySelector<HTMLElement>('[data-part="dock"]')!)
   })
 
   it('收起的分支箭头指向行尾、展开的朝下：箭头只转一次', async () => {

@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 面板头命令条交给外框的读口：放不下的命令由外框列进面板头的「更多」菜单。
+// 面板的命令条交给外框的读口：放不下的命令由外框列进面板的「更多」菜单。
 
 /** 一条收起来的命令。 */
 export interface OverflowedCommand {
@@ -25,7 +25,7 @@ export function linkPanelActionsOverflow(element: Element, overflow: PanelAction
   LINKS.set(element, overflow)
 }
 
-/** 外框面板头操作区里一个元素的读口；不是面板头命令条时为 undefined。 */
+/** 面板操作区里一个元素的读口；不是命令条时为 undefined。 */
 export function panelActionsOverflow(element: Element): PanelActionsOverflow | undefined {
   return LINKS.get(element)
 }

@@ -5,7 +5,7 @@
 
 // <xh-designer-issues>：问题列表。列出设计器换好文字的结构问题，按严重程度排列、按对象分组或按传入顺序；头部的
 // 错误、警告开关带计数，过滤状态保留。方向键在条目间移动，回车或点击派发 issue-activate，悬停派发 issue-hover。
-// 这组开关是 summary：宿主可以把它移到外框面板头的操作区，零件照样更新它，不再收回。
+// 这组开关是 summary：宿主可以把它移到外框里面板的操作区，零件照样更新它，不再收回。
 
 import type { IssueSeverity, SchemaIssue } from '@xihan-ui/designer-kit/schema'
 import type { PropertyValues } from '@xihan-ui/web-components/authoring'
@@ -124,7 +124,7 @@ export class XhDesignerIssuesElement extends XhReactiveElement {
   declare activate: 'target' | 'path' | undefined
   /** 只读。问题列表没有修改类操作，只读时照常浏览与定位。 */
   declare readonly?: boolean
-  /** 放进外框的卡片时写上：不画自己的标题，标题由外框的面板头显示，仍作正文的可访问名。 */
+  /** 放进外框的面板时写上：不画自己的标题，标题由外框的选项卡显示，仍作正文的可访问名。 */
   declare headless?: boolean
   /** 元素自己的文案，压在全局配置之上。 */
   declare translations: Partial<DesignerIssuesTranslations> | undefined
@@ -148,7 +148,7 @@ export class XhDesignerIssuesElement extends XhReactiveElement {
   }
 
   /**
-   * 严重程度的开关，各带这一级问题的计数。缺省在零件自己的头部；放进外框的卡片时，宿主可以把它移到面板头的操作区
+   * 严重程度的开关，各带这一级问题的计数。缺省在零件自己的头部；放进外框的面板时，宿主可以把它移到面板的操作区
    * （写上 slot="<区名>-actions" 交给外框），零件照样更新计数与开关状态，不再把它收回头部。
    */
   get summary(): HTMLElement {

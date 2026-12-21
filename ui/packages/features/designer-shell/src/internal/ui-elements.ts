@@ -96,8 +96,9 @@ export function defineHistoryElements(): void {
   defineXhElement('xh-button', XhButtonElement)
 }
 
-/** 外框的分隔条、面板头的帮助与「更多」菜单、窄屏抽屉与浮出的小窗用到的元素。 */
+/** 外框的分隔条、三栏的选项卡、面板的帮助与「更多」菜单、窄屏抽屉与浮出的小窗用到的元素。 */
 export function defineFrameElements(): void {
+  defineXhElement('xh-tabs', XhTabsElement)
   defineXhElement('xh-splitter', XhSplitterElement)
   defineXhElement('xh-drawer', XhDrawerElement)
   defineXhElement('xh-tooltip', XhTooltipElement)

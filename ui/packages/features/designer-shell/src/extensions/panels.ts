@@ -4,7 +4,7 @@
  */
 
 // 扩展的面板：登记到外框的命名区，在内置区之后追加，按扩展顺序创建、更新与撤掉。
-// 面板头操作区里的命令按命令表铺成一小条只显示图标的工具栏，放进 slot="<面板 id>-actions"。
+// 面板操作区里的命令按命令表铺成一小条只显示图标的工具栏，放进 slot="<面板 id>-actions"。
 
 import type { DesignerExtensionBase } from '@xihan-ui/designer-kit'
 import type { PropertyEditor } from '@xihan-ui/designer-kit/properties'
@@ -35,7 +35,7 @@ export interface DesignerPanel<Ctx = unknown> {
   readonly region: DesignerFrameRegion
   /** 面板装上时调用，建出面板实例；同一个面板对象只建一次。 */
   readonly create: (context: Ctx) => DesignerPanelInstance<Ctx>
-  /** 面板头操作区里的命令（命令 id），按命令表铺成只显示图标的一小条工具栏；给函数时每轮刷新现取。 */
+  /** 面板操作区里的命令（命令 id），翻开这一页时排在选项卡行的行尾，按命令表铺成只显示图标的一小条工具栏；给函数时每轮刷新现取。 */
   readonly headerCommands?: readonly string[] | ((context: Ctx) => readonly string[])
 }
 
@@ -62,7 +62,7 @@ export interface DesignerPanelHost<Ctx> {
    * 否则外框的区改成内置区加上各面板的区，新面板创建后以 slot 交给外框，去掉的面板撤掉。
    */
   assign: (extensions: readonly Pick<DesignerShellExtension<Ctx>, 'id' | 'panels'>[], context: Ctx) => void
-  /** 设计器状态变化后刷新各面板与它们面板头里的命令。 */
+  /** 设计器状态变化后刷新各面板与它们操作区里的命令。 */
   update: (context: Ctx) => void
   /** 撤掉全部面板，外框回到内置区。 */
   dispose: () => void
@@ -71,13 +71,13 @@ export interface DesignerPanelHost<Ctx> {
 export interface DesignerPanelHostOptions<Ctx = unknown> {
   /** 内置区，缺省为 DESIGNER_FRAME_REGIONS。 */
   readonly regions?: readonly DesignerFrameRegion[]
-  /** 设计器此刻的命令表；面板登记了 headerCommands 时按它铺面板头的命令。 */
+  /** 设计器此刻的命令表；面板登记了 headerCommands 时按它铺操作区的命令。 */
   readonly commands?: (context: Ctx) => DesignerCommandTable<Ctx>
-  /** 面板头命令条的无障碍名称，入参是面板标题。 */
+  /** 面板命令条的无障碍名称，入参是面板标题。 */
   readonly actionsLabel?: (context: Ctx, title: string) => string
 }
 
-/** 面板头操作区里的一小条命令：只显示图标，放进 slot="<面板 id>-actions"。 */
+/** 面板操作区里的一小条命令：只显示图标，放进 slot="<面板 id>-actions"。 */
 export interface DesignerPanelActions<Ctx> {
   /** 放进外框的元素，已写好 slot。 */
   readonly element: HTMLElement
@@ -86,7 +86,7 @@ export interface DesignerPanelActions<Ctx> {
 }
 
 /**
- * 建一条面板头命令条：内置面板（物料、属性、问题这类不是扩展登记的面板）由各款自己建好，放进外框；
+ * 建一条面板的命令条：内置面板（物料、属性、问题这类不是扩展登记的面板）由各款自己建好，放进外框；
  * 扩展登记的面板给 headerCommands，由面板宿主建。没有命令时整条藏起，里面的 <xh-toolbar> 拿掉，有了命令再放回。
  */
 export function createPanelActions<Ctx>(doc: Document, panel: string): DesignerPanelActions<Ctx> {
@@ -98,7 +98,7 @@ export function createPanelActions<Ctx>(doc: Document, panel: string): DesignerP
   bar.element.hidden = true
   return {
     element: bar.element,
-    // 刷新面板头的命令条：只显示命令表里有的命令；一个都没有就藏起整条、关掉它开着的弹层、拿掉工具栏，有了再放回
+    // 刷新面板的命令条：只显示命令表里有的命令；一个都没有就藏起整条、关掉它开着的弹层、拿掉工具栏，有了再放回
     update: (ids, commands, context, label) => {
       const shown = ids.filter(id => commands.has(id))
       bar.element.hidden = shown.length === 0
@@ -121,7 +121,7 @@ export function createPanelHost<Ctx>(frame: XhDesignerFrameElement, options: Des
   const builtins = options.regions ?? DESIGNER_FRAME_REGIONS
   const mounted = new Map<DesignerPanel<Ctx>, DesignerPanelInstance<Ctx>>()
   const actions = new Map<DesignerPanel<Ctx>, DesignerPanelActions<Ctx>>()
-  // 画面板头的命令条：面板没声明 headerCommands 或宿主没给命令表就不画；命令 id 可以是函数，随上下文算
+  // 画面板的命令条：面板没声明 headerCommands 或宿主没给命令表就不画；命令 id 可以是函数，随上下文算
   const paintActions = (panel: DesignerPanel<Ctx>, context: Ctx): void => {
     // 面板没有头命令，或宿主没提供命令表
     if (panel.headerCommands === undefined || options.commands === undefined)

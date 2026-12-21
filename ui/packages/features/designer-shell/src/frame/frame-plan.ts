@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 外框的排版：这一轮各位置显示哪些区、画布浮动件落在哪个角，栏与堆叠面板的大小换算，以及分隔条的结构。
+// 外框的排版：这一轮各位置显示哪些区、三栏各翻开哪一页、画布浮动件落在哪个角，栏的大小换算，以及分隔条的结构。
 
 import type { XhSplitterElement } from '@xihan-ui/web-components/define'
 import type { Parts, RegionParts } from './frame-parts'
@@ -11,9 +11,9 @@ import type { DesignerLayoutDock, DesignerLayoutPolicy, ResolvedDesignerLayout }
 import type { DesignerFramePosition, DesignerFrameRegion } from './types'
 import { createAuthoredElement } from '@xihan-ui/web-components/authoring'
 import { SCOPE } from './frame-parts'
-import { DESIGNER_LAYOUT_DOCKS } from './layout'
+import { DESIGNER_LAYOUT_DOCKS, designerDockPage } from './layout'
 
-/** 一条分隔条调整的是什么：一栏里某个区的高度（区名），或左右两栏、下栏的整栏大小。 */
+/** 一条分隔条调整的是什么：画布一列里某个中间区的高度（区名），或左右两栏、下栏的整栏大小。 */
 export type FrameSplitterTarget = string | { readonly column: 'start' | 'end' | 'bottom' }
 
 /** 外框搭的一条分隔条：各分隔条按顺序调整的对象。 */
@@ -24,7 +24,7 @@ export interface FrameSplitter {
   names?: string
 }
 
-/** 分隔条里的一块面板：collapsed 的建出来就收着；fixed 的大小钉死（收成标题条的面板）。 */
+/** 分隔条里的一块面板：collapsed 的建出来就收着；fixed 的大小钉死（收成一行的下栏）。 */
 export interface FramePanel {
   readonly node: HTMLElement
   readonly id: string
@@ -48,28 +48,29 @@ export const MIN_SIZE_EPSILON = 0.5
 /** 分隔条报来的大小不超过它就算在分隔条上收起了（百分比）。 */
 export const COLLAPSED_SIZE = 0.01
 
-/** 一轮排版：各位置此刻显示的区。 */
+/** 一轮排版：各位置此刻显示的区，docks 是三栏里的各页，pages 是三栏各翻开哪一页。 */
 export interface Plan {
   readonly menubar: readonly DesignerFrameRegion[]
   readonly top: readonly DesignerFrameRegion[]
   readonly center: readonly DesignerFrameRegion[]
   readonly status: readonly DesignerFrameRegion[]
   readonly docks: Readonly<Record<DesignerLayoutDock, readonly DesignerFrameRegion[]>>
+  readonly pages: Readonly<Record<DesignerLayoutDock, string | undefined>>
   readonly overlays: readonly DesignerFrameRegion[]
   readonly floating: readonly DesignerFrameRegion[]
 }
 
-/** 收成标题条的一张卡片占的高度：边框盒加上下外边距；量不出来时为 0。 */
-export function foldedCardHeight(card: HTMLElement): number {
-  const height = card.offsetHeight
+/** 收成一行的一栏占的高度：边框盒加上下外边距；量不出来时为 0。 */
+export function foldedDockHeight(dock: HTMLElement): number {
+  const height = dock.offsetHeight
   // 没有高度（没渲染或被隐藏）：量不出，按 0 算
   if (height <= 0)
     return 0
-  const style = card.ownerDocument.defaultView?.getComputedStyle(card)
+  const style = dock.ownerDocument.defaultView?.getComputedStyle(dock)
   return height + (Number.parseFloat(style?.marginBlockStart ?? '') || 0) + (Number.parseFloat(style?.marginBlockEnd ?? '') || 0)
 }
 
-/** 堆叠面板的下限：缺省 10%，面板多到放不下时取等分。 */
+/** 上下排开的中间区的下限：缺省 10%，多到放不下时取等分。 */
 export function stackMinSize(count: number): number {
   return Math.min(DEFAULT_MIN_SIZE, 100 / count)
 }
@@ -96,7 +97,7 @@ function round(value: number): number {
 }
 
 /**
- * 这一轮各位置显示的区：面板与画布浮动件按布局与宿主的管控显隐，窄屏时浮出的面板按停靠显示；
+ * 这一轮各位置显示的区：面板与画布浮动件按布局与宿主的管控显隐，窄屏时浮出的面板按停靠显示；三栏各翻开布局里记着的那一页；
  * 菜单栏与状态栏按 hasContent 看有没有内容。
  */
 export function planFrame(regions: readonly DesignerFrameRegion[], layout: ResolvedDesignerLayout, policy: DesignerLayoutPolicy | undefined, narrow: boolean, hasContent: (name: string) => boolean): Plan {
@@ -104,9 +105,13 @@ export function planFrame(regions: readonly DesignerFrameRegion[], layout: Resol
   const hidden = new Set(layout.hidden)
   const shown = (name: string): boolean => byName.has(name) && !hidden.has(name) && policy?.panels?.[name] !== 'hidden'
   const docks = {} as Record<DesignerLayoutDock, DesignerFrameRegion[]>
+  const pages = {} as Record<DesignerLayoutDock, string | undefined>
   // 逐个停靠位：显示的面板（没被隐藏、宿主也没藏）按布局排；宽屏里浮出的面板不放进栏，窄屏没有小窗，照常按停靠显示
-  for (const dock of DESIGNER_LAYOUT_DOCKS)
-    docks[dock] = layout.docks[dock].filter(name => shown(name) && (narrow || !Object.hasOwn(layout.floating, name))).map(name => byName.get(name)!)
+  for (const dock of DESIGNER_LAYOUT_DOCKS) {
+    const visible = layout.docks[dock].filter(name => shown(name) && (narrow || !Object.hasOwn(layout.floating, name)))
+    docks[dock] = visible.map(name => byName.get(name)!)
+    pages[dock] = designerDockPage(layout, dock, visible)
+  }
   const byPosition = (position: DesignerFramePosition): DesignerFrameRegion[] => regions.filter(region => region.position === position)
   return {
     menubar: byPosition('menubar').filter(region => hasContent(region.name)),
@@ -114,6 +119,7 @@ export function planFrame(regions: readonly DesignerFrameRegion[], layout: Resol
     center: byPosition('center'),
     status: byPosition('status').filter(region => hasContent(region.name)),
     docks,
+    pages,
     overlays: byPosition('overlay').filter(region => shown(region.name)),
     floating: narrow ? [] : Object.keys(layout.floating).filter(shown).map(name => byName.get(name)!),
   }

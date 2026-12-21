@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 外框生成的结构：骨架、各区与卡片的面板头、窄屏的抽屉，以及菜单栏、状态栏的分段与画布区上浮动条的落点。
+// 外框生成的结构：骨架、各区与面板的操作钮、窄屏的抽屉，以及菜单栏、状态栏的分段与画布区上浮动条的落点。
 
 import type { XhDrawerElement } from '@xihan-ui/web-components/define'
 import type { DesignerLayoutDock } from './layout'
@@ -45,9 +45,9 @@ export interface Parts {
   readonly top: HTMLElement
   readonly body: HTMLElement
   readonly status: HTMLElement
-  /** 量尺寸槽用的隐形块：左右与下方的下限，以及面板头的高度。 */
+  /** 量尺寸槽用的隐形块：左右与下方的下限，以及一栏收起后只剩选项卡一行的高度。 */
   readonly probes: Readonly<Record<DesignerLayoutDock, HTMLElement>> & { readonly folded: HTMLElement }
-  /** 拖面板时盖在三栏与画布上的落点层，里面画停靠条与插入线。 */
+  /** 拖面板时盖在三栏与画布上的落点层，里面画停靠条、插入线与落位框。 */
   readonly drop: HTMLElement
   readonly dropLine: HTMLElement
   readonly floats: HTMLElement
@@ -60,30 +60,30 @@ export interface Parts {
 /** 一个区的容器与它生成的部件。 */
 export interface RegionParts {
   readonly element: HTMLElement
-  /** 作者内容放进哪里：卡片放在 panel-body，其余放在区本身。 */
+  /** 作者内容放进哪里：有标题的面板放在 panel-body，其余放在区本身。 */
   readonly content: HTMLElement
-  /** 状态栏的分段，画布区的浮动条落点，卡片的操作区。 */
+  /** 状态栏的分段，画布区的浮动条落点，面板的操作区。 */
   readonly zones: Readonly<Record<string, HTMLElement>>
   readonly card?: CardParts
   /** 菜单栏最右端的关闭钮。 */
   readonly close?: HTMLButtonElement
-  /** 区结构的签名：种类与是不是卡片变了就重建。 */
+  /** 区结构的签名：种类与有没有标题变了就重建。 */
   readonly signature: string
 }
 
-/** 卡片的面板头。 */
+/** 有标题的面板带的部件。 */
 export interface CardParts {
+  /** 正文上面一行：浮出时放副标题与操作区，停靠时放选项卡行里放不下的操作区；空着就不显示。 */
   readonly header: HTMLElement
-  readonly heading: HTMLElement
-  readonly title: HTMLElement
   readonly subtitle: HTMLElement
+  /** 停靠时排在选项卡行里：副标题、操作区、帮助、收起与「更多」。 */
+  readonly tools: HTMLElement
   readonly actions: HTMLElement
   readonly help: HTMLElement & { disabled?: boolean }
   readonly helpTrigger: HTMLElement
   readonly helpContent: HTMLElement
   readonly minimize: HTMLButtonElement
   readonly menuTrigger: HTMLButtonElement
-  readonly close: HTMLButtonElement
 }
 
 /** 外框的骨架：菜单栏、工具栏、中间一行、状态栏，量尺寸槽的隐形块，落点层，小窗、菜单与停放处，依次追加到 host 里。 */
@@ -94,13 +94,8 @@ export function createFrameParts(host: HTMLElement): Parts {
   const body = createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'body' })
   const status = createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'status' })
   const probe = (position: DesignerLayoutDock): HTMLElement => createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'probe', 'data-position': position, 'aria-hidden': 'true' })
-  const foldedProbe = createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'region', 'data-card': '', 'data-minimized': '', 'data-probe': '' }, [
-    createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'panel-header' }, [
-      createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'panel-heading' }, [
-        createGeneratedElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'panel-title' }, [' ']),
-      ]),
-      createGeneratedElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'panel-close' }),
-    ]),
+  const foldedProbe = createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'dock', 'data-folded': '', 'data-probe': '' }, [
+    createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'tab-bar' }),
   ])
   const probes = { start: probe('start'), end: probe('end'), bottom: probe('bottom'), folded: foldedProbe }
   const probeBox = createGeneratedElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'probes', 'aria-hidden': 'true' }, Object.values(probes))
@@ -149,11 +144,8 @@ export function regionKindOf(region: DesignerFrameRegion): string {
   return isDesignerDockRegion(region) ? 'dock' : region.position
 }
 
-/**
- * 一个区的结构：卡片带面板头，状态栏分段，画布区带浮动条的落点，菜单栏最右端带关闭钮。
- * nextTitleId 只在建卡片时取一次，给面板标题的 id。
- */
-export function createRegionParts(doc: Document, region: DesignerFrameRegion, nextTitleId: () => string): RegionParts {
+/** 一个区的结构：有标题的面板带操作钮，状态栏分段，画布区带浮动条的落点，菜单栏最右端带关闭钮。 */
+export function createRegionParts(doc: Document, region: DesignerFrameRegion): RegionParts {
   const card = isDesignerDockRegion(region) && region.title !== undefined
   const center = region.position === 'center'
   const signature = `${regionKindOf(region)}:${card}`
@@ -168,7 +160,7 @@ export function createRegionParts(doc: Document, region: DesignerFrameRegion, ne
     for (const overlay of OVERLAYS)
       zones[overlay] = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'overlay', 'data-overlay': overlay })
   }
-  // 不是卡片的区：段直接放进区容器
+  // 没有标题的区：段直接放进区容器
   if (!card) {
     element.append(...Object.values(zones))
     // 只有菜单栏带关闭钮，其余区到此为止
@@ -179,8 +171,6 @@ export function createRegionParts(doc: Document, region: DesignerFrameRegion, ne
     element.append(close)
     return { element, content: element, zones, signature, close }
   }
-  const titleId = nextTitleId()
-  const title = createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'panel-title', 'id': titleId })
   const subtitle = createAuthoredElement(doc, 'span', { 'data-scope': SCOPE, 'data-part': 'panel-subtitle' })
   const actions = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'panel-actions' })
   const helpTrigger = createAuthoredElement(doc, 'button', { 'data-xh-part': 'trigger', 'type': 'button' })
@@ -191,18 +181,10 @@ export function createRegionParts(doc: Document, region: DesignerFrameRegion, ne
   ])
   const minimize = createAuthoredElement(doc, 'button', { 'type': 'button', 'data-scope': SCOPE, 'data-part': 'panel-minimize' }) as HTMLButtonElement
   const menuTrigger = createAuthoredElement(doc, 'button', { 'type': 'button', 'aria-haspopup': 'menu', 'data-scope': SCOPE, 'data-part': 'panel-menu-trigger' }) as HTMLButtonElement
-  const close = createAuthoredElement(doc, 'button', { 'type': 'button', 'data-scope': SCOPE, 'data-part': 'panel-close' }) as HTMLButtonElement
-  const heading = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'panel-heading' }, [title, subtitle])
-  const header = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'panel-header' }, [
-    heading,
-    actions,
-    help,
-    minimize,
-    menuTrigger,
-    close,
-  ])
+  const tools = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'tab-tools', 'data-panel': region.name }, [subtitle, actions, help, minimize, menuTrigger])
+  const header = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'panel-header', 'hidden': '' })
   const body = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'panel-body' })
-  setAttributes(element, { 'data-card': '', 'role': 'region', 'aria-labelledby': titleId })
+  setAttributes(element, { 'data-card': '' })
   element.append(header, body)
-  return { element, content: body, zones: { actions }, signature, card: { header, heading, title, subtitle, actions, help, helpTrigger, helpContent, minimize, menuTrigger, close } }
+  return { element, content: body, zones: { actions }, signature, card: { header, subtitle, tools, actions, help, helpTrigger, helpContent, minimize, menuTrigger } }
 }

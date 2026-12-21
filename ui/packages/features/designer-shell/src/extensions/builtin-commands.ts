@@ -91,7 +91,7 @@ export interface DesignerShellCommandsOptions<Ctx> {
  * 落点：save、settings 在文件菜单，edit-json 在编辑菜单，panels、pan-tool 与 appearance 在视图菜单（panels、pan-tool 也上工具栏），
  * 两条显示开关在 appearance 菜单里，
  * start-tour、help、shortcuts、about 在帮助菜单；panels-toggle-all、panels-restore、layout-reset 在 panels 菜单里与快捷键上；
- * import-fields 不排位置，各款放进面板头或菜单。
+ * import-fields 不排位置，各款放进面板的操作区或菜单。
  */
 export function designerShellCommands<Ctx>(options: DesignerShellCommandsOptions<Ctx>): DesignerCommand<Ctx>[] {
   const commands: DesignerCommand<Ctx>[] = []

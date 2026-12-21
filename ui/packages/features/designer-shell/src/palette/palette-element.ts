@@ -163,7 +163,7 @@ export class XhDesignerPaletteElement extends XhReactiveElement {
   declare collapsible?: boolean
   /** 只读：物料只能浏览，不派发 item-activate、不能拖出。 */
   declare readonly?: boolean
-  /** 放进外框的卡片时写上：不画自己的标题，标题由外框的面板头显示；外框的区已是这块地标，正文不再是地标。 */
+  /** 放进外框的面板时写上：不画自己的标题，标题由外框的选项卡显示；外框的区已是这块地标，正文不再是地标。 */
   declare headless?: boolean
   /** 元素自己的文案，压在全局配置之上。 */
   declare translations: Partial<DesignerPaletteTranslations> | undefined

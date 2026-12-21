@@ -91,7 +91,7 @@ export interface CommandToolbarOptions {
   /** 快捷键按哪个平台写进 aria-keyshortcuts、在提示里显示成什么样子：auto（缺省）建工具栏时测一次。 */
   readonly platform?: KbdPlatform
   /**
-   * 放不下的按钮：menu（缺省）收进行尾自己的「更多」菜单；external 由调用方列在别处（如面板头的「更多」菜单），
+   * 放不下的按钮：menu（缺省）收进行尾自己的「更多」菜单；external 由调用方列在别处（如面板的「更多」菜单），
    * 自己的「更多」钮不占位、看不见，只留作弹层与菜单的锚点。收起的条目变了时外壳派发冒泡的 overflow-change。
    */
   readonly overflow?: 'menu' | 'external'

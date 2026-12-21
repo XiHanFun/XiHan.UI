@@ -1,5 +1,5 @@
 // 外框在窄屏（视口窄于 --xh-breakpoint-md）下：中间一列占满整行，左右两侧的区收进从两边滑出的抽屉，缺省收着；
-// togglePanel（「面板」菜单）开关抽屉、同时只开一侧，不改布局；面板头的「×」与 Esc 收起抽屉；浮出的面板按停靠收在抽屉里；视口变宽回到三栏。
+// togglePanel（「面板」菜单）开关抽屉、同时只开一侧，不改布局；选项卡行的「×」与 Esc 收起抽屉；浮出的面板按停靠收在抽屉里；视口变宽回到三栏。
 import type { DesignerFrameEventMap, XhDesignerFrameElement } from '../../src'
 import { setXhConfig } from '@xihan-ui/web-components'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -31,6 +31,11 @@ async function until(check: () => boolean): Promise<void> {
 
 function region(name: string): HTMLElement {
   return frame.querySelector<HTMLElement>(`[data-part="region"][data-region="${name}"]`)!
+}
+
+/** 一侧抽屉里的关闭钮。 */
+function closeOf(dock: string): HTMLButtonElement {
+  return frame.querySelector<HTMLButtonElement>(`[data-part="dock"][data-dock="${dock}"] [data-part="tab-bar"] > [data-part="panel-close"]`)!
 }
 
 /** 区在页面上看得见：有尺寸、没被藏起。 */
@@ -109,16 +114,16 @@ describe('<xh-designer-frame> 窄屏（Chromium）', () => {
     await until(() => !visible('properties'))
   })
 
-  it('面板头的「×」与 Esc 都只收起抽屉，布局不变', async () => {
+  it('选项卡行的「×」与 Esc 都只收起抽屉，布局不变', async () => {
     frame.togglePanel('palette')
     await until(() => visible('palette'))
-    region('palette').querySelector<HTMLButtonElement>('[data-part="panel-close"]')!.click()
+    closeOf('start').click()
     await until(() => !visible('palette'))
     expect(frame.resolvedLayout.hidden).toEqual([])
 
     frame.togglePanel('palette')
     await until(() => visible('palette'))
-    region('palette').querySelector<HTMLButtonElement>('[data-part="panel-close"]')!.focus()
+    closeOf('start').focus()
     await userEvent.keyboard('{Escape}')
     await until(() => !visible('palette'))
     expect(frame.panelEntries().find(entry => entry.name === 'palette')!.shown).toBe(false)
@@ -139,10 +144,14 @@ describe('<xh-designer-frame> 窄屏（Chromium）', () => {
     document.addEventListener('open-change', capture, true)
     document.addEventListener('open-change', bubble)
     try {
-      // 抽屉打开后焦点落在面板头的帮助钮上，提示随之打开；Tab 移到关闭钮，提示收起
+      // 抽屉打开后焦点落在翻开的那枚选项卡上；Tab 到帮助钮，提示随之打开；再 Tab 移开，提示收起
       frame.togglePanel('palette')
-      await until(() => inPlace('palette') && seen.includes(true))
+      await until(() => inPlace('palette') && document.activeElement?.getAttribute('role') === 'tab')
+      // 选项卡之后先是页面、再是帮助钮的顺序由选项卡行定，数到帮助钮为止
+      for (let step = 0; step < 3 && !document.activeElement?.closest('[data-part="panel-help-tip"]'); step++)
+        await userEvent.tab()
       expect(document.activeElement?.closest('[data-part="panel-help-tip"]')).not.toBeNull()
+      await until(() => seen.includes(true))
       await userEvent.tab()
       await until(() => seen.includes(false))
       await settle()

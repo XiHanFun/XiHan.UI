@@ -5,10 +5,10 @@
 
 // <xh-designer-frame>：设计器外框。按命名区布局：最上的菜单栏，下面一条（工具栏），中间一行左、中、右三栏，
 // 中间一列的下方一栏，最下一条状态栏。F10 把焦点交给菜单栏，再按 F10 或 Esc 回到进来前的地方。区名由产品登记，作者内容用 slot="<区名>" 放进对应的区，没写 slot 的放进中间区。
-// 左、右、下三栏里的区是面板：按布局（layout）停在哪一栏、先后、显隐、收成标题条、浮出成小窗，改了就派发 layout-change。
-// 给了标题的面板画成卡片：面板头写标题与副标题，右侧是操作区、帮助、收起、「更多」与关闭；按住面板头可以拖到别的栏或画布上。
+// 左、右、下三栏各是一个面板，停在一栏里的区都是它的选项卡：按布局（layout）停在哪一栏、先后、翻开哪一页、显隐、浮出成小窗，
+// 改了就派发 layout-change。选项卡行右侧是翻开那一页的副标题、操作区、帮助与「更多」，下栏还有收起；按住选项卡可以拖到别的栏或画布上。
 // 画布浮动件（position 为 overlay）按 anchor 放进画布区的角上，只能显示或隐藏。
-// 区间用 <xh-splitter>，宽度可拖；同一栏上下堆叠的几块面板之间也有分隔条，缺省等分。
+// 区间用 <xh-splitter>，宽度可拖；中间一列登记了几个区时上下排开，之间也有分隔条，缺省等分。
 // 视口窄于 --xh-breakpoint-md 时进窄屏：中间一列占满整行，左右两栏收进从两边滑出的抽屉，缺省收着，由「面板」开关；浮出的面板按停靠显示。
 
 import type { IconRecord } from '@xihan-ui/core'
@@ -16,24 +16,26 @@ import type { PropertyValues } from '@xihan-ui/web-components/authoring'
 import type { XhMenuElement } from '@xihan-ui/web-components/define'
 import type { DesignerFrameTranslations } from '../translations'
 import type { MenuNode } from './frame-card'
+import type { DockParts } from './frame-dock'
 import type { PanelDragPayload, PanelDrop } from './frame-drop'
 import type { FloatDragPoint, FrameFloat } from './frame-float'
 import type { CardParts, DrawerPosition, FrameDrawer, Parts, RegionParts } from './frame-parts'
 import type { FramePanel, FrameSplitter, FrameSplitterTarget, FrameTriggerRef, Plan } from './frame-plan'
 import type { DesignerLayout, DesignerLayoutDock, DesignerLayoutPolicy, DesignerLayoutRect, ResolvedDesignerLayout } from './layout'
-import type { DesignerCanvasTool, DesignerFramePosition, DesignerFrameRegion } from './types'
-import { announce as announceToPage, createCounterIdGenerator, getLayerRegistry } from '@xihan-ui/core'
+import type { DesignerCanvasTool, DesignerFrameRegion } from './types'
+import { announce as announceToPage, getLayerRegistry } from '@xihan-ui/core'
 import { BOOLEAN_CONVERTER, createAuthoredElement, emitEvent, setAttributes, setText, XhConfigController, XhReactiveElement } from '@xihan-ui/web-components/authoring'
 import { registerDropTarget, startDrag } from '../drag/drag'
 import { panelActionsOverflow } from '../extensions/panel-actions-overflow'
 import { adoptSlots } from '../internal/slots'
 import { defineFrameElements } from '../internal/ui-elements'
-import { ACTION_PREFIX, fitActions, fromControl, menuItems, overflowedActions } from './frame-card'
+import { ACTION_PREFIX, fitActions, fromControl, menuItems, overflowedActions, placeCard } from './frame-card'
+import { createDockParts, docksTabbed, paintDock, syncDock, tabLabelOf } from './frame-dock'
 import { showDrop } from './frame-drop'
-import { clampFloat, createFloatParts, defaultFloatRect, FLOAT_SETTLE, paintFloats, placeFloats } from './frame-float'
+import { clampFloat, createFloatParts, defaultFloatRect, FLOAT_SETTLE, floatSize, paintFloats, placeFloats } from './frame-float'
 import { fitMenubarCenter, menubarEntry } from './frame-menubar'
 import { createDrawerParts, createFrameParts, createRegionParts, DEFAULT_ZONE, regionKindOf, SCOPE, ZONED_POSITIONS } from './frame-parts'
-import { CENTER_MIN_SIZE, COLLAPSED_SIZE, createSplitter, DEFAULT_MIN_SIZE, foldedCardHeight, MIN_SIZE_EPSILON, normalizeShares, placeOverlays, planFrame, stackMinSize } from './frame-plan'
+import { CENTER_MIN_SIZE, COLLAPSED_SIZE, createSplitter, DEFAULT_MIN_SIZE, foldedDockHeight, MIN_SIZE_EPSILON, normalizeShares, placeOverlays, planFrame, stackMinSize } from './frame-plan'
 import {
   defaultDesignerLayout,
   DESIGNER_LAYOUT_DOCKS,
@@ -43,6 +45,7 @@ import {
   isDesignerDockRegion,
   resolveDesignerLayout,
   withDesignerDockSize,
+  withDesignerPanelActive,
   withDesignerPanelFloating,
   withDesignerPanelMinimized,
   withDesignerPanelMoved,
@@ -52,14 +55,17 @@ import {
 
 export type { DesignerCanvasTool, DesignerFrameOverlayAnchor, DesignerFramePosition, DesignerFrameRegion } from './types'
 
+/** 一栏里没有哪一页登记过大小时取它（百分比）。 */
+const DEFAULT_DOCK_SIZE = 20
+
 /** 进窄屏的断点令牌：视口窄于它就进窄屏。 */
 const NARROW_BREAKPOINT = '--xh-breakpoint-md'
 
 /** 可以拖动调整大小的位置，也就是三栏。 */
 export type DesignerFrameResizable = DesignerLayoutDock
 
-/** layout-change 的起因。 */
-export type DesignerLayoutChangeReason = 'toggle' | 'move' | 'minimize' | 'float' | 'dock' | 'resize' | 'reset'
+/** layout-change 的起因；activate 是翻到了另一页选项卡。 */
+export type DesignerLayoutChangeReason = 'activate' | 'toggle' | 'move' | 'minimize' | 'float' | 'dock' | 'resize' | 'reset'
 
 /** 面板菜单里的一项：能停靠的面板与画布浮动件。 */
 export interface DesignerPanelEntry {
@@ -67,7 +73,7 @@ export interface DesignerPanelEntry {
   /** 依次取 title、label、name。 */
   readonly label: string
   readonly icon?: IconRecord
-  /** 此刻看得见：没隐藏，所在栏没在分隔条上收起；窄屏时左右两栏的面板还要它所在的抽屉开着。 */
+  /** 此刻在选项卡里（或浮着）：没隐藏，所在栏没在分隔条上收起；窄屏时左右两栏的面板要抽屉开着、翻开的正是它。 */
   readonly shown: boolean
   /** 停在哪一栏；画布浮动件没有。 */
   readonly dock?: DesignerLayoutDock
@@ -79,7 +85,7 @@ export interface DesignerPanelEntry {
   readonly movable: boolean
   /** 此刻能浮出。 */
   readonly floatable: boolean
-  /** 此刻能收成标题条。 */
+  /** 此刻能收起：浮出的小窗，或停在下栏、下栏的面板都允许收起。 */
   readonly minimizable: boolean
 }
 
@@ -110,6 +116,7 @@ const DEFAULT_TRANSLATIONS: DesignerFrameTranslations = {
   resizeLeft: 'Resize left column',
   resizeRight: 'Resize right column',
   resizeBottom: 'Resize bottom area',
+  panels: dock => `Panels: ${dock}`,
   close: 'Close',
   closePanel: label => `Close ${label}`,
   panelHelp: label => `About ${label}`,
@@ -120,11 +127,11 @@ const DEFAULT_TRANSLATIONS: DesignerFrameTranslations = {
   moveLeft: 'Move to left side',
   moveRight: 'Move to right side',
   moveBottom: 'Move to bottom',
-  moveUp: 'Move up',
-  moveDown: 'Move down',
+  moveUp: 'Move earlier',
+  moveDown: 'Move later',
   float: 'Float',
   dock: 'Dock',
-  minimize: 'Collapse to title',
+  minimize: 'Collapse',
   expand: 'Expand',
   hide: 'Hide',
   dockLeft: 'left side',
@@ -172,6 +179,8 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #parts: Parts | undefined
   readonly #regions = new Map<string, RegionParts>()
   readonly #floats = new Map<string, FrameFloat>()
+  /** 三栏的面板，第一次排版时建；之后一直是这三份，只换里面的页。 */
+  #docks: Readonly<Record<DesignerLayoutDock, DockParts>> | undefined
   /** 各面板「更多」菜单的宿主，第一次点开时建。 */
   readonly #menus = new Map<string, XhMenuElement>()
   #releaseSlots: (() => void) | undefined
@@ -194,17 +203,17 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #refocus: FrameTriggerRef | undefined
   /** 尺寸槽折成的下限（百分比），量不出来时没有。 */
   #measuredMin: Partial<Record<DesignerFrameResizable, number>> = {}
-  /** 收成标题条的一张卡片连同上下间距的像素高度，收成标题条的面板按它钉高度。 */
+  /** 只剩选项卡一行的下栏连同上下间距的像素高度，下栏收起时按它钉高度。 */
   #foldedHeight = 0
-  /** 中间一行的像素高度，收成标题条的面板按它折百分比。 */
+  /** 中间一行的像素高度，收起的下栏按它折百分比。 */
   #bodyHeight = 0
   #dirObserver: MutationObserver | undefined
   #zoneObserver: MutationObserver | undefined
   #resizeObserver: ResizeObserver | undefined
-  /** 盯着卡片的面板头与操作区里的作者内容：宽度变了重算操作区放不放得下。 */
+  /** 盯着三栏的选项卡行与操作区里的作者内容：宽度变了重算操作区放不放得下。 */
   #actionsObserver: ResizeObserver | undefined
-  /** 各张卡片的操作区里此刻盯着的作者节点。 */
-  readonly #observedActions = new WeakMap<CardParts, Set<Element>>()
+  /** 各块面板的操作区里此刻盯着的作者节点。 */
+  readonly #observedActions = new Map<CardParts, Set<Element>>()
   /** 盯着菜单栏与它的行首、正中、行尾三段：宽度变了重量正中一段。 */
   #centerResize: ResizeObserver | undefined
   /** 盯着菜单栏正中一段里的作者内容：文字与子节点变了重量。 */
@@ -212,7 +221,6 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 此刻盯着的菜单栏各部分。 */
   #centerWatched: readonly Element[] = []
   #releaseDrop: (() => void) | undefined
-  readonly #ids = createCounterIdGenerator('xh-designer-frame')
   /** 视口窄于断点：左右两栏收进抽屉。 */
   #narrow = false
   #narrowQuery: MediaQueryList | undefined
@@ -311,6 +319,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       drop: (point, payload) => this.#dragDrop(point, payload),
       leave: () => this.#dragLeave(),
     })
+    this.#observeDocks()
     this.ownerDocument.addEventListener('scroll', this.#onScroll, { capture: true, passive: true })
     this.ownerDocument.addEventListener('pointerup', this.#onPointerUp, true)
     this.addEventListener('keydown', this.#onKeyDown)
@@ -435,6 +444,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.#resizeObserver?.disconnect()
     this.#actionsObserver?.disconnect()
     this.#actionsObserver = undefined
+    this.#observedActions.clear()
     this.#centerResize?.disconnect()
     this.#centerMutation?.disconnect()
     this.#centerWatched = []
@@ -474,9 +484,22 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.#inputs = [this.regions, this.layout, this.defaultLayout, this.layoutPolicy]
   }
 
-  /** 按此刻的区、布局、缺省布局与宿主管控解析出完整布局 */
+  /**
+   * 按此刻的区、布局、缺省布局与宿主管控解析出完整布局。
+   * 布局里写了翻开哪一页就照它；没写，或布局锁定（翻页不派发，宿主存不下）时，沿用此刻翻开的页。
+   */
   #resolve(): ResolvedDesignerLayout {
-    return resolveDesignerLayout(this.#regionList(), this.layout, this.defaultLayout, this.layoutPolicy)
+    const next = resolveDesignerLayout(this.#regionList(), this.layout, this.defaultLayout, this.layoutPolicy)
+    const state = this.#state
+    // 还没有此刻的布局，或以传入的为准
+    if (state === undefined || (this.layout?.active !== undefined && this.layoutPolicy?.locked !== true))
+      return next
+    const pages = DESIGNER_LAYOUT_DOCKS.flatMap((dock) => {
+      const kept = state.active[dock]
+      const page = kept !== undefined && next.docks[dock].includes(kept) ? kept : next.active[dock]
+      return page === undefined ? [] : [[dock, page]]
+    })
+    return { ...next, active: Object.fromEntries(pages) as ResolvedDesignerLayout['active'] }
   }
 
   /** 这个区是否显示：中间区与工具栏总是显示；菜单栏与状态栏看有没有内容；面板与画布浮动件看布局（浮出的也算）。 */
@@ -531,41 +554,51 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   #render(parts: Parts, rebuild: boolean): void {
     const t = this.#translations()
     const plan = this.#plan()
-    const minimized = this.#state!.minimized.length > 0
+    const folded = this.#folded(plan)
     const mins = (['start', 'end', 'bottom'] as const).map(position => Math.round((this.#measuredMin[position] ?? 0) / MIN_SIZE_EPSILON))
+    const names = (regions: readonly DesignerFrameRegion[]): string[] => regions.map(region => `${region.name}=${this.#regions.get(region.name)!.signature}`)
     this.#dir = this.#readDirection()
+    // 翻开哪一页不在签名里：换页只刷新选项卡，不重建结构
     const key = JSON.stringify([
       this.#dir,
       mins,
       this.#narrow,
-      Object.entries(plan).map(([position, regions]) => [position, Array.isArray(regions) ? regions.map(region => region.name) : Object.entries(regions as Plan['docks']).map(([dock, items]) => [dock, items.map(region => region.name)])]),
-      this.#state!.minimized,
-      minimized ? [Math.round(this.#foldedHeight), Math.round(this.#bodyHeight / 8)] : 0,
+      [plan.menubar, plan.top, plan.center, plan.status, plan.overlays, plan.floating, ...DESIGNER_LAYOUT_DOCKS.map(dock => plan.docks[dock])].map(names),
+      folded ? [Math.round(this.#foldedHeight), Math.round(this.#bodyHeight / 8)] : 0,
     ])
     const rebuilt = key !== this.#layoutKey || rebuild
+    let tabsLost: DesignerLayoutDock | undefined
     // 排版的签名变了或要求强制重建：重建结构，并让焦点留在原来的元素上
     if (rebuilt) {
       this.#layoutKey = key
-      const root = this.getRootNode() as Document | ShadowRoot
-      const focused = root.activeElement instanceof HTMLElement && this.contains(root.activeElement) ? root.activeElement : undefined
+      const active = this.#activeElement()
+      const focused = active instanceof HTMLElement && this.contains(active) ? active : undefined
+      const holder = DESIGNER_LAYOUT_DOCKS.find(dock => focused !== undefined && this.#docks?.[dock].list.contains(focused))
       this.#build(parts, plan)
       // 重建会搬动节点、焦点可能丢掉：元素还在文档里就把焦点还给它
-      if (focused?.isConnected && root.activeElement !== focused)
+      if (focused?.isConnected && this.#activeElement() !== focused)
         focused.focus({ preventScroll: true })
+      // 焦点原来在一枚选项卡上、那一枚撤掉了（隐藏、浮出或换了栏）：等选项卡刷新完交给这一栏翻开的那一枚
+      if (focused !== undefined && !focused.isConnected)
+        tabsLost = holder
       this.#restoreFocus()
     }
-    // 逐个区刷新面板头与关闭钮的文案和显隐
+    // 逐个区刷新操作钮与关闭钮的文案和显隐
     for (const region of this.#regionList()) {
       const parts = this.#regions.get(region.name)
-      // 卡片式的区：刷新面板头
+      // 有标题的面板：刷新它的操作钮
       if (parts?.card)
-        this.#paintCard(region, parts.card, t)
+        this.#paintCard(region, parts.card, t, plan)
       // 菜单栏的关闭钮：只在 closable 时显示
       if (parts?.close) {
         parts.close.hidden = this.closable !== true
         setAttributes(parts.close, { 'aria-label': t.close })
       }
     }
+    this.#paintDocks(plan, folded, t)
+    // 把焦点交给这一栏此刻翻开的那一枚选项卡
+    if (tabsLost !== undefined)
+      this.#ensureDocks()[tabsLost].pages.get(plan.pages[tabsLost] ?? '')?.trigger.focus({ preventScroll: true })
     paintFloats(plan.floating, this.#floats, this.resolvedLayout, this.layoutPolicy, t)
     this.#paintCanvasTool()
     const labelOf = (name: string): string => {
@@ -613,7 +646,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       if (drawer.element.open !== open)
         drawer.element.open = open
       drawer.element.placement = this.#sideOf(position)
-      drawer.content.setAttribute('aria-label', new Intl.ListFormat(this.#config.locale, { type: 'conjunction' }).format(regions.map(region => region.title ?? region.label ?? region.name)))
+      drawer.content.setAttribute('aria-label', new Intl.ListFormat(this.#config.locale, { type: 'conjunction' }).format(regions.map(tabLabelOf)))
     }
     this.#watchMenubarCenter(rebuilt)
   }
@@ -726,7 +759,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     return this.#parts
   }
 
-  /** 把尺寸槽给的下限（像素）折成占外框的百分比，量出面板头与中间一行的高度；变化够大时重排。 */
+  /** 把尺寸槽给的下限（像素）折成占外框的百分比，量出选项卡一行与中间一行的高度；变化够大时重排。 */
   #measure(): void {
     const parts = this.#parts
     // 还没建骨架
@@ -746,21 +779,16 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       if (extent > 0 && size > 0)
         next[position] = Math.min(size / extent * 100, 100 - CENTER_MIN_SIZE)
     }
-    const header = foldedCardHeight(parts.probes.folded)
+    const folded = foldedDockHeight(parts.probes.folded)
     const changed = (['start', 'end', 'bottom'] as const).some(position => Math.abs((next[position] ?? 0) - (this.#measuredMin[position] ?? 0)) >= MIN_SIZE_EPSILON)
-    const stack = Math.abs(header - this.#foldedHeight) >= 1 || Math.abs(height - this.#bodyHeight) >= 8
-    this.#foldedHeight = header
+    const heights = Math.abs(folded - this.#foldedHeight) >= 1 || Math.abs(height - this.#bodyHeight) >= 8
+    this.#foldedHeight = folded
     this.#bodyHeight = height
-    // 下限没变，且没有收成标题条的栈需要重排：不重排
-    if (!changed && !(stack && (this.#state?.minimized.length ?? 0) > 0))
+    // 下限没变，且没有收起的面板要按新高度重排：不重排
+    if (!changed && !(heights && (this.#state?.minimized.length ?? 0) > 0))
       return
     this.#measuredMin = next
     this.requestUpdate()
-  }
-
-  /** 全页唯一的 id：同一页放几个设计器时面板标题不重名。 */
-  #nextId(part: string): string {
-    return `${this.#ids.scopeId()}-${part}`
   }
 
   /** 撤掉一块面板的「更多」菜单（面板撤掉或重建时）。 */
@@ -769,95 +797,204 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.#menus.delete(name)
   }
 
-  /** 一个区：结构由 createRegionParts 建，这里接上菜单栏的关闭钮，以及卡片的收起、「更多」菜单、关闭与面板头的拖动和双击。 */
+  /** 一个区：结构由 createRegionParts 建，这里接上菜单栏的关闭钮，以及面板的收起与「更多」菜单。 */
   #createRegion(region: DesignerFrameRegion): RegionParts {
-    const doc = this.ownerDocument
-    const parts = createRegionParts(doc, region, () => this.#nextId('title'))
+    const parts = createRegionParts(this.ownerDocument, region)
     parts.close?.addEventListener('click', () => emitEvent(this, 'close', {}))
-    // 菜单栏等没有卡片的区到此为止
+    // 没有标题的区到此为止
     if (!parts.card)
       return parts
-    const { element } = parts
-    const { actions, minimize, menuTrigger, close, header } = parts.card
+    const { actions, minimize, menuTrigger } = parts.card
     // 操作区里的命令条收起或放回了按钮：「更多」菜单与它的显隐跟着重算
     actions.addEventListener('overflow-change', () => this.requestUpdate())
     minimize.addEventListener('click', () => this.setPanelMinimized(region.name, !this.resolvedLayout.minimized.includes(region.name)))
-    // 菜单第一次点开时才建：没有条目的 <xh-menu> 升级时会报缺部件
-    let menu: XhMenuElement | undefined
-    // 这个区的「更多」菜单宿主：第一次点开时才建，之后复用
-    const ensureMenu = (): XhMenuElement => {
-      // 菜单已经建过：复用
-      if (menu)
-        return menu
-      const host = createAuthoredElement(doc, 'xh-menu') as XhMenuElement
-      host.open = false
-      host.anchor = menuTrigger
-      host.collection = this.#menuItems(region.name)
-      // 菜单自己收起（点外面、Esc 等）时按它要的开合写回
-      host.addEventListener('open-change', (event) => {
-        if (event.target !== host)
-          return
-        event.stopPropagation()
-        // 受控：照菜单要的开合写回；aria-expanded 由菜单在展开期间写在锚点上，收起时还原
-        host.open = (event as CustomEvent<{ open: boolean }>).detail.open
-      })
-      host.addEventListener('item-select', (event) => {
-        event.stopPropagation()
-        const value = (event as CustomEvent<{ value: string }>).detail.value
-        // 窄屏时菜单开在抽屉那一层里：等菜单这一层释放了再动布局（隐藏最后一块面板会收起抽屉），焦点交回「更多」钮
-        const layer = this.#narrow ? getLayerRegistry(this.ownerDocument).list().find(item => item.branches().includes(menuTrigger)) : undefined
-        // 窄屏时菜单开在抽屉那一层里：等这一层释放了再动布局；否则直接执行
-        if (layer === undefined) {
-          this.#runMenuAction(region.name, value)
-          return
-        }
-        const registry = getLayerRegistry(this.ownerDocument)
-        const off = registry.subscribe((layers) => {
-          // 菜单所在的层还在：继续等
-          if (layers.includes(layer))
-            return
-          off()
-          queueMicrotask(() => {
-            this.#runMenuAction(region.name, value)
-            // 焦点交回「更多」钮（它还在文档里时）
-            if (menuTrigger.isConnected)
-              menuTrigger.focus()
-          })
-        })
-      })
-      this.#parts!.menus.append(host)
-      this.#menus.set(region.name, host)
-      menu = host
-      return host
-    }
     menuTrigger.addEventListener('click', () => {
-      // 点「更多」钮：菜单开着就收起；否则按此刻状态刷新条目与名字，再打开
-      if (menu?.open) {
+      const menu = this.#menus.get(region.name)
+      // 点「更多」钮：菜单开着就收起，否则打开
+      if (menu?.open)
         menu.open = false
-        return
-      }
-      const panelMenu = ensureMenu()
-      panelMenu.collection = this.#menuItems(region.name)
-      panelMenu.translations = { content: this.#translations().panelMenu(region.title ?? region.name) }
-      panelMenu.open = true
-    })
-    close.addEventListener('click', () => this.#closePanel(region.name))
-    header.addEventListener('pointerdown', event => this.#startPanelDrag(event, region.name, element, header))
-    header.addEventListener('dblclick', (event) => {
-      // 在面板头里的控件上双击不当作收起 / 展开
-      if (fromControl(event.target, header))
-        return
-      const abilities = this.#abilities(region.name)
-      // 允许收成标题条的面板：双击面板头切换收起与展开
-      if (abilities?.minimizable)
-        this.setPanelMinimized(region.name, !this.resolvedLayout.minimized.includes(region.name))
+      else
+        this.#openMenu(region.name, menuTrigger)
     })
     return parts
   }
 
+  /** 打开一块面板的「更多」菜单：按此刻的状态刷新条目与名字。 */
+  #openMenu(name: string, menuTrigger: HTMLElement): void {
+    const menu = this.#ensureMenu(name, menuTrigger)
+    menu.collection = this.#menuItems(name)
+    menu.translations = { content: this.#translations().panelMenu(this.#labelOf(name)) }
+    menu.open = true
+  }
+
+  /** 一块面板的「更多」菜单：第一次打开时才建（没有条目的 <xh-menu> 升级时会报缺部件），之后复用。 */
+  #ensureMenu(name: string, menuTrigger: HTMLElement): XhMenuElement {
+    const existing = this.#menus.get(name)
+    // 菜单已经建过：复用
+    if (existing)
+      return existing
+    const menu = createAuthoredElement(this.ownerDocument, 'xh-menu') as XhMenuElement
+    menu.open = false
+    menu.anchor = menuTrigger
+    menu.collection = this.#menuItems(name)
+    // 菜单自己收起（点外面、Esc 等）时按它要的开合写回
+    menu.addEventListener('open-change', (event) => {
+      // 只认菜单自己的开合
+      if (event.target !== menu)
+        return
+      event.stopPropagation()
+      // 受控：照菜单要的开合写回；aria-expanded 由菜单在展开期间写在锚点上，收起时还原
+      menu.open = (event as CustomEvent<{ open: boolean }>).detail.open
+    })
+    menu.addEventListener('item-select', (event) => {
+      event.stopPropagation()
+      const value = (event as CustomEvent<{ value: string }>).detail.value
+      // 窄屏时菜单开在抽屉那一层里：等菜单这一层释放了再动布局（隐藏最后一块面板会收起抽屉），焦点交回「更多」钮
+      const layer = this.#narrow ? getLayerRegistry(this.ownerDocument).list().find(item => item.branches().includes(menuTrigger)) : undefined
+      // 不在抽屉里：直接执行
+      if (layer === undefined) {
+        this.#runMenuAction(name, value)
+        return
+      }
+      const registry = getLayerRegistry(this.ownerDocument)
+      const off = registry.subscribe((layers) => {
+        // 菜单所在的层还在：继续等
+        if (layers.includes(layer))
+          return
+        off()
+        queueMicrotask(() => {
+          this.#runMenuAction(name, value)
+          // 焦点交回「更多」钮（它还在文档里时）
+          if (menuTrigger.isConnected)
+            menuTrigger.focus()
+        })
+      })
+    })
+    this.#parts!.menus.append(menu)
+    this.#menus.set(name, menu)
+    return menu
+  }
+
+  /** 三栏的面板，第一次用到时建。 */
+  #ensureDocks(): Readonly<Record<DesignerLayoutDock, DockParts>> {
+    // 已经建过：一直用这三份
+    if (this.#docks)
+      return this.#docks
+    this.#docks = { start: this.#createDock('start'), end: this.#createDock('end'), bottom: this.#createDock('bottom') }
+    this.#observeDocks()
+    return this.#docks
+  }
+
+  /** 一栏的面板：结构由 createDockParts 建，这里接上换页、按 Delete 隐藏、拖动、右键菜单、收起与抽屉的关闭钮。 */
+  #createDock(dock: DesignerLayoutDock): DockParts {
+    const parts = createDockParts(this.ownerDocument, dock)
+    const { tabs, bar, list, close } = parts
+    // 事件落在哪一枚选项卡上；不在选项卡上时为 undefined
+    const tabAt = (event: Event): string | undefined => {
+      const trigger = event.target instanceof Element ? event.target.closest('[data-xh-part="trigger"]') : null
+      return trigger && list.contains(trigger) ? trigger.getAttribute('value') ?? undefined : undefined
+    }
+    // 点选项卡或用方向键走到另一枚：翻到那一页；只认这一栏自己的，页面里的控件也会冒上来同名事件
+    tabs.addEventListener('value-change', (event) => {
+      if (event.target !== tabs)
+        return
+      event.stopPropagation()
+      const { value } = (event as CustomEvent<{ value: string | null }>).detail
+      // 没有选中值不是用户换页
+      if (value !== null)
+        this.activatePanel(value)
+    })
+    // 焦点在选项卡上按 Delete 或 Backspace：隐藏那块面板；同样只认这一栏自己的
+    tabs.addEventListener('tab-close', (event) => {
+      if (event.target !== tabs)
+        return
+      event.stopPropagation()
+      this.setPanelVisible((event as CustomEvent<{ value: string }>).detail.value, false)
+    })
+    // 整栏收成一行时点选项卡展开：点的正是翻开的那一枚时没有换页事件，在这里接
+    list.addEventListener('click', (event) => {
+      const name = tabAt(event)
+      // 点在选项卡之间的空白处不算
+      if (name !== undefined)
+        this.activatePanel(name)
+    })
+    // 右键选项卡：翻到那一页，在它的「更多」钮上打开菜单
+    list.addEventListener('contextmenu', (event) => {
+      const name = event.defaultPrevented ? undefined : tabAt(event)
+      const menuTrigger = name === undefined ? undefined : this.#regions.get(name)?.card?.menuTrigger
+      // 不在选项卡上，或这块面板没有菜单：照浏览器的来
+      if (name === undefined || !menuTrigger || this.#menuItems(name).length === 0)
+        return
+      event.preventDefault()
+      this.activatePanel(name)
+      this.#openMenu(name, menuTrigger)
+    })
+    // 按住选项卡拖那一块；按住这一行的空白处拖翻开的那一块，控件上不拖
+    bar.addEventListener('pointerdown', (event) => {
+      const name = tabAt(event) ?? (fromControl(event.target, bar) ? undefined : this.#plan().pages[dock])
+      // 按在控件上，或这一栏没有页
+      if (name !== undefined)
+        this.#startPanelDrag(event, name, parts)
+    })
+    // 双击这一行的空白处：下栏收起或展开
+    bar.addEventListener('dblclick', (event) => {
+      const name = this.#plan().pages[dock]
+      // 双击在控件上、没有页或此刻不能收起时不管
+      if (name !== undefined && !fromControl(event.target, bar) && this.#canMinimize(name))
+        this.setPanelMinimized(name, !this.resolvedLayout.minimized.includes(name))
+    })
+    close.addEventListener('click', () => {
+      this.openDrawer = undefined
+    })
+    return parts
+  }
+
+  /** 刷新三栏的选项卡：文字、翻开的那一页、操作钮的显隐、收起状态与抽屉的关闭钮。 */
+  #paintDocks(plan: Plan, folded: boolean, t: DesignerFrameTranslations): void {
+    const docks = this.#ensureDocks()
+    // 逐栏刷新
+    for (const dock of DESIGNER_LAYOUT_DOCKS) {
+      const page = plan.pages[dock]
+      paintDock(docks[dock], this.#regions, {
+        regions: plan.docks[dock],
+        page,
+        label: t.panels(this.#dockLabel(dock)),
+        dir: this.#direction(),
+        folded: folded && dock === 'bottom',
+        // 窄屏时左右两栏在抽屉里，选项卡行最后带关闭钮
+        close: this.#narrow && dock !== 'bottom' && page !== undefined ? t.closePanel(this.#labelOf(page)) : undefined,
+        closable: name => this.#abilities(name)?.closable === true,
+      })
+    }
+  }
+
+  /** 下栏此刻能收成选项卡一行：停在里面的面板都允许收起。 */
+  #foldable(plan: Plan): boolean {
+    const regions = plan.docks.bottom
+    return regions.length > 0 && regions.every(region => designerPanelAbilities(region, this.layoutPolicy).minimizable)
+  }
+
+  /** 下栏此刻收成了选项卡一行：有选项卡行，停在里面的面板都收着。 */
+  #folded(plan: Plan): boolean {
+    const regions = plan.docks.bottom
+    return regions.length > 0 && docksTabbed(regions) && regions.every(region => this.resolvedLayout.minimized.includes(region.name))
+  }
+
+  /** 这块面板此刻能不能收起：浮出的小窗收成标题栏，停在下栏的连整栏一起收成一行；停在左右两栏的不能。 */
+  #canMinimize(name: string): boolean {
+    const layout = this.resolvedLayout
+    // 登记不许收起，或被宿主锁定
+    if (!this.#abilities(name)?.minimizable)
+      return false
+    // 浮出的小窗（窄屏时没有小窗，按停靠算）
+    if (!this.#narrow && Object.hasOwn(layout.floating, name))
+      return true
+    return designerPanelDock(layout, name) === 'bottom' && this.#foldable(this.#plan())
+  }
+
   /**
    * 按登记的区建好区容器，并把作者带 slot 的子节点搬进去；区的结构变了时连同已搬进的内容一起换到新容器。
-   * 新结构里没有的段（卡片换成普通区时的操作区）里的作者内容放回宿主，等结构里再有这一段时由插槽重新领走。
+   * 新结构里没有的段（去掉标题以后的操作区）里的作者内容放回宿主，等结构里再有这一段时由插槽重新领走。
    */
   #syncRegions(): void {
     const names = new Set<string>()
@@ -873,7 +1010,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       const next = this.#createRegion(region)
       // 结构换了：把旧容器里的作者内容搬进新容器，再替换到原来的位置
       if (existing) {
-        const generated = new Set<Element>([...Object.values(existing.zones), ...(existing.card ? [existing.card.header] : [])])
+        const generated = new Set<Element>(Object.values(existing.zones))
         next.content.append(...Array.from(existing.content.children).filter(child => !generated.has(child)))
         // 各段里的内容搬到新结构里同名的段；新结构没有这一段的先收进 orphans
         for (const [zone, node] of Object.entries(existing.zones)) {
@@ -884,23 +1021,25 @@ export class XhDesignerFrameElement extends XhReactiveElement {
           else
             orphans.push(...Array.from(node.children))
         }
+        existing.card?.tools.remove()
         existing.element.replaceWith(next.element)
         this.#removeMenu(region.name)
       }
       this.#regions.set(region.name, next)
     }
-    // 登记里不再有的区：作者内容收进停放处，并撤掉区、它的菜单与小窗
+    // 登记里不再有的区：作者内容收进停放处，并撤掉区、它的操作钮、菜单与小窗
     for (const name of [...this.#regions.keys()]) {
       // 这个区已经不在登记里
       if (!names.has(name)) {
         // 撤掉的区里的作者内容收进停放处藏着，这个区再登记时由插槽重新领走
         const existing = this.#regions.get(name)!
-        const generated = new Set<Element>([...Object.values(existing.zones), ...(existing.card ? [existing.card.header] : [])])
+        const generated = new Set<Element>(Object.values(existing.zones))
         orphans.push(...Array.from(existing.content.children).filter(child => !generated.has(child)))
         // 各段里的作者内容也一并收走
         for (const zone of Object.values(existing.zones))
           orphans.push(...Array.from(zone.children))
         existing.element.remove()
+        existing.card?.tools.remove()
         this.#regions.delete(name)
         this.#removeMenu(name)
         this.#floats.get(name)?.element.remove()
@@ -936,7 +1075,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.#observeZones()
   }
 
-  /** 各段与面板头操作区的内容变了就重排：状态栏有没有内容决定显不显示，操作区空着时收起。 */
+  /** 各段与面板操作区的内容变了就重排：状态栏有没有内容决定显不显示，操作区空着时收起。 */
   #observeZones(): void {
     // 环境没有 MutationObserver：不盯各段变化
     if (typeof MutationObserver !== 'function')
@@ -956,24 +1095,43 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     return region === undefined ? undefined : designerPanelAbilities(region, this.layoutPolicy)
   }
 
-  /** 盯住卡片的面板头与操作区里此刻的作者节点，不在了的不再盯。 */
-  #observeActions(card: CardParts): void {
-    if (typeof ResizeObserver !== 'function')
+  /** 盯住三栏的选项卡行与选项卡带、各操作区里此刻的作者节点：接入文档与建好三栏时各调一次。 */
+  #observeDocks(): void {
+    // 环境没有 ResizeObserver，还没建三栏，或没接入文档：不盯
+    if (typeof ResizeObserver !== 'function' || this.#docks === undefined || !this.isConnected)
       return
-    // 面板头或操作区的尺寸变了：每张卡片重新核对要不要把操作区换行
+    // 选项卡行、选项卡带或操作区的尺寸变了：每一栏重新核对要不要把翻开那一页的操作区换行
     this.#actionsObserver ??= new ResizeObserver(() => {
-      for (const parts of this.#regions.values()) {
-        // 只有卡片式的区有操作区
-        if (parts.card)
-          fitActions(this, parts.card)
+      const { pages } = this.#plan()
+      for (const dock of DESIGNER_LAYOUT_DOCKS) {
+        const card = this.#regions.get(pages[dock] ?? '')?.card
+        // 翻开的那一页有操作钮才量
+        if (card)
+          fitActions(this, this.#docks![dock], card)
       }
     })
+    // 三栏的选项卡行与选项卡带
+    for (const dock of DESIGNER_LAYOUT_DOCKS) {
+      this.#actionsObserver.observe(this.#docks[dock].bar)
+      this.#actionsObserver.observe(this.#docks[dock].list)
+    }
+    // 各块面板的操作区
+    for (const { card } of this.#regions.values()) {
+      if (card)
+        this.#observeActions(card)
+    }
+  }
+
+  /** 盯住一块面板的操作区里此刻的作者节点，不在了的不再盯。 */
+  #observeActions(card: CardParts): void {
+    // 三栏还没盯上（没有 ResizeObserver 或还没建）：到时一并盯
+    if (this.#actionsObserver === undefined)
+      return
     let observed = this.#observedActions.get(card)
-    // 这张卡片第一次盯：登记，并盯它的面板头
+    // 这块面板第一次盯：登记
     if (observed === undefined) {
       observed = new Set()
       this.#observedActions.set(card, observed)
-      this.#actionsObserver.observe(card.header)
     }
     const children = new Set(Array.from(card.actions.children))
     // 操作区里已经不在的节点不再盯
@@ -992,44 +1150,36 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     }
   }
 
-  /** 面板头随区的描述、布局与文案刷新。 */
-  #paintCard(region: DesignerFrameRegion, card: CardParts, t: DesignerFrameTranslations): void {
-    const title = region.title ?? region.name
-    const layout = this.resolvedLayout
-    const abilities = designerPanelAbilities(region, this.layoutPolicy)
-    const minimized = layout.minimized.includes(region.name)
-    const floating = !this.#narrow && Object.hasOwn(layout.floating, region.name)
-    setText(card.title, title)
+  /** 一块面板的操作钮随区的描述、布局与文案刷新。 */
+  #paintCard(region: DesignerFrameRegion, card: CardParts, t: DesignerFrameTranslations, plan: Plan): void {
+    const title = tabLabelOf(region)
+    const floating = !this.#narrow && Object.hasOwn(this.resolvedLayout.floating, region.name)
+    const folded = this.#folded(plan)
     setText(card.subtitle, region.subtitle ?? '')
+    // 选项卡行里放不下时副标题截断，悬停看得到全文
+    setAttributes(card.subtitle, { title: region.subtitle ?? '' })
     card.subtitle.hidden = !region.subtitle
     card.actions.hidden = card.actions.childElementCount === 0
     this.#observeActions(card)
     setText(card.helpContent, region.help ?? '')
     card.help.hidden = !region.help
     setAttributes(card.helpTrigger, { 'aria-label': t.panelHelp(title) })
-    card.minimize.hidden = floating || !abilities.minimizable
-    setAttributes(card.minimize, { 'aria-label': minimized ? t.expandPanel(title) : t.minimizePanel(title), 'aria-expanded': String(!minimized), 'data-state': minimized ? 'closed' : 'open' })
+    card.minimize.hidden = floating || !this.#canMinimize(region.name)
+    setAttributes(card.minimize, { 'aria-label': folded ? t.expandPanel(title) : t.minimizePanel(title), 'aria-expanded': String(!folded), 'data-state': folded ? 'closed' : 'open' })
     card.menuTrigger.hidden = floating || this.#menuItems(region.name).length === 0
     setAttributes(card.menuTrigger, { 'aria-label': t.panelMenu(title) })
-    card.close.hidden = floating || !abilities.closable
-    setAttributes(card.close, { 'aria-label': t.closePanel(title) })
-    // 浮出时标题、帮助、收起、更多与关闭都在小窗的标题栏上；面板头只剩副标题与操作区，两样都没有就整条收起
-    card.header.hidden = floating && !region.subtitle && card.actions.hidden
-    // 不浮出时帮助钮应放在面板头里（浮出时它被搬到小窗标题栏）
-    if (!floating && card.help.parentElement !== card.header)
-      card.header.insertBefore(card.help, card.minimize)
-    const element = this.#regions.get(region.name)!.element
-    element.toggleAttribute('data-minimized', minimized && !floating)
-    element.toggleAttribute('data-floating', floating)
-    element.toggleAttribute('data-movable', abilities.movable || abilities.floatable)
+    placeCard(this, card, floating)
+    this.#regions.get(region.name)!.element.toggleAttribute('data-floating', floating)
   }
 
   /** 「更多」菜单的各项：按此刻的布局与能做的事现算。 */
   #menuItems(name: string): MenuNode[] {
+    const plan = this.#plan()
     return menuItems(name, {
       abilities: this.#abilities(name),
       layout: this.resolvedLayout,
-      plan: this.#plan(),
+      plan,
+      foldable: this.#foldable(plan),
       rtl: this.#direction() === 'rtl',
       narrow: this.#narrow,
       overflowed: overflowedActions(this.#regions.get(name)?.card?.actions),
@@ -1048,10 +1198,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     }
     const layout = this.resolvedLayout
     const dock = designerPanelDock(layout, name)
-    // move: 开头的是换位置：上移 / 下移在栏里按可见顺序换到邻居的前后，其余是换到别的停靠位
+    // move: 开头的是换位置：前移 / 后移在选项卡里按可见顺序换到邻居的前后，其余是换到别的停靠位
     if (value.startsWith('move:') && dock !== undefined) {
       const target = value.slice(5)
-      // 上移 / 下移：邻居取可见面板里的前一块或后一块，没有邻居就不动；落点按布局里的次序（含隐藏的）算
+      // 前移 / 后移：邻居取可见面板里的前一块或后一块，没有邻居就不动；落点按布局里的次序（含隐藏的）算
       if (target === 'up' || target === 'down') {
         const visible = this.#plan().docks[dock].map(region => region.name)
         const at = visible.indexOf(name)
@@ -1062,7 +1212,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
         const index = rest.indexOf(neighbour) + (target === 'up' ? 0 : 1)
         this.movePanel(name, dock, index)
       }
-      // 换到别的停靠位（落在那一栏末尾）
+      // 换到别的停靠位（排成那一栏的最后一枚选项卡）
       else if ((DESIGNER_LAYOUT_DOCKS as readonly string[]).includes(target)) {
         this.movePanel(name, target as DesignerLayoutDock)
       }
@@ -1083,6 +1233,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   panelEntries(): readonly DesignerPanelEntry[] {
     const layout = this.resolvedLayout
     const hidden = new Set(layout.hidden)
+    const plan = this.#plan()
     const entries: DesignerPanelEntry[] = []
     // 逐个区挑出能在面板菜单里开关的
     for (const region of this.#regionList()) {
@@ -1095,32 +1246,33 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       let shown = !hidden.has(region.name)
       // 停靠着（含窄屏）的面板：是否「显示」要看它所在的栏
       if (shown && dock !== undefined && (!floating || this.#narrow)) {
-        // 窄屏时左右栏看抽屉是否开在这一侧；其余看这一栏有没有在分隔条上收起
+        // 窄屏时左右栏看抽屉是否开在这一侧、翻开的是不是它；其余看这一栏有没有在分隔条上收起
         if (this.#narrow && dock !== 'bottom')
-          shown = this.#drawer === dock
+          shown = this.#drawer === dock && plan.pages[dock] === region.name
         else
           shown = !layout.collapsed.includes(dock)
       }
       entries.push({
         name: region.name,
-        label: region.title ?? region.label ?? region.name,
+        label: tabLabelOf(region),
         ...(region.icon ? { icon: region.icon } : {}),
         shown,
         ...(dock !== undefined ? { dock } : {}),
-        minimized: layout.minimized.includes(region.name),
+        minimized: (dock === 'bottom' || floating) && layout.minimized.includes(region.name),
         floating,
         locked: this.layoutPolicy?.locked === true || this.layoutPolicy?.panels?.[region.name] === 'locked',
         movable: abilities.movable,
         floatable: abilities.floatable,
-        minimizable: abilities.minimizable,
+        minimizable: this.#canMinimize(region.name),
       })
     }
     return entries
   }
 
   /**
-   * 开关一块面板：显示着就隐藏、隐藏着就显示，派发 layout-change。
-   * 所在栏在分隔条上收起着时是把那一栏放回收起前的大小；窄屏时左右两栏的面板是开关它所在那一侧的抽屉（同时只开一侧）。
+   * 开关一块面板：显示着就隐藏、隐藏着就显示并翻到它那一页，派发 layout-change。
+   * 所在栏在分隔条上收起着时是把那一栏放回收起前的大小；窄屏时左右两栏的面板是打开它所在那一侧的抽屉并翻到它，
+   * 抽屉里正翻开着它时收起抽屉（同时只开一侧）。
    */
   togglePanel(name: string): void {
     const layout = this.resolvedLayout
@@ -1130,23 +1282,43 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     // 面板没被隐藏、停在栏里，而那一栏在分隔条上收起着：把那一栏展开就算显示出来，不改显隐
     if (!hidden && dock !== undefined && !floating && !this.#narrow && layout.collapsed.includes(dock)) {
       this.#expand(dock)
+      this.activatePanel(name)
       return
     }
-    // 窄屏下左右栏的面板：开关所在一侧的抽屉；面板隐藏着就先显示出来
+    // 窄屏下左右栏的面板：开关所在一侧的抽屉，抽屉里翻开的是别的页时换到它；面板隐藏着就先显示出来
     if (this.#narrow && dock !== undefined && dock !== 'bottom') {
-      const open = this.#drawer === dock && !hidden
+      const open = this.#drawer === dock && !hidden && this.#plan().pages[dock] === name
       this.#drawer = open ? undefined : dock
-      // 隐藏着的面板：显示它
+      // 隐藏着的面板：显示它；显示着的翻到它那一页
       if (hidden)
         this.setPanelVisible(name, true)
-      else
-        this.requestUpdate()
+      else if (!open)
+        this.activatePanel(name)
+      this.requestUpdate()
       return
     }
     this.setPanelVisible(name, hidden)
   }
 
-  /** 显示或隐藏一块面板。宿主锁定了它、或它不能隐藏时什么都不做。 */
+  /**
+   * 翻到一块面板那一页，下栏收成一行时一并展开。面板隐藏着、浮着、没登记，或已经翻开着时什么都不做。
+   * 布局锁定时照常换页，只是不派发 layout-change。
+   */
+  activatePanel(name: string): void {
+    const layout = this.resolvedLayout
+    const plan = this.#plan()
+    const dock = designerPanelDock(layout, name)
+    // 不在哪一栏的选项卡里
+    if (dock === undefined || !plan.docks[dock].some(region => region.name === name))
+      return
+    const folded = dock === 'bottom' && this.#folded(plan)
+    // 已经翻开着，也不用展开
+    if (plan.pages[dock] === name && !folded)
+      return
+    this.#commit(withDesignerPanelActive(layout, name), folded ? 'minimize' : 'activate')
+  }
+
+  /** 显示或隐藏一块面板，显示时翻到它那一页。宿主锁定了它、或它不能隐藏时什么都不做。 */
   setPanelVisible(name: string, visible: boolean): void {
     const abilities = this.#abilities(name)
     // 不能隐藏，或被宿主策略藏掉：不动
@@ -1159,7 +1331,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       this.announce(this.#translations().announceHidden(label))
   }
 
-  /** 把一块面板停到某一栏的第 index 位（按布局里那一栏的先后算，含隐藏的；缺省末尾），浮着的一并吸回。 */
+  /** 把一块面板并进某一栏的选项卡、排在第 index 位（按布局里那一栏的先后算，含隐藏的；缺省末尾）并翻到它，浮着的一并吸回。 */
   movePanel(name: string, dock: DesignerLayoutDock, index?: number): void {
     // 不允许移动
     if (!this.#abilities(name)?.movable)
@@ -1172,10 +1344,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     }
   }
 
-  /** 收成标题条或展开。 */
+  /** 收起或展开：浮出的小窗收成标题栏，停在下栏的连整栏一起收成选项卡一行；停在左右两栏的不能收起。 */
   setPanelMinimized(name: string, minimized: boolean): void {
-    // 不允许收成标题条
-    if (!this.#abilities(name)?.minimizable)
+    // 此刻不能收起
+    if (!this.#canMinimize(name))
       return
     if (this.#commit(withDesignerPanelMinimized(this.resolvedLayout, name, minimized), 'minimize')) {
       const t = this.#translations()
@@ -1183,18 +1355,19 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     }
   }
 
-  /** 浮出成小窗；rect（相对外框左上角的像素）不给时按卡片此刻的大小放在画布中间。 */
+  /** 浮出成小窗；rect（相对外框左上角的像素）不给时按它所在一栏此刻的大小放在画布中间。 */
   floatPanel(name: string, rect?: DesignerLayoutRect): void {
     // 不允许浮出
     if (!this.#abilities(name)?.floatable)
       return
-    const next = withDesignerPanelFloating(this.resolvedLayout, name, clampFloat(this, rect ?? defaultFloatRect(this, this.#regions.get(name)?.element, this.#parts?.body)))
+    const dock = designerPanelDock(this.resolvedLayout, name)
+    const next = withDesignerPanelFloating(this.resolvedLayout, name, clampFloat(this, rect ?? defaultFloatRect(this, dock === undefined ? undefined : this.#docks?.[dock].stack, this.#parts?.body)))
     // 布局真的变了才播报
     if (this.#commit(next, 'float'))
       this.announce(this.#translations().announceFloated(this.#labelOf(name)))
   }
 
-  /** 把浮出的小窗吸回原来的栏。 */
+  /** 把浮出的小窗吸回原来的栏，翻到它那一页。 */
   dockPanel(name: string): void {
     const layout = this.resolvedLayout
     // 面板没有浮出，或不允许浮出
@@ -1209,7 +1382,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   }
 
   /**
-   * 把显示着的面板亮出来：收在窄屏抽屉里的打开抽屉，所在栏在分隔条上收起的放回，收成标题条的展开。
+   * 把显示着的面板亮出来：翻到它那一页；收在窄屏抽屉里的打开抽屉，所在栏在分隔条上收起的放回，收起的下栏与小窗展开。
    * 面板隐藏着、没登记或被宿主藏掉时返回 false。引导与问题定位用。
    */
   revealPanel(name: string): boolean {
@@ -1234,8 +1407,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     else if (!Object.hasOwn(layout.floating, name) && layout.collapsed.includes(dock)) {
       this.#expand(dock)
     }
-    // 收成标题条的展开
-    if (layout.minimized.includes(name))
+    // 停在栏里的翻到它那一页；浮着的收成标题栏时展开
+    if (this.#narrow || !Object.hasOwn(layout.floating, name))
+      this.activatePanel(name)
+    else if (layout.minimized.includes(name))
       this.#commit(withDesignerPanelMinimized(this.resolvedLayout, name, false), 'minimize')
     return true
   }
@@ -1274,7 +1449,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.#commit({ ...layout, hidden }, 'toggle')
   }
 
-  /** 整份布局回到缺省（宿主的 defaultLayout 或内置缺省）：显隐、停靠、先后、大小、收起、浮出一起复原。 */
+  /** 整份布局回到缺省（宿主的 defaultLayout 或内置缺省）：显隐、停靠、先后、翻开的页、大小、收起、浮出一起复原。 */
   resetLayout(): void {
     // 布局锁定：不动
     if (this.layoutPolicy?.locked)
@@ -1296,10 +1471,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   /** 面板的显示名：标题优先，其次标签，最后区名 */
   #labelOf(name: string): string {
     const region = this.#regionOf(name)
-    return region?.title ?? region?.label ?? name
+    return region === undefined ? name : tabLabelOf(region)
   }
 
-  /** 停靠位的名字（用于读屏播报）：底部固定，左右按书写方向换算 */
+  /** 停靠位的名字（用于读屏播报与选项卡行的名字）：底部固定，左右按书写方向换算 */
   #dockLabel(dock: DesignerLayoutDock): string {
     const t = this.#translations()
     const rtl = this.#direction() === 'rtl'
@@ -1310,7 +1485,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   }
 
   /**
-   * 换成新布局：当场重排，再派发 layout-change。
+   * 换成新布局：当场重排，再派发 layout-change；布局锁定时不派发（锁定时只有翻页会走到这里）。
    * 和此刻那份一样时什么都不做、返回 false；rebuild 为真时一样也重建结构（不派发）。
    */
   #commit(next: ResolvedDesignerLayout, reason: DesignerLayoutChangeReason, rebuild = false): boolean {
@@ -1320,7 +1495,9 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       return false
     this.#state = next
     this.#relayout(rebuild)
-    this.#flush(reason)
+    // 布局没锁定才派发
+    if (!this.layoutPolicy?.locked)
+      this.#flush(reason)
     this.requestUpdate()
     return !same
   }
@@ -1335,18 +1512,6 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.layout = state
     this.#recordInputs()
     emitEvent(this, 'layout-change', { layout: state, reason })
-  }
-
-  /** 关掉一块面板：窄屏时左右两栏的面板只是收起抽屉。 */
-  #closePanel(name: string): void {
-    const dock = designerPanelDock(this.resolvedLayout, name)
-    // 窄屏下左右栏的面板只是收起抽屉，不真的隐藏
-    if (this.#narrow && dock !== undefined && dock !== 'bottom') {
-      this.#drawer = undefined
-      this.requestUpdate()
-      return
-    }
-    this.setPanelVisible(name, false)
   }
 
   /** 这一轮各位置显示的区。 */
@@ -1385,58 +1550,34 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       void splitter.updateComplete.then(() => trigger.focus())
   }
 
-  /** 一栏的下限（百分比）：第一块面板登记的与尺寸槽算出的取大的。 */
+  /** 一栏的下限（百分比）：各页登记的（没登记的按缺省下限）与尺寸槽算出的取最大的。 */
   #minOf(dock: DesignerLayoutDock, regions: readonly DesignerFrameRegion[]): number {
-    return Math.max(regions[0]?.minSize ?? DEFAULT_MIN_SIZE, this.#measuredMin[dock] ?? 0)
+    return Math.max(...regions.map(region => region.minSize ?? DEFAULT_MIN_SIZE), this.#measuredMin[dock] ?? 0)
   }
 
-  /** 一栏的大小，夹在它的下限与 room 之间；room 是中间区留够下限后还剩的百分比。 */
+  /** 一栏的大小：布局里记着的，没有就取各页登记的最大的；夹在它的下限与 room 之间，room 是中间区留够下限后还剩的百分比。 */
   #sizeOf(dock: DesignerLayoutDock, regions: readonly DesignerFrameRegion[], room: number): number {
     const min = this.#minOf(dock, regions)
-    return Math.min(Math.max(this.resolvedLayout.sizes[dock] ?? regions[0]?.size ?? 20, min), Math.max(min, room))
+    const registered = regions.flatMap(region => region.size ?? [])
+    const wanted = this.resolvedLayout.sizes[dock] ?? (registered.length > 0 ? Math.max(...registered) : DEFAULT_DOCK_SIZE)
+    return Math.min(Math.max(wanted, min), Math.max(min, room))
   }
 
-  /** 收成标题条的面板占一栏的百分比：一张收起的卡片连同间距的像素高度按栏高折算；量不出来时为 0。 */
-  #headerShare(stackHeight: number, count: number): number {
-    // 栈高或标题条高度量不出来：按 0 算
-    if (stackHeight <= 0 || this.#foldedHeight <= 0)
-      return 0
-    return Math.min(this.#foldedHeight / stackHeight * 100, 100 / count)
-  }
-
-  /** 一栏里的面板：一块时直接放进去，多块时上下排列并以分隔条隔开；收成标题条的只占面板头的高度。 */
-  #stack(regions: readonly DesignerFrameRegion[], position: DesignerFramePosition, stackHeight: number): HTMLElement {
-    const stack = createAuthoredElement(this.ownerDocument, 'div', { 'data-scope': SCOPE, 'data-part': 'stack', 'data-position': position })
+  /** 中间一列的区：一个时直接放进去，几个时上下排列并以分隔条隔开。 */
+  #centerStack(regions: readonly DesignerFrameRegion[]): HTMLElement {
     const nodes = regions.map(region => this.#regions.get(region.name)!.element)
-    const minimized = new Set(this.resolvedLayout.minimized)
-    const folded = regions.filter(region => minimized.has(region.name) && region.title !== undefined)
-    stack.toggleAttribute('data-folded', folded.length > 0 && folded.length === regions.length)
-    // 只有一块，或全都收成了标题条：直接放进去，不加分隔条
-    if (regions.length < 2 || folded.length === regions.length) {
+    const stack = createAuthoredElement(this.ownerDocument, 'div', { 'data-scope': SCOPE, 'data-part': 'stack', 'data-position': 'center' })
+    // 只有一个：直接放进去，不加分隔条
+    if (regions.length < 2) {
       stack.append(...nodes)
       return stack
     }
-    const header = this.#headerShare(stackHeight, regions.length)
-    const open = regions.filter(region => !folded.includes(region))
-    const room = 100 - folded.length * header
     const shares = this.resolvedLayout.sizes.panels ?? {}
-    const even = 100 / regions.length
     const min = stackMinSize(regions.length)
-    const openSizes = normalizeShares(open.map(region => shares[region.name] ?? even), min).map(size => size * room / 100)
-    const panels: FramePanel[] = regions.map((region, index) => {
-      const fixed = folded.includes(region)
-      return fixed
-        ? { node: nodes[index]!, id: region.name, size: header, min: header, fixed: true }
-        : { node: nodes[index]!, id: region.name, size: openSizes[open.indexOf(region)]!, min: Math.min(min, openSizes[open.indexOf(region)]!) }
-    })
+    const sizes = normalizeShares(regions.map(region => shares[region.name] ?? 100 / regions.length), min)
+    const panels: FramePanel[] = regions.map((region, index) => ({ node: nodes[index]!, id: region.name, size: sizes[index]!, min: Math.min(min, sizes[index]!) }))
     stack.append(this.#splitter('vertical', panels, regions.slice(0, -1).map(region => region.name), (next) => {
-      const recorded: Record<string, number> = {}
-      regions.forEach((region, index) => {
-        // 只记没收起的面板，换算成占剩余空间（扣掉标题条）的百分比
-        if (!folded.includes(region) && room > 0)
-          recorded[region.name] = next[index]! / room * 100
-      })
-      this.#state = withDesignerPanelShares(this.resolvedLayout, recorded)
+      this.#state = withDesignerPanelShares(this.resolvedLayout, Object.fromEntries(regions.map((region, index) => [region.name, next[index]!])))
     }))
     return stack
   }
@@ -1511,6 +1652,10 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       for (const region of plan.docks[dock])
         this.#regions.get(region.name)!.element.setAttribute('data-position', dock)
     }
+    const docks = this.#ensureDocks()
+    // 三栏的页按布局增删、排好先后
+    for (const dock of DESIGNER_LAYOUT_DOCKS)
+      syncDock(docks[dock], plan.docks[dock], this.#regions)
     parts.top.replaceChildren(...plan.top.map(region => this.#regions.get(region.name)!.element))
     parts.top.hidden = plan.top.length === 0
     // 菜单栏与状态栏：显示的放进条带；不显示的仍留在文档里（隐藏），作者内容才能搬进段里判断有没有内容
@@ -1530,22 +1675,22 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     placeOverlays(parts, plan, this.#regionList(), this.#regions)
 
     const height = this.#bodyHeight
-    let main: HTMLElement = this.#stack(plan.center, 'center', height)
+    let main: HTMLElement = this.#centerStack(plan.center)
     const bottomRegions = plan.docks.bottom
-    // 有底栏：画布与底栏用上下分隔条隔开；底栏全收成标题条时高度钉死
+    // 有底栏：画布与底栏用上下分隔条隔开；底栏收成选项卡一行时高度钉死
     if (bottomRegions.length > 0) {
       const collapsed = this.resolvedLayout.collapsed.includes('bottom')
-      const minimized = new Set(this.resolvedLayout.minimized)
-      const folded = bottomRegions.every(region => minimized.has(region.name) && region.title !== undefined)
-      const foldedSize = folded && height > 0 && this.#foldedHeight > 0 ? Math.min(this.#foldedHeight * bottomRegions.length / height * 100, 100 - CENTER_MIN_SIZE) : 0
-      const bottom = collapsed ? 0 : folded && foldedSize > 0 ? foldedSize : this.#sizeOf('bottom', bottomRegions, 100 - CENTER_MIN_SIZE)
+      const folded = this.#folded(plan)
+      const foldedSize = folded && height > 0 && this.#foldedHeight > 0 ? Math.min(this.#foldedHeight / height * 100, 100 - CENTER_MIN_SIZE) : 0
+      const fixed = !collapsed && foldedSize > 0
+      const bottom = collapsed ? 0 : fixed ? foldedSize : this.#sizeOf('bottom', bottomRegions, 100 - CENTER_MIN_SIZE)
       main = this.#splitter('vertical', [
         { node: main, id: 'center', size: 100 - bottom, min: CENTER_MIN_SIZE },
-        folded && foldedSize > 0
-          ? { node: this.#stack(bottomRegions, 'bottom', height * bottom / 100), id: 'bottom', size: bottom, min: bottom, fixed: true }
-          : { node: this.#stack(bottomRegions, 'bottom', height * bottom / 100), id: 'bottom', size: bottom, min: this.#minOf('bottom', bottomRegions), collapsible: true, collapsed },
+        fixed
+          ? { node: docks.bottom.stack, id: 'bottom', size: bottom, min: bottom, fixed: true }
+          : { node: docks.bottom.stack, id: 'bottom', size: bottom, min: this.#minOf('bottom', bottomRegions), collapsible: true, collapsed },
       ], [{ column: 'bottom' }], (next) => {
-        // 底栏全收成标题条时大小是钉死的，不记录
+        // 收成一行时大小是钉死的，不记录
         if (!folded)
           this.#record('bottom', next[1]!, bottom)
       })
@@ -1564,7 +1709,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
           continue
         }
         const drawer = this.#ensureDrawer(position)
-        drawer.body.replaceChildren(this.#stack(regions, position, height))
+        drawer.body.replaceChildren(docks[position].stack)
         drawers.push(drawer.element)
       }
       parts.body.replaceChildren(createAuthoredElement(this.ownerDocument, 'div', { 'data-scope': SCOPE, 'data-part': 'main' }, [main]), ...drawers)
@@ -1582,13 +1727,13 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     const end = endRegions.length > 0 && !endCollapsed ? this.#sizeOf('end', endRegions, 100 - CENTER_MIN_SIZE - start) : 0
     // 有左栏就放进行里，并给它一条分隔条触发器
     if (startRegions.length > 0) {
-      row.push({ node: this.#stack(startRegions, 'start', height), id: 'start', size: start, min: this.#minOf('start', startRegions), collapsible: true, collapsed: startCollapsed })
+      row.push({ node: docks.start.stack, id: 'start', size: start, min: this.#minOf('start', startRegions), collapsible: true, collapsed: startCollapsed })
       triggers.push({ column: 'start' })
     }
     row.push({ node: createAuthoredElement(this.ownerDocument, 'div', { 'data-scope': SCOPE, 'data-part': 'main' }, [main]), id: 'center', size: 100 - start - end, min: CENTER_MIN_SIZE })
     // 有右栏就放进行里，并给它一条分隔条触发器
     if (endRegions.length > 0) {
-      row.push({ node: this.#stack(endRegions, 'end', height), id: 'end', size: end, min: this.#minOf('end', endRegions), collapsible: true, collapsed: endCollapsed })
+      row.push({ node: docks.end.stack, id: 'end', size: end, min: this.#minOf('end', endRegions), collapsible: true, collapsed: endCollapsed })
       triggers.push({ column: 'end' })
     }
     parts.body.replaceChildren(row.length > 1
@@ -1603,7 +1748,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     this.#syncFloats(plan)
   }
 
-  /** 浮出的面板：按此刻要浮着的面板建好或撤掉小窗，把卡片搬进小窗。 */
+  /** 浮出的面板：按此刻要浮着的面板建好或撤掉小窗，把面板搬进小窗。 */
   #syncFloats(plan: Plan): void {
     const parts = this.#parts!
     const wanted = new Set(plan.floating.map(region => region.name))
@@ -1615,7 +1760,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
         this.#floats.delete(name)
       }
     }
-    // 逐个浮出的面板：没有小窗就建，并把卡片搬进去
+    // 逐个浮出的面板：没有小窗就建，并把面板搬进去
     for (const region of plan.floating) {
       let float = this.#floats.get(region.name)
       // 还没有这块面板的小窗：建一个
@@ -1629,7 +1774,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       const regionParts = this.#regions.get(region.name)!
       const element = regionParts.element
       element.setAttribute('data-position', 'float')
-      // 卡片还没在小窗里：搬进去
+      // 面板还没在小窗里：搬进去
       if (element.parentElement !== float.body)
         float.body.append(element)
       // 帮助钮放进小窗的标题栏，排在停靠钮前面
@@ -1768,22 +1913,25 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     placeFloats(this, this.resolvedLayout, this.#floats)
   }
 
-  /** 按住面板头开始拖：过了激活距离才算拖，松在停靠处换栏或调序，松在画布上浮出。 */
-  #startPanelDrag(event: PointerEvent, name: string, card: HTMLElement, header: HTMLElement): void {
-    // 只认主键；窄屏、或从面板头里的控件上按下不拖
-    if (event.button !== 0 || this.#narrow || fromControl(event.target, header))
+  /** 按住选项卡（或选项卡行的空白处）开始拖：过了激活距离才算拖，松在停靠处换栏或调先后，松在画布上浮出。 */
+  #startPanelDrag(event: PointerEvent, name: string, dock: DockParts): void {
+    // 只认主键；窄屏不拖
+    if (event.button !== 0 || this.#narrow)
       return
     const abilities = this.#abilities(name)
-    // 面板既不能移动也不能浮出，或已经浮出着（浮出的靠小窗标题栏拖）：不开始
-    if (!abilities || !(abilities.movable || abilities.floatable) || Object.hasOwn(this.resolvedLayout.floating, name))
+    const region = this.#regionOf(name)
+    // 面板既不能移动也不能浮出：不开始
+    if (!region || !abilities || !(abilities.movable || abilities.floatable))
       return
-    const box = card.getBoundingClientRect()
-    const preview = header.cloneNode(true) as HTMLElement
-    preview.style.inlineSize = `${Math.round(header.getBoundingClientRect().width)}px`
+    const stack = dock.stack.getBoundingClientRect()
+    const size = floatSize(this, dock.stack)
+    const icon = createAuthoredElement(this.ownerDocument, 'xh-icon', { 'aria-hidden': 'true' }) as HTMLElement & { icon?: IconRecord }
+    icon.icon = region.icon
     startDrag<PanelDragPayload>(event, {
-      payload: { kind: 'designer-panel', frame: this, id: name, grab: { x: event.clientX - box.left, y: event.clientY - box.top }, size: { width: box.width, height: box.height } },
-      source: header,
-      preview,
+      // 浮出时让指针落在小窗的标题栏上：横向保持按下处在这一栏里的位置，不超过小窗的一半
+      payload: { kind: 'designer-panel', frame: this, id: name, grab: { x: Math.min(Math.max(event.clientX - stack.left, 0), size.width / 2), y: Math.max(event.clientY - stack.top, 0) }, size },
+      source: dock.pages.get(name)?.trigger ?? dock.bar,
+      preview: createAuthoredElement(this.ownerDocument, 'div', { 'data-scope': SCOPE, 'data-part': 'drag-tab' }, [...(region.icon ? [icon] : []), tabLabelOf(region)]),
       onEnd: () => this.#dragLeave(),
     })
   }
@@ -1802,17 +1950,18 @@ export class XhDesignerFrameElement extends XhReactiveElement {
   }
 
   /**
-   * 盖上落点层，按指针下的落点点亮停靠条或画出插入线、浮出框，返回会改布局的落点。
+   * 盖上落点层，按指针下的落点点亮停靠条或画出插入线、落位框，返回会改布局的落点。
    * floating 为 true 时拖的是小窗：只认停靠处，停回原处也算（吸回）。
    */
   #showDrop(point: { x: number, y: number }, payload: PanelDragPayload, floating: boolean): PanelDrop | undefined {
     this.#drop = showDrop(point, payload, floating, {
       frame: this,
       parts: this.#parts!,
-      regions: this.#regions,
+      docks: this.#ensureDocks(),
       abilities: this.#abilities(payload.id),
       layout: this.resolvedLayout,
       plan: this.#plan(),
+      rtl: this.#direction() === 'rtl',
     })
     return this.#drop
   }
@@ -1824,7 +1973,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
     // 不是自己的拖动，或没有落点：不处理
     if (!this.#isOwnPanelDrag(payload) || drop === undefined)
       return
-    // 落在画布上：浮出；落在栏里：换栏或调序
+    // 落在画布上：浮出；落在栏里：换栏或调先后
     if (drop.kind === 'float')
       this.floatPanel(payload.id, drop.rect)
     else

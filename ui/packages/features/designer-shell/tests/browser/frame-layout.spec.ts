@@ -1,7 +1,7 @@
-// 外框的面板布局在真实 Chromium 里：按住面板头拖到外框边上换栏、拖进一栏两块面板之间调序、拖到画布上浮出；
-// 浮出的小窗夹在外框里，挪完停一会儿派发 layout-change；收成标题条的面板只占面板头的高度，一栏全收起时几条面板头贴着栏顶。
-// 小窗与菜单的宿主不占排版；「更多」菜单选了条目就收起、焦点回到面板头；小窗里正文能滚，帮助钮在小窗标题栏上；
-// 面板头的标题至少留四个字宽，操作区放不下的钮收进面板头的「更多」菜单。
+// 外框的面板布局在真实 Chromium 里：按住选项卡拖到别的栏并进去、在选项卡之间调先后、拖到画布上浮出；
+// 浮出的小窗夹在外框里，挪完停一会儿派发 layout-change；下栏收成选项卡一行时只占那一行的高度。
+// 小窗与菜单的宿主不占排版；「更多」菜单选了条目就收起、焦点回到那块面板的「更多」钮；小窗里正文能滚，帮助钮在小窗标题栏上；
+// 选项卡行里操作区放不下的钮收进「更多」菜单，收不起来的作者内容另起一行。
 import type { DiagnosticRecord } from '@xihan-ui/core'
 import type { DesignerFrameEventMap, DesignerLayoutChangeReason, ResolvedDesignerLayout, XhDesignerFrameElement } from '../../src'
 import { onDiagnostic, resetDiagnostics, setDiagnosticsConsoleOutput, setDiagnosticsDedupe, setDiagnosticsLevel } from '@xihan-ui/core'
@@ -57,25 +57,51 @@ function region(name: string): HTMLElement {
   return frame.querySelector<HTMLElement>(`[data-part="region"][data-region="${name}"]`)!
 }
 
+/** 一块面板在正文上面的那一行。 */
 function headerOf(name: string): HTMLElement {
   return region(name).querySelector<HTMLElement>(':scope > [data-part="panel-header"]')!
+}
+
+/** 一块面板的选项卡。 */
+function tabOf(name: string): HTMLButtonElement {
+  return frame.querySelector<HTMLButtonElement>(`[data-part="dock"] [data-xh-part="trigger"][value="${name}"]`)!
+}
+
+/** 一块面板在选项卡行里的操作钮。 */
+function toolsOf(name: string): HTMLElement {
+  return frame.querySelector<HTMLElement>(`[data-part="tab-tools"][data-panel="${name}"]`)!
+}
+
+/** 一栏里从前到后的选项卡。 */
+function tabsIn(dock: string): (string | null)[] {
+  return Array.from(frame.querySelectorAll(`[data-part="dock"][data-dock="${dock}"] [data-xh-part="list"] > [data-xh-part="trigger"]`), node => node.getAttribute('value'))
+}
+
+/** 一栏的选项卡行。 */
+function barOf(dock: string): HTMLElement {
+  return frame.querySelector<HTMLElement>(`[data-part="dock"][data-dock="${dock}"] [data-part="tab-bar"]`)!
 }
 
 function pointer(target: EventTarget, type: string, x: number, y: number): void {
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }))
 }
 
-/** 按住面板头的标题处拖到 (x, y) 松手。 */
-async function dragHeader(name: string, x: number, y: number): Promise<void> {
-  const title = headerOf(name).querySelector('[data-part="panel-title"]')!.getBoundingClientRect()
-  const startX = title.left + 4
-  const startY = title.top + title.height / 2
-  pointer(headerOf(name), 'pointerdown', startX, startY)
+/** 按住一枚选项卡拖到 (x, y)，不松手。 */
+async function holdTab(name: string, x: number, y: number): Promise<void> {
+  const box = tabOf(name).getBoundingClientRect()
+  const startX = box.left + box.width / 2
+  const startY = box.top + box.height / 2
+  pointer(tabOf(name), 'pointerdown', startX, startY)
   pointer(document, 'pointermove', startX + 12, startY + 12)
   pointer(document, 'pointermove', (startX + x) / 2, (startY + y) / 2)
   pointer(document, 'pointermove', x, y)
   await new Promise(resolve => requestAnimationFrame(resolve))
   pointer(document, 'pointermove', x, y)
+}
+
+/** 按住一枚选项卡拖到 (x, y) 松手。 */
+async function dragTab(name: string, x: number, y: number): Promise<void> {
+  await holdTab(name, x, y)
   pointer(document, 'pointerup', x, y)
   await settle()
 }
@@ -85,38 +111,44 @@ function stackOf(name: string): string | null {
 }
 
 describe('<xh-designer-frame> 面板布局（Chromium）', () => {
-  it('把右栏的面板拖到外框左边的停靠条上：停到左栏末尾，派发 move', async () => {
-    const body = frame.querySelector('[data-part="body"]')!.getBoundingClientRect()
-    await dragHeader('properties', body.left + 6, body.top + body.height / 2)
-    expect(stackOf('properties')).toBe('start')
-    expect(seen.map(change => [change.reason, change.layout.docks.start])).toEqual([['move', ['palette', 'outline', 'properties']]])
-    // 右栏空了就不出
+  it('把右栏的选项卡拖到左栏的正文上：并进左栏的选项卡、排在最后并翻到它，派发 move；右栏空了就不出', async () => {
+    const start = region('palette').getBoundingClientRect()
+    const x = start.left + start.width / 2
+    const y = start.top + start.height / 2
+    await holdTab('properties', x, y)
+    const line = frame.querySelector<HTMLElement>('[data-part="drop-line"]')!
+    const box = line.getBoundingClientRect()
+    // 框住的是整栏
+    expect([frame.hasAttribute('data-panel-drag'), line.hidden, line.getAttribute('data-kind'), box.width >= start.width - 1]).toEqual([true, false, 'dock', true])
+    pointer(document, 'pointerup', x, y)
+    await settle()
+    expect([stackOf('properties'), tabsIn('start'), tabOf('properties').getAttribute('aria-selected')]).toEqual(['start', ['palette', 'outline', 'properties'], 'true'])
+    expect(seen.map(change => [change.reason, change.layout.docks.start, change.layout.active.start])).toEqual([['move', ['palette', 'outline', 'properties'], 'properties']])
     expect(frame.querySelector('[data-part="stack"][data-position="end"]')).toBeNull()
-    expect(frame.hasAttribute('data-panel-drag')).toBe(false)
+    expect([frame.hasAttribute('data-panel-drag'), line.hidden]).toEqual([false, true])
   })
 
-  it('拖进一栏两块面板之间：插在那里，落点线只在拖动中出现', async () => {
-    const palette = region('palette').getBoundingClientRect()
-    const title = headerOf('properties').querySelector('[data-part="panel-title"]')!.getBoundingClientRect()
-    pointer(headerOf('properties'), 'pointerdown', title.left + 4, title.top + 4)
-    pointer(document, 'pointermove', title.left + 20, title.top + 20)
-    pointer(document, 'pointermove', palette.left + palette.width / 2, palette.bottom - 8)
-    await new Promise(resolve => requestAnimationFrame(resolve))
-    pointer(document, 'pointermove', palette.left + palette.width / 2, palette.bottom - 8)
+  it('拖到两枚选项卡之间：插入线竖在那里，松手插进去；在同一栏里拖是调先后', async () => {
+    const bar = barOf('start').getBoundingClientRect()
+    const gap = tabOf('outline').getBoundingClientRect()
+    await holdTab('properties', gap.left + 2, bar.top + bar.height / 2)
     const line = frame.querySelector<HTMLElement>('[data-part="drop-line"]')!
-    expect([frame.hasAttribute('data-panel-drag'), line.hidden, line.getAttribute('data-kind')]).toEqual([true, false, 'dock'])
-    pointer(document, 'pointerup', palette.left + palette.width / 2, palette.bottom - 8)
+    const box = line.getBoundingClientRect()
+    expect([line.hidden, line.getAttribute('data-kind'), Math.abs(box.left + box.width / 2 - gap.left) < 4, Math.round(box.height)]).toEqual([false, 'tab', true, Math.round(bar.height)])
+    pointer(document, 'pointerup', gap.left + 2, bar.top + bar.height / 2)
     await settle()
-    expect(seen.at(-1)!.layout.docks.start).toEqual(['palette', 'properties', 'outline'])
-    expect(Array.from(frame.querySelectorAll('[data-part="stack"][data-position="start"] [data-part="region"]'), node => node.getAttribute('data-region'))).toEqual(['palette', 'properties', 'outline'])
-    expect([frame.hasAttribute('data-panel-drag'), line.hidden]).toEqual([false, true])
+    expect([seen.at(-1)!.layout.docks.start, tabsIn('start')]).toEqual([['palette', 'properties', 'outline'], ['palette', 'properties', 'outline']])
+
+    const first = tabOf('palette').getBoundingClientRect()
+    await dragTab('outline', first.left + 2, first.top + first.height / 2)
+    expect([seen.at(-1)!.reason, tabsIn('start')]).toEqual(['move', ['outline', 'palette', 'properties']])
   })
 
   it('拖到画布上松手：在松手处浮出成小窗，卡片搬进小窗，小窗的位置按外框算', async () => {
     const canvas = region('canvas').getBoundingClientRect()
     const x = canvas.left + canvas.width / 2
     const y = canvas.top + canvas.height / 2
-    await dragHeader('properties', x, y)
+    await dragTab('properties', x, y)
     const float = frame.querySelector<HTMLElement>('xh-floating-panel[data-part="float"][data-region="properties"]')!
     expect(float).not.toBeNull()
     const change = seen.at(-1)!
@@ -130,22 +162,22 @@ describe('<xh-designer-frame> 面板布局（Chromium）', () => {
     expect(region('properties').closest('xh-floating-panel')).toBe(float)
   })
 
-  it('锁住、收不起也关不掉的面板，面板头不画收起、更多与关闭钮；浮出后这几颗钮在小窗的标题栏上，正文顶上的面板头不再画', async () => {
+  it('锁住、关不掉也挪不动的面板没有「更多」钮，收起只有下栏有；浮出后这几颗钮在小窗的标题栏上', async () => {
     frame.regions = [
       { name: 'canvas', position: 'center' },
       { name: 'palette', position: 'start', title: '物料', minimizable: false, closable: false, movable: false, floatable: false },
-      { name: 'outline', position: 'start', title: '结构' },
-      { name: 'properties', position: 'end', title: '属性', subtitle: '选中的节点' },
+      { name: 'outline', position: 'end', title: '结构' },
+      { name: 'issues', position: 'bottom', title: '问题' },
     ]
     frame.layoutPolicy = { panels: { outline: 'locked' } }
     await settle()
-    const shown = (name: string): string[] => Array.from(headerOf(name).querySelectorAll<HTMLElement>(':scope > button'))
+    const shown = (name: string): string[] => Array.from(toolsOf(name).querySelectorAll<HTMLElement>(':scope > button'))
       .filter(button => button.checkVisibility())
       .map(button => button.dataset.part!)
-    expect([shown('palette'), shown('outline'), shown('properties')]).toEqual([[], [], ['panel-minimize', 'panel-menu-trigger', 'panel-close']])
-    frame.floatPanel('properties', { x: 100, y: 100, width: 260, height: 200 })
+    expect([shown('palette'), shown('outline'), shown('issues')]).toEqual([[], [], ['panel-minimize', 'panel-menu-trigger']])
+    frame.floatPanel('issues', { x: 100, y: 100, width: 260, height: 200 })
     await settle()
-    expect([headerOf('properties').checkVisibility(), shown('properties')]).toEqual([true, []])
+    expect([toolsOf('issues'), barOf('bottom')]).toEqual([null, null])
   })
 
   it('浮出的小窗挪出外框时夹回框内，松手时派发一次 float', async () => {
@@ -169,84 +201,100 @@ describe('<xh-designer-frame> 面板布局（Chromium）', () => {
     expect(seen).toHaveLength(1)
   })
 
-  it('拖着小窗的标题栏：拖动中出现停靠条，松在左边的停靠条上吸回左栏末尾，派发 dock', async () => {
-    frame.floatPanel('properties', { x: 400, y: 200, width: 260, height: 200 })
+  it('拖着小窗的标题栏：空栏那一侧出停靠条，松在上面吸回那一栏，派发 dock；松在另一栏的正文上并进那一栏', async () => {
+    const rect = { x: 400, y: 200, width: 260, height: 200 }
+    /** 按住小窗标题栏拖到 (x, y)，不松手。 */
+    const hold = async (x: () => number, y: () => number): Promise<void> => {
+      const trigger = frame.querySelector<HTMLElement>('xh-floating-panel[data-part="float"] [data-xh-part="drag-trigger"]')!
+      const handle = trigger.getBoundingClientRect()
+      const startX = handle.left + handle.width / 2
+      const startY = handle.top + handle.height / 2
+      pointer(trigger, 'pointerdown', startX, startY)
+      pointer(document, 'pointermove', startX - 20, startY)
+      pointer(document, 'pointermove', startX - 40, startY)
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      pointer(document, 'pointermove', x(), y())
+    }
+    frame.floatPanel('properties', rect)
     await settle()
     seen.length = 0
-    const float = frame.querySelector<HTMLElement>('xh-floating-panel[data-part="float"]')!
-    const trigger = float.querySelector<HTMLElement>('[data-xh-part="drag-trigger"]')!
-    const handle = trigger.getBoundingClientRect()
-    const x = handle.left + handle.width / 2
-    const y = handle.top + handle.height / 2
-    pointer(trigger, 'pointerdown', x, y)
-    pointer(document, 'pointermove', x - 20, y)
-    pointer(document, 'pointermove', x - 40, y)
-    await new Promise(resolve => requestAnimationFrame(resolve))
-    expect(frame.hasAttribute('data-panel-drag')).toBe(true)
-    const strip = frame.querySelector<HTMLElement>('[data-part="drop-edge"][data-dock="start"]')!
-    const edge = strip.getBoundingClientRect()
-    pointer(document, 'pointermove', edge.left + edge.width / 2, edge.top + edge.height / 2)
-    expect(strip.hasAttribute('data-active')).toBe(true)
-    pointer(document, 'pointerup', edge.left + edge.width / 2, edge.top + edge.height / 2)
+    const strip = frame.querySelector<HTMLElement>('[data-part="drop-edge"][data-dock="end"]')!
+    const edge = (): DOMRect => strip.getBoundingClientRect()
+    await hold(() => edge().left + edge().width / 2, () => edge().top + edge().height / 2)
+    expect([frame.hasAttribute('data-panel-drag'), strip.hasAttribute('data-active')]).toEqual([true, true])
+    pointer(document, 'pointerup', edge().left + edge().width / 2, edge().top + edge().height / 2)
     await settle()
     expect(frame.hasAttribute('data-panel-drag')).toBe(false)
-    expect(seen.map(change => [change.reason, change.layout.docks.start, change.layout.floating])).toEqual([['dock', ['palette', 'outline', 'properties'], {}]])
-    expect([frame.querySelector('xh-floating-panel[data-part="float"]'), stackOf('properties')]).toEqual([null, 'start'])
+    expect(seen.map(change => [change.reason, change.layout.docks.end, change.layout.floating])).toEqual([['dock', ['properties'], {}]])
+    expect([frame.querySelector('xh-floating-panel[data-part="float"]'), stackOf('properties')]).toEqual([null, 'end'])
+
+    frame.floatPanel('properties', rect)
+    await settle()
+    const start = region('palette').getBoundingClientRect()
+    await hold(() => start.left + 40, () => start.top + 200)
+    pointer(document, 'pointerup', start.left + 40, start.top + 200)
+    await settle()
+    expect([seen.at(-1)!.reason, tabsIn('start'), seen.at(-1)!.layout.active.start]).toEqual(['dock', ['palette', 'outline', 'properties'], 'properties'])
   })
 
-  it('收成标题条的面板只占面板头的高度，同一栏的另一块占满其余；一栏全收起时两条面板头贴着栏顶', async () => {
-    const stack = (): DOMRect => frame.querySelector('[data-part="stack"][data-position="start"]')!.getBoundingClientRect()
-    frame.setPanelMinimized('palette', true)
+  it('同一栏的面板只翻开一页，翻开的那页占满选项卡行以下；点选项卡换页，按 Delete 隐藏那一块', async () => {
+    const dock = frame.querySelector('[data-part="dock"][data-dock="start"]')!.getBoundingClientRect()
+    const bar = barOf('start').getBoundingClientRect()
+    const full = (name: string): boolean => {
+      const box = region(name).getBoundingClientRect()
+      return region(name).checkVisibility() && Math.abs(box.top - bar.bottom) <= 1 && Math.abs(box.bottom - dock.bottom) <= 2
+    }
+    // 内容比一栏高时在面板里面滚，不把别的撑走
+    frame.querySelector<HTMLElement>('[slot="palette"]')!.style.cssText = 'flex:none;height:2000px'
     await settle()
-    const header = headerOf('palette').getBoundingClientRect().height
-    const palette = region('palette').getBoundingClientRect()
-    const outline = region('outline').getBoundingClientRect()
-    expect(palette.height).toBeLessThan(header + 24)
-    expect(palette.height).toBeGreaterThanOrEqual(header - 1)
-    expect(outline.top).toBeGreaterThanOrEqual(palette.bottom - 1)
-    expect(outline.height).toBeGreaterThan(stack().height - header - 48)
-    expect(getComputedStyle(region('palette').querySelector('[data-part="panel-body"]')!).display).toBe('none')
-
-    frame.setPanelMinimized('outline', true)
+    const body = region('palette').querySelector(':scope > [data-part="panel-body"]')!
+    expect([full('palette'), region('outline').checkVisibility(), body.scrollHeight > body.clientHeight]).toEqual([true, false, true])
+    await userEvent.click(tabOf('outline'))
     await settle()
-    const top = stack().top
-    expect(region('palette').getBoundingClientRect().top - top).toBeLessThan(16)
-    expect(region('outline').getBoundingClientRect().top).toBeLessThan(region('palette').getBoundingClientRect().bottom + 24)
-    expect(region('outline').getBoundingClientRect().bottom).toBeLessThan(top + header * 2 + 48)
+    expect([region('palette').checkVisibility(), full('outline'), seen.map(change => change.reason)]).toEqual([false, true, ['activate']])
+    tabOf('outline').focus()
+    await userEvent.keyboard('{Delete}')
+    await settle()
+    expect([tabsIn('start'), full('palette'), frame.resolvedLayout.hidden]).toEqual([['palette'], true, ['outline']])
   })
 
-  it('面板头的收起、更多、关闭与小窗的停靠各画各的图形；收成标题条后收起钮换成朝下的图形', async () => {
+  it('收起、更多与小窗的停靠各画各的图形；下栏收起后收起钮换成朝上的图形', async () => {
     const glyph = (element: Element): string => {
       const style = getComputedStyle(element, '::before')
       return style.getPropertyValue('mask-image') || style.getPropertyValue('-webkit-mask-image')
     }
-    const button = (name: string, part: string): HTMLElement => headerOf(name).querySelector<HTMLElement>(`[data-part="${part}"]`)!
-    const [minimize, menu, close] = ['panel-minimize', 'panel-menu-trigger', 'panel-close'].map(part => glyph(button('properties', part)))
-    expect(new Set([minimize, menu, close]).size).toBe(3)
-    frame.setPanelMinimized('properties', true)
-    await settle()
-    expect(glyph(button('properties', 'panel-minimize'))).not.toBe(minimize)
-    expect(glyph(button('properties', 'panel-minimize'))).not.toBe(close)
-    frame.floatPanel('issues', { x: 200, y: 200, width: 260, height: 200 })
-    await settle()
-    const dock = frame.querySelector<HTMLElement>('xh-floating-panel[data-part="float"] [data-part="float-dock"]')!
-    expect([glyph(dock) === close, glyph(dock) === menu]).toEqual([false, false])
-  })
-
-  it('下栏只有一块面板且收成了标题条：下栏只剩面板头那么高，画布多出来', async () => {
-    const canvasBefore = region('canvas').getBoundingClientRect().height
+    const button = (part: string): HTMLElement => toolsOf('issues').querySelector<HTMLElement>(`[data-part="${part}"]`)!
+    const [minimize, menu] = ['panel-minimize', 'panel-menu-trigger'].map(part => glyph(button(part)))
+    expect(new Set([minimize, menu, 'none', '']).size).toBe(4)
     frame.setPanelMinimized('issues', true)
     await settle()
-    const header = headerOf('issues').getBoundingClientRect().height
-    expect(region('issues').getBoundingClientRect().height).toBeLessThan(header + 24)
-    expect(region('issues').getBoundingClientRect().height).toBeGreaterThanOrEqual(header - 1)
-    expect(region('canvas').getBoundingClientRect().height).toBeGreaterThan(canvasBefore + 40)
+    const folded = glyph(button('panel-minimize'))
+    expect([folded === minimize, folded === menu]).toEqual([false, false])
+    frame.floatPanel('properties', { x: 200, y: 200, width: 260, height: 200 })
+    await settle()
+    const dock = frame.querySelector<HTMLElement>('xh-floating-panel[data-part="float"] [data-part="float-dock"]')!
+    expect([glyph(dock) === menu, glyph(dock) === minimize, glyph(dock) === folded]).toEqual([false, false, false])
+  })
+
+  it('下栏收起：只剩选项卡那一行高，画布多出来；点选项卡展开，高度回到原来的', async () => {
+    const before = { canvas: region('canvas').getBoundingClientRect().height, dock: frame.querySelector('[data-part="dock"][data-dock="bottom"]')!.getBoundingClientRect().height }
+    frame.setPanelMinimized('issues', true)
+    await settle()
+    const dock = (): number => frame.querySelector('[data-part="dock"][data-dock="bottom"]')!.getBoundingClientRect().height
+    const bar = barOf('bottom').getBoundingClientRect().height
+    expect(dock()).toBeLessThan(bar + 8)
+    expect(dock()).toBeGreaterThanOrEqual(bar - 1)
+    expect(region('issues').checkVisibility()).toBe(false)
+    expect(region('canvas').getBoundingClientRect().height).toBeGreaterThan(before.canvas + 40)
+    await userEvent.click(tabOf('issues'))
+    await settle()
+    expect([Math.round(dock()), region('issues').checkVisibility(), frame.resolvedLayout.minimized]).toEqual([Math.round(before.dock), true, []])
   })
 })
 
 /** 一块面板的「更多」钮。 */
 function menuTriggerOf(name: string): HTMLButtonElement {
-  return headerOf(name).querySelector<HTMLButtonElement>('[data-part="panel-menu-trigger"]')!
+  return toolsOf(name).querySelector<HTMLButtonElement>('[data-part="panel-menu-trigger"]')!
 }
 
 /** 此刻开着的面板菜单。 */
@@ -315,7 +363,7 @@ describe('<xh-designer-frame> 小窗与面板菜单（Chromium）', () => {
     }
   })
 
-  it('浮出的小窗：缺省大小有下限；帮助钮在小窗的标题栏上，面板头没别的就收起；内容比小窗高时正文能滚；吸回后帮助钮回到面板头', async () => {
+  it('浮出的小窗：缺省大小有下限；帮助钮在小窗的标题栏上，正文上面没有空着的一行；内容比小窗高时正文能滚；吸回后帮助钮回到选项卡行', async () => {
     frame.regions = frame.regions!.map(item => item.name === 'outline' ? { ...item, help: '页面上的元素' } : item)
     frame.querySelector<HTMLElement>('[slot="outline"]')!.style.cssText = 'flex:none;height:900px'
     await settle()
@@ -334,8 +382,8 @@ describe('<xh-designer-frame> 小窗与面板菜单（Chromium）', () => {
     expect(body.scrollTop).toBeGreaterThan(0)
     frame.dockPanel('outline')
     await settle()
-    expect(headerOf('outline').querySelector('[data-part="panel-help-tip"]')).not.toBeNull()
-    expect(headerOf('outline').hidden).toBe(false)
+    expect(toolsOf('outline').querySelector('[data-part="panel-help-tip"]')).not.toBeNull()
+    expect([toolsOf('outline').checkVisibility(), headerOf('outline').hidden]).toEqual([true, true])
   })
 })
 
@@ -347,22 +395,15 @@ function canvasSize(): [number, number] {
 
 describe('<xh-designer-frame> 方法改布局之后（Chromium）', () => {
   const changes: [string, () => void][] = [
+    ['翻页', () => frame.activatePanel('outline')],
     ['换栏', () => frame.movePanel('palette', 'end')],
-    ['收起', () => frame.setPanelMinimized('properties', true)],
+    ['收起', () => frame.setPanelMinimized('issues', true)],
     ['全部隐藏', () => frame.toggleAllPanels()],
     ['还原显隐', () => frame.restorePanels()],
     ['恢复默认', () => frame.resetLayout()],
   ]
 
-  it('同一栏还有别的面板时，收成标题条的那块仍占满栏宽', async () => {
-    frame.setPanelMinimized('palette', true)
-    await settle()
-    const palette = region('palette').getBoundingClientRect()
-    const outline = region('outline').getBoundingClientRect()
-    expect([Math.round(palette.left), Math.round(palette.width)]).toEqual([Math.round(outline.left), Math.round(outline.width)])
-  })
-
-  it('换栏、收起、全部显隐、还原与恢复默认之后，焦点仍在原来持有它的元素上：画布里的与挪走的面板里的都是', async () => {
+  it('换栏、翻页、收起、全部显隐、还原与恢复默认之后，焦点仍在原来持有它的元素上：画布里的与挪走的面板里的都是', async () => {
     const inCanvas = document.createElement('button')
     inCanvas.textContent = '画布'
     region('canvas').querySelector(':scope > div:not([data-scope])')!.append(inCanvas)
@@ -394,8 +435,8 @@ describe('<xh-designer-frame> 方法改布局之后（Chromium）', () => {
   })
 })
 
-describe('<xh-designer-frame> 面板头的操作区（Chromium）', () => {
-  it('左栏窄时标题至少留四个字宽，操作区放不下的钮收进面板头的「更多」菜单、排在最前，命令条自己的「更多」不出现；选了就执行', async () => {
+describe('<xh-designer-frame> 选项卡行的操作区（Chromium）', () => {
+  it('左栏窄时操作区放不下的钮收进「更多」菜单、排在最前，命令条自己的「更多」不出现，选项卡的字不被挤没；选了就执行', async () => {
     const ran: string[] = []
     const icon = { name: 'dot', viewBox: '0 0 24 24', nodes: [{ tag: 'circle' as const, attrs: { cx: '12', cy: '12', r: '6' } }] }
     const ids = ['a', 'b', 'c', 'd', 'e', 'f']
@@ -405,14 +446,14 @@ describe('<xh-designer-frame> 面板头的操作区（Chromium）', () => {
     actions.update(ids, commands, undefined, '物料操作')
     await settle()
     await settle()
-    const heading = headerOf('palette').querySelector<HTMLElement>('[data-part="panel-heading"]')!
-    const fontSize = Number.parseFloat(getComputedStyle(headerOf('palette').querySelector('[data-part="panel-title"]')!).fontSize)
-    expect(heading.getBoundingClientRect().width).toBeGreaterThanOrEqual(fontSize * 4 - 1)
-    const buttons = Array.from(headerOf('palette').querySelectorAll<HTMLButtonElement>('[data-part="panel-actions"] button[value]'))
+    const label = tabOf('palette').querySelector<HTMLElement>('[data-part="tab-label"]')!
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1)
+    const bar = barOf('start').getBoundingClientRect()
+    const buttons = Array.from(toolsOf('palette').querySelectorAll<HTMLButtonElement>('[data-part="panel-actions"] button[value]'))
     const hidden = buttons.filter(button => button.hidden).map(button => button.value)
     expect(hidden.length).toBeGreaterThan(0)
-    expect(buttons.filter(button => !button.hidden).every(button => button.getBoundingClientRect().right <= headerOf('palette').getBoundingClientRect().right + 1)).toBe(true)
-    const own = headerOf('palette').querySelector<HTMLElement>('[data-part="panel-actions"] [data-part="overflow-trigger"]')
+    expect(buttons.filter(button => !button.hidden).every(button => button.getBoundingClientRect().right <= bar.right + 1)).toBe(true)
+    const own = toolsOf('palette').querySelector<HTMLElement>('[data-part="panel-actions"] [data-part="overflow-trigger"]')
     expect(own === null || own.getBoundingClientRect().width === 0).toBe(true)
     await userEvent.click(menuTriggerOf('palette'))
     await settle()
@@ -424,7 +465,7 @@ describe('<xh-designer-frame> 面板头的操作区（Chromium）', () => {
     actions.element.remove()
   })
 
-  it('操作区里不会自己收起的作者内容放不下时另起一行，不压面板头的钮；栏宽够了回到同一行', async () => {
+  it('操作区里不会自己收起的作者内容放不下时排到选项卡行下面一行，不压选项卡与操作钮；栏宽够了回到同一行', async () => {
     const filter = document.createElement('div')
     filter.slot = 'palette-actions'
     filter.style.cssText = 'display:flex;flex:none;width:150px;height:24px'
@@ -435,28 +476,22 @@ describe('<xh-designer-frame> 面板头的操作区（Chromium）', () => {
     frame.append(filter)
     await settle()
     await settle()
-    const header = headerOf('palette')
     const box = (element: Element): DOMRect => element.getBoundingClientRect()
-    const buttons = ['panel-minimize', 'panel-menu-trigger', 'panel-close'].map(part => header.querySelector<HTMLElement>(`[data-part="${part}"]`)!)
-    const overlaps = (a: DOMRect, b: DOMRect): boolean => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
-    expect(buttons.map(button => overlaps(box(filter), box(button)))).toEqual([false, false, false])
-    expect(box(filter).right).toBeLessThanOrEqual(box(header).right + 0.5)
-    expect(box(filter).top).toBeGreaterThanOrEqual(box(buttons[0]!).bottom - 0.5)
-    for (const button of [...buttons, toggle]) {
+    const menu = menuTriggerOf('palette')
+    const bar = barOf('start')
+    expect(box(filter).right).toBeLessThanOrEqual(box(bar).right + 0.5)
+    expect([box(filter).top >= box(bar).bottom - 0.5, headerOf('palette').contains(filter)]).toEqual([true, true])
+    for (const button of [menu, toggle, tabOf('palette'), tabOf('outline')]) {
       const rect = box(button)
       expect(button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))).toBe(true)
     }
-    const fontSize = Number.parseFloat(getComputedStyle(header.querySelector('[data-part="panel-title"]')!).fontSize)
-    expect(box(header.querySelector('[data-part="panel-heading"]')!).width).toBeGreaterThanOrEqual(fontSize * 4 - 1)
-    // 键盘顺序与看到的一致：标题行的钮在前，第二行的操作区在后
-    const order = Array.from(header.querySelectorAll<HTMLElement>('button')).filter(button => button.checkVisibility())
-    expect(order.indexOf(toggle)).toBe(order.length - 1)
+    // 键盘顺序与看到的一致：选项卡行的钮在前，下面一行的操作区在后
+    expect(menu.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     frame.style.width = '2400px'
     await settle()
     await settle()
-    expect(box(filter).top).toBeLessThan(box(buttons[0]!).bottom)
-    expect(buttons.map(button => overlaps(box(filter), box(button)))).toEqual([false, false, false])
+    expect([bar.contains(filter), box(filter).top < box(menu).bottom, box(filter).right <= box(menu).left + 0.5]).toEqual([true, true, true])
     filter.remove()
   })
 })

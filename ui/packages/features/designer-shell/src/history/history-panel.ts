@@ -4,7 +4,7 @@
  */
 
 // 历史记录面板：把 <xh-designer-history> 包成外框里的一块面板。各款只写一个适配器，给出快照、跳转与播报；
-// 面板缺省停在右栏、缺省隐藏，面板头是清空历史，标题与帮助取零件文案，读的时候按全局配置现取。
+// 面板缺省停在右栏、缺省隐藏，操作区是清空历史，标题与帮助取零件文案，读的时候按全局配置现取。
 
 import type { HistorySnapshot } from '@xihan-ui/designer-kit'
 import type { DesignerPanel, DesignerPanelInstance } from '../extensions/panels'
@@ -45,7 +45,7 @@ function historyTexts(): DesignerHistoryTranslations {
 
 /**
  * 建一块历史记录面板，放进各款内置扩展的 panels。
- * 区名缺省 history、停在右栏、缺省隐藏：右栏的内置面板之后，打开后在属性下面。面板头是清空历史（clear-history），
+ * 区名缺省 history、停在右栏、缺省隐藏：排在右栏的内置面板之后，打开后是右栏的最后一枚选项卡。操作区是清空历史（clear-history），
  * 设计器的命令表里要有它（designerHistoryCommands），createPanelHost 要给 commands 才铺得出来。
  * 标题与帮助是读的时候现取的零件文案，设计器每次把区交给外框时跟着语言变。每次刷新重取快照，内容没变时不重设；
  * 选一行转给适配器的 goTo，到了以后零件经适配器的 announce 播报。一个面板对象可以在多个设计器实例上各建一份。

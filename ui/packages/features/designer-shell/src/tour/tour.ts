@@ -12,7 +12,7 @@ import { DesignerExtensionError } from '@xihan-ui/designer-kit'
 
 /** 一步要高亮的目标。 */
 export type DesignerTourTarget
-  /** 面板卡片；给了 part 就是面板里 data-part 为它的节点。 */
+  /** 面板；给了 part 就是面板里 data-part 为它的节点。 */
   = | { readonly panel: string, readonly part?: string }
     /** 工具栏上的这条命令；收在「更多」里时指向「更多」钮。 */
     | { readonly command: string }

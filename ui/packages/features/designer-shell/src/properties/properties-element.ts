@@ -166,7 +166,7 @@ export class XhDesignerPropertiesElement extends XhReactiveElement {
   declare collapsible?: boolean
   /** 只读：字段只读，不派发 property-change。 */
   declare readonly?: boolean
-  /** 放进外框的卡片时写上：不画自己的标题与副标题，由外框的面板头显示；页头插槽有内容时照旧显示。 */
+  /** 放进外框的面板时写上：不画自己的标题与副标题，由外框的选项卡行显示；页头插槽有内容时照旧显示。 */
   declare headless?: boolean
   /** 元素自己的文案，压在全局配置之上。 */
   declare translations: Partial<DesignerPropertiesTranslations> | undefined

@@ -31,7 +31,7 @@ defineProps<{ caption: string }>();
             palette
           </div>
           <div class="xd-sub">
-            左栏 start：面板
+            左栏 start 的选项卡
           </div>
         </div>
         <div class="xd-col xd-gap-sm">
@@ -48,7 +48,7 @@ defineProps<{ caption: string }>();
               issues
             </div>
             <div class="xd-sub">
-              下栏 bottom：面板
+              下栏 bottom 的选项卡
             </div>
           </div>
         </div>
@@ -57,7 +57,7 @@ defineProps<{ caption: string }>();
             properties
           </div>
           <div class="xd-sub">
-            右栏 end：面板
+            右栏 end 的选项卡
           </div>
         </div>
       </div>

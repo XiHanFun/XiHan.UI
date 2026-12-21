@@ -3,11 +3,13 @@ import type { DesignerFrameRegion, DesignerLayout } from '../src'
 import { describe, expect, it } from 'vitest'
 import {
   defaultDesignerLayout,
+  designerDockPage,
   designerLayoutPolicy,
   designerPanelAbilities,
   designerPanelDock,
   resolveDesignerLayout,
   withDesignerDockSize,
+  withDesignerPanelActive,
   withDesignerPanelFloating,
   withDesignerPanelMinimized,
   withDesignerPanelMoved,
@@ -33,6 +35,7 @@ describe('defaultDesignerLayout', () => {
     expect(defaultDesignerLayout(regions)).toEqual({
       version: 1,
       docks: { start: ['palette', 'outline'], end: ['properties', 'history'], bottom: ['issues', 'fixed'] },
+      active: {},
       hidden: ['outline', 'history'],
       minimized: [],
       floating: {},
@@ -59,20 +62,24 @@ describe('resolveDesignerLayout', () => {
     const layout = resolveDesignerLayout(regions, {
       version: 1,
       docks: { start: ['ghost', 'properties', 'palette', 'palette'], bottom: ['canvas'] },
+      active: { start: 'palette', end: 'properties', bottom: 'ghost' },
       hidden: ['palette', 'ghost', 'issues', 'minimap'],
       minimized: ['properties', 'fixed', 'ghost'],
       floating: { properties: { x: 10, y: 20, width: 300, height: 200 }, history: { x: 0, y: 0, width: 100, height: 100 }, palette: { x: 0, y: 0, width: -1, height: 10 } },
-      sizes: { start: 25, end: Number.NaN, bottom: -1, panels: { properties: 60, ghost: 40, palette: 0 } },
+      sizes: { start: 25, end: Number.NaN, bottom: -1, panels: { canvas: 60, properties: 60, ghost: 40 } },
       collapsed: ['end', 'center' as never, 'end'],
     })
     expect(layout.docks).toEqual({ start: ['properties', 'palette', 'outline'], end: ['history'], bottom: ['issues', 'fixed'] })
+    // 翻开的页只认停在那一栏的面板
+    expect(layout.active).toEqual({ start: 'palette' })
     // issues 不能隐藏（closable: false）
     expect(layout.hidden).toEqual(['palette', 'minimap'])
-    // 没有面板头的区（fixed）不能收起
+    // 没有标题的区（fixed）不能收起
     expect(layout.minimized).toEqual(['properties'])
     // history 不能浮出（floatable: false），宽为负的小窗不认
     expect(layout.floating).toEqual({ properties: { x: 10, y: 20, width: 300, height: 200 } })
-    expect(layout.sizes).toEqual({ start: 25, panels: { properties: 60 } })
+    // 份额只有中间一列的区有
+    expect(layout.sizes).toEqual({ start: 25, panels: { canvas: 60 } })
     expect(layout.collapsed).toEqual(['end'])
   })
 
@@ -121,17 +128,38 @@ describe('改布局的纯函数', () => {
     expect(withDesignerPanelVisible(base, 'palette', false).hidden).toEqual(['outline', 'history', 'palette'])
   })
 
-  it('挪到别的栏的第几位：浮着的一并吸回，它的份额去掉', () => {
-    const floating = withDesignerPanelShares(withDesignerPanelFloating(base, 'palette', { x: 0, y: 0, width: 200, height: 100 }), { palette: 40, outline: 60 })
+  it('挪到别的栏的第几位：浮着的一并吸回，翻到它那一页，那一栏在分隔条上收起着的放回', () => {
+    const floating = withDesignerDockSize(withDesignerPanelFloating(base, 'palette', { x: 0, y: 0, width: 200, height: 100 }), 'end', undefined, true)
     const moved = withDesignerPanelMoved(floating, 'palette', 'end', 1)
     expect(moved.docks).toEqual({ start: ['outline'], end: ['properties', 'palette', 'history'], bottom: ['issues', 'fixed'] })
-    expect([moved.floating, moved.sizes]).toEqual([{}, { panels: { outline: 60 } }])
+    expect([moved.floating, moved.active, moved.collapsed]).toEqual([{}, { end: 'palette' }, []])
     expect(designerPanelDock(moved, 'palette')).toBe('end')
     expect(withDesignerPanelMoved(base, 'issues', 'bottom', 99).docks.bottom).toEqual(['fixed', 'issues'])
   })
 
-  it('收成标题条、浮出与吸回', () => {
-    expect(withDesignerPanelMinimized(base, 'palette', true).minimized).toEqual(['palette'])
+  it('翻到一页：记在它停着的那一栏；没翻过的取第一块看得见的；翻开的那一块隐藏、浮出或挪走时翻到相邻的一页', () => {
+    const all = withDesignerPanelVisible(withDesignerPanelVisible(base, 'outline', true), 'history', true)
+    expect([designerDockPage(base, 'start', ['palette']), designerDockPage(all, 'start', ['palette', 'outline']), designerDockPage(all, 'start', ['palette']), designerDockPage(all, 'start', [])]).toEqual(['palette', 'outline', 'palette', undefined])
+    expect([withDesignerPanelActive(base, 'outline').active, withDesignerPanelActive(base, 'canvas')]).toEqual([{ start: 'outline' }, base])
+    // 显示隐藏着的面板时翻到它
+    expect(all.active).toEqual({ start: 'outline', end: 'history' })
+    expect(withDesignerPanelVisible(all, 'outline', false).active.start).toBe('palette')
+    expect(withDesignerPanelFloating(all, 'outline', { x: 0, y: 0, width: 200, height: 100 }).active.start).toBe('palette')
+    expect(withDesignerPanelMoved(all, 'outline', 'bottom').active).toEqual({ start: 'palette', end: 'history', bottom: 'outline' })
+  })
+
+  it('下栏的收起管整栏：一块收起，停在下栏的都收起；翻到其中一页就整栏展开', () => {
+    const folded = withDesignerPanelMinimized(base, 'issues', true)
+    expect(folded.minimized).toEqual(['issues', 'fixed'])
+    expect(withDesignerPanelMinimized(folded, 'fixed', false).minimized).toEqual([])
+    expect([withDesignerPanelActive(folded, 'fixed').minimized, withDesignerPanelActive(folded, 'fixed').active]).toEqual([[], { bottom: 'fixed' }])
+  })
+
+  it('中间各区的份额：改了的记下', () => {
+    expect(withDesignerPanelShares(base, { canvas: 40, data: 60 }).sizes).toEqual({ panels: { canvas: 40, data: 60 } })
+  })
+
+  it('浮出的收起、浮出与吸回', () => {
     const floated = withDesignerPanelFloating(withDesignerPanelVisible(base, 'outline', false), 'outline', { x: 1, y: 2, width: 3, height: 4 })
     expect([floated.hidden, floated.floating]).toEqual([['history'], { outline: { x: 1, y: 2, width: 3, height: 4 } }])
     expect(withDesignerPanelFloating(floated, 'outline', undefined).floating).toEqual({})
