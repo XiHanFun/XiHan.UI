@@ -30,8 +30,8 @@ Requires Node ≥ 24 and pnpm ≥ 11.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm test         # unit + cross-adapter conformance tests (jsdom)
-pnpm test:browser # accessibility sweep + floating position contract in real Chromium (run `pnpm exec playwright install chromium` first)
+pnpm test vue               # unit + cross-adapter conformance tests (jsdom), one package at a time
+pnpm test:browser --pkg=vue # accessibility sweep + floating position contract in real Chromium, one package at a time (run `pnpm exec playwright install chromium` first)
 pnpm typecheck
 pnpm lint
 pnpm boundaries   # layered dependency gate (dependency-cruiser)

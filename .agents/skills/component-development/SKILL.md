@@ -30,10 +30,12 @@ node .agents/skills/component-development/scripts/get-skin.mjs <组件标识>
 
 ## 验证
 
-先跑受影响包和用例，再按改动扩大：
+本机跑测试必须分包，一次只跑一个包，跑完一个再跑下一个；绝对禁止全量单测。规则见 `AGENTS.md`「分包跑，禁止全量」。
 
-1. Core/Headless 构建及相关单测。
-2. 三端一致性和真实浏览器用例。
+先跑受影响的用例，再跑所在的包：
+
+1. Core/Headless 构建及相关单测（`pnpm test headless`）。
+2. 三端一致性和真实浏览器用例，三端逐个跑（`pnpm test vue` 跑完再 `pnpm test react`；`pnpm test:browser <分类> --pkg=vue` 同理）。
 3. `ui/` 下运行 `pnpm gate`。
 4. 影响多包或发布时运行 `pnpm build`。
 5. 文档变化在 `docs/` 下运行 `pnpm build`。

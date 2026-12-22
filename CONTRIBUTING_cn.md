@@ -73,13 +73,15 @@ pnpm new:component -- <kebab-name> --label=<中文名> --category=<分类> --dry
 
 | 任务 | 命令 |
 | --- | --- |
-| 单元测试与一致性测试（jsdom） | `pnpm test` |
-| 真实 Chromium 测试 | `pnpm test:browser`（`--list` 看分类，`--pkg=vue` 限定包） |
+| 单元测试与一致性测试（jsdom） | `pnpm test <包>`，如 `pnpm test vue`（`--list` 看有哪些包） |
+| 真实 Chromium 测试 | `pnpm test:browser <分类…> --pkg=<包>`（`--list` 看分类） |
 | 类型检查 | `pnpm typecheck` |
 | Lint | `pnpm lint` |
 | 结构门禁 | `pnpm gate`（`pnpm gate --list` 看模块，可以只跑相关模块） |
 | 体积预算 | `pnpm size` |
 | 全量构建 | `pnpm build` |
+
+测试一次只跑一个包，只跑改动影响到的包。本机没有全量入口：所有包一起跑会同时起几十个测试进程，能把电脑卡死，所以这两条命令不写明一个包就直接拒绝。全部包由 CI 分组跑，每组各占一台机器。
 
 先跑与改动直接相关的测试，再跑 `pnpm gate` 和 `pnpm build`。改了文档还要在 `docs/` 下跑 `pnpm build`。
 

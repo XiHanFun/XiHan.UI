@@ -72,9 +72,9 @@ XiHan.UI 是 pnpm + Turborepo 管理的多包组件库。组件行为由框架�
 | 安装 | `pnpm install --frozen-lockfile` |
 | 全量构建 | `pnpm build` |
 | 类型检查 | `pnpm typecheck` |
-| 单测 | `pnpm test` |
-| 浏览器测试 | `pnpm test:browser` |
-| 按分类跑浏览器测试 | `pnpm test:browser <分类…>`（`--list` 列出分类，`--pkg=vue` 限定包，逐包串行、worker 有上限） |
+| 单测（一次一个包，没有全量入口） | `pnpm test <包>`，如 `pnpm test vue`（`--list` 列出包） |
+| 单测里的某几份用例 | `pnpm --filter @xihan-ui/<包> exec vitest run <用例名>` |
+| 浏览器测试（一次一个包） | `pnpm test:browser <分类…> --pkg=<包>`（`--list` 列出分类与包，不写分类跑这个包的全部） |
 | Lint | `pnpm lint` |
 | 主质量门禁 | `pnpm gate` |
 | 按模块跑门禁 | `pnpm gate <模块…>`（`pnpm gate --list` 列出模块，`--keep-going` 跑完再汇总） |
@@ -176,6 +176,18 @@ XiHan.UI 是 pnpm + Turborepo 管理的多包组件库。组件行为由框架�
 
 ## 测试
 
+### 分包跑，禁止全量
+
+本机跑测试必须分包，一次只跑一个包，跑完一个再跑下一个；绝对禁止全量单测。二十多个包一起跑会同时起几十个测试进程，曾把开发机占到整机卡死、只能强制重启。
+
+- 单测用 `pnpm test <包>`，浏览器测试用 `pnpm test:browser <分类…> --pkg=<包>`。不写包名或写几个包，脚本直接拒绝；不改脚本、不设 `GITHUB_ACTIONS` 去绕开它。
+- 不用别的写法凑出全量：不跑 `turbo run test`、`pnpm -r test`、不带用例名的 `pnpm -r exec vitest`，不写循环把所有包依次跑完，不同时开几个测试命令。
+- 只跑改动影响到的包：先跑被改组件的那几份用例，再跑所在的包；改了 Core / Headless 或三端共用的东西，逐个跑受影响的包。没跑的包如实写明。
+- 测试运行时不同时跑构建、类型检查或 `pnpm gate`。worker 数用脚本的缺省值，不往上调；中途停掉测试后，确认它起的子进程也退出了。
+- 全部包都过一遍只由 CI 做：它按包分组，各占一台 runner。
+
+### 写法
+
 - Headless 单测验证状态机、默认值、非法输入、事件和 DOM 投影。
 - `@xihan-ui/testing` 一致性套件验证三端 anatomy、属性、事件、键盘和快照。
 - jsdom 不验证真实布局、动画完成、Portal 几何和计算样式；这些必须用 Chromium。
@@ -232,7 +244,7 @@ XiHan.UI 是 pnpm + Turborepo 管理的多包组件库。组件行为由框架�
 - 破坏性公开面使用 `!` 并添加 major changeset。
 - 每个组件或每个共享配方独立提交；只有三端协议、测试和生成物为同一功能所必需时才放在同一提交。
 - 不推送、不发布、不创建远程 PR，除非用户明确要求。
-- 提交前检查 `git diff --check`、相关测试、`pnpm gate` 和生产构建。
+- 提交前检查 `git diff --check`、受影响包的测试（逐包跑，不跑全量）、`pnpm gate` 和生产构建。
 
 ## 发版
 
@@ -248,5 +260,6 @@ XiHan.UI 是 pnpm + Turborepo 管理的多包组件库。组件行为由框架�
 - 不在适配器实现共享行为。
 - 不用 Tailwind 工具类或 CSS-in-JS 作为公共皮肤真源。
 - 不复制第三方组件库运行时。
+- 不在本机跑全量单测或全量浏览器测试，也不绕开测试脚本的分包限制。
 - 不通过放宽门禁掩盖生产实现问题。
 - 不把测试、文档和生成物留给后续任务补齐。

@@ -73,13 +73,15 @@ Run these in `ui/`:
 
 | Task | Command |
 | --- | --- |
-| Unit and conformance tests (jsdom) | `pnpm test` |
-| Real Chromium tests | `pnpm test:browser` (`--list` shows categories, `--pkg=vue` limits to one package) |
+| Unit and conformance tests (jsdom) | `pnpm test <package>`, e.g. `pnpm test vue` (`--list` shows packages) |
+| Real Chromium tests | `pnpm test:browser <category…> --pkg=<package>` (`--list` shows categories) |
 | Type check | `pnpm typecheck` |
 | Lint | `pnpm lint` |
 | Structural gates | `pnpm gate` (`pnpm gate --list` shows modules; you can run only the relevant ones) |
 | Size budgets | `pnpm size` |
 | Full build | `pnpm build` |
+
+Run tests one package at a time, and only for the packages your change affects. There is no way to run every package at once on a local machine: it starts dozens of test processes and can freeze the computer, so both commands refuse to run without a single package name. CI covers all packages, one group per runner.
 
 Run the tests closest to your change first, then `pnpm gate` and `pnpm build`. If you changed the docs, also run `pnpm build` in `docs/`.
 

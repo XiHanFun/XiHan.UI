@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// 浏览器态运行器：按组件分类挑用例，逐包串行跑，限制 worker 数。
+// 浏览器态运行器：本机一次只跑一个包，按组件分类挑用例，限制 worker 数。
 //
-//   pnpm test:browser                     全部包、全部用例
-//   pnpm test:browser form overlay        只跑这几类（跨包）
-//   pnpm test:browser --list              列出分类与每个包里的用例数
-//   pnpm test:browser --pkg=vue,react     只跑点名的包（按目录名）
-//   pnpm test:browser --workers=4         每个包的 worker 数（缺省 min(8, 核数 - 1)）
-//   pnpm test:browser --no-build          跳过依赖构建（刚 build 过时用）
-//   pnpm test:browser overlay -- -t Esc   -- 之后的参数原样交给 vitest
+//   pnpm test:browser overlay --pkg=vue              只跑这个包里的这一类
+//   pnpm test:browser form overlay --pkg=react       分类可以写几个
+//   pnpm test:browser --pkg=position                 这个包的全部用例
+//   pnpm test:browser --list                         列出分类与每个包里的用例数
+//   pnpm test:browser overlay --pkg=vue --workers=2  改 worker 数（缺省 min(4, 核数 - 1)）
+//   pnpm test:browser overlay --pkg=vue --no-build   跳过依赖构建（刚 build 过时用）
+//   pnpm test:browser overlay --pkg=vue -- -t Esc    -- 之后的参数原样交给 vitest
 //
-// 为什么不并发：每个包起一套 Chromium，每套按核数开 worker；四个包一起跑在多核机器上会同时拉起
-// 上百个页面，内存与 CPU 一起被占满。逐包跑、worker 有上限，一次只有一套浏览器在跑。
+// 为什么本机必须写一个 --pkg：每个包起一套 Chromium，每套再开几个 worker，几个包连着跑或一起跑会长时间占满
+// 开发机。没写或写了几个都直接拒绝，也不要同时开几个 pnpm test:browser。
+// CI 上（GITHUB_ACTIONS）按矩阵分片，一片可以点几个包，逐包串行跑，一次只有一套浏览器。
 //
 // 分类：组件归属取 scripts/component-docs.manifest.json（与脚手架 --list-categories 同一份），
 // 用例文件名以某个组件名开头（取最长匹配）即归那个组件的分类；不以组件名开头的，
@@ -50,7 +51,7 @@ if (unknownFlags.length > 0) {
   process.exit(2)
 }
 if (option('help') != null) {
-  console.log('用法：pnpm test:browser [分类…] [--pkg=vue,react] [--workers=N] [--no-build] [-- vitest 参数] | --list')
+  console.log('用法：pnpm test:browser [分类…] --pkg=<包> [--workers=N] [--no-build] [-- vitest 参数] | --list')
   process.exit(0)
 }
 
@@ -163,8 +164,15 @@ if (unknownPkgs.length > 0) {
   process.exit(2)
 }
 
+// 本机一次只跑一个包；认 GITHUB_ACTIONS 而不是 CI，本机为了关掉交互也常设 CI=true
+if (process.env.GITHUB_ACTIONS !== 'true' && pkgIds?.length !== 1) {
+  console.error(`[test:browser] ✗ ${pkgIds == null || pkgIds.length === 0 ? '没写跑哪个包，全量浏览器测试已禁用' : `一次只能跑一个包，收到 ${pkgIds.length} 个：${pkgIds.join(' ')}`}`)
+  console.error(`  浏览器测试必须分包跑：pnpm test:browser [分类…] --pkg=<包>，跑完一个再跑下一个（可选：${packages.map(pkg => pkg.id).join(' ')}）`)
+  process.exit(2)
+}
+
 const workersOption = option('workers')
-const workers = workersOption ? Number(workersOption) : Math.max(1, Math.min(8, availableParallelism() - 1))
+const workers = workersOption ? Number(workersOption) : Math.max(1, Math.min(4, availableParallelism() - 1))
 if (!Number.isInteger(workers) || workers < 1) {
   console.error(`[test:browser] ✗ --workers 要是正整数，收到 ${workersOption}`)
   process.exit(2)

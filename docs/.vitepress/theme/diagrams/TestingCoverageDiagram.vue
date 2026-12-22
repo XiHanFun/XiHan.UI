@@ -7,7 +7,7 @@ defineProps<{ caption: string }>();
 const tiers = [
   {
     env: "jsdom · node",
-    cmd: "pnpm test",
+    cmd: "pnpm test <包>",
     question: "结构与行为",
     items: [
       { name: "headless 单测", sub: "状态机、默认值、非法输入、事件、DOM 投影" },
@@ -18,7 +18,7 @@ const tiers = [
   },
   {
     env: "真实 Chromium",
-    cmd: "pnpm test:browser",
+    cmd: "pnpm test:browser --pkg=<包>",
     question: "布局与可见性",
     items: [
       { name: "浏览器用例", sub: "角色、焦点、尺寸、位置、opacity、生命周期" },

@@ -25,3 +25,5 @@ description: 编写、迁移、审查或调试 XiHan.UI 的 Vue、React 和 Web 
 4. 同步更新三端示例、类型、CEM 和一致性测试。
 
 验证至少包含目标适配器测试、三端一致性套件和相关 Chromium 用例。
+
+本机跑测试必须分包，一次只跑一个包，跑完一个再跑下一个；绝对禁止全量单测。三端逐个跑：`pnpm test vue` 跑完再跑 `pnpm test react`、`pnpm test web-components`，浏览器用例用 `pnpm test:browser <分类> --pkg=<包>`；规则见 `AGENTS.md`「分包跑，禁止全量」。

@@ -30,8 +30,8 @@ ui/
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm test         # 单元测试与跨适配器一致性测试（jsdom）
-pnpm test:browser # 真实 Chromium 里的无障碍扫描与浮层定位契约（需先 pnpm exec playwright install chromium）
+pnpm test vue               # 单元测试与跨适配器一致性测试（jsdom），一次只跑一个包
+pnpm test:browser --pkg=vue # 真实 Chromium 里的无障碍扫描与浮层定位契约，一次只跑一个包（需先 pnpm exec playwright install chromium）
 pnpm typecheck
 pnpm lint
 pnpm boundaries   # 分层依赖门禁（dependency-cruiser）
