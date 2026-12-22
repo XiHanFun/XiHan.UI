@@ -1,4 +1,4 @@
-// 套着提示的按钮禁用后要有禁用的样子：与旁边不套提示的同一颗按钮逐项比计算样式（Web Components）。
+// 套着提示的按钮只看自己禁没禁用：与旁边不套提示的同一颗按钮逐项比计算样式（Web Components）。
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineXhElements } from '../../src/define'
 import '@xihan-ui/tokens/tokens.css'
@@ -13,10 +13,10 @@ afterEach(() => {
   host = null
 })
 
-/** 三颗同形态的按钮：禁用、套着提示的禁用、套着提示的可用。 */
+/** 同形态的几颗按钮：不套提示的禁用与可用、套着提示的禁用与可用、提示被关掉的可用。 */
 function mount(variant: 'ghost' | 'solid'): void {
-  const tipped = (name: string, disabled: string): string => `
-    <xh-tooltip>
+  const tipped = (name: string, disabled: string, off = ''): string => `
+    <xh-tooltip ${off}>
       <xh-button data-xh-part="trigger" variant="${variant}" ${disabled}>
         <button data-xh-part="root" data-test="${name}">查询</button>
       </xh-button>
@@ -25,8 +25,10 @@ function mount(variant: 'ghost' | 'solid'): void {
   host = document.createElement('div')
   host.innerHTML = `
     <xh-button variant="${variant}" disabled><button data-xh-part="root" data-test="plain">查询</button></xh-button>
+    <xh-button variant="${variant}"><button data-xh-part="root" data-test="plain-enabled">查询</button></xh-button>
     ${tipped('tipped', 'disabled')}
-    ${tipped('enabled', '')}`
+    ${tipped('enabled', '')}
+    ${tipped('tip-off', '', 'disabled')}`
   document.body.append(host)
 }
 
@@ -48,5 +50,11 @@ describe('wc 提示：套着提示的禁用按钮', () => {
     await expect.poll(() => button('enabled').hasAttribute('data-state')).toBe(true)
     await expect.poll(() => look('tipped')).toBe(look('plain'))
     expect(look('tipped')).not.toBe(look('enabled'))
+  })
+
+  it.each(['ghost', 'solid'] as const)('%s 形态只关掉提示时按钮照常是可用的样子', async (variant) => {
+    mount(variant)
+    await expect.poll(() => button('tip-off').hasAttribute('data-state')).toBe(true)
+    await expect.poll(() => look('tip-off')).toBe(look('plain-enabled'))
   })
 })

@@ -72,6 +72,8 @@ export function connectTooltip<T extends PropTypes>(
           'id': ids.trigger,
           'data-state': stateAttr,
           'data-disabled': dataAttr(disabled),
+          // 关掉的只是提示：借用作者的节点时 data-disabled 不落上去
+          'data-xh-own': disabled ? 'data-disabled' : undefined,
           // 容器不是按钮，皮肤据此让它不占盒子、不接按钮的样子
           'data-delegate': '',
           // 进出锚点用冒泡的 over / out：指针在锚点里面的子节点之间挪动不算换锚点
@@ -128,6 +130,8 @@ export function connectTooltip<T extends PropTypes>(
           'data-state': stateAttr,
           // 只标记不输出原生 disabled/aria-disabled：关掉的是提示，被包裹的控件仍可用
           'data-disabled': dataAttr(disabled),
+          // 借用作者的按钮时 data-disabled 不落上去，免得可用的按钮画成禁用的样子
+          'data-xh-own': disabled ? 'data-disabled' : undefined,
           // 跟随鼠标时把落点与指针类型一并带上：触屏没有悬停落点，机器据此锚回 trigger
           'onPointerenter': (event: PointerEvent) => send(followCursor
             ? { type: 'POINTER.ENTER', point: { x: event.clientX, y: event.clientY }, pointerType: event.pointerType }

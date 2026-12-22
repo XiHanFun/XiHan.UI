@@ -41,6 +41,8 @@ export function isRoleMarker(key: string): boolean {
 
 /**
  * 摘掉一份部件属性里的角色标记，挂载类随 data-scope 一起让位：classKey 那一项只留作者写的类。
+ * 部件用 data-xh-own 点名的那个属性（值就是属性名）只说它自己，也不带走：提示、悬浮卡片、右键菜单的触发器
+ * 用它点名 data-disabled，那里关掉的只是浮层、节点照常可用，而皮肤见到 data-disabled 就画成禁用，落上去会让可用的按钮变灰。
  *
  * @param props 部件属性
  * @param classKey 这一端放类名的键（Vue 与 Web Components 是 class，React 是 className）
@@ -54,8 +56,8 @@ export function withoutRoleMarkers(
   const out: Record<string, unknown> = {}
   // 逐项复制，角色标记不带走
   for (const [key, value] of Object.entries(props)) {
-    // data-scope / data-part 这类角色标记让位给调用方
-    if (isRoleMarker(key))
+    // data-scope / data-part 这类角色标记让位给调用方；部件点名只说自己的那个属性也留下，由节点自己说了算
+    if (isRoleMarker(key) || key === props['data-xh-own'])
       continue
     // 类名项：去掉皮肤挂载类，只留作者自己写的
     if (key === classKey) {

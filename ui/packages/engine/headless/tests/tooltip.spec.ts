@@ -87,7 +87,8 @@ describe('connectTooltip 投影', () => {
 
   it('disabled 只打标记：不输出原生 disabled，被包裹的控件仍可用；悬停与聚焦都不再展开', () => {
     const t = makeTooltip({ disabled: true })
-    expect(t.trigger()).toMatchObject({ 'data-disabled': '' })
+    // 另外点名 data-disabled 说的只是提示：借用作者的按钮时 data-disabled 不落上去
+    expect(t.trigger()).toMatchObject({ 'data-disabled': '', 'data-xh-own': 'data-disabled' })
     expect(t.trigger().disabled).toBeUndefined()
     expect(t.trigger()['aria-disabled']).toBeUndefined()
     t.send('POINTER.ENTER')

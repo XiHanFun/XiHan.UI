@@ -1,3 +1,4 @@
+import type { Component } from 'vue'
 import { resetDiagnostics } from '@xihan-ui/core'
 // @vitest-environment jsdom
 // 触发器的 asChild：借用作者的节点当触发器，不再自己渲染 <button> 包裹。
@@ -8,9 +9,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Comment, createApp, defineComponent, Fragment, h, nextTick, ref, Text } from 'vue'
 import {
   XhButton,
+  XhContextMenuRoot,
+  XhContextMenuTrigger,
   XhDialogContent,
   XhDialogRoot,
   XhDialogTrigger,
+  XhHoverCardRoot,
+  XhHoverCardTrigger,
   XhPopconfirmConfirmTrigger,
   XhPopconfirmContent,
   XhPopconfirmPositioner,
@@ -393,5 +398,40 @@ describe('asChild 部件没给值的属性', () => {
     open.value = false
     await tick()
     expect(el('button').hasAttribute('aria-describedby')).toBe(false)
+  })
+})
+
+describe('浮层被关掉时借来的按钮', () => {
+  it.each([
+    ['提示', XhTooltipRoot, XhTooltipTrigger],
+    ['悬浮卡片', XhHoverCardRoot, XhHoverCardTrigger],
+    ['右键菜单', XhContextMenuRoot, XhContextMenuTrigger],
+  ] as [string, Component, Component][])('%s关掉后按钮照常可用，不带禁用标记', async (_name, Root, Trigger) => {
+    mount(() => h(Root, { disabled: true }, () => [
+      h(Trigger, { asChild: true }, () => h(XhButton, null, () => '查询')),
+    ]))
+    await tick()
+    const button = el('button')
+    expect(button.hasAttribute('disabled')).toBe(false)
+    expect(button.hasAttribute('data-disabled')).toBe(false)
+    expect(button.hasAttribute('data-xh-own')).toBe(false)
+  })
+
+  it('提示关掉、按钮自己也禁用：按钮的禁用标记还在', async () => {
+    mount(() => h(XhTooltipRoot, { disabled: true }, () => [
+      h(XhTooltipTrigger, { asChild: true }, () => h(XhButton, { disabled: true }, () => '查询')),
+    ]))
+    await tick()
+    expect(el('button').hasAttribute('disabled')).toBe(true)
+    expect(el('button').hasAttribute('data-disabled')).toBe(true)
+  })
+
+  it('弹出框的禁用连触发器一起禁用，借来的按钮照旧带着标记', async () => {
+    mount(() => h(XhPopoverRoot, { disabled: true }, () => [
+      h(XhPopoverTrigger, { asChild: true }, () => h(XhButton, null, () => '更多')),
+    ]))
+    await tick()
+    expect(el('button').hasAttribute('disabled')).toBe(true)
+    expect(el('button').hasAttribute('data-disabled')).toBe(true)
   })
 })

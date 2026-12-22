@@ -7,7 +7,7 @@ import { resetDiagnostics } from '@xihan-ui/core'
 import { act, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { XhButton, XhDialogRoot, XhDialogTrigger, XhPopoverRoot, XhPopoverTrigger, XhTooltipRoot, XhTooltipTrigger } from '../src'
+import { XhButton, XhContextMenuRoot, XhContextMenuTrigger, XhDialogRoot, XhDialogTrigger, XhHoverCardRoot, XhHoverCardTrigger, XhPopoverRoot, XhPopoverTrigger, XhTooltipRoot, XhTooltipTrigger } from '../src'
 import { mergeIntoChild, renderAsChild } from '../src/runtime/as-child'
 import { mergePartProps, mergeReactProps } from '../src/runtime/merge-props'
 
@@ -309,5 +309,32 @@ describe('asChild 部件没给值的属性', () => {
     expect(button.hasAttribute('aria-describedby')).toBe(true)
     act(() => root!.render(tree(false)))
     expect(button.hasAttribute('aria-describedby')).toBe(false)
+  })
+})
+
+describe('浮层被关掉时借来的按钮', () => {
+  const button = (): HTMLButtonElement => host!.querySelector('button')!
+
+  it.each<[string, React.ReactNode]>([
+    ['提示', <XhTooltipRoot key="tooltip" disabled><XhTooltipTrigger asChild><XhButton>查询</XhButton></XhTooltipTrigger></XhTooltipRoot>],
+    ['悬浮卡片', <XhHoverCardRoot key="hover-card" disabled><XhHoverCardTrigger asChild><XhButton>查询</XhButton></XhHoverCardTrigger></XhHoverCardRoot>],
+    ['右键菜单', <XhContextMenuRoot key="context-menu" disabled><XhContextMenuTrigger asChild><XhButton>查询</XhButton></XhContextMenuTrigger></XhContextMenuRoot>],
+  ])('%s关掉后按钮照常可用，不带禁用标记', (_name, tree) => {
+    mount(tree)
+    expect(button().hasAttribute('disabled')).toBe(false)
+    expect(button().hasAttribute('data-disabled')).toBe(false)
+    expect(button().hasAttribute('data-xh-own')).toBe(false)
+  })
+
+  it('提示关掉、按钮自己也禁用：按钮的禁用标记还在', () => {
+    mount(<XhTooltipRoot disabled><XhTooltipTrigger asChild><XhButton disabled>查询</XhButton></XhTooltipTrigger></XhTooltipRoot>)
+    expect(button().hasAttribute('disabled')).toBe(true)
+    expect(button().hasAttribute('data-disabled')).toBe(true)
+  })
+
+  it('弹出框的禁用连触发器一起禁用，借来的按钮照旧带着标记', () => {
+    mount(<XhPopoverRoot disabled><XhPopoverTrigger asChild><XhButton>更多</XhButton></XhPopoverTrigger></XhPopoverRoot>)
+    expect(button().hasAttribute('disabled')).toBe(true)
+    expect(button().hasAttribute('data-disabled')).toBe(true)
   })
 })

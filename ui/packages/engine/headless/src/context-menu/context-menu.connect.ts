@@ -178,6 +178,8 @@ export function connectContextMenu<T extends PropTypes>(
       'data-state': stateAttr,
       'data-pressing': dataAttr(pressing),
       'data-disabled': dataAttr(menuDisabled),
+      // 关掉的只是菜单：借用作者的节点时 data-disabled 不落上去，免得可用的控件画成禁用的样子
+      'data-xh-own': menuDisabled ? 'data-disabled' : undefined,
       // 右键：用光标坐标打开菜单，并拦下浏览器自己的右键菜单
       'onContextMenu': (event: MouseEvent) => {
         // 禁用时浏览器自己的右键菜单照常出现

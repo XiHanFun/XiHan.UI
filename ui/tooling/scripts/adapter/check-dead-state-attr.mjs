@@ -72,6 +72,7 @@ const HOOK_ATTRS = {
   'data-complete': '填完了 / 流完了。是一个数据位，完成与否的观感由内容本身表出',
   'data-out-of-range': '越界。date / time 四家把 invalid 与 outOfRange 并成一位打进 data-invalid，视觉挂在那一位上',
   'data-required': '必填。星号由 label.css 公共层按 label / legend 上的 data-required 画，控件自身这一位是钩子',
+  'data-xh-own': '点名哪个属性只说部件自己。取值是属性名，读它的是 core 的 asChild 合并（withoutRoleMarkers），不是皮肤',
   'data-empty': '空。空与非空的差别由内容本身表出——占位文字通道、空态部件，或者干脆没有东西可画',
   'data-scrolling': '正在滚。滚动条露不露面由 data-state=visible|hidden 表出，这一位是同一件事的数据面',
   'data-series-id': '哪个系列。取值是系列 id，作者按它改写单个系列的颜色槽，测试拿它定位',

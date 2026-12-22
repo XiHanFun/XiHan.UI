@@ -86,6 +86,8 @@ export function connectHoverCard<T extends PropTypes>(
       'data-state': stateAttr,
       // 只标记，不输出原生 disabled/aria-disabled
       'data-disabled': dataAttr(disabled),
+      // 关掉的只是卡片：借用作者的按钮时 data-disabled 不落上去，免得可用的按钮画成禁用的样子
+      'data-xh-own': disabled ? 'data-disabled' : undefined,
       'onPointerenter': () => send({ type: 'POINTER.ENTER' }),
       'onPointerleave': () => send({ type: 'POINTER.LEAVE' }),
       'onFocus': () => send({ type: 'FOCUS' }),

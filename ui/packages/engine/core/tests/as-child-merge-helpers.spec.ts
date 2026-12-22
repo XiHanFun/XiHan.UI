@@ -34,6 +34,15 @@ describe('withoutRoleMarkers', () => {
     }, 'class')).toEqual({ 'class': 'mine', 'aria-expanded': true, 'id': 'm1' })
   })
 
+  it('部件点名只说自己的属性不带给节点，点名的那一位自己也不带走', () => {
+    expect(withoutRoleMarkers({ 'data-disabled': '', 'data-xh-own': 'data-disabled', 'id': 't1' }, 'class')).toEqual({ id: 't1' })
+  })
+
+  it('没点名时 data-disabled 照旧落到节点上：部件真的禁用了它', () => {
+    expect(withoutRoleMarkers({ 'data-disabled': '' }, 'class')).toEqual({ 'data-disabled': '' })
+    expect(withoutRoleMarkers({ 'data-disabled': '', 'data-xh-own': undefined }, 'class')).toEqual({ 'data-disabled': '' })
+  })
+
   it('类名只剩挂载类时整项拿掉', () => {
     expect(withoutRoleMarkers({ className: 'xh-scope-menu', id: 'm1' }, 'className')).toEqual({ id: 'm1' })
   })

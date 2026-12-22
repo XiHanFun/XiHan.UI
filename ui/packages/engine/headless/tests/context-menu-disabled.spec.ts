@@ -36,10 +36,13 @@ describe('context-menu · disabled', () => {
     expect(on['aria-keyshortcuts']).toBeUndefined()
     expect(on.tabindex).toBeUndefined()
     expect(on['data-disabled']).toBe('')
+    // 另外点名 data-disabled 说的只是菜单：借用作者的按钮时 data-disabled 不落上去
+    expect(on['data-xh-own']).toBe('data-disabled')
     const off = trigger(make({}))
     expect(off['aria-haspopup']).toBe('menu')
     expect(off.tabindex).toBe(0)
     expect(off['data-disabled']).toBeUndefined()
+    expect(off['data-xh-own']).toBeUndefined()
   })
 
   it('右键不展开，也不拦浏览器自己的右键菜单', () => {

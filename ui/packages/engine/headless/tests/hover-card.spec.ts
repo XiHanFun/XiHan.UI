@@ -607,6 +607,8 @@ describe('connectHoverCard', () => {
     expect(root.dir).toBe('rtl')
     expect(root['data-disabled']).toBe('')
     expect(trigger['data-disabled']).toBe('')
+    // 另外点名 data-disabled 说的只是卡片：借用作者的按钮时 data-disabled 不落上去
+    expect(trigger['data-xh-own']).toBe('data-disabled')
     expect(trigger.disabled).toBeUndefined()
     expect(trigger['aria-disabled']).toBeUndefined()
   })

@@ -28,3 +28,11 @@ describe('mergeAsChildProps 里部件没给值的属性', () => {
     expect(merged).toMatchObject({ 'disabled': true, 'data-disabled': '', 'id': 'part' })
   })
 })
+
+describe('mergeAsChildProps 里只关掉浮层的触发器', () => {
+  it('部件点名 data-disabled 只说它自己：节点不带上这一位，自己的还在', () => {
+    const part = { 'data-disabled': '', 'data-xh-own': 'data-disabled', 'id': 'part' }
+    expect(mergeAsChildProps(part, { type: 'button' })).toEqual({ type: 'button', id: 'part' })
+    expect(mergeAsChildProps(part, { 'data-disabled': '' })).toEqual({ 'data-disabled': '', 'id': 'part' })
+  })
+})
