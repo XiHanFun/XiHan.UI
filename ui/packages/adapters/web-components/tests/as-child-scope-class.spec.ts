@@ -18,3 +18,13 @@ describe('mergeAsChildProps 的皮肤挂载类', () => {
     expect(merged.class).toBe('xh-scope-tooltip')
   })
 })
+
+describe('mergeAsChildProps 里部件没给值的属性', () => {
+  it('不盖掉节点自己的，给了值的照样以部件为准', () => {
+    const merged = mergeAsChildProps(
+      { 'disabled': undefined, 'data-disabled': undefined, 'id': 'part' },
+      { 'disabled': true, 'data-disabled': '', 'id': 'own' },
+    )
+    expect(merged).toMatchObject({ 'disabled': true, 'data-disabled': '', 'id': 'part' })
+  })
+})

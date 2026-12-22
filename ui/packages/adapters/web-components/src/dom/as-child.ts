@@ -8,10 +8,10 @@
 // 与 Vue / React 的 asChild 同一套合并，三端落到节点上的属性因此逐字一样：
 // - 部件那份的解剖标记（data-scope、data-part、data-variant、data-xh-*）与挂载类让位给节点自己的解剖；
 //   class 两份拼起来，部件那份去掉挂载类（xh-scope-*）；
-// - 其余普通值部件说了算（id 与 aria 接线是部件的身份）；
+// - 其余普通值部件说了算（id 与 aria 接线是部件的身份），部件给 undefined 的只表示这一条不给，留着节点自己的；
 // - 同名处理器节点自己的先跑，它 preventDefault 了，部件的就不跑。
 
-import { chainCancelable, isEventHandlerKey, normalizeEventKey, withoutRoleMarkers } from '@xihan-ui/core'
+import { chainCancelable, isEventHandlerKey, normalizeEventKey, withoutRoleMarkers, withoutUndefined } from '@xihan-ui/core'
 
 type Handler = (event: Event) => void
 
@@ -40,7 +40,7 @@ export function mergeAsChildProps(part: Record<string, unknown>, own: Record<str
       merged[key] = value
   }
   // 部件的属性：class 追加在作者之后，处理器分拣出来，其余以部件为准
-  for (const [key, value] of Object.entries(withoutRoleMarkers(part, 'class'))) {
+  for (const [key, value] of Object.entries(withoutUndefined(withoutRoleMarkers(part, 'class')))) {
     if (key === 'class') {
       merged.class = typeof merged.class === 'string' && merged.class ? `${merged.class} ${value as string}` : value
       continue

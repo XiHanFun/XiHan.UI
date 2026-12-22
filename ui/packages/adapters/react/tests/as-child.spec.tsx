@@ -7,7 +7,7 @@ import { resetDiagnostics } from '@xihan-ui/core'
 import { act, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { XhDialogRoot, XhDialogTrigger } from '../src'
+import { XhButton, XhDialogRoot, XhDialogTrigger, XhPopoverRoot, XhPopoverTrigger, XhTooltipRoot, XhTooltipTrigger } from '../src'
 import { mergeIntoChild, renderAsChild } from '../src/runtime/as-child'
 import { mergePartProps, mergeReactProps } from '../src/runtime/merge-props'
 
@@ -256,5 +256,58 @@ describe('asChild 的皮肤挂载类', () => {
     const props = merged.props as Record<string, unknown>
     expect(props['data-scope']).toBe('menu')
     expect(String(props.className).split(/\s+/).sort()).toEqual(['author', 'mine', 'xh-scope-menu'])
+  })
+})
+
+describe('asChild 部件没给值的属性', () => {
+  it('不盖掉子节点自己写的，给了值的照样以部件为准', () => {
+    const merged = mergeIntoChild(
+      <button type="button" disabled aria-describedby="hint" id="own" />,
+      { 'disabled': undefined, 'aria-describedby': undefined, 'id': 'part' },
+      'popover',
+    )
+    expect(merged.props).toMatchObject({ 'disabled': true, 'aria-describedby': 'hint', 'id': 'part' })
+  })
+
+  it('套着提示的按钮禁用时带着自己的禁用标记，放开后一起撤掉', () => {
+    const tree = (disabled: boolean): React.ReactNode => (
+      <XhTooltipRoot>
+        <XhTooltipTrigger asChild><XhButton disabled={disabled}>查询</XhButton></XhTooltipTrigger>
+      </XhTooltipRoot>
+    )
+    mount(tree(true))
+    const button = host!.querySelector('button')!
+    expect(button.hasAttribute('disabled')).toBe(true)
+    expect(button.hasAttribute('data-disabled')).toBe(true)
+
+    act(() => root!.render(tree(false)))
+    expect(button.hasAttribute('disabled')).toBe(false)
+    expect(button.hasAttribute('data-disabled')).toBe(false)
+  })
+
+  it('禁用的按钮当浮层触发器：仍然禁用，点了不展开', () => {
+    mount(
+      <XhPopoverRoot>
+        <XhPopoverTrigger asChild><XhButton disabled>更多</XhButton></XhPopoverTrigger>
+      </XhPopoverRoot>,
+    )
+    const button = host!.querySelector('button')!
+    expect(button.hasAttribute('disabled')).toBe(true)
+    expect(button.hasAttribute('data-disabled')).toBe(true)
+    act(() => button.click())
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('提示收起后撤掉部件上一次给的描述引用', () => {
+    const tree = (open: boolean): React.ReactNode => (
+      <XhTooltipRoot open={open}>
+        <XhTooltipTrigger asChild><XhButton>查询</XhButton></XhTooltipTrigger>
+      </XhTooltipRoot>
+    )
+    mount(tree(true))
+    const button = host!.querySelector('button')!
+    expect(button.hasAttribute('aria-describedby')).toBe(true)
+    act(() => root!.render(tree(false)))
+    expect(button.hasAttribute('aria-describedby')).toBe(false)
   })
 })

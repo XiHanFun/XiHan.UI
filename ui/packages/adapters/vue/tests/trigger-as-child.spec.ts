@@ -5,7 +5,7 @@ import { resetDiagnostics } from '@xihan-ui/core'
 // 子节点数不对明确抛错；定位锚点拿到的是真实元素。
 // 两个触发器叠在同一颗按钮上（气泡 + 浮层）也是一种合法用法，靠属性直通把两套接线合上去。
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Comment, createApp, defineComponent, Fragment, h, nextTick, Text } from 'vue'
+import { Comment, createApp, defineComponent, Fragment, h, nextTick, ref, Text } from 'vue'
 import {
   XhButton,
   XhDialogContent,
@@ -338,5 +338,60 @@ describe('asChild 的皮肤挂载类', () => {
     const merged = mergeIntoChild([h('span', { class: 'mine' })], part, 'menu')
     expect(merged.props!['data-scope']).toBe('menu')
     expect(String(merged.props!.class).split(/\s+/).sort()).toEqual(['author', 'mine', 'xh-scope-menu'])
+  })
+})
+
+describe('asChild 部件没给值的属性', () => {
+  it('不盖掉子节点自己写的，给了值的照样以部件为准', () => {
+    const merged = mergeIntoChild(
+      [h('button', { 'disabled': true, 'aria-describedby': 'hint', 'id': 'own' })],
+      { 'disabled': undefined, 'aria-describedby': undefined, 'id': 'part' },
+      'popover',
+    )
+    expect(merged.props).toMatchObject({ 'disabled': true, 'aria-describedby': 'hint', 'id': 'part' })
+  })
+
+  it('套着提示的按钮禁用时带着自己的禁用标记，放开后一起撤掉', async () => {
+    const disabled = ref(true)
+    mount(() => h(XhTooltipRoot, null, () => [
+      h(XhTooltipTrigger, { asChild: true }, () => h(XhButton, { disabled: disabled.value }, () => '查询')),
+      h(XhTooltipPositioner, null, () => h(XhTooltipContent, () => '按条件查询')),
+    ]))
+    await tick()
+    const button = el('button')
+    expect(button.hasAttribute('disabled')).toBe(true)
+    expect(button.hasAttribute('data-disabled')).toBe(true)
+
+    disabled.value = false
+    await tick()
+    expect(button.hasAttribute('disabled')).toBe(false)
+    expect(button.hasAttribute('data-disabled')).toBe(false)
+  })
+
+  it('禁用的按钮当浮层触发器：仍然禁用，点了不展开', async () => {
+    mount(() => h(XhPopoverRoot, null, () => [
+      h(XhPopoverTrigger, { asChild: true }, () => h(XhButton, { disabled: true }, () => '更多')),
+      h(XhPopoverPositioner, null, () => h(XhPopoverContent, () => '面板')),
+    ]))
+    await tick()
+    const button = el('button')
+    expect(button.hasAttribute('disabled')).toBe(true)
+    expect(button.hasAttribute('data-disabled')).toBe(true)
+    button.click()
+    await tick()
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('提示收起后撤掉部件上一次给的描述引用', async () => {
+    const open = ref(true)
+    mount(() => h(XhTooltipRoot, { open: open.value }, () => [
+      h(XhTooltipTrigger, { asChild: true }, () => h(XhButton, () => '查询')),
+      h(XhTooltipPositioner, null, () => h(XhTooltipContent, () => '按条件查询')),
+    ]))
+    await tick()
+    expect(el('button').hasAttribute('aria-describedby')).toBe(true)
+    open.value = false
+    await tick()
+    expect(el('button').hasAttribute('aria-describedby')).toBe(false)
   })
 })

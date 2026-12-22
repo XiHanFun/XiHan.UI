@@ -4,7 +4,7 @@
  */
 
 import type { ReactElement, ReactNode } from 'react'
-import { isEventHandlerKey, withoutRoleMarkers } from '@xihan-ui/core'
+import { isEventHandlerKey, withoutRoleMarkers, withoutUndefined } from '@xihan-ui/core'
 import { Children, cloneElement, Fragment, isValidElement } from 'react'
 import { mergePartProps, mergeReactProps } from './merge-props'
 
@@ -70,7 +70,8 @@ export function mergeIntoChild(
   // 子节点自带解剖标记时不覆盖它，只落接线属性；否则整套属性都给它。
   // 挂载类随 data-scope 一起让位：作者写的类照合，部件那份的 xh-scope-* 不落到别人的根上
   const keepAnatomy = !!options.applyAnatomy || !carriesOwnAnatomy(child)
-  const own = keepAnatomy ? { ...props } : withoutRoleMarkers(props, 'className')
+  // 部件给 undefined 只表示这一条不给：先去掉，免得盖掉子节点自己写的（如禁用按钮的 disabled 与 data-disabled）
+  const own = withoutUndefined(keepAnatomy ? props : withoutRoleMarkers(props, 'className'))
 
   // 作者的那一份排在前：同名处理器串起来时作者先跑，部件后跑。传进来的 props 已经把
   // 写在部件上的那一份按同一个先后合过（mergePartProps），所以写在子节点上还是写在部件上，

@@ -4,7 +4,7 @@
  */
 
 import type { VNode, VNodeChild } from 'vue'
-import { isEventHandlerKey, withoutRoleMarkers } from '@xihan-ui/core'
+import { isEventHandlerKey, withoutRoleMarkers, withoutUndefined } from '@xihan-ui/core'
 import { cloneVNode, Comment, Fragment, normalizeClass, Text } from 'vue'
 import { mergePartProps } from './merge-props'
 
@@ -93,7 +93,8 @@ export function mergeIntoChild(
   // 子节点自带解剖标记时不覆盖它，只落接线属性；否则整套属性都给它。
   // 挂载类随 data-scope 一起让位：作者写的类照合，部件那份的 xh-scope-* 不落到别人的根上
   const keepAnatomy = !!options.applyAnatomy || !carriesOwnAnatomy(child)
-  const merged = keepAnatomy ? { ...props } : withoutRoleMarkers(props, 'class', normalizeClass)
+  // 部件给 undefined 只表示这一条不给：先去掉，免得盖掉子节点自己写的（如禁用按钮的 disabled 与 data-disabled）
+  const merged = withoutUndefined(keepAnatomy ? props : withoutRoleMarkers(props, 'class', normalizeClass))
   // 部件的 ref 是函数：先解包组件实例，再交给部件
   if (typeof merged.ref === 'function') {
     const inner = merged.ref as (el: unknown) => void
