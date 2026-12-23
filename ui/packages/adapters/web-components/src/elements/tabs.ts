@@ -183,7 +183,8 @@ export class XhTabsElement extends XhPortalHostElement {
   /** 把元素上的属性收成机器的 props：布尔项缺省落 false，回调接到各个 notify。 */
   private machineProps(): Partial<TabsSchema['props']> {
     return {
-      trailing: this.getPart('overflow-trigger') != null || this.getPart('add-trigger') != null,
+      // 直接放在 root 里的钮才算，包在作者自己的盒子里的由那个盒子排版
+      trailing: ['overflow-trigger', 'add-trigger'].some(part => this.getParts(part).some(el => el.parentElement === this.getPart('root'))),
       collection: this.collection,
       value: this.value,
       defaultValue: this.defaultValue,

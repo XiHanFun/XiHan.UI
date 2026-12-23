@@ -109,7 +109,8 @@ export interface TabsCloseDetails {
 export interface TabsSchema extends MachineSchema {
   props: {
     /**
-     * 作者在标签带之后放了「更多」钮或新增钮时置真（钮收着也算），由适配器统计。
+     * 作者把「更多」钮或新增钮直接放在 root 里时置真（钮收着也算），由适配器统计；
+     * 钮包在作者自己的盒子里时为假，由那个盒子排版。
      * 为真时 root 带 data-trailing，标签带与钮排成一行（竖排是一列）。省略时看此刻有没有钮要露面：
      * 开了 addable，或标签带放不下；服务端直出与挂载前按这条走。
      */

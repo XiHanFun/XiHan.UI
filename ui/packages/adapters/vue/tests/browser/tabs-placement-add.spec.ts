@@ -191,6 +191,27 @@ describe('tabs add-trigger', () => {
     expect(display()).toBe('grid')
   })
 
+  it('钮包在作者自己的盒子里：根照旧上下排，盒子占满一行', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp({
+      render: () => h(XhTabsRoot, { defaultValue: 'a', addable: true, style: { inlineSize: '480px' } }, () => [
+        h('div', { 'data-testid': 'bar', 'style': { display: 'flex' } }, [
+          h(XhTabsList, { 'aria-label': '视图' }, () => VALUES.map(v => h(XhTabsTrigger, { key: v, value: v }, () => `视图 ${v}`))),
+          h(XhTabsAddTrigger),
+        ]),
+        ...VALUES.map(v => h(XhTabsContent, { key: v, value: v }, () => `内容 ${v}`)),
+      ]),
+    })
+    app.mount(host)
+    await nextTick()
+    await nextTick()
+    const root = host.querySelector<HTMLElement>('[data-scope="tabs"][data-part="root"]')!
+    expect(root.hasAttribute('data-trailing')).toBe(false)
+    expect(getComputedStyle(root).display).toBe('flex')
+    expect(host.querySelector<HTMLElement>('[data-testid="bar"]')!.getBoundingClientRect().width).toBeCloseTo(480, 0)
+  })
+
   it('根的样式不用 :has()：面板都在根里面，里头增删任何节点都会牵着整个根重算', () => {
     const selectors: string[] = []
     // 逐层收下每条样式规则的选择器，分层与条件规则往里走

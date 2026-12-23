@@ -20,8 +20,22 @@ export interface TabsContext {
   service: Service<TabsSchema>
   /** list 节点：标签集合的查询容器，同时是指示条测量的参照系。 */
   listRef: RefObject<HTMLElement | null>
-  /** 标签带之后的「更多」钮与新增钮挂载时登记、卸载时注销；root 据此换成网格。 */
+  /** 直接放在 root 里的「更多」钮与新增钮挂载时登记、卸载时注销；root 据此换成网格。 */
   registerTrailing: () => () => void
+}
+
+/**
+ * 在「更多」钮与新增钮里调用，返回要挂到钮上的 ref：直接放在 root 里的才登记，包在作者自己的盒子里的由那个盒子排版。
+ * 只在挂载时判一次：换到别的父节点下必然重新挂载。
+ */
+export function useTrailingTrigger({ registerTrailing }: TabsContext): RefObject<HTMLButtonElement | null> {
+  const el = useRef<HTMLButtonElement | null>(null)
+  useIsomorphicLayoutEffect(() => {
+    // 父节点就是标签页的 root：登记，卸载时撤销
+    if (el.current?.parentElement?.matches('[data-scope="tabs"][data-part="root"]'))
+      return registerTrailing()
+  }, [registerTrailing])
+  return el
 }
 
 /** 创建标签页状态机，并返回 connect 接口、服务与标签带节点引用。 */

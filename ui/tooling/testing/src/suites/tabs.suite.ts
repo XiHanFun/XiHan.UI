@@ -97,6 +97,14 @@ function withAddTrigger(base: FixtureNode): FixtureNode {
   return { ...base, children }
 }
 
+/** root 里、标签带之后放作者自己的盒子，新增钮包在盒子里。 */
+function withWrappedAddTrigger(base: FixtureNode): FixtureNode {
+  const children = [...(base.children ?? [])]
+  const at = children.findIndex(node => node.part === 'list')
+  children.splice(at + 1, 0, { attrs: { 'data-testid': 'bar' }, children: [{ part: 'add-trigger', tag: 'button' }] })
+  return { ...base, children }
+}
+
 const TAB_SPAN = 100
 const ARROW_SIZE = 36
 const MORE_SIZE = 32
@@ -364,6 +372,13 @@ export const tabsSuite: ConformanceSuite = {
       spec: { apg: APG },
       props: { defaultValue: 'one', addable: true },
       initial: { parts: { root: { 'data-trailing': null } } },
+    },
+    {
+      name: '新增钮包在作者自己的盒子里：root 不带 data-trailing，由那个盒子排版',
+      spec: { apg: APG },
+      fixture: withWrappedAddTrigger,
+      props: { defaultValue: 'one', addable: true },
+      initial: { parts: { 'root': { 'data-trailing': null }, 'add-trigger': { hidden: null } } },
     },
     {
       name: '新增钮：addable 关闭时收着，排在标签带之后、面板之前',

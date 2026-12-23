@@ -46,7 +46,7 @@ export function connectTabs<T extends PropTypes>(
   const scrollMax = context.get('scrollMax')
   const overflow: TabsOverflow | null = scrollMax > 0 ? { start: scroll > 0, end: scroll < scrollMax } : null
   const overflowItems = context.get('overflowItems')
-  // 标签带之后跟没跟着钮：放了就算，收着也算；适配器没报时看此刻有没有钮要露面
+  // root 里有没有直接放着钮：放了就算，收着也算；适配器没报时看此刻有没有钮要露面
   const trailing = prop('trailing') ?? (addable || overflow != null)
   const rtl = dir === 'rtl'
 

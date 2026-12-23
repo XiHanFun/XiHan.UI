@@ -158,7 +158,7 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `trailing` | `boolean` |  | 作者在标签带之后放了「更多」钮或新增钮时置真（钮收着也算），由适配器统计。 为真时 root 带 data-trailing，标签带与钮排成一行（竖排是一列）。省略时看此刻有没有钮要露面： 开了 addable，或标签带放不下；服务端直出与挂载前按这条走。 |
+| `trailing` | `boolean` |  | 作者把「更多」钮或新增钮直接放在 root 里时置真（钮收着也算），由适配器统计； 钮包在作者自己的盒子里时为假，由那个盒子排版。 为真时 root 带 data-trailing，标签带与钮排成一行（竖排是一列）。省略时看此刻有没有钮要露面： 开了 addable，或标签带放不下；服务端直出与挂载前按这条走。 |
 | `collection` | `TabsNode[]` |  | 条目数据，标签文本、禁用、逐条可关闭与图标的事实源。提供后 trigger 部件只需声明 value。 未提供时回到文本与禁用都写在 trigger 上的方式，可关闭只有整组的 closable。 |
 | `value` | `string \| null` |  | 选中值。提供即受控：内部不再自行修改，只发 onValueChange。 |
 | `defaultValue` | `string \| null` |  |  |
