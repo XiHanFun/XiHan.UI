@@ -244,9 +244,10 @@ export function XhDrawerDescription({ children, ...rest }: XhDrawerDescriptionPr
 }
 
 export interface XhDrawerBodyProps extends ComponentPropsWithRef<'div'> {}
-/** 正文：面板里唯一会滚动的一段。 */
+/** 正文：面板里唯一会滚动的一段；渲染出来时登记在场，面板据此分成头、正文、尾三段。 */
 export function XhDrawerBody({ children, ...rest }: XhDrawerBodyProps): ReactNode {
   const ctx = useDrawerContext()
+  useTitleDescriptionPart(ctx.presence, 'body')
   return <div {...mergeReactProps(ctx.api.getBodyProps(), rest)}>{children}</div>
 }
 
@@ -272,9 +273,10 @@ export function XhDrawerCancelTrigger({ children, ...rest }: XhDrawerCancelTrigg
 }
 
 export interface XhDrawerCloseTriggerProps extends ComponentPropsWithRef<'button'> {}
-/** 关闭钮：点了收起抽屉，并作废挂起中的确认。 */
+/** 关闭钮：点了收起抽屉，并作废挂起中的确认；渲染出来时登记在场，标题据此让出那块角。 */
 export function XhDrawerCloseTrigger({ children, ...rest }: XhDrawerCloseTriggerProps): ReactNode {
   const ctx = useDrawerContext()
+  useTitleDescriptionPart(ctx.presence, 'closeTrigger')
   return <button {...mergeReactProps(ctx.api.getCloseTriggerProps(), rest)}>{children}</button>
 }
 

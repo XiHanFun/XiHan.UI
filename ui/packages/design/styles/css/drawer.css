@@ -195,7 +195,7 @@
      弹性项缺省可收缩，自动最小高度又取内容与声明尺寸中小的那一头：定高、overflow 非 visible 的框
      （包着图或画布的那种）自动最小高度为 0，内容一超出面板，差额全从它身上扣，被压成一条缝。
      分三段时由正文段吃掉剩下的高度、自己滚，不走这条 */
-  [data-scope='drawer'][data-part='content']:not(:has([data-scope='drawer'][data-part='body'])) > * {
+  [data-scope='drawer'][data-part='content']:not([data-sectioned]) > * {
     flex-shrink: 0;
   }
 
@@ -321,8 +321,10 @@
      与弹窗、浮动面板同一套角色划分：头尾不参与压缩，正文吃掉剩下的高度并自己滚。
      分三段时面板一层只让出安全区，设计内衬由三段各自给：头下、尾上的分隔线才能贴着面板两侧的边；
      整块的滚动交还给正文段——两层都能滚时滚轮落在哪一层要看指针停在哪，
-     贴边的头尾会跟着一起走。 */
-  [data-scope='drawer'][data-part='content']:has([data-scope='drawer'][data-part='body']) {
+     贴边的头尾会跟着一起走。
+     分没分段看连接层写在面板上的 data-sectioned，不用 :has() 找正文段：:has() 的条件是整棵子树，
+     面板里任何一处增删节点都要重新判一遍、把面板连同里面的头尾重算样式，内容一多就卡。 */
+  [data-scope='drawer'][data-part='content'][data-sectioned] {
     --xh-_drawer-header-top: var(--xh-_drawer-safe-top);
 
     gap: 0;
@@ -344,8 +346,7 @@
   /* 三段结构的头：一条 48px 的头部带，标题首行落在带的中线上（说明在下面接着排，带随之长高），
      横向内衬 16px；下沿一条 1px 的内部分隔线走 sheet 分隔令牌，贴着面板两侧的边。
      下内衬扣掉分隔线那 1px，只有标题时整条带恰好是带高 */
-  [data-scope='drawer'][data-part='content']:has([data-scope='drawer'][data-part='body'])
-    [data-scope='drawer'][data-part='header'] {
+  [data-scope='drawer'][data-part='content'][data-sectioned] [data-scope='drawer'][data-part='header'] {
     justify-content: center;
     min-block-size: var(--xh-_drawer-header-h);
     padding-block-start: var(--xh-drawer-header-pt, var(--xh-_drawer-header-pt));
@@ -384,8 +385,7 @@
   }
 
   /* 三段结构的尾：纵 16 横 16，上沿一条贴边的 1px 内部分隔线 */
-  [data-scope='drawer'][data-part='content']:has([data-scope='drawer'][data-part='body'])
-    [data-scope='drawer'][data-part='footer'] {
+  [data-scope='drawer'][data-part='content'][data-sectioned] [data-scope='drawer'][data-part='footer'] {
     padding-block: var(--xh-drawer-footer-py, var(--xh-overlay-sheet-footer-py));
     padding-inline: var(--xh-drawer-footer-px, var(--xh-surface-px-sm));
     border-block-start: var(--xh-stroke-thin) solid var(--xh-drawer-separator, var(--xh-material-elevated-separator));
@@ -425,9 +425,8 @@
   }
 
   /* 关闭按钮是绝对定位的，不占流内宽度：标题得自己让出那块角，
-     否则长标题会直接钻到按钮底下。只在真有关闭按钮时让位。 */
-  [data-scope='drawer'][data-part='content']:has([data-scope='drawer'][data-part='close-trigger'])
-    [data-scope='drawer'][data-part='title'] {
+     否则长标题会直接钻到按钮底下。只在真有关闭按钮（连接层写 data-closable）时让位。 */
+  [data-scope='drawer'][data-part='content'][data-closable] [data-scope='drawer'][data-part='title'] {
     padding-inline-end: calc(var(--xh-drawer-close-size, var(--xh-control-h-sm)) + var(--xh-space-4));
   }
 

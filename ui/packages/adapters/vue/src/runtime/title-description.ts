@@ -3,31 +3,32 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 标题与说明两个可选部件的在场统计：部件自行登记，根把结果交给 connect。
+// 标题、说明等可选部件的在场统计：部件自行登记，根把结果交给 connect。
 
-import type { TitleDescriptionParts } from '@xihan-ui/headless'
+import type { PanelParts } from '@xihan-ui/headless'
 import type { ComputedRef, Ref } from 'vue'
 import { hasNamingContent } from '@xihan-ui/headless'
 import { computed, onBeforeUnmount, onMounted, onUpdated, reactive, ref } from 'vue'
 
-export type TitleDescriptionPart = keyof TitleDescriptionParts
+/** 能登记在场的部件；正文段与关闭钮只有面板（抽屉）登记。 */
+export type TitleDescriptionPart = keyof PanelParts
 
 export interface TitleDescriptionPresence {
-  /** 已挂载的 title / description 各几个。 */
+  /** 已挂载的可选部件各几个。 */
   counts: Record<TitleDescriptionPart, number>
   /** 交给 connect 的在场情况；根挂载前（含服务端直出）为 undefined，按都在场处理。 */
-  parts: ComputedRef<TitleDescriptionParts | undefined>
+  parts: ComputedRef<PanelParts | undefined>
 }
 
 /** 在根组件的 setup 里调用。 */
 export function useTitleDescriptionPresence(): TitleDescriptionPresence {
-  const counts = reactive<Record<TitleDescriptionPart, number>>({ title: 0, description: 0 })
+  const counts = reactive<Record<TitleDescriptionPart, number>>({ title: 0, description: 0, body: 0, closeTrigger: 0 })
   const mounted = ref(false)
   onMounted(() => {
     mounted.value = true
   })
-  const parts = computed<TitleDescriptionParts | undefined>(() => mounted.value
-    ? { title: counts.title > 0, description: counts.description > 0 }
+  const parts = computed<PanelParts | undefined>(() => mounted.value
+    ? { title: counts.title > 0, description: counts.description > 0, body: counts.body > 0, closeTrigger: counts.closeTrigger > 0 }
     : undefined)
   return { counts, parts }
 }

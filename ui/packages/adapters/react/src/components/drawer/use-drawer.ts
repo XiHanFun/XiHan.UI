@@ -16,7 +16,7 @@ export interface DrawerContext extends OverlayWiring {
   api: DrawerApi
   contentRef: RefObject<HTMLElement | null>
   backdropRef: RefObject<HTMLElement | null>
-  /** 标题与说明在不在场，由 XhDrawerTitle / XhDrawerDescription 登记；content 只引用在场的部件。 */
+  /** 标题、说明、正文段与关闭钮在不在场，由各部件自己登记；content 只引用在场的部件，并据此分段、给关闭钮让位。 */
   presence: TitleDescriptionPresence
 }
 

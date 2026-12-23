@@ -43,6 +43,23 @@ function withOnlyClose(base: FixtureNode): FixtureNode {
   }
 }
 
+/** 面板分成头、正文、尾三段，正文段包在作者自己的表单里；不放关闭钮。 */
+function withSections(base: FixtureNode): FixtureNode {
+  return {
+    ...base,
+    children: base.children?.map(child => child.part !== 'content'
+      ? child
+      : {
+          ...child,
+          children: [
+            { part: 'header', children: [{ part: 'title', text: '标题' }] },
+            { tag: 'form', children: [{ part: 'body', children: [{ tag: 'button', text: '确认', attrs: { type: 'button' } }] }] },
+            { part: 'footer' },
+          ],
+        }),
+  }
+}
+
 // 抽屉 = 贴边渲染的对话框：ARIA 与键盘契约逐条相同，多出来的是 placement 与改尺。
 // backdrop / positioner 由 content 组件内部装配，不作为独立 fixture 节点；
 // 采集器仍会从 document 抓到它们。
@@ -113,6 +130,19 @@ export const drawerSuite: ConformanceSuite = {
           content: { 'data-contained': null },
         },
       },
+    },
+    {
+      name: '放了正文段（隔着作者的表单也算）：面板带 data-sectioned；没放关闭钮：不带 data-closable',
+      spec: { apg: APG },
+      props: { defaultOpen: true },
+      fixture: withSections,
+      initial: { parts: { content: { 'data-sectioned': '', 'data-closable': null } } },
+    },
+    {
+      name: '没放正文段：面板不带 data-sectioned；放了关闭钮：带 data-closable',
+      spec: { apg: APG },
+      props: { defaultOpen: true },
+      initial: { parts: { content: { 'data-sectioned': null, 'data-closable': '' } } },
     },
     {
       // Enter / Space 由平台的按钮激活行为翻成 click，我们不自己接这两个键；

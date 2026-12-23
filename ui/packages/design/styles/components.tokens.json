@@ -31024,8 +31024,8 @@
         "padding-inline-end"
       ],
       "state": [
+        "closable",
         "default",
-        "has([data-scope='drawer'][data-part='close-trigger'])",
         "xh-action-profile=icon"
       ],
       "defaultToken": [
@@ -31136,7 +31136,7 @@
         "padding-inline"
       ],
       "state": [
-        "has([data-scope='drawer'][data-part='body'])"
+        "sectioned"
       ],
       "defaultToken": [
         "--xh-surface-px-sm"
@@ -31155,7 +31155,7 @@
         "padding-block"
       ],
       "state": [
-        "has([data-scope='drawer'][data-part='body'])"
+        "sectioned"
       ],
       "defaultToken": [
         "--xh-overlay-sheet-footer-py"
@@ -31211,7 +31211,7 @@
       ],
       "state": [
         "default",
-        "has([data-scope='drawer'][data-part='body'])"
+        "sectioned"
       ],
       "defaultToken": [
         "--xh-_drawer-header-pb",
@@ -31231,7 +31231,7 @@
         "padding-block-start"
       ],
       "state": [
-        "has([data-scope='drawer'][data-part='body'])"
+        "sectioned"
       ],
       "defaultToken": [
         "--xh-_drawer-header-pt"
@@ -31250,7 +31250,7 @@
         "padding-inline"
       ],
       "state": [
-        "has([data-scope='drawer'][data-part='body'])"
+        "sectioned"
       ],
       "defaultToken": [
         "--xh-surface-px-sm"
@@ -31519,7 +31519,7 @@
         "border-block-start"
       ],
       "state": [
-        "has([data-scope='drawer'][data-part='body'])"
+        "sectioned"
       ],
       "defaultToken": [
         "--xh-material-elevated-separator"

@@ -720,3 +720,19 @@ describe('drawer 只引用在场的标题与说明', () => {
     expect(content({ parts: { title: true, description: false } })['aria-describedby']).toBeUndefined()
   })
 })
+
+describe('drawer 按在场的正文段与关闭钮标记面板', () => {
+  const content = (props: DrawerSchema['props']): Record<string, unknown> =>
+    connectDrawer(makeService(props), normalizeProps).getContentProps() as Record<string, unknown>
+
+  it('省略 parts 按都在场：带 data-sectioned 与 data-closable', () => {
+    expect(content({})).toMatchObject({ 'data-sectioned': '', 'data-closable': '' })
+    // 只给了标题与说明的宿主同样按在场处理
+    expect(content({ parts: { title: true, description: true } })).toMatchObject({ 'data-sectioned': '', 'data-closable': '' })
+  })
+
+  it('正文段与关闭钮不在场时各自撤掉标记，两项各管各的', () => {
+    expect(content({ parts: { body: false, closeTrigger: true } })).toMatchObject({ 'data-sectioned': undefined, 'data-closable': '' })
+    expect(content({ parts: { body: true, closeTrigger: false } })).toMatchObject({ 'data-sectioned': '', 'data-closable': undefined })
+  })
+})

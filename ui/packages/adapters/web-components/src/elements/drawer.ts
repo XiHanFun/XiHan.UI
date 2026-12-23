@@ -192,8 +192,12 @@ export class XhDrawerElement extends XhModalSurfaceElement<DrawerSchema, DrawerA
       variant: this.variant,
       translations: this.translations,
       unmountOnExit: this.unmountOnExit,
-      // content 只引用作者写了的标题与说明
-      parts: renderedTitleDescription(this.getPart('title'), this.getPart('description')),
+      // content 只引用作者写了的标题与说明；写了正文段就分成三段，写了关闭钮标题就让出那块角
+      parts: {
+        ...renderedTitleDescription(this.getPart('title'), this.getPart('description')),
+        body: this.getPart('body') != null,
+        closeTrigger: this.getPart('close-trigger') != null,
+      },
       resizable: this.resizable,
       panelSize: this.panelSize,
       defaultPanelSize: this.defaultPanelSize,

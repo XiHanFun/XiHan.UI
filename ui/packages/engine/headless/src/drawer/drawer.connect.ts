@@ -164,6 +164,9 @@ export function connectDrawer<T extends PropTypes>(
       'data-placement': placement,
       'data-size': prop('size'),
       'data-contained': dataAttr(contained),
+      // 放了正文段：分成头、正文、尾三段；放了关闭钮：标题让出那块角。皮肤认这两个标记，不在面板的整棵子树里找部件
+      'data-sectioned': dataAttr(rendered?.body !== false),
+      'data-closable': dataAttr(rendered?.closeTrigger !== false),
       // 调过厚度就写进私有槽，压过 size 档；没调过写空串，撤掉上一轮留在节点上的值
       'data-resizing': dataAttr(resizing),
       'style': { '--xh-_drawer-panel-size': panelSize != null ? `${panelSize}px` : '' },

@@ -253,7 +253,7 @@ export type { ConfirmErrorDetails, ConfirmIntents } from './shared/overlay/confi
 export { OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED, OVERLAY_PLACEMENT_LIST } from './shared/overlay/overlay'
 export { withoutPanelShell } from './shared/overlay/panel-structure'
 export type { PanelStructureActions, PanelStructureOptions, PanelStructurePart } from './shared/overlay/panel-structure'
-export type { TitleDescriptionParts } from './shared/overlay/title-description'
+export type { PanelParts, TitleDescriptionParts } from './shared/overlay/title-description'
 export { pressHandlers } from './shared/press'
 export type { PressEvent, PressService } from './shared/press'
 export { isStructureInstance, isStructureLiteral, isStructureOutlet } from './shared/structure/structure'

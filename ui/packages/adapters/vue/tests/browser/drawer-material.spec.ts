@@ -290,6 +290,52 @@ describe('drawer 的 M4 sheet 面板与 slide 入场', () => {
     expect(part('footer').getBoundingClientRect().bottom).toBeCloseTo(paddingBox(content).top + content.clientHeight, 0)
   })
 
+  it('正文段包在作者的表单里同样分三段；正文段与关闭钮撤掉、放回，面板的排版跟着换', async () => {
+    const shown = ref(true)
+    const host = document.createElement('div')
+    document.body.append(host)
+    app = createApp({
+      render: () => h(XhDrawerRoot, { open: true }, () => h(XhDrawerContent, null, () => [
+        h(XhDrawerHeader, null, () => h(XhDrawerTitle, null, () => '设置')),
+        h('form', null, shown.value ? [h(XhDrawerBody, null, () => '正文')] : []),
+        shown.value ? h(XhDrawerCloseTrigger, { 'aria-label': '关闭' }) : null,
+      ])),
+    })
+    app.mount(host)
+
+    /** 面板此刻按不按三段排：整块不滚、头下有分隔线；标题让没让出关闭钮那块角。 */
+    const layout = (): { sectioned: boolean, separated: boolean, indented: boolean } => ({
+      sectioned: getComputedStyle(part('content')).overflowY === 'hidden',
+      separated: getComputedStyle(part('header')).borderBottomWidth === '1px',
+      indented: Number.parseFloat(getComputedStyle(part('title')).paddingRight) > 0,
+    })
+    await settle()
+    expect(layout()).toEqual({ sectioned: true, separated: true, indented: true })
+    shown.value = false
+    await settle()
+    expect(layout()).toEqual({ sectioned: false, separated: false, indented: false })
+    shown.value = true
+    await settle()
+    expect(layout()).toEqual({ sectioned: true, separated: true, indented: true })
+  })
+
+  it('抽屉的样式不用 :has()：它的条件是整棵子树，面板里增删任何节点都会牵着整块面板重算', () => {
+    const selectors: string[] = []
+    const collect = (rules: CSSRuleList): void => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule)
+          selectors.push(rule.selectorText)
+        if ('cssRules' in rule)
+          collect(rule.cssRules as CSSRuleList)
+      }
+    }
+    for (const sheet of document.styleSheets)
+      collect(sheet.cssRules)
+    const drawer = selectors.filter(selector => selector.includes('drawer'))
+    expect(drawer.length).toBeGreaterThan(0)
+    expect(drawer.filter(selector => selector.includes(':has('))).toEqual([])
+  })
+
   it('紧凑密度下头部随控件档收到 44px', async () => {
     document.documentElement.dataset.density = 'compact'
     mountSections()

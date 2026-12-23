@@ -234,9 +234,10 @@ export const XhDrawerDescription = defineComponent({
 
 export const XhDrawerBody = defineComponent({
   name: 'XhDrawerBody',
-  // 渲染正文：面板里唯一会滚动的一段
+  // 渲染正文：面板里唯一会滚动的一段；登记在场，面板据此分成头、正文、尾三段
   setup(_, { slots }) {
     const ctx = useDrawerContext()
+    useTitleDescriptionPart(ctx.presence, 'body')
     return () => h('div', ctx.api.value.getBodyProps(), slots.default?.())
   },
 })
@@ -272,9 +273,10 @@ export const XhDrawerCancelTrigger = defineComponent({
 
 export const XhDrawerCloseTrigger = defineComponent({
   name: 'XhDrawerCloseTrigger',
-  // 渲染关闭钮：点了收起并作废挂起中的确认
+  // 渲染关闭钮：点了收起并作废挂起中的确认；登记在场，标题据此让出那块角
   setup(_, { slots }) {
     const ctx = useDrawerContext()
+    useTitleDescriptionPart(ctx.presence, 'closeTrigger')
     return () => h('button', ctx.api.value.getCloseTriggerProps(), slots.default?.())
   },
 })

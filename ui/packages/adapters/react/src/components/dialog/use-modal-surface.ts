@@ -42,7 +42,7 @@ export interface ModalSurface<S extends DialogSchema | DrawerSchema, Api> extend
   api: Api
   contentRef: RefObject<HTMLElement | null>
   backdropRef: RefObject<HTMLElement | null>
-  /** 标题与说明在不在场，由标题、说明两个部件登记；content 只引用在场的部件。 */
+  /** 标题与说明（抽屉另有正文段与关闭钮）在不在场，由部件自己登记；content 只引用在场的部件。 */
   presence: TitleDescriptionPresence
 }
 

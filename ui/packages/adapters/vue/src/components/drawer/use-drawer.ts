@@ -18,7 +18,7 @@ export interface DrawerContext {
   backdropRef: Ref<HTMLElement | null>
   /** 浮层迁移到的位置：实例提供的容器 > 全局配置 > 单一落点。 */
   portalTarget: ComputedRef<string | Element>
-  /** 标题与说明在不在场，由 XhDrawerTitle / XhDrawerDescription 登记；content 只引用在场的部件。 */
+  /** 标题、说明、正文段与关闭钮在不在场，由各部件自己登记；content 只引用在场的部件，并据此分段、给关闭钮让位。 */
   presence: TitleDescriptionPresence
 }
 
