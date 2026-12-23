@@ -2,6 +2,20 @@
 
 只记录使用者能感知的变更，按 **新增 / 调整 / 优化 / 修复 / 移除** 排列。需要改代码的写在各版的「升级须知」里；逐条细节见各包随 npm 发布的 `CHANGELOG.md`。
 
+## v6.3.2 (2026-12-24)
+
+::: warning 升级须知
+只影响不用三端组件、直接用 `@xihan-ui/headless` 自己渲染的项目：
+
+- **Drawer**：没放正文段或关闭钮时，在 `parts` 里给出 `body: false`、`closeTrigger: false`；省略按都放了处理
+- **Tabs**：把「更多」钮或新增钮直接放在 root 里时给 `trailing: true`；省略时按此刻有没有钮要露面推断
+:::
+
+- **优化** Transfer、Table、Tree 等列表条目多时，增删、搬运不再卡顿；滚在可视范围之外的条目直接落到新位置，不播动效
+- **优化** Drawer、Tabs 的内容多时，在里面增删节点不再卡顿
+- **修复** 套着 Tooltip 的禁用按钮不变灰；禁用的按钮当 Popover、Popconfirm、Menu 的触发器时点得开浮层
+- **修复** Tooltip、HoverCard、ContextMenu 设了 `disabled` 后，用 `asChild` 借来当触发器的按钮跟着变灰
+
 ## v6.3.1 (2026-12-21)
 
 ::: warning 升级须知
