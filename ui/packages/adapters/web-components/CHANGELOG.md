@@ -1,5 +1,24 @@
 # @xihan-ui/web-components
 
+## 6.3.2
+
+### Patch Changes
+
+- de16eaf: **修复** 触发器用 `asChild`（Web Components 为嵌套组件当部件）借用作者的按钮时，触发器没给值的属性会盖掉按钮自己写的：套着 `Tooltip` 的禁用按钮不变灰，禁用的按钮当 `Popover`、`Popconfirm`、`Menu` 的触发器时变成可用、点得开浮层。现在触发器没给值的属性不再动按钮自己的。
+- 569b38e: **修复** `Drawer` 里内容多时，增删任何节点都会让整块面板重算样式、操作发卡。分没分三段、标题要不要让出关闭钮那块角，改由面板上的 `data-sectioned` 与 `data-closable` 两个标记表达，样式不再用 `:has()` 找部件；排版不变。直接用 `@xihan-ui/headless` 自己渲染抽屉的，要在 `parts` 里如实给出 `body` 与 `closeTrigger` 在不在场，省略按都在场处理。
+- e6e77fe: **修复** 条目多的列表增删时不再卡顿：换位与离场改为整批量完再整批改，一次增删只重算几次样式，不随条目数增长；列表自己滚动时，滚在可视范围之外的条目不播换位与离场，直接落到新位置。`Transfer` 搬几百条的列表最明显，`TagsInput`、`TagGroup`、`FieldArray`、`GridList`、`FilterBuilder`、`FileUpload`、`Table`、`Tree`、`Tabs`、`Notification`、`Breadcrumb` 用的是同一套动效，一并受益。
+- ed33419: **修复** 只关掉浮层时，借来当触发器的按钮不再变灰：`Tooltip`、`HoverCard`、`ContextMenu` 设了 `disabled`，触发器用 `asChild`（Web Components 为嵌套组件当部件）借用作者的按钮时，按钮会带上触发器的 `data-disabled`，画成禁用的样子却点得动。现在按钮的禁用样子只看按钮自己。
+- 272551d: **修复** `Tabs` 的面板里内容多时，增删任何节点都会让整组标签页重算样式、操作发卡。root 里有没有直接放「更多」钮或新增钮，改由根上的 `data-trailing` 标记表达，样式不再用 `:has()` 找钮；排版不变。直接用 `@xihan-ui/headless` 自己渲染标签页的，把「更多」钮或新增钮直接放在 root 里就给 `trailing: true`；省略时看此刻有没有钮要露面（开了 `addable`，或标签带放不下）。
+- Updated dependencies [569b38e]
+- Updated dependencies [e6e77fe]
+- Updated dependencies [ed33419]
+- Updated dependencies [272551d]
+  - @xihan-ui/headless@6.3.2
+  - @xihan-ui/core@6.3.2
+  - @xihan-ui/expression@6.3.2
+  - @xihan-ui/pointer@6.3.2
+  - @xihan-ui/position@6.3.2
+
 ## 6.3.1
 
 ### Patch Changes

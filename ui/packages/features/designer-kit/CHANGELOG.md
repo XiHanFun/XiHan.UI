@@ -1,5 +1,16 @@
 # @xihan-ui/designer-kit
 
+## 6.3.2
+
+### Patch Changes
+
+- Updated dependencies [e6e77fe]
+- Updated dependencies [ed33419]
+  - @xihan-ui/core@6.3.2
+  - @xihan-ui/expression@6.3.2
+  - @xihan-ui/pointer@6.3.2
+  - @xihan-ui/viz@6.3.2
+
 ## 6.3.1
 
 ### Patch Changes

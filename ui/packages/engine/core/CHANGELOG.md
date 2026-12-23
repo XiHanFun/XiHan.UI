@@ -1,5 +1,13 @@
 # @xihan-ui/core
 
+## 6.3.2
+
+### Patch Changes
+
+- e6e77fe: **修复** 条目多的列表增删时不再卡顿：换位与离场改为整批量完再整批改，一次增删只重算几次样式，不随条目数增长；列表自己滚动时，滚在可视范围之外的条目不播换位与离场，直接落到新位置。`Transfer` 搬几百条的列表最明显，`TagsInput`、`TagGroup`、`FieldArray`、`GridList`、`FilterBuilder`、`FileUpload`、`Table`、`Tree`、`Tabs`、`Notification`、`Breadcrumb` 用的是同一套动效，一并受益。
+- ed33419: **修复** 只关掉浮层时，借来当触发器的按钮不再变灰：`Tooltip`、`HoverCard`、`ContextMenu` 设了 `disabled`，触发器用 `asChild`（Web Components 为嵌套组件当部件）借用作者的按钮时，按钮会带上触发器的 `data-disabled`，画成禁用的样子却点得动。现在按钮的禁用样子只看按钮自己。
+- @xihan-ui/motion@6.3.2
+
 ## 6.3.1
 
 ### Patch Changes

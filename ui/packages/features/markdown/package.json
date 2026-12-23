@@ -1,7 +1,7 @@
 {
   "name": "@xihan-ui/markdown",
   "type": "module",
-  "version": "6.3.1",
+  "version": "6.3.2",
   "description": "XiHan.UI streaming markdown renderer — incremental block rendering with stable keys.",
   "author": {
     "name": "XiHanFun",
