@@ -1,0 +1,1 @@
+import{Zt as e,at as t,ft as n,wt as r}from"./framework.yLvrKbVd.js";import{fl as i}from"./theme.BI0N0xo8.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(r(),t(e(i),{value:`https://ui.xihanfun.com`}))}});export{a as default};

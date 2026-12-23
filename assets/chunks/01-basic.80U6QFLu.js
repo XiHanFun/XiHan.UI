@@ -1,1 +1,0 @@
-import{t as e}from"./truncate.COo4Py-0.js";import{n as t}from"./normalize-props.7Yeerlw8.js";var n=t();function r(){return n.jsx(`div`,{style:{inlineSize:`280px`,maxInlineSize:`100%`},children:n.jsx(e,{children:`XiHan.UI 提供框架无关的 Headless UI 组件与多端适配器。`})})}export{r as default};

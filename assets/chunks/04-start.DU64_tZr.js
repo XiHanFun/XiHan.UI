@@ -1,1 +1,0 @@
-import{t as e}from"./funnel-chart.C6PnlNBv.js";import{n as t}from"./normalize-props.7Yeerlw8.js";var n=t(),r=[{stage:`收到简历`,users:860},{stage:`简历通过`,users:310},{stage:`一面`,users:150},{stage:`二面`,users:64},{stage:`发放录用`,users:18}];function i(){return n.jsx(e,{data:r,nameField:`stage`,valueField:`users`,align:`start`,shape:`bar`,caption:`招聘流程`})}export{i as default};

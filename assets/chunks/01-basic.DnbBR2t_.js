@@ -1,1 +1,0 @@
-import{c as e,n as t,o as n}from"./signature-pad.CcszrjHb.js";import{n as r}from"./normalize-props.7Yeerlw8.js";var i=r();function a(){return i.jsx(e,{style:{maxInlineSize:`22rem`},children:i.jsx(t,{children:i.jsx(n,{})})})}export{a as default};

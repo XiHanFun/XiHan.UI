@@ -1,0 +1,1 @@
+import{t as e}from"./checkbox.CM0SR3-a.js";import{n as t}from"./normalize-props.DU-ELhNM.js";var n=t();function r(){return n.jsx(e,{name:`updates`,defaultChecked:!0,children:`接收产品更新`})}export{r as default};

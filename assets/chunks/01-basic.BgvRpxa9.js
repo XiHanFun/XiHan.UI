@@ -1,1 +1,0 @@
-import{i as e}from"./breadcrumb.DsAsn2Xx.js";import{n as t}from"./normalize-props.7Yeerlw8.js";var n=t(),r=[{value:`home`,label:`首页`,href:`#/`},{value:`components`,label:`组件`,href:`#/components`},{value:`navigation`,label:`导航`,href:`#/components#navigation`},{value:`breadcrumb`,label:`面包屑`,current:!0}];function i(){return n.jsx(e,{collection:r})}export{i as default};
