@@ -1,1 +1,0 @@
-import{t as e}from"./color-swatch.nyBwuUsW.js";import{n as t}from"./normalize-props.CQEw-jbA.js";var n=t();function r(){return n.jsxs(`div`,{style:{display:`flex`,alignItems:`center`,gap:`12px`,flexWrap:`wrap`},children:[n.jsx(e,{value:`#3b82f6`,size:`sm`,label:`小`}),n.jsx(e,{value:`#3b82f6`,label:`中`}),n.jsx(e,{value:`#3b82f6`,size:`lg`,label:`大`})]})}export{r as default};

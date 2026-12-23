@@ -159,11 +159,17 @@ pnpm surface:update
 | 三端 DOM 一致性 | `@xihan-ui/testing` conformance/parity |
 | 文档示例 | demo gate + VitePress 生产构建 |
 
-浏览器用例按包运行，例如：
+本机跑测试必须分包，一次只跑一个包，跑完一个再跑下一个；绝对禁止全量单测。先跑被改组件的用例，再跑所在的包：
 
 ```bash
+cd ui
+pnpm --filter @xihan-ui/vue exec vitest run <用例名>   # 只跑某几份单测
+pnpm test vue                                          # 跑一个包的单测，先构建它的依赖
+pnpm test:browser form --pkg=vue                       # 跑一个包里某一类浏览器用例
 pnpm --filter @xihan-ui/vue exec vitest run tests/browser/<file>.spec.ts --config vitest.browser.config.ts
 ```
+
+不写包名、写几个包时 `pnpm test` 与 `pnpm test:browser` 直接拒绝，不要用 `turbo run test`、`pnpm -r test` 或循环绕开。全部包都过一遍由 CI 做。
 
 不要把 jsdom 的零尺寸布局或模拟 animationend 当作真实视觉证据。
 
@@ -171,7 +177,7 @@ pnpm --filter @xihan-ui/vue exec vitest run tests/browser/<file>.spec.ts --confi
 
 先通读一遍自己的 diff：新增和改动的函数、判断点、状态流转都有注释，旧注释没有与代码对不上的。
 
-开发中改了哪一块，先跑对应模块（`pnpm gate skin visual`，`pnpm gate --list` 列出十个模块）；检查脚本在 `tooling/scripts/<模块>/` 下，模块清单是 `tooling/scripts/gate.modules.mjs`。浏览器态同理按组件分类跑（`pnpm test:browser form --pkg=vue`，`pnpm test:browser --list` 列出分类）。
+开发中改了哪一块，先跑对应模块（`pnpm gate skin visual`，`pnpm gate --list` 列出十个模块）；检查脚本在 `tooling/scripts/<模块>/` 下，模块清单是 `tooling/scripts/gate.modules.mjs`。浏览器态同理按组件分类跑，一次一个包（`pnpm test:browser form --pkg=vue`，`pnpm test:browser --list` 列出分类）。
 
 任务相关检查通过后，至少运行：
 
@@ -188,7 +194,7 @@ cd docs
 pnpm build
 ```
 
-如果全量命令暴露明确无关的既有失败，记录原命令和失败文件；不要为让本任务变绿而修改无关组件。
+如果门禁或构建暴露明确无关的既有失败，记录原命令和失败文件；不要为让本任务变绿而修改无关组件。
 
 ## 9. Changeset 与提交
 

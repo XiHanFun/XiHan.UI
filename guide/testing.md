@@ -12,21 +12,25 @@
 
 原则是先跑与改动直接相关的最小测试，再跑相关的门禁模块，最后才是浏览器测试与全量门禁。浏览器测试与全量门禁慢，放在最后跑一次，不在每次小改后重跑。
 
+::: warning 本机一次只跑一个包，禁止全量单测
+二十多个包一起跑会同时起几十个测试进程，足以把开发机占到整机卡死。`pnpm test` 与 `pnpm test:browser` 因此都必须写明一个包，不写或写几个会直接拒绝。只跑改动影响到的包，跑完一个再跑下一个；全部包都过一遍由 CI 负责，那里每组各占一台机器。
+:::
+
 > 图：改动 → 最小测试 → 门禁模块 → 浏览器测试，任何一步红了都回到改动；全量门禁留到提交前跑一次
 
 | 改了哪里 | 最小测试 | 门禁模块 | 还要跑 |
 | --- | --- | --- | --- |
 | headless 组件（状态机、`connect`、anatomy、键盘表） | `pnpm --filter @xihan-ui/headless exec vitest run select` | `pnpm gate adapter a11y` | 先 `pnpm --filter @xihan-ui/headless build`，再跑适配器的一致性：`pnpm --filter @xihan-ui/vue exec vitest run conformance` |
-| 适配器（Vue / React / Web Components） | `pnpm --filter @xihan-ui/vue exec vitest run select` | `pnpm gate adapter package` | `pnpm test:browser form --pkg=vue,react,web-components`；改了自定义元素再跑 `pnpm gate:cem` |
+| 适配器（Vue / React / Web Components） | `pnpm --filter @xihan-ui/vue exec vitest run select` | `pnpm gate adapter package` | `pnpm test:browser form --pkg=vue`，再逐个换成 `react`、`web-components`；改了自定义元素再跑 `pnpm gate:cem` |
 | 皮肤、令牌与家族配方 | — | `pnpm gate tokens skin visual` | `pnpm gate:tokens`、`pnpm gate:component-tokens`、`pnpm gate:styled`；看画面差异用 `pnpm visual:baseline` |
-| 浮层、定位与动效 | `pnpm --filter @xihan-ui/position exec vitest run` | `pnpm gate overlay motion` | `pnpm test:browser overlay` |
+| 浮层、定位与动效 | `pnpm --filter @xihan-ui/position exec vitest run` | `pnpm gate overlay motion` | `pnpm test:browser overlay --pkg=vue`，其余包逐个跑 |
 | 文档页与示例 | — | `pnpm gate docs` | `docs/` 下 `pnpm lint`、`pnpm build`；自定义元素示例 `pnpm gate:demos`，React 示例 `pnpm gate:demo-types` |
 | 测试套件 `ui/tooling/testing` | `pnpm --filter @xihan-ui/testing exec vitest run` | — | 先 `pnpm --filter @xihan-ui/testing build`：适配器读的是它的 dist |
 
 几条要点：
 
-- **兄弟包读的是 dist。** 各包经 `exports` 互相引用，指向的都是 `dist/`。改了 headless 不重建，适配器的用例测到的仍是旧内核；改了 `@xihan-ui/testing` 的套件同理。只想一条命令连依赖一起构建时用 `node tooling/scripts/test-unit.mjs --filter=@xihan-ui/vue`：turbo 的 `test` 任务声明了依赖构建，会先把它依赖的包构建好。
-- **`pnpm test` 后面别接 `--filter`。** 写在 `pnpm` 后面的 `--filter` 会被 pnpm 当成自己的选项，要按包跑单测就直接调运行器，如上一条。
+- **兄弟包读的是 dist。** 各包经 `exports` 互相引用，指向的都是 `dist/`。改了 headless 不重建，适配器的用例测到的仍是旧内核；改了 `@xihan-ui/testing` 的套件同理。只想一条命令连依赖一起构建时用 `pnpm test vue`：turbo 的 `test` 任务声明了依赖构建，会先把它依赖的包构建好。
+- **`pnpm test` 后面写包名，不写 `--filter`。** `pnpm test --list` 列出能跑的包；`--filter` 只有 CI 的分组用，本机会拒绝。也不要用 `turbo run test`、`pnpm -r test` 或同时开几个测试命令，那与全量是同一回事。
 - **门禁模块可以一次点几个。** `pnpm gate overlay motion` 按清单里的先后跑，与命令行里的顺序无关；`--keep-going` 让失败不停、跑完再汇总。
 - **提交前**跑一次 `pnpm gate`（全量）、`pnpm typecheck`、对改动文件跑 `pnpm exec eslint <文件…>`，再按上表补跑相关的 `gate:*` 与浏览器测试。
 
@@ -39,8 +43,8 @@
 | 构建 | `pnpm build` | turbo 按依赖顺序构建全部包 |
 | 类型 | `pnpm typecheck` | turbo 逐包类型检查，再查包外围的 Node 侧代码（门禁与构建脚本、各包的构建与测试配置） |
 | Lint | `pnpm lint` / `pnpm lint:fix` | oxlint、eslint、stylelint（CSS）三道 |
-| 单测 | `pnpm test` | jsdom 与 node 下的单测、一致性、服务端直出 |
-| 浏览器 | `pnpm test:browser [分类…]` | 真实 Chromium，逐包串行，见下文 |
+| 单测 | `pnpm test <包>` | jsdom 与 node 下的单测、一致性、服务端直出，一次一个包 |
+| 浏览器 | `pnpm test:browser [分类…] --pkg=<包>` | 真实 Chromium，一次一个包，见下文 |
 | 像素与性能 | `pnpm visual:baseline`、`pnpm visual:performance` | 在固定的 Linux 容器里跑，见下文 |
 | 结构门禁 | `pnpm gate [模块…]` | 见「结构门禁」 |
 | 单独门禁 | `pnpm boundaries`、`pnpm gate:*` | 见「结构门禁」末尾 |
@@ -80,31 +84,31 @@
 无障碍与定位必须在真实浏览器中运行：jsdom 没有布局，无法验证对比度、目标尺寸、翻面与避让。服务端直出必须跑在真正没有 `document` 的宿主里：jsdom 下组件的 DOM 分支照常执行，服务端那一半测不出来，所以这批用例文件头写着 `// @vitest-environment node`。
 
 ```bash
-pnpm test         # jsdom 与 node：单测、一致性、服务端直出
-pnpm test:browser # 真实 Chromium（先 pnpm exec playwright install chromium）
+pnpm test vue                   # jsdom 与 node：单测、一致性、服务端直出
+pnpm test:browser --pkg=vue     # 真实 Chromium（先 pnpm exec playwright install chromium）
 ```
 
-`pnpm test` 由 `ui/tooling/scripts/test-unit.mjs` 执行：turbo 并发取 `min(10, 核数)`，每个包的 vitest worker 数上限取 `max(1, ⌊核数 / 并发⌋)`，经 `VITEST_MAX_WORKERS` 传给各包。vitest 缺省按「核数 - 1」开 worker，turbo 同时跑十个包就是十倍超卖，冷启动重的用例会被拖过超时。显式设置 `VITEST_MAX_WORKERS` 时按设置的值运行。
+`pnpm test <包>` 由 `ui/tooling/scripts/test-unit.mjs` 执行：先构建这个包的依赖，再跑它的 `test` 脚本，vitest 的 worker 数上限为 3，显式设置 `VITEST_MAX_WORKERS` 时按设置的值运行。`--` 之后的参数原样交给包的 `test` 脚本，如 `pnpm test vue -- --testTimeout=60000`。在 GitHub Actions 里它改收 `--filter`，turbo 并发取 `min(10, 核数)`，worker 数由分组指定。
 
 CI 上，改动全是 Markdown 正文的提交不跑单测与浏览器态（`unit`、`browser`、`browser-extras` 三组），静态门禁、构建与产物、文档站照跑。判定由 `ui/tooling/scripts/ci-changes.mjs` 完成：`docs/components/` 下由生成器产出的组件页、`tests/` 与 `__fixtures__/` 下的夹具不算正文，示例代码、主题与其余文件一动就跑全套；取不到比较基点时（新分支的首次推送、强推后旧提交取不到）同样跑全套。
 
-在 Windows / macOS 宿主上，`pnpm test:browser` 固定有一条失败：像素基线文件受字体守卫拦截，整文件判失败、40 条用例全部 skipped。这是预期结果，不是环境故障；本地验证像素改动的方式见下文「像素基线」。
+在 Windows / macOS 宿主上，`pnpm test:browser --pkg=vue` 跑到 `shared` 分类时固定有一条失败：像素基线文件受字体守卫拦截，整文件判失败、40 条用例全部 skipped。这是预期结果，不是环境故障；本地验证像素改动的方式见下文「像素基线」。
 
 ### 按分类运行浏览器态
 
-`pnpm test:browser` 由 `ui/tooling/scripts/test-browser.mjs` 执行：先构建各包的依赖，再逐包串行运行（Vue → React → Web Components → 其余），每个包的 worker 数缺省为 `min(8, 核数 - 1)`。每个包各起一套 Chromium，同时运行多个包会在多核机器上拉起上百个页面，占满内存与 CPU。声明了 `test:browser` 脚本且有 `tests/browser` 目录的包都在其中：三个适配器之外还有 `core`、`designer-shell`、`position`。
+`pnpm test:browser` 由 `ui/tooling/scripts/test-browser.mjs` 执行：先构建这个包的依赖，再运行它的用例，worker 数缺省为 `min(4, 核数 - 1)`。每个包各起一套 Chromium，同时运行多个包会在多核机器上拉起上百个页面，占满内存与 CPU，所以本机必须用 `--pkg` 写明一个包；CI 的一个分片可以点几个包，逐包串行。声明了 `test:browser` 脚本且有 `tests/browser` 目录的包都在其中：三个适配器之外还有 `core`、`designer-shell`、`position`。
 
 ```bash
-pnpm test:browser                    # 全部包、全部用例
-pnpm test:browser form overlay       # 只跑这几类（跨包）
-pnpm test:browser --list             # 各分类在每个包里的用例数
-pnpm test:browser --pkg=vue,react    # 只跑点名的包（按目录名）
-pnpm test:browser --workers=4        # 调整每个包的 worker 数
-pnpm test:browser --no-build         # 跳过依赖构建（刚 build 过时用）
-pnpm test:browser overlay -- -t Esc  # -- 之后的参数原样交给 vitest
+pnpm test:browser --list                         # 各分类在每个包里的用例数
+pnpm test:browser overlay --pkg=vue              # 只跑这个包里的这一类
+pnpm test:browser form overlay --pkg=react       # 分类可以写几个
+pnpm test:browser --pkg=position                 # 这个包的全部用例
+pnpm test:browser overlay --pkg=vue --workers=2  # 调整 worker 数
+pnpm test:browser overlay --pkg=vue --no-build   # 跳过依赖构建（刚 build 过时用）
+pnpm test:browser overlay --pkg=vue -- -t Esc    # -- 之后的参数原样交给 vitest
 ```
 
-分类与组件总览一致（`ui/scripts/component-docs.manifest.json`）：`general`、`layout`、`navigation`、`form`、`data-display`、`chart`、`feedback`、`overlay`、`ai`。用例文件名以某个组件名开头（取最长匹配）即归入该组件的分类；浮层主题的跨组件用例（`overlay-*`、各类 Portal、position 引擎）归 `overlay`；其余跨组件用例（全量无障碍、计算样式快照、像素基线、焦点环对账等）归 `shared`。某个包失败不中断其余包，全部跑完后汇总。
+分类与组件总览一致（`ui/scripts/component-docs.manifest.json`）：`general`、`layout`、`navigation`、`form`、`data-display`、`chart`、`feedback`、`overlay`、`ai`。用例文件名以某个组件名开头（取最长匹配）即归入该组件的分类；浮层主题的跨组件用例（`overlay-*`、各类 Portal、position 引擎）归 `overlay`；其余跨组件用例（全量无障碍、计算样式快照、像素基线、焦点环对账等）归 `shared`。CI 的分片里某个包失败不中断其余包，全部跑完后汇总。
 
 ### 浏览器态的项目划分
 
@@ -228,12 +232,12 @@ pnpm visual:baseline --spec <路径>    # 只跑一份用例，路径相对 pack
 
 `pnpm visual:baseline` 是本地唯一有效的入口，不使用宿主的渲染栈：源码同步进容器、依赖在容器内安装、用例在容器内运行，因此 Windows 与 macOS 上的结果与 CI 逐像素一致。前置条件只有 `docker pull`。
 
-直接运行 `pnpm test:browser` 时，像素基线文件整文件判红：字体守卫在 `beforeAll` 中抛错，40 条用例全部 skipped，不生成任何位图，也不会在 `__screenshots__/` 下留下带 `-win32` 后缀的文件。在宿主上安装 DejaVu 无法解决：字体只是差异之一，字形栅格化与子像素平滑仍与 Linux 不同，比对结果没有意义。这条失败是预期结果，同一批浏览器态用例中的无障碍与浮层定位在宿主上照常通过。
+在本地跑 vue 的 `shared` 分类时，像素基线文件整文件判红：字体守卫在 `beforeAll` 中抛错，40 条用例全部 skipped，不生成任何位图，也不会在 `__screenshots__/` 下留下带 `-win32` 后缀的文件。在宿主上安装 DejaVu 无法解决：字体只是差异之一，字形栅格化与子像素平滑仍与 Linux 不同，比对结果没有意义。这条失败是预期结果，同一批浏览器态用例中的无障碍与浮层定位在宿主上照常通过。
 
 修改皮肤的工作方式：
 
 - 本地 `pnpm visual:baseline` 查看本次改动影响的截图，差异图在 `.vitest/attachments/` 下逐张打开；
-- PR 的判据是 CI 的 `browser` job（按包与分片铺成矩阵），本地 `pnpm test:browser` 的固定失败项可以忽略；
+- PR 的判据是 CI 的 `browser` job（按包与分片铺成矩阵），本地跑 vue 的 `shared` 分类时那条固定失败可以忽略；
 - CI 失败时先下载对应分片的 `visual-diffs-<分片>` artifact 查看，确认是有意的视觉改动，再 `pnpm visual:baseline --update` 重新生成基线并提交。
 
 字体族名、安装它的 apt 包、容器镜像与运行命令分散在用例、容器脚本、CI 与本页中，任何一处不一致都只表现为 40 张整体判红。`check-visual-baseline-env` 把四处对齐，并核对镜像版本与 `pnpm-workspace.yaml` 中 `playwright` 的版本一致、CI 的 `browser` job 中安装字体的步骤排在运行用例之前。
@@ -365,12 +369,12 @@ CI（`.github/workflows/ci.yml`）按「吃不吃构建产物、要不要浏览�
 
 ## 常见问题
 
-::: details 本地 `pnpm test:browser` 总有一条红，要修吗？
+::: details 本地跑 vue 的浏览器测试总有一条红，要修吗？
 不用。那是像素基线文件在 Windows / macOS 上被字体守卫拦下，整文件判失败、40 条用例全部 skipped。验证画面改动用 `pnpm visual:baseline`。
 :::
 
 ::: details 改了 headless，适配器的用例却没变化？
-适配器读的是 headless 的 `dist/`。先 `pnpm --filter @xihan-ui/headless build`，或者用 `node tooling/scripts/test-unit.mjs --filter=@xihan-ui/vue` 让 turbo 先构建依赖。
+适配器读的是 headless 的 `dist/`。先 `pnpm --filter @xihan-ui/headless build`，或者用 `pnpm test vue` 让 turbo 先构建依赖。
 :::
 
 ::: details 门禁说某个名字不在登记表里，直接跑 `*:update` 吗？

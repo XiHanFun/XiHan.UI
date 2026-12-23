@@ -11334,7 +11334,7 @@ Slider、ColorSlider 的拇指与 ColorPicker 取色区的拇指，边界本身�
 
 ```bash
 pnpm exec playwright install chromium # 首次
-pnpm test:browser
+pnpm test:browser shared --pkg=vue    # 一次一个包，再换成 react、web-components
 ```
 
 扫描与一致性套件在库内部的测试包里，不随 npm 发布；应用自己的页面用自己的端到端测试接 axe。
@@ -22348,21 +22348,25 @@ Action Control 家族在打了 `data-xh-ink-surface` 的实心面上自动打开
 
 原则是先跑与改动直接相关的最小测试，再跑相关的门禁模块，最后才是浏览器测试与全量门禁。浏览器测试与全量门禁慢，放在最后跑一次，不在每次小改后重跑。
 
+::: warning 本机一次只跑一个包，禁止全量单测
+二十多个包一起跑会同时起几十个测试进程，足以把开发机占到整机卡死。`pnpm test` 与 `pnpm test:browser` 因此都必须写明一个包，不写或写几个会直接拒绝。只跑改动影响到的包，跑完一个再跑下一个；全部包都过一遍由 CI 负责，那里每组各占一台机器。
+:::
+
 > 图：改动 → 最小测试 → 门禁模块 → 浏览器测试，任何一步红了都回到改动；全量门禁留到提交前跑一次
 
 | 改了哪里 | 最小测试 | 门禁模块 | 还要跑 |
 | --- | --- | --- | --- |
 | headless 组件（状态机、`connect`、anatomy、键盘表） | `pnpm --filter @xihan-ui/headless exec vitest run select` | `pnpm gate adapter a11y` | 先 `pnpm --filter @xihan-ui/headless build`，再跑适配器的一致性：`pnpm --filter @xihan-ui/vue exec vitest run conformance` |
-| 适配器（Vue / React / Web Components） | `pnpm --filter @xihan-ui/vue exec vitest run select` | `pnpm gate adapter package` | `pnpm test:browser form --pkg=vue,react,web-components`；改了自定义元素再跑 `pnpm gate:cem` |
+| 适配器（Vue / React / Web Components） | `pnpm --filter @xihan-ui/vue exec vitest run select` | `pnpm gate adapter package` | `pnpm test:browser form --pkg=vue`，再逐个换成 `react`、`web-components`；改了自定义元素再跑 `pnpm gate:cem` |
 | 皮肤、令牌与家族配方 | — | `pnpm gate tokens skin visual` | `pnpm gate:tokens`、`pnpm gate:component-tokens`、`pnpm gate:styled`；看画面差异用 `pnpm visual:baseline` |
-| 浮层、定位与动效 | `pnpm --filter @xihan-ui/position exec vitest run` | `pnpm gate overlay motion` | `pnpm test:browser overlay` |
+| 浮层、定位与动效 | `pnpm --filter @xihan-ui/position exec vitest run` | `pnpm gate overlay motion` | `pnpm test:browser overlay --pkg=vue`，其余包逐个跑 |
 | 文档页与示例 | — | `pnpm gate docs` | `docs/` 下 `pnpm lint`、`pnpm build`；自定义元素示例 `pnpm gate:demos`，React 示例 `pnpm gate:demo-types` |
 | 测试套件 `ui/tooling/testing` | `pnpm --filter @xihan-ui/testing exec vitest run` | — | 先 `pnpm --filter @xihan-ui/testing build`：适配器读的是它的 dist |
 
 几条要点：
 
-- **兄弟包读的是 dist。** 各包经 `exports` 互相引用，指向的都是 `dist/`。改了 headless 不重建，适配器的用例测到的仍是旧内核；改了 `@xihan-ui/testing` 的套件同理。只想一条命令连依赖一起构建时用 `node tooling/scripts/test-unit.mjs --filter=@xihan-ui/vue`：turbo 的 `test` 任务声明了依赖构建，会先把它依赖的包构建好。
-- **`pnpm test` 后面别接 `--filter`。** 写在 `pnpm` 后面的 `--filter` 会被 pnpm 当成自己的选项，要按包跑单测就直接调运行器，如上一条。
+- **兄弟包读的是 dist。** 各包经 `exports` 互相引用，指向的都是 `dist/`。改了 headless 不重建，适配器的用例测到的仍是旧内核；改了 `@xihan-ui/testing` 的套件同理。只想一条命令连依赖一起构建时用 `pnpm test vue`：turbo 的 `test` 任务声明了依赖构建，会先把它依赖的包构建好。
+- **`pnpm test` 后面写包名，不写 `--filter`。** `pnpm test --list` 列出能跑的包；`--filter` 只有 CI 的分组用，本机会拒绝。也不要用 `turbo run test`、`pnpm -r test` 或同时开几个测试命令，那与全量是同一回事。
 - **门禁模块可以一次点几个。** `pnpm gate overlay motion` 按清单里的先后跑，与命令行里的顺序无关；`--keep-going` 让失败不停、跑完再汇总。
 - **提交前**跑一次 `pnpm gate`（全量）、`pnpm typecheck`、对改动文件跑 `pnpm exec eslint <文件…>`，再按上表补跑相关的 `gate:*` 与浏览器测试。
 
@@ -22375,8 +22379,8 @@ Action Control 家族在打了 `data-xh-ink-surface` 的实心面上自动打开
 | 构建 | `pnpm build` | turbo 按依赖顺序构建全部包 |
 | 类型 | `pnpm typecheck` | turbo 逐包类型检查，再查包外围的 Node 侧代码（门禁与构建脚本、各包的构建与测试配置） |
 | Lint | `pnpm lint` / `pnpm lint:fix` | oxlint、eslint、stylelint（CSS）三道 |
-| 单测 | `pnpm test` | jsdom 与 node 下的单测、一致性、服务端直出 |
-| 浏览器 | `pnpm test:browser [分类…]` | 真实 Chromium，逐包串行，见下文 |
+| 单测 | `pnpm test <包>` | jsdom 与 node 下的单测、一致性、服务端直出，一次一个包 |
+| 浏览器 | `pnpm test:browser [分类…] --pkg=<包>` | 真实 Chromium，一次一个包，见下文 |
 | 像素与性能 | `pnpm visual:baseline`、`pnpm visual:performance` | 在固定的 Linux 容器里跑，见下文 |
 | 结构门禁 | `pnpm gate [模块…]` | 见「结构门禁」 |
 | 单独门禁 | `pnpm boundaries`、`pnpm gate:*` | 见「结构门禁」末尾 |
@@ -22416,31 +22420,31 @@ Action Control 家族在打了 `data-xh-ink-surface` 的实心面上自动打开
 无障碍与定位必须在真实浏览器中运行：jsdom 没有布局，无法验证对比度、目标尺寸、翻面与避让。服务端直出必须跑在真正没有 `document` 的宿主里：jsdom 下组件的 DOM 分支照常执行，服务端那一半测不出来，所以这批用例文件头写着 `// @vitest-environment node`。
 
 ```bash
-pnpm test         # jsdom 与 node：单测、一致性、服务端直出
-pnpm test:browser # 真实 Chromium（先 pnpm exec playwright install chromium）
+pnpm test vue                   # jsdom 与 node：单测、一致性、服务端直出
+pnpm test:browser --pkg=vue     # 真实 Chromium（先 pnpm exec playwright install chromium）
 ```
 
-`pnpm test` 由 `ui/tooling/scripts/test-unit.mjs` 执行：turbo 并发取 `min(10, 核数)`，每个包的 vitest worker 数上限取 `max(1, ⌊核数 / 并发⌋)`，经 `VITEST_MAX_WORKERS` 传给各包。vitest 缺省按「核数 - 1」开 worker，turbo 同时跑十个包就是十倍超卖，冷启动重的用例会被拖过超时。显式设置 `VITEST_MAX_WORKERS` 时按设置的值运行。
+`pnpm test <包>` 由 `ui/tooling/scripts/test-unit.mjs` 执行：先构建这个包的依赖，再跑它的 `test` 脚本，vitest 的 worker 数上限为 3，显式设置 `VITEST_MAX_WORKERS` 时按设置的值运行。`--` 之后的参数原样交给包的 `test` 脚本，如 `pnpm test vue -- --testTimeout=60000`。在 GitHub Actions 里它改收 `--filter`，turbo 并发取 `min(10, 核数)`，worker 数由分组指定。
 
 CI 上，改动全是 Markdown 正文的提交不跑单测与浏览器态（`unit`、`browser`、`browser-extras` 三组），静态门禁、构建与产物、文档站照跑。判定由 `ui/tooling/scripts/ci-changes.mjs` 完成：`docs/components/` 下由生成器产出的组件页、`tests/` 与 `__fixtures__/` 下的夹具不算正文，示例代码、主题与其余文件一动就跑全套；取不到比较基点时（新分支的首次推送、强推后旧提交取不到）同样跑全套。
 
-在 Windows / macOS 宿主上，`pnpm test:browser` 固定有一条失败：像素基线文件受字体守卫拦截，整文件判失败、40 条用例全部 skipped。这是预期结果，不是环境故障；本地验证像素改动的方式见下文「像素基线」。
+在 Windows / macOS 宿主上，`pnpm test:browser --pkg=vue` 跑到 `shared` 分类时固定有一条失败：像素基线文件受字体守卫拦截，整文件判失败、40 条用例全部 skipped。这是预期结果，不是环境故障；本地验证像素改动的方式见下文「像素基线」。
 
 ### 按分类运行浏览器态
 
-`pnpm test:browser` 由 `ui/tooling/scripts/test-browser.mjs` 执行：先构建各包的依赖，再逐包串行运行（Vue → React → Web Components → 其余），每个包的 worker 数缺省为 `min(8, 核数 - 1)`。每个包各起一套 Chromium，同时运行多个包会在多核机器上拉起上百个页面，占满内存与 CPU。声明了 `test:browser` 脚本且有 `tests/browser` 目录的包都在其中：三个适配器之外还有 `core`、`designer-shell`、`position`。
+`pnpm test:browser` 由 `ui/tooling/scripts/test-browser.mjs` 执行：先构建这个包的依赖，再运行它的用例，worker 数缺省为 `min(4, 核数 - 1)`。每个包各起一套 Chromium，同时运行多个包会在多核机器上拉起上百个页面，占满内存与 CPU，所以本机必须用 `--pkg` 写明一个包；CI 的一个分片可以点几个包，逐包串行。声明了 `test:browser` 脚本且有 `tests/browser` 目录的包都在其中：三个适配器之外还有 `core`、`designer-shell`、`position`。
 
 ```bash
-pnpm test:browser                    # 全部包、全部用例
-pnpm test:browser form overlay       # 只跑这几类（跨包）
-pnpm test:browser --list             # 各分类在每个包里的用例数
-pnpm test:browser --pkg=vue,react    # 只跑点名的包（按目录名）
-pnpm test:browser --workers=4        # 调整每个包的 worker 数
-pnpm test:browser --no-build         # 跳过依赖构建（刚 build 过时用）
-pnpm test:browser overlay -- -t Esc  # -- 之后的参数原样交给 vitest
+pnpm test:browser --list                         # 各分类在每个包里的用例数
+pnpm test:browser overlay --pkg=vue              # 只跑这个包里的这一类
+pnpm test:browser form overlay --pkg=react       # 分类可以写几个
+pnpm test:browser --pkg=position                 # 这个包的全部用例
+pnpm test:browser overlay --pkg=vue --workers=2  # 调整 worker 数
+pnpm test:browser overlay --pkg=vue --no-build   # 跳过依赖构建（刚 build 过时用）
+pnpm test:browser overlay --pkg=vue -- -t Esc    # -- 之后的参数原样交给 vitest
 ```
 
-分类与组件总览一致（`ui/scripts/component-docs.manifest.json`）：`general`、`layout`、`navigation`、`form`、`data-display`、`chart`、`feedback`、`overlay`、`ai`。用例文件名以某个组件名开头（取最长匹配）即归入该组件的分类；浮层主题的跨组件用例（`overlay-*`、各类 Portal、position 引擎）归 `overlay`；其余跨组件用例（全量无障碍、计算样式快照、像素基线、焦点环对账等）归 `shared`。某个包失败不中断其余包，全部跑完后汇总。
+分类与组件总览一致（`ui/scripts/component-docs.manifest.json`）：`general`、`layout`、`navigation`、`form`、`data-display`、`chart`、`feedback`、`overlay`、`ai`。用例文件名以某个组件名开头（取最长匹配）即归入该组件的分类；浮层主题的跨组件用例（`overlay-*`、各类 Portal、position 引擎）归 `overlay`；其余跨组件用例（全量无障碍、计算样式快照、像素基线、焦点环对账等）归 `shared`。CI 的分片里某个包失败不中断其余包，全部跑完后汇总。
 
 ### 浏览器态的项目划分
 
@@ -22564,12 +22568,12 @@ pnpm visual:baseline --spec <路径>    # 只跑一份用例，路径相对 pack
 
 `pnpm visual:baseline` 是本地唯一有效的入口，不使用宿主的渲染栈：源码同步进容器、依赖在容器内安装、用例在容器内运行，因此 Windows 与 macOS 上的结果与 CI 逐像素一致。前置条件只有 `docker pull`。
 
-直接运行 `pnpm test:browser` 时，像素基线文件整文件判红：字体守卫在 `beforeAll` 中抛错，40 条用例全部 skipped，不生成任何位图，也不会在 `__screenshots__/` 下留下带 `-win32` 后缀的文件。在宿主上安装 DejaVu 无法解决：字体只是差异之一，字形栅格化与子像素平滑仍与 Linux 不同，比对结果没有意义。这条失败是预期结果，同一批浏览器态用例中的无障碍与浮层定位在宿主上照常通过。
+在本地跑 vue 的 `shared` 分类时，像素基线文件整文件判红：字体守卫在 `beforeAll` 中抛错，40 条用例全部 skipped，不生成任何位图，也不会在 `__screenshots__/` 下留下带 `-win32` 后缀的文件。在宿主上安装 DejaVu 无法解决：字体只是差异之一，字形栅格化与子像素平滑仍与 Linux 不同，比对结果没有意义。这条失败是预期结果，同一批浏览器态用例中的无障碍与浮层定位在宿主上照常通过。
 
 修改皮肤的工作方式：
 
 - 本地 `pnpm visual:baseline` 查看本次改动影响的截图，差异图在 `.vitest/attachments/` 下逐张打开；
-- PR 的判据是 CI 的 `browser` job（按包与分片铺成矩阵），本地 `pnpm test:browser` 的固定失败项可以忽略；
+- PR 的判据是 CI 的 `browser` job（按包与分片铺成矩阵），本地跑 vue 的 `shared` 分类时那条固定失败可以忽略；
 - CI 失败时先下载对应分片的 `visual-diffs-<分片>` artifact 查看，确认是有意的视觉改动，再 `pnpm visual:baseline --update` 重新生成基线并提交。
 
 字体族名、安装它的 apt 包、容器镜像与运行命令分散在用例、容器脚本、CI 与本页中，任何一处不一致都只表现为 40 张整体判红。`check-visual-baseline-env` 把四处对齐，并核对镜像版本与 `pnpm-workspace.yaml` 中 `playwright` 的版本一致、CI 的 `browser` job 中安装字体的步骤排在运行用例之前。
@@ -22701,12 +22705,12 @@ CI（`.github/workflows/ci.yml`）按「吃不吃构建产物、要不要浏览�
 
 ## 常见问题
 
-::: details 本地 `pnpm test:browser` 总有一条红，要修吗？
+::: details 本地跑 vue 的浏览器测试总有一条红，要修吗？
 不用。那是像素基线文件在 Windows / macOS 上被字体守卫拦下，整文件判失败、40 条用例全部 skipped。验证画面改动用 `pnpm visual:baseline`。
 :::
 
 ::: details 改了 headless，适配器的用例却没变化？
-适配器读的是 headless 的 `dist/`。先 `pnpm --filter @xihan-ui/headless build`，或者用 `node tooling/scripts/test-unit.mjs --filter=@xihan-ui/vue` 让 turbo 先构建依赖。
+适配器读的是 headless 的 `dist/`。先 `pnpm --filter @xihan-ui/headless build`，或者用 `pnpm test vue` 让 turbo 先构建依赖。
 :::
 
 ::: details 门禁说某个名字不在登记表里，直接跑 `*:update` 吗？
@@ -23349,7 +23353,7 @@ tools      @xihan-ui/cli
 `data-scope` 的取值与三处完全同名，不做任何转换：headless 目录名、自定义元素标签 `xh-<scope>`、皮肤文件 `<scope>.css`。改动一处即四处同时破坏。
 
 ::: warning `data-xh-part`、`data-xh-scroll`、墨色域、液态下层与图表纹理、配色方案的声明是 `data-xh-` 前缀里仅有的例外
-其余 `data-xh-*` 属性（`data-xh-scrollbar`、`data-xh-focus-guard`、`data-xh-inert-exempt`、`data-xh-modal-underlay` 等 67 个）是库自用标记，排除在承诺之外。例外都由作者书写：`data-xh-part` 是 Web Components 适配器唯一的作者输入 API；`data-xh-scroll` 只承诺「作者容器取得 reset 层的原生细条」（见[皮肤与样式分层](./styling#组件内滚动)），不进任何组件契约，删除或改名同样按公开面破坏处理；`data-xh-ink` 与 `data-xh-ink-margin` 写在作者自己的彩色区块上，声明底色极性与余量（见[色彩 · 彩色面与墨色域](/design/colors#彩色面与墨色域)），取值与语义按公开面承诺；`data-xh-backdrop` 与 `data-xh-backdrop-busy` 写在作者自己的图片、视频、画布区域上，声明液态面下层的明暗与杂乱（见[设计令牌与主题 · 液态材质](./theme#液态材质)），同样按公开面承诺；`data-xh-chart-patterns` 与 `data-xh-chart-palette` 写在作者自己的祖先上，分别让其中的图表改用纹理区分系列、换一套配色方案（见[直角坐标图](../components/cartesian-chart)与[色彩 · 配色方案](/design/colors#配色方案)），取值与语义同样按公开面承诺。作者书写 `data-xh-part="trigger"` 是声明，元素接线后在同一节点写入 `data-scope` + `data-part` 是事实。皮肤匹配后者，后者不应手写。
+其余 `data-xh-*` 属性（`data-xh-scrollbar`、`data-xh-focus-guard`、`data-xh-inert-exempt`、`data-xh-modal-underlay` 等 68 个）是库自用标记，排除在承诺之外。例外都由作者书写：`data-xh-part` 是 Web Components 适配器唯一的作者输入 API；`data-xh-scroll` 只承诺「作者容器取得 reset 层的原生细条」（见[皮肤与样式分层](./styling#组件内滚动)），不进任何组件契约，删除或改名同样按公开面破坏处理；`data-xh-ink` 与 `data-xh-ink-margin` 写在作者自己的彩色区块上，声明底色极性与余量（见[色彩 · 彩色面与墨色域](/design/colors#彩色面与墨色域)），取值与语义按公开面承诺；`data-xh-backdrop` 与 `data-xh-backdrop-busy` 写在作者自己的图片、视频、画布区域上，声明液态面下层的明暗与杂乱（见[设计令牌与主题 · 液态材质](./theme#液态材质)），同样按公开面承诺；`data-xh-chart-patterns` 与 `data-xh-chart-palette` 写在作者自己的祖先上，分别让其中的图表改用纹理区分系列、换一套配色方案（见[直角坐标图](../components/cartesian-chart)与[色彩 · 配色方案](/design/colors#配色方案)），取值与语义同样按公开面承诺。作者书写 `data-xh-part="trigger"` 是声明，元素接线后在同一节点写入 `data-scope` + `data-part` 是事实。皮肤匹配后者，后者不应手写。
 :::
 
 ### requiredParts 的方向是反的
@@ -23363,7 +23367,7 @@ tools      @xihan-ui/cli
 
 ## `data-*` 状态属性
 
-`connect` 一共产出 328 个不同的 `data-*` 属性名、2263 条「组件 × 属性」配对。分两类。
+`connect` 一共产出 331 个不同的 `data-*` 属性名、2269 条「组件 × 属性」配对。分两类。
 
 ### 受约束
 
@@ -23375,7 +23379,7 @@ tools      @xihan-ui/cli
 | `data-name` | 表单字段名（`form`） |
 | `data-index` | 条目序号（0 基） |
 
-样式钩子。自带皮肤消费了 272 个属性名 / 1230 条「皮肤 × 属性」配对（不含解剖的 `data-scope` / `data-part`），第三方皮肤依据的就是这一组：
+样式钩子。自带皮肤消费了 275 个属性名 / 1233 条「皮肤 × 属性」配对（不含解剖的 `data-scope` / `data-part`），第三方皮肤依据的就是这一组：
 
 | 属性 | 选中它的皮肤份数 |
 | --- | --- |
@@ -23723,11 +23727,11 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 ### 已由门禁保证
 
 六种介质的改名即 major 已有门禁保证。`pnpm gate:surface` 运行的 `check-public-surface`
-以入库基线（`ui/tooling/public-surface.json`，22542 个名字）比对当前状态：
+以入库基线（`ui/tooling/public-surface.json`，22547 个名字）比对当前状态：
 基线中有而当前没有，即为删除或改名，构建失败。新增一律放行，因为新增是 minor。
 
-覆盖：包名与 257 条子入口、12659 个导出名、148 个 `data-scope` 与 1440 条部件配对、
-148 个组件的 2453 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
+覆盖：包名与 257 条子入口、12660 个导出名、148 个 `data-scope` 与 1440 条部件配对、
+148 个组件的 2454 个 prop 名、333 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
 5 个 `@layer` 名、4854 个组件覆盖槽、47 个关键帧名、152 个自定义元素及其 attribute 与事件。
 
 prop 名这一维的事实源是无头内核的 `<组件>Schema['props']`，各适配器的 props 均按它展开。
@@ -77826,6 +77830,7 @@ export default function Demo(): ReactNode {
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-pressing` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
+| `trigger` | `data-xh-own` | 'data-disabled'（条件成立时才出现） |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
@@ -91732,7 +91737,7 @@ export default function Demo(): ReactNode {
 | `size` | `Size` |  | 尺寸：sm / md / lg。横向放置时影响面板宽度、纵向放置时影响面板高度，随 placement 而定。 |
 | `variant` | `OverlayBackdropVariant` |  | 遮罩形态：opaque / blur / transparent。写在 backdrop 上，只影响该层的底色与模糊。 |
 | `unmountOnExit` | `boolean` |  | 收起动画播完后卸载内容，默认 true。内容总是第一次打开才挂载；设为 false 时此后收起只隐藏、不卸载， 再打开不重挂：内容里的组件状态、输入与滚动位置都留着，重开也不再付一遍挂载开销。 适合反复开合、内容又重（设置面板、长表单）的抽屉。 |
-| `parts` | `TitleDescriptionParts` |  | 作者实际渲染了哪些部件，由适配器统计；省略即按都在场处理（服务端直出与挂载前）。 title 不在场时 content 不写 aria-labelledby，名字由作者在 content 上写 aria-label； description 不在场、或渲染了但读不出一句话（判断同 `hasNamingContent`）时不写 aria-describedby。 |
+| `parts` | `PanelParts` |  | 作者实际渲染了哪些部件，由适配器统计；省略即按都在场处理（服务端直出与挂载前）。 title 不在场时 content 不写 aria-labelledby，名字由作者在 content 上写 aria-label； description 不在场、或渲染了但读不出一句话（判断同 `hasNamingContent`）时不写 aria-describedby； body 在场时 content 带 data-sectioned（分三段、正文自己滚），closeTrigger 在场时带 data-closable（标题让出那块角）。 |
 | `translations` | `Partial<DrawerTranslations>` |  |  |
 | `onOpenChange` | `(details: DrawerOpenChangeDetails) => void` |  | open 变化意图回调；受控时是唯一出口，非受控时随内部转移一并通知。 |
 | `onExitComplete` | `() => void` |  | 退出动画结束或取消，且本层资源全部释放后通知；卸载和重新打开不通知。 |
@@ -91921,10 +91926,12 @@ export default function Demo(): ReactNode {
 | `positioner` | `data-contained` | ''（条件成立时才出现） |
 | `positioner` | `data-positioned` | '' |
 | `positioner` | `data-state` | 'open' \| 'closed' |
+| `content` | `data-closable` | ''（条件成立时才出现） |
 | `content` | `data-contained` | ''（条件成立时才出现） |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-placement` | 'top' \| 'right' \| 'bottom' \| 'left' |
 | `content` | `data-resizing` | ''（条件成立时才出现） |
+| `content` | `data-sectioned` | ''（条件成立时才出现） |
 | `content` | `data-size` | props.size |
 | `content` | `data-state` | 'open' \| 'closed' |
 | `confirm-trigger` | `data-loading` | ''（条件成立时才出现） |
@@ -91971,19 +91978,19 @@ export default function Demo(): ReactNode {
 | `--xh-drawer-close-fg` | `close-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | drawer 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-drawer-close-fg-hover` | `close-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed` | drawer 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-drawer-close-radius` | `close-trigger` | `border-radius` | `default` | `--xh-shape-control` | drawer 的 close-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-drawer-close-size` | `close-trigger`<br>`content`<br>`title` | `block-size`<br>`inline-size`<br>`inset-block-start`<br>`padding-inline-end` | `default`<br>`has([data-scope='drawer'][data-part='close-trigger'])`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-h-sm` | drawer 的 close-trigger、content、title 部件 block-size、inline-size、inset-block-start、padding-inline-end 覆盖槽。 |
+| `--xh-drawer-close-size` | `close-trigger`<br>`content`<br>`title` | `block-size`<br>`inline-size`<br>`inset-block-start`<br>`padding-inline-end` | `closable`<br>`default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-h-sm` | drawer 的 close-trigger、content、title 部件 block-size、inline-size、inset-block-start、padding-inline-end 覆盖槽。 |
 | `--xh-drawer-description-fg` | `description` | `color` | `default` | `--xh-fg-muted` | drawer 的 description 部件 color 覆盖槽。 |
 | `--xh-drawer-description-font-size` | `description` | `font-size` | `default` | `--xh-text-secondary-size` | drawer 的 description 部件 font-size 覆盖槽。 |
 | `--xh-drawer-fg` | `content` | `color` | `default` | `--xh-material-elevated-fg` | drawer 的 content 部件 color 覆盖槽。 |
 | `--xh-drawer-footer-gap` | `footer` | `gap` | `default` | `--xh-control-gap-md` | drawer 的 footer 部件 gap 覆盖槽。 |
 | `--xh-drawer-footer-pt` | `footer` | `padding-block-start` | `default` | `--xh-space-2` | drawer 的 footer 部件 padding-block-start 覆盖槽。 |
-| `--xh-drawer-footer-px` | `content`<br>`footer` | `padding-inline` | `has([data-scope='drawer'][data-part='body'])` | `--xh-surface-px-sm` | drawer 的 content、footer 部件 padding-inline 覆盖槽。 |
-| `--xh-drawer-footer-py` | `content`<br>`footer` | `padding-block` | `has([data-scope='drawer'][data-part='body'])` | `--xh-overlay-sheet-footer-py` | drawer 的 content、footer 部件 padding-block 覆盖槽。 |
+| `--xh-drawer-footer-px` | `content`<br>`footer` | `padding-inline` | `sectioned` | `--xh-surface-px-sm` | drawer 的 content、footer 部件 padding-inline 覆盖槽。 |
+| `--xh-drawer-footer-py` | `content`<br>`footer` | `padding-block` | `sectioned` | `--xh-overlay-sheet-footer-py` | drawer 的 content、footer 部件 padding-block 覆盖槽。 |
 | `--xh-drawer-gap` | `content` | `gap` | `default` | `--xh-stack-gap-md` | drawer 的 content 部件 gap 覆盖槽。 |
 | `--xh-drawer-header-gap` | `header` | `gap` | `default` | `--xh-stack-gap-sm` | drawer 的 header 部件 gap 覆盖槽。 |
-| `--xh-drawer-header-pb` | `content`<br>`header` | `padding-block-end` | `default`<br>`has([data-scope='drawer'][data-part='body'])` | `--xh-_drawer-header-pb`<br>`--xh-space-2` | drawer 的 content、header 部件 padding-block-end 覆盖槽。 |
-| `--xh-drawer-header-pt` | `content`<br>`header` | `padding-block-start` | `has([data-scope='drawer'][data-part='body'])` | `--xh-_drawer-header-pt` | drawer 的 content、header 部件 padding-block-start 覆盖槽。 |
-| `--xh-drawer-header-px` | `content`<br>`header` | `padding-inline` | `has([data-scope='drawer'][data-part='body'])` | `--xh-surface-px-sm` | drawer 的 content、header 部件 padding-inline 覆盖槽。 |
+| `--xh-drawer-header-pb` | `content`<br>`header` | `padding-block-end` | `default`<br>`sectioned` | `--xh-_drawer-header-pb`<br>`--xh-space-2` | drawer 的 content、header 部件 padding-block-end 覆盖槽。 |
+| `--xh-drawer-header-pt` | `content`<br>`header` | `padding-block-start` | `sectioned` | `--xh-_drawer-header-pt` | drawer 的 content、header 部件 padding-block-start 覆盖槽。 |
+| `--xh-drawer-header-px` | `content`<br>`header` | `padding-inline` | `sectioned` | `--xh-surface-px-sm` | drawer 的 content、header 部件 padding-inline 覆盖槽。 |
 | `--xh-drawer-icon-size` | `close-trigger`<br>`content`<br>`root`<br>`trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-xs` | drawer 的 close-trigger、content、root、trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-drawer-layer` | `content`<br>`positioner` | `z-index` | `default` | `--xh-_layer` | drawer 的 content、positioner 部件 z-index 覆盖槽。 |
 | `--xh-drawer-px` | `content` | `padding-inline` | `contained`<br>`default` | `--xh-surface-px-sm` | drawer 的 content 部件 padding-inline 覆盖槽。 |
@@ -91996,7 +92003,7 @@ export default function Demo(): ReactNode {
 | `--xh-drawer-resize-trigger-bg-resizing` | `resize-trigger` | `background` | `resizing` | `--xh-bg-brand` | drawer 的 resize-trigger 部件 background 覆盖槽。 |
 | `--xh-drawer-resize-trigger-radius` | `resize-trigger` | `border-radius` | `default` | `--xh-shape-pill` | drawer 的 resize-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-drawer-resize-trigger-size` | `resize-trigger` | `block-size`<br>`inline-size` | `placement=bottom`<br>`placement=left`<br>`placement=right`<br>`placement=top` | `--xh-space-2` | drawer 的 resize-trigger 部件 block-size、inline-size 覆盖槽。 |
-| `--xh-drawer-separator` | `content`<br>`footer`<br>`header` | `border-block-end`<br>`border-block-start` | `has([data-scope='drawer'][data-part='body'])` | `--xh-material-elevated-separator` | drawer 的 content、footer、header 部件 border-block-end、border-block-start 覆盖槽。 |
+| `--xh-drawer-separator` | `content`<br>`footer`<br>`header` | `border-block-end`<br>`border-block-start` | `sectioned` | `--xh-material-elevated-separator` | drawer 的 content、footer、header 部件 border-block-end、border-block-start 覆盖槽。 |
 | `--xh-drawer-shadow` | `content` | `box-shadow` | `default` | `--xh-material-elevated-shadow` | drawer 的 content 部件 box-shadow 覆盖槽。 |
 | `--xh-drawer-size` | `content` | `block-size`<br>`inline-size` | `placement=bottom`<br>`placement=left`<br>`placement=right`<br>`placement=top` | `--xh-_drawer-size` | drawer 的 content 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-drawer-title-fg` | `title` | `color` | `default` | `--xh-fg-default` | drawer 的 title 部件 color 覆盖槽。 |
@@ -115788,6 +115795,7 @@ export default function Demo(): ReactNode {
 | `root` | `data-state` | 'open' \| 'closed' |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
+| `trigger` | `data-xh-own` | 'data-disabled'（条件成立时才出现） |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
@@ -193947,6 +193955,7 @@ export default function Demo(): ReactNode {
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
+| `trailing` | `boolean` |  | 作者把「更多」钮或新增钮直接放在 root 里时置真（钮收着也算），由适配器统计； 钮包在作者自己的盒子里时为假，由那个盒子排版。 为真时 root 带 data-trailing，标签带与钮排成一行（竖排是一列）。省略时看此刻有没有钮要露面： 开了 addable，或标签带放不下；服务端直出与挂载前按这条走。 |
 | `collection` | `TabsNode[]` |  | 条目数据，标签文本、禁用、逐条可关闭与图标的事实源。提供后 trigger 部件只需声明 value。 未提供时回到文本与禁用都写在 trigger 上的方式，可关闭只有整组的 closable。 |
 | `value` | `string \| null` |  | 选中值。提供即受控：内部不再自行修改，只发 onValueChange。 |
 | `defaultValue` | `string \| null` |  |  |
@@ -194138,6 +194147,7 @@ export default function Demo(): ReactNode {
 | `root` | `data-placement` | 'start' \| 'end' |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
+| `root` | `data-trailing` | ''（条件成立时才出现） |
 | `root` | `data-variant` | 'card' \| 'line' \| 'segmented' |
 | `list` | `data-instant` | ''（条件成立时才出现） |
 | `trigger` | `data-closable` | ''（条件成立时才出现） |
@@ -194219,7 +194229,7 @@ export default function Demo(): ReactNode {
 | `--xh-tabs-dragging-opacity` | `trigger` | `opacity` | `dragging` | `--xh-state-dragging-opacity` | tabs 的 trigger 部件 opacity 覆盖槽。 |
 | `--xh-tabs-drop-fg` | `trigger` | `background` | `drop=after`<br>`drop=before`<br>`is([data-drop='before'], [data-drop='after'])` | `--xh-bg-brand` | tabs 的 trigger 部件 background 覆盖槽。 |
 | `--xh-tabs-drop-line` | `root`<br>`trigger` | `block-size`<br>`inline-size` | `drop=after`<br>`drop=before`<br>`is([data-drop='before'], [data-drop='after'])`<br>`orientation=horizontal`<br>`orientation=vertical` | `--xh-stroke-thick` | tabs 的 root、trigger 部件 block-size、inline-size 覆盖槽。 |
-| `--xh-tabs-gap` | `root` | `column-gap`<br>`gap`<br>`row-gap` | `default`<br>`has(> [data-scope='tabs']:is([data-part='overflow-trigger'], [data-part='add-trigger'])`<br>`orientation=vertical` | `--xh-stack-gap-md` | tabs 的 root 部件 column-gap、gap、row-gap 覆盖槽。 |
+| `--xh-tabs-gap` | `root` | `column-gap`<br>`gap`<br>`row-gap` | `default`<br>`orientation=vertical`<br>`trailing` | `--xh-stack-gap-md` | tabs 的 root 部件 column-gap、gap、row-gap 覆盖槽。 |
 | `--xh-tabs-indicator-bg` | `indicator`<br>`root`<br>`trigger` | `background` | `current`<br>`default`<br>`drop`<br>`not([data-drop])`<br>`variant=line` | `--xh-_tabs-accent` | tabs 的 indicator、root、trigger 部件 background 覆盖槽。 |
 | `--xh-tabs-indicator-radius` | `indicator`<br>`root`<br>`trigger` | `border-radius` | `current`<br>`default`<br>`drop`<br>`not([data-drop])`<br>`variant=line` | `--xh-shape-pill` | tabs 的 indicator、root、trigger 部件 border-radius 覆盖槽。 |
 | `--xh-tabs-indicator-thickness` | `indicator`<br>`root`<br>`trigger` | `block-size`<br>`inline-size` | `current`<br>`default`<br>`drop`<br>`not([data-drop])`<br>`not([data-variant='segmented'])`<br>`orientation=horizontal`<br>`orientation=vertical`<br>`variant=line`<br>`variant=segmented` | `--xh-stroke-thick` | tabs 的 indicator、root、trigger 部件 block-size、inline-size 覆盖槽。 |
@@ -214998,6 +215008,7 @@ export default function Demo(): ReactNode {
 | `trigger` | `data-delegate` | '' |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
+| `trigger` | `data-xh-own` | 'data-disabled'（条件成立时才出现） |
 | `positioner` | `data-follow-cursor` | ''（条件成立时才出现） |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |

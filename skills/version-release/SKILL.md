@@ -17,7 +17,7 @@ description: 为 XiHan.UI 准备版本、消费 changeset、校验发布产物�
 1. 核对从上一 tag 到当前提交的 changeset、公开面和破坏性变化。
 2. 在仓库根运行交互脚本 `pwsh -File ui/scripts/release/version-upgrade.ps1`；不替用户预选版本级别或预发布通道。
 3. 检查所有 fixed 包同版、包 CHANGELOG、已消费 changeset 和生成物。
-4. 在 `ui/` 运行 `pnpm build`、`pnpm gate`、`pnpm gate:publish` 及必要浏览器测试。
+4. 在 `ui/` 依次运行 `pnpm build`、`pnpm gate`、`pnpm gate:publish`，再逐包跑必要的测试（`pnpm test <包>`、`pnpm test:browser <分类> --pkg=<包>`）。发版前同样绝对禁止在本机跑全量单测，全部包的结果看这个提交的 CI。
 5. 版本提交使用 `build: vX.Y.Z`，随后由 `dev` 快进到发布分支：预览版进 `preview`，正式版进 `main`。
 
 ## 发布

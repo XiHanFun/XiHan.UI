@@ -1,0 +1,1 @@
+import{n as e,r as t,t as n}from"./avatar.DErxzpps.js";import{n as r}from"./normalize-props.7Yeerlw8.js";var i=r();function a(){return i.jsxs(i.Fragment,{children:[i.jsxs(t,{src:`/images/does-not-exist.svg`,alt:`取不到的图`,children:[i.jsx(e,{}),i.jsx(n,{children:`回退`})]}),i.jsxs(t,{children:[i.jsx(e,{}),i.jsx(n,{children:`无图`})]})]})}export{a as default};

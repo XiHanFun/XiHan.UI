@@ -1,0 +1,1 @@
+import{a as e}from"./checkbox-group.COGS6Idv.js";import{n as t}from"./normalize-props.7Yeerlw8.js";var n=t(),r=[{value:`email`,label:`邮件`},{value:`sms`,label:`短信`},{value:`push`,label:`推送通知`}];function i(){return n.jsx(e,{collection:r,defaultValue:[`email`],label:`通知方式`,name:`notification`})}export{i as default};

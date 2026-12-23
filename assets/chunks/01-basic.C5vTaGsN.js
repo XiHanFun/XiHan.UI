@@ -1,0 +1,1 @@
+import{t as e}from"./button.B9zu2xrz.js";import{t}from"./button-group.C_4k85e7.js";import{n}from"./normalize-props.7Yeerlw8.js";var r=n(),i=[`照片`,`视频`,`更多`];function a(){return r.jsx(t,{children:i.map(t=>r.jsx(e,{children:t},t))})}export{a as default};

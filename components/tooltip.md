@@ -1329,6 +1329,7 @@ export default function Demo(): ReactNode {
 | `trigger` | `data-delegate` | '' |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
+| `trigger` | `data-xh-own` | 'data-disabled'（条件成立时才出现） |
 | `positioner` | `data-follow-cursor` | ''（条件成立时才出现） |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
