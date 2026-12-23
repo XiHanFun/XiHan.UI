@@ -56,7 +56,7 @@
       "outputs": ["dist/**", "data/**"]
     },
     "@xihan-ui/tokens#test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "build"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": ["src/**", "tests/**", "tokens/**", "tokens.css", "vitest*.config.ts", "package.json"],
       "outputs": ["coverage/**"]
