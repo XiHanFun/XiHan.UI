@@ -12,6 +12,7 @@ import { tabsOverflowMenuProps, tabsStructure } from '@xihan-ui/headless'
 import { defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergePartProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { XhIcon } from '../icon/icon'
@@ -161,9 +162,10 @@ export const XhTabsOverflowTrigger = defineComponent({
   name: 'XhTabsOverflowTrigger',
   // 直通属性合到钮上，而不是落到菜单的根组件上
   inheritAttrs: false,
-  // 把「更多」钮包进一张菜单：条目与落位由标签页机器提供，钮按菜单触发器接线
+  // 把「更多」钮包进一张菜单：条目与落位由标签页机器提供，钮按菜单触发器接线；登记在场，根据此换成网格
   setup(_, { slots, attrs }) {
     const ctx = useTabsContext()
+    usePartRegistration(ctx.trailingCount)
     return () => h(XhMenuRoot, { ...tabsOverflowMenuProps(ctx.service), triggerAsChild: true }, {
       trigger: () => [h('button', mergePartProps(ctx.api.value.getOverflowTriggerProps(), attrs), slots.default?.())],
     })
@@ -177,9 +179,10 @@ export const XhTabsOverflowTrigger = defineComponent({
  */
 export const XhTabsAddTrigger = defineComponent({
   name: 'XhTabsAddTrigger',
-  // 渲染新增钮
+  // 渲染新增钮；登记在场，根据此换成网格
   setup(_, { slots }) {
     const ctx = useTabsContext()
+    usePartRegistration(ctx.trailingCount)
     return () => h('button', ctx.api.value.getAddTriggerProps(), slots.default?.())
   },
 })

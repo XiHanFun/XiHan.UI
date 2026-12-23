@@ -182,6 +182,27 @@ describe('标签页 · 落位与平分', () => {
   })
 })
 
+describe('标签页 · 标签带之后跟没跟着钮', () => {
+  const trailing = (props: Partial<Props>): unknown => (makeTabs(props).api().getRootProps() as Dict)['data-trailing']
+
+  it('放了钮 root 就带 data-trailing，钮收着也一样', () => {
+    expect(trailing({ trailing: true })).toBe('')
+  })
+
+  it('没放钮就不带，addable 开着也一样', () => {
+    expect(trailing({ trailing: false })).toBeUndefined()
+    expect(trailing({ trailing: false, addable: true })).toBeUndefined()
+  })
+
+  it('没报放没放时看此刻有没有钮要露面：开了 addable，或标签带放不下', () => {
+    expect(trailing({})).toBeUndefined()
+    expect(trailing({ addable: true })).toBe('')
+    const t = makeTabs()
+    t.service.context.set('scrollMax', 40)
+    expect((t.api().getRootProps() as Dict)['data-trailing']).toBe('')
+  })
+})
+
 describe('标签页 · 标准结构', () => {
   it('给了图标的标签：图标在前、文字在后；没给的只有文字', () => {
     const [list] = tabsStructure(makeTabs().api())

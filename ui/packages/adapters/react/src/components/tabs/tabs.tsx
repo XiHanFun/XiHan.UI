@@ -12,6 +12,7 @@ import { withXhConfig } from '../../config/config'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { mergePartProps, mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { XhIcon } from '../icon/icon'
@@ -192,6 +193,8 @@ export interface XhTabsOverflowTriggerProps extends ComponentPropsWithRef<'butto
  */
 export function XhTabsOverflowTrigger({ children, ...rest }: XhTabsOverflowTriggerProps): ReactNode {
   const ctx = useTabsContext()
+  // 登记在场：根据此换成网格
+  usePartRegistration(ctx.registerTrailing)
   const trigger = (
     <button {...mergePartProps(ctx.api.getOverflowTriggerProps(), rest)}>
       {children}
@@ -208,6 +211,8 @@ export interface XhTabsAddTriggerProps extends ComponentPropsWithRef<'button'> {
  */
 export function XhTabsAddTrigger({ children, ...rest }: XhTabsAddTriggerProps): ReactNode {
   const ctx = useTabsContext()
+  // 登记在场：根据此换成网格
+  usePartRegistration(ctx.registerTrailing)
   return <button {...mergeReactProps(ctx.api.getAddTriggerProps(), rest)}>{children}</button>
 }
 

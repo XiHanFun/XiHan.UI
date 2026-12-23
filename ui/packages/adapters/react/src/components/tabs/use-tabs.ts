@@ -7,8 +7,10 @@ import type { Service } from '@xihan-ui/core'
 import type { TabsApi, TabsSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { connectTabs, tabsMachine } from '@xihan-ui/headless'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -18,14 +20,21 @@ export interface TabsContext {
   service: Service<TabsSchema>
   /** list 节点：标签集合的查询容器，同时是指示条测量的参照系。 */
   listRef: RefObject<HTMLElement | null>
+  /** 标签带之后的「更多」钮与新增钮挂载时登记、卸载时注销；root 据此换成网格。 */
+  registerTrailing: () => () => void
 }
 
 /** 创建标签页状态机，并返回 connect 接口、服务与标签带节点引用。 */
 export function useTabs(props: TabsSchema['props']): TabsContext {
   const scope = useReactScope()
   const listRef = useRef<HTMLElement | null>(null)
+  const { present, register: registerTrailing } = usePartPresence()
+  const [mounted, setMounted] = useState(false)
+  useIsomorphicLayoutEffect(() => setMounted(true), [])
+  // 有钮登记了就是放了；还没挂载时数不到（首帧与服务端直出），不报，交给连接层推断
+  const trailing = present || (mounted ? false : undefined)
 
-  const service = useMachine(tabsMachine, () => props, {
+  const service = useMachine(tabsMachine, () => ({ ...props, trailing }), {
     scope,
     // 指示条量测在机器的挂载效应里跑，DOM 侧的取值口要赶在那之前交出去
     onCreate: (svc: Service<TabsSchema>) => {
@@ -33,5 +42,5 @@ export function useTabs(props: TabsSchema['props']): TabsContext {
     },
   })
 
-  return { api: connectTabs(service, reactNormalize), service, listRef }
+  return { api: connectTabs(service, reactNormalize), service, listRef, registerTrailing }
 }

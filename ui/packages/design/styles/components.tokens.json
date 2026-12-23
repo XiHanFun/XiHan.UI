@@ -77752,8 +77752,8 @@
       ],
       "state": [
         "default",
-        "has(> [data-scope='tabs']:is([data-part='overflow-trigger'], [data-part='add-trigger'])",
-        "orientation=vertical"
+        "orientation=vertical",
+        "trailing"
       ],
       "defaultToken": [
         "--xh-stack-gap-md"

@@ -46,6 +46,8 @@ export function connectTabs<T extends PropTypes>(
   const scrollMax = context.get('scrollMax')
   const overflow: TabsOverflow | null = scrollMax > 0 ? { start: scroll > 0, end: scroll < scrollMax } : null
   const overflowItems = context.get('overflowItems')
+  // 标签带之后跟没跟着钮：放了就算，收着也算；适配器没报时看此刻有没有钮要露面
+  const trailing = prop('trailing') ?? (addable || overflow != null)
   const rtl = dir === 'rtl'
 
   // collection 推出的条目元信息：标签文本、禁用、可关闭与图标都在这里定案，trigger 部件只报 value
@@ -238,6 +240,8 @@ export function connectTabs<T extends PropTypes>(
       'data-orientation': orientation,
       'data-placement': placement,
       'data-full-width': dataAttr(!!prop('fullWidth')),
+      // 皮肤认这个标记换成网格，不在根的整棵子树里找钮
+      'data-trailing': dataAttr(trailing),
       'data-variant': variant,
       'data-tone': prop('tone'),
       'data-size': prop('size'),

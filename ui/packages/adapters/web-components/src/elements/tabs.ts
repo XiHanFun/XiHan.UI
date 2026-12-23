@@ -183,6 +183,7 @@ export class XhTabsElement extends XhPortalHostElement {
   /** 把元素上的属性收成机器的 props：布尔项缺省落 false，回调接到各个 notify。 */
   private machineProps(): Partial<TabsSchema['props']> {
     return {
+      trailing: this.getPart('overflow-trigger') != null || this.getPart('add-trigger') != null,
       collection: this.collection,
       value: this.value,
       defaultValue: this.defaultValue,

@@ -45733,26 +45733,28 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
    所以是 root 的孩子；root 换成三轨网格，标签带占能伸缩的那一轨、两颗钮按 DOM 序各占后面一条按内容的轨，
    面板等其余孩子横跨三轨排在下面（竖排排在右侧）。钮收着（hidden）或没放时那一轨是 0，标签带铺满；
    钮与标签带之间的间距挂在钮自己身上，收着时一并让开。标签带的可用长度因此随「更多」钮的有无变：放不放得下由机器
-   按让回钮那一截算，钮不会自己把自己留住；新增钮随 addable 常在，不随放不放得下进出 */
-.xh-scope-tabs[data-part='root']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger'])) {
+   按让回钮那一截算，钮不会自己把自己留住；新增钮随 addable 常在，不随放不放得下进出。
+   放没放钮看连接层写在 root 上的 data-trailing，不用 :has() 找：面板都在 root 里面，用 :has() 的话
+   面板里任何一处增删节点都要牵着整个 root 重算样式，内容一多就卡 */
+.xh-scope-tabs[data-part='root'][data-trailing] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   column-gap: 0;
   row-gap: var(--xh-tabs-gap, var(--xh-stack-gap-md));
 }
 
-.xh-scope-tabs[data-part='root']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger'])) > * {
+.xh-scope-tabs[data-part='root'][data-trailing] > * {
   grid-column: 1 / -1;
 }
 
-.xh-scope-tabs[data-part='root']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']))
+.xh-scope-tabs[data-part='root'][data-trailing]
   > .xh-scope-tabs[data-part='list'] {
   grid-row: 1;
   grid-column: 1;
 }
 
 /* 两颗钮钉在标签带那一行、列不定：自动排布按 DOM 序把它们依次放进标签带后面的两条轨，画面顺序与 Tab 序一致 */
-.xh-scope-tabs[data-part='root']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']))
+.xh-scope-tabs[data-part='root'][data-trailing]
   > .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']) {
   grid-row: 1;
   grid-column: auto;
@@ -45764,13 +45766,13 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 
 /* 横排、标签带在面板之后：标签带与两颗钮那一行不再钉在第一行，排在最后（order 见 root 一段）——
    自动排布先排面板，再把标签带放进下一行的第一轨、两颗钮依次跟在后面。基线换到了顶边，钮让出的那一截跟着换边 */
-.xh-scope-tabs[data-part='root'][data-orientation='horizontal'][data-placement='end']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']))
+.xh-scope-tabs[data-part='root'][data-orientation='horizontal'][data-placement='end'][data-trailing]
   > .xh-scope-tabs:is([data-part='list'], [data-part='overflow-trigger'], [data-part='add-trigger']) {
   grid-row: auto;
   order: 1;
 }
 
-.xh-scope-tabs[data-part='root'][data-orientation='horizontal'][data-placement='end']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']))
+.xh-scope-tabs[data-part='root'][data-orientation='horizontal'][data-placement='end'][data-trailing]
   > .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']) {
   margin-block-start: var(--xh-_tabs-list-border-width);
   margin-block-end: 0;
@@ -45778,25 +45780,25 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 
 /* 竖排：标签带与钮上下叠成行首侧一列（钮按 DOM 序排在列尾），面板占另一轨、跨三行。
    两条列轨用具名线 bar / panel 认，标签带在面板之后时只换模板里两条轨的先后，子项不必另写一遍列号 */
-.xh-scope-tabs[data-part='root'][data-orientation='vertical']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger'])) {
+.xh-scope-tabs[data-part='root'][data-orientation='vertical'][data-trailing] {
   grid-template-rows: minmax(0, 1fr) auto auto;
   grid-template-columns: [bar-start] auto [bar-end panel-start] minmax(0, 1fr) [panel-end];
   column-gap: var(--xh-tabs-gap, var(--xh-stack-gap-md));
   row-gap: 0;
 }
 
-.xh-scope-tabs[data-part='root'][data-orientation='vertical']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger'])) > * {
+.xh-scope-tabs[data-part='root'][data-orientation='vertical'][data-trailing] > * {
   grid-row: 1 / -1;
   grid-column: panel;
 }
 
-.xh-scope-tabs[data-part='root'][data-orientation='vertical']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']))
+.xh-scope-tabs[data-part='root'][data-orientation='vertical'][data-trailing]
   > .xh-scope-tabs[data-part='list'] {
   grid-row: 1;
   grid-column: bar;
 }
 
-.xh-scope-tabs[data-part='root'][data-orientation='vertical']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']))
+.xh-scope-tabs[data-part='root'][data-orientation='vertical'][data-trailing]
   > .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger']) {
   grid-row: auto;
   grid-column: bar;
@@ -45807,7 +45809,7 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* 竖排、标签带在面板之后：两条列轨对调，面板占行首侧那一轨，标签带与钮那一列落到行尾侧 */
-.xh-scope-tabs[data-part='root'][data-orientation='vertical'][data-placement='end']:has(> .xh-scope-tabs:is([data-part='overflow-trigger'], [data-part='add-trigger'])) {
+.xh-scope-tabs[data-part='root'][data-orientation='vertical'][data-placement='end'][data-trailing] {
   grid-template-columns: [panel-start] minmax(0, 1fr) [panel-end bar-start] auto [bar-end];
 }
 

@@ -360,6 +360,12 @@ export const tabsSuite: ConformanceSuite = {
       ],
     },
     {
+      name: '标签带之后没放「更多」钮与新增钮：root 不带 data-trailing，开了 addable 也一样',
+      spec: { apg: APG },
+      props: { defaultValue: 'one', addable: true },
+      initial: { parts: { root: { 'data-trailing': null } } },
+    },
+    {
       name: '新增钮：addable 关闭时收着，排在标签带之后、面板之前',
       spec: { apg: APG },
       fixture: withAddTrigger,
@@ -385,7 +391,11 @@ export const tabsSuite: ConformanceSuite = {
           'content[2]',
           'live-region',
         ],
-        parts: { 'add-trigger': { 'hidden': '', 'type': 'button', 'aria-label': 'Add tab' } },
+        parts: {
+          // 放了就算，收着也一样：版面不随它露没露面换
+          'root': { 'data-trailing': '' },
+          'add-trigger': { 'hidden': '', 'type': 'button', 'aria-label': 'Add tab' },
+        },
       },
     },
     {
@@ -1007,6 +1017,7 @@ export const tabsSuite: ConformanceSuite = {
           'live-region',
         ],
         parts: {
+          'root': { 'data-trailing': '' },
           'overflow-trigger': { 'hidden': '', 'type': 'button', 'aria-label': 'More tabs', 'aria-expanded': 'false' },
           'prev-trigger': { hidden: '' },
           'next-trigger': { hidden: '' },

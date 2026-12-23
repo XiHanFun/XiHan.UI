@@ -4,7 +4,7 @@
 import type { TabsSchema } from '@xihan-ui/headless'
 import type { App } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createApp, h, nextTick } from 'vue'
+import { createApp, h, nextTick, ref } from 'vue'
 import { XhTabsAddTrigger, XhTabsContent, XhTabsIndicator, XhTabsList, XhTabsRoot, XhTabsTrigger } from '../../src'
 import '@xihan-ui/tokens/tokens.css'
 import '@xihan-ui/styles'
@@ -163,6 +163,51 @@ describe('tabs add-trigger', () => {
     expect(add.top).toBeGreaterThanOrEqual(list.bottom - 0.5)
     expect(Math.abs(add.left - list.left)).toBeLessThanOrEqual(1)
     expect(add.right).toBeLessThanOrEqual(m.content.getBoundingClientRect().left + 0.5)
+  })
+
+  it('新增钮中途撤掉、放回：根的版面跟着换', async () => {
+    const shown = ref(true)
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp({
+      render: () => h(XhTabsRoot, { defaultValue: 'a', addable: true }, () => [
+        h(XhTabsList, { 'aria-label': '视图' }, () => VALUES.map(v => h(XhTabsTrigger, { key: v, value: v }, () => `视图 ${v}`))),
+        ...(shown.value ? [h(XhTabsAddTrigger, { key: 'add' })] : []),
+        ...VALUES.map(v => h(XhTabsContent, { key: v, value: v }, () => `内容 ${v}`)),
+      ]),
+    })
+    app.mount(host)
+    const display = (): string => getComputedStyle(host!.querySelector('[data-scope="tabs"][data-part="root"]')!).display
+    await nextTick()
+    await nextTick()
+    expect(display()).toBe('grid')
+    shown.value = false
+    await nextTick()
+    await nextTick()
+    expect(display()).toBe('flex')
+    shown.value = true
+    await nextTick()
+    await nextTick()
+    expect(display()).toBe('grid')
+  })
+
+  it('根的样式不用 :has()：面板都在根里面，里头增删任何节点都会牵着整个根重算', () => {
+    const selectors: string[] = []
+    // 逐层收下每条样式规则的选择器，分层与条件规则往里走
+    const collect = (rules: CSSRuleList): void => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule)
+          selectors.push(rule.selectorText)
+        if ('cssRules' in rule)
+          collect(rule.cssRules as CSSRuleList)
+      }
+    }
+    for (const sheet of document.styleSheets)
+      collect(sheet.cssRules)
+    const root = selectors.filter(selector => /tabs"?\]?\[data-part="root"\]/.test(selector))
+    expect(root.length).toBeGreaterThan(0)
+    // 根那一段自己带 :has 的才算；标签带与标签上的只看标签带里面，与面板无关
+    expect(root.filter(selector => /tabs"?\]?\[data-part="root"\][^\s>]*:has\(/.test(selector))).toEqual([])
   })
 
   it('不写内容时画一枚加号', async () => {
