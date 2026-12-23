@@ -4,9 +4,13 @@ import { GHOST_ATTR, glideBy, glideFrom, INSTANT_ATTR, STAGGER_INDEX_PROPERTY, t
 
 let stops: Array<() => void> = []
 
+/** 读排布位时回调：数读写交错的用例挂上，其余用例不管。 */
+let onLayoutRead = (): void => {}
+
 afterEach(() => {
   stops.forEach(stop => stop())
   stops = []
+  onLayoutRead = () => {}
   vi.restoreAllMocks()
   delete (HTMLElement.prototype as { getAnimations?: unknown }).getAnimations
   document.body.innerHTML = ''
@@ -17,7 +21,13 @@ function place(el: HTMLElement, container: HTMLElement, top: number): void {
   let slot = top
   Object.defineProperty(el, 'offsetParent', { configurable: true, get: () => (el.isConnected ? container : null) })
   Object.defineProperty(el, 'offsetLeft', { configurable: true, get: () => 0 })
-  Object.defineProperty(el, 'offsetTop', { configurable: true, get: () => slot })
+  Object.defineProperty(el, 'offsetTop', {
+    configurable: true,
+    get: () => {
+      onLayoutRead()
+      return slot
+    },
+  })
   Object.defineProperty(el, 'offsetWidth', { configurable: true, get: () => 120 })
   Object.defineProperty(el, 'offsetHeight', { configurable: true, get: () => 32 })
   ;(el as HTMLElement & { moveTo: (next: number) => void }).moveTo = (next: number) => {
@@ -415,19 +425,204 @@ describe('换位', () => {
   })
 })
 
-describe('一次换位', () => {
-  /** 记下写进 translate 的每一个值。 */
-  function translateWrites(el: HTMLElement): string[] {
-    const writes: string[] = []
-    const setProperty = el.style.setProperty.bind(el.style)
-    vi.spyOn(el.style, 'setProperty').mockImplementation((name: string, value: string | null, priority?: string) => {
-      if (name === 'translate')
-        writes.push(String(value))
-      setProperty(name, value, priority)
-    })
+/** 记下写进 translate 的每一个值。 */
+function translateWrites(el: HTMLElement): string[] {
+  const writes: string[] = []
+  const setProperty = el.style.setProperty.bind(el.style)
+  vi.spyOn(el.style, 'setProperty').mockImplementation((name: string, value: string | null, priority?: string) => {
+    if (name === 'translate')
+      writes.push(String(value))
+    setProperty(name, value, priority)
+  })
+  return writes
+}
+
+/**
+ * 数「改过样式或结构之后又去读排布、计算样式或动画」的次数：真实浏览器里每来一次就重算一遍样式与排布。
+ * 返回取数的函数。
+ */
+function countForcedReads(): () => number {
+  let dirty = false
+  let muted = false
+  let forced = 0
+  const read = (): void => {
+    if (dirty)
+      forced++
+    dirty = false
+  }
+  const write = (): void => {
+    if (!muted)
+      dirty = true
+  }
+  onLayoutRead = read
+
+  const computed = window.getComputedStyle.bind(window)
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
+    read()
+    // jsdom 拼计算样式时也往样式对象里写，那不是页面在改样式
+    muted = true
+    try {
+      return computed(el, pseudo)
+    }
+    finally {
+      muted = false
+    }
+  })
+  Object.defineProperty(HTMLElement.prototype, 'getAnimations', {
+    configurable: true,
+    value: () => {
+      read()
+      return []
+    },
+  })
+
+  const style = Object.getPrototypeOf(document.body.style) as CSSStyleDeclaration
+  const { setProperty, removeProperty } = style
+  vi.spyOn(style, 'setProperty').mockImplementation(function (this: CSSStyleDeclaration, ...args) {
+    write()
+    setProperty.apply(this, args)
+  })
+  vi.spyOn(style, 'removeProperty').mockImplementation(function (this: CSSStyleDeclaration, name) {
+    // 撤一条本来就没有的属性不算改样式
+    if (this.getPropertyValue(name) !== '')
+      write()
+    return removeProperty.call(this, name)
+  })
+  const { insertBefore } = Node.prototype
+  vi.spyOn(Node.prototype, 'insertBefore').mockImplementation(function (this: Node, node, child) {
+    write()
+    return insertBefore.call(this, node, child)
+  } as typeof insertBefore)
+  const { remove } = Element.prototype
+  vi.spyOn(Element.prototype, 'remove').mockImplementation(function (this: Element) {
+    write()
+    remove.call(this)
+  })
+  return () => forced
+}
+
+describe('整批读写分开', () => {
+  /** 容器里 count 条、删掉前 gone 条、剩下的全部上移，返回这一批里被逼出的重算次数。 */
+  async function forcedReads(count: number, gone: number, start: (container: HTMLElement) => () => void): Promise<number> {
+    const container = list(count)
+    const stop = start(container)
+    const children = [...container.children] as Array<HTMLElement & { moveTo: (next: number) => void }>
+    children.slice(0, gone).forEach(el => el.remove())
+    children.slice(gone).forEach((el, index) => el.moveTo(index * 40))
+    const forced = countForcedReads()
+    await flush()
+    const total = forced()
+    stop()
+    vi.restoreAllMocks()
+    onLayoutRead = () => {}
+    container.remove()
+    return total
+  }
+
+  it('留下来的条目再多，逼出的重算次数也不变', async () => {
+    const start = (container: HTMLElement): (() => void) => trackListMotion(container, { item: '[data-part="item"]' })
+    const few = await forcedReads(4, 1, start)
+    expect(few).toBeGreaterThan(0)
+    expect(await forcedReads(40, 1, start)).toBe(few)
+  })
+
+  it('一次搬走很多条，逼出的重算次数也不变', async () => {
+    const start = (container: HTMLElement): (() => void) => trackListMotion(container, { item: '[data-part="item"]' })
+    const few = await forcedReads(4, 2, start)
+    expect(await forcedReads(40, 30, start)).toBe(few)
+  })
+
+  it('一次换位（trackReorder）同样整批只提交一次', async () => {
+    const start = (container: HTMLElement): (() => void) => trackReorder(container, { item: '[data-part="item"]' })
+    const few = await forcedReads(4, 1, start)
+    expect(few).toBeGreaterThan(0)
+    expect(await forcedReads(40, 1, start)).toBe(few)
+  })
+})
+
+describe('滚动列表里看不见的条目', () => {
+  /** 可视高 100 的滚动列表：六条各占 40，露出来的是前三条（第三条只露半截）。 */
+  function scroller(scrollTop = 0): HTMLElement {
+    const container = list(6)
+    container.style.overflow = 'auto'
+    container.style.position = 'relative'
+    Object.defineProperty(container, 'clientWidth', { configurable: true, value: 120 })
+    Object.defineProperty(container, 'clientHeight', { configurable: true, value: 90 })
+    Object.defineProperty(container, 'scrollTop', { configurable: true, value: scrollTop })
+    return container
+  }
+
+  /** 删掉第 index 条，后面的依次上移一格，返回各条写进 translate 的值。 */
+  function removeAt(container: HTMLElement, index: number): Map<string, string[]> {
+    const children = [...container.children] as Array<HTMLElement & { moveTo: (next: number) => void }>
+    const writes = new Map(children.map(el => [el.id, translateWrites(el)]))
+    children[index]!.remove()
+    children.slice(index + 1).forEach((el, offset) => el.moveTo((index + offset) * 40))
     return writes
   }
 
+  it('换位只补看得见的，看不见的直接落到新位置', async () => {
+    const container = scroller()
+    track(container)
+    const writes = removeAt(container, 0)
+    await flush()
+    expect(writes.get('old-1')).toEqual(['0px 40px'])
+    expect(writes.get('old-2')).toEqual(['0px 40px'])
+    // 原来在下沿之外、这一次露进来的照样滑进来
+    expect(writes.get('old-3')).toEqual(['0px 40px'])
+    expect(writes.get('old-4')).toEqual([])
+    expect(writes.get('old-5')).toEqual([])
+  })
+
+  it('滚到下面以后，以露出来的那一段为准', async () => {
+    const container = scroller(130)
+    track(container)
+    const writes = removeAt(container, 0)
+    await flush()
+    expect(writes.get('old-1')).toEqual([])
+    expect(writes.get('old-2')).toEqual([])
+    expect(writes.get('old-3')).toEqual(['0px 40px'])
+    expect(writes.get('old-5')).toEqual(['0px 40px'])
+  })
+
+  it('看不见的条目离场不放替身，看得见的照放', async () => {
+    const container = scroller()
+    track(container)
+    const end = stubExitAnimation()
+    container.children[5]!.remove()
+    await flush()
+    expect(container.querySelector('[data-state="closed"]')).toBeNull()
+    container.children[1]!.remove()
+    await flush()
+    expect(container.querySelectorAll('[data-state="closed"]')).toHaveLength(1)
+    end()
+  })
+
+  it('不滚动的容器不设界：排布位再远也照常补偿', async () => {
+    const container = scroller()
+    container.style.overflow = 'visible'
+    track(container)
+    const writes = removeAt(container, 0)
+    await flush()
+    expect(writes.get('old-5')).toEqual(['0px 40px'])
+  })
+
+  it('横竖两个方向的滚动各算各的，只竖着滚时横向不设界', async () => {
+    const container = scroller()
+    container.style.overflow = ''
+    container.style.overflowX = 'clip'
+    container.style.overflowY = 'scroll'
+    Object.defineProperty(container, 'clientWidth', { configurable: true, value: 0 })
+    Object.defineProperty(container, 'scrollLeft', { configurable: true, value: 500 })
+    track(container)
+    const writes = removeAt(container, 0)
+    await flush()
+    expect(writes.get('old-1')).toEqual(['0px 40px'])
+    expect(writes.get('old-5')).toEqual([])
+  })
+})
+
+describe('一次换位', () => {
   it('宿主重建了节点也按身份认回：新节点从旧排布位反向补偿后交给过渡，随即停止', async () => {
     const container = list(3)
     stops.push(trackReorder(container, { item: '[data-part="item"]', key: el => el.id }))

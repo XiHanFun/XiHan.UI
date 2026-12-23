@@ -55,42 +55,99 @@ function currentTranslate(el: HTMLElement, win: Window): [number, number] {
   return [Number.parseFloat(x) || 0, Number.parseFloat(y) || 0]
 }
 
-/**
- * 反向补偿一段位移再交给过渡：先把条目按 (dx, dy) 推回旧位置并关掉过渡，提交这一帧样式后撤掉，
- * 皮肤里条目的 translate 过渡把它带回新位置；上一段没走完时从当前位置接着走。translate 通道下正在播关键帧的
- * 条目不补偿：关键帧写的也是 translate，内联的补偿会被它盖掉。transform 通道改由 glideBy 沿 transform 走一段，
- * 与进退场关键帧的 translate / scale 叠加、互不覆盖，进场还没播完的条目照样跟着挪，不会原地一跳。
- * 返回这一次有没有真的推出去（没位移、translate 通道下正在播关键帧的不算）。
- */
-function shift(el: HTMLElement, dx: number, dy: number, win: Window, channel: 'translate' | 'transform' = 'translate'): boolean {
-  // 没有位移：不用补偿
-  if (dx === 0 && dy === 0)
-    return false
-  // transform 通道：交给 glideBy 沿 transform 走一段
-  if (channel === 'transform') {
-    glideBy(el, dx, dy)
-    return true
+/** 一条换了位的条目：此刻的排布位，以及从旧位置看过来的位移（旧减新）。 */
+interface Move {
+  el: HTMLElement
+  to: Slot
+  dx: number
+  dy: number
+}
+
+/** 滚动列表此刻露出的那一段内容，与条目的排布位同一坐标系；不滚动的那一轴不设界。 */
+interface View {
+  root: Element
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+/** 量容器露出的那一段；容器两轴都不滚动时返回 null，条目不分看不看得见。 */
+function viewOf(container: Element, win: Window): View | null {
+  const style = win.getComputedStyle(container)
+  const scrolls = (overflow: string): boolean => overflow === 'auto' || overflow === 'scroll'
+  const x = scrolls(style.overflowX)
+  const y = scrolls(style.overflowY)
+  // 两轴都不滚动：露多少由外面决定，这里不判
+  if (!x && !y)
+    return null
+  return {
+    root: container,
+    left: x ? container.scrollLeft : Number.NEGATIVE_INFINITY,
+    top: y ? container.scrollTop : Number.NEGATIVE_INFINITY,
+    right: x ? container.scrollLeft + container.clientWidth : Number.POSITIVE_INFINITY,
+    bottom: y ? container.scrollTop + container.clientHeight : Number.POSITIVE_INFINITY,
   }
-  const running = el.getAnimations?.().some(animation => 'animationName' in animation && animation.playState === 'running')
-  // translate 通道下条目正在播进退场关键帧：关键帧也写 translate，补偿会被盖掉，放弃
-  if (running)
-    return false
-  const [cx, cy] = currentTranslate(el, win)
-  const translate = el.style.getPropertyValue('translate')
-  const transition = el.style.getPropertyValue('transition')
-  el.style.setProperty('transition', 'none')
-  el.style.setProperty('translate', `${dx + cx}px ${dy + cy}px`)
-  // 读一次计算样式，让反向补偿这一帧先生效，撤掉之后的变化才会走过渡
-  void win.getComputedStyle(el).translate
-  // 还原条目原来内联的 translate；没写过就整条撤掉，过渡由此开始
-  if (translate)
-    el.style.setProperty('translate', translate)
-  else el.style.removeProperty('translate')
-  // transition 同理：原来写过就还原，没写过就撤掉
-  if (transition)
-    el.style.setProperty('transition', transition)
-  else el.style.removeProperty('transition')
-  return true
+}
+
+/** 条目从偏开 (x, y) 处走到排布位，这一路会不会露出来；位移为零即问它原地露没露。 */
+function inView(view: View | null, slot: Slot, x = 0, y = 0): boolean {
+  // 没有界，或排布位不是相对这个容器量的：按看得见算
+  if (!view || slot.parent !== view.root)
+    return true
+  return slot.left + Math.min(0, x) <= view.right
+    && slot.left + slot.width + Math.max(0, x) >= view.left
+    && slot.top + Math.min(0, y) <= view.bottom
+    && slot.top + slot.height + Math.max(0, y) >= view.top
+}
+
+/**
+ * 整批反向补偿再交给过渡：把条目按各自的位移推回旧位置并关掉过渡，提交这一帧样式后一起撤掉，
+ * 皮肤里条目的 translate 过渡把它们带回新位置；上一段没走完的从当前位置接着走。正在播关键帧的条目不补偿：
+ * 关键帧写的也是 translate，内联的补偿会被它盖掉。从头到尾都在可视范围之外的直接落到新位置。
+ *
+ * 读与写分开成批做：逐条「写完就读」每条都要重算一遍整页样式，条目一多就卡住页面。
+ * 返回这一批里有没有条目挪了位置（正在播关键帧的不算）。
+ */
+function shiftAll(moves: readonly Move[], win: Window, view: View | null = null): boolean {
+  let moved = false
+  const shifts: Array<{ el: HTMLElement, x: number, y: number, translate: string, transition: string }> = []
+  // 先读：谁在播关键帧、上一段走到哪儿、原来写着什么内联值
+  for (const { el, to, dx, dy } of moves) {
+    // 正在播进退场关键帧：补偿会被盖掉，放弃
+    if (el.getAnimations?.().some(animation => 'animationName' in animation && animation.playState === 'running'))
+      continue
+    moved = true
+    const [cx, cy] = currentTranslate(el, win)
+    const x = dx + cx
+    const y = dy + cy
+    // 一路都看不见：不起过渡
+    if (!inView(view, to, x, y))
+      continue
+    shifts.push({ el, x, y, translate: el.style.getPropertyValue('translate'), transition: el.style.getPropertyValue('transition') })
+  }
+  // 再写：一起推回旧位置
+  for (const { el, x, y } of shifts) {
+    el.style.setProperty('transition', 'none')
+    el.style.setProperty('translate', `${x}px ${y}px`)
+  }
+  // 提交：让反向补偿这一帧先生效，撤掉之后的变化才会走过渡。第一条读下去整批都已算好，后面的只是取值
+  for (const { el } of shifts)
+    void win.getComputedStyle(el).translate
+  // 最后一起撤：原来有内联值的还原，没有的整条摘掉，过渡由此开始
+  for (const { el, translate, transition } of shifts) {
+    restore(el, 'translate', translate)
+    restore(el, 'transition', transition)
+  }
+  return moved
+}
+
+/** 把内联属性还原成原来的值；原来没写过就摘掉。 */
+function restore(el: HTMLElement, name: string, value: string): void {
+  // 原来写着值：写回去
+  if (value)
+    el.style.setProperty(name, value)
+  else el.style.removeProperty(name)
 }
 
 /**
@@ -143,6 +200,14 @@ function standIn(source: HTMLElement): HTMLElement {
   return copy
 }
 
+/** 一条要放替身的离场条目：原节点、原父级、原来紧跟在后面的节点与离开前的排布位。 */
+interface Departure {
+  el: HTMLElement
+  parent: Node
+  next: Node | null
+  slot: Slot
+}
+
 /** 正在走的换位动画：同一条目再换一次位时先取它此刻的位移，再撤掉。 */
 const glides = new WeakMap<Element, { cancel: () => void }>()
 
@@ -161,6 +226,33 @@ function currentShift(el: HTMLElement, win: Window): [number, number] {
 }
 
 /**
+ * 备好一段换位，先读后写分成两半：这里只读在途的位移与时长曲线，返回的函数才撤掉上一段、起播新的一段。
+ * 一批条目先逐个备好、再逐个起播，读写就不会交错。
+ */
+function planGlide(el: HTMLElement, dx: number, dy: number, win: Window): () => void {
+  const [cx, cy] = glides.has(el) ? currentShift(el, win) : [0, 0]
+  const x = dx + cx
+  const y = dy + cy
+  const motion = readMotion(el)
+  const duration = motion.duration('move')
+  const easing = motion.easingCss('continuous')
+  return () => {
+    glides.get(el)?.cancel()
+    glides.delete(el)
+    // 补偿后没有位移：不用走
+    if (x === 0 && y === 0)
+      return
+    const handle = animate(el, [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration, easing })
+    glides.set(el, handle)
+    void handle.finished.then(() => {
+      // 播完后摘掉登记；若已被新的一段顶替，就保留新的
+      if (glides.get(el) === handle)
+        glides.delete(el)
+    })
+  }
+}
+
+/**
  * 一段换位：条目从相对当前排布位的 (dx, dy) 沿 transform 回到原处。时长与曲线读元素上的 move / continuous 令牌
  * （作者对槽的覆盖与容器上的 data-motion 一并生效），减弱动效下直接到位；上一段还没走完时从它此刻的位移接着走。
  * 走 transform 而不是 translate：条目的 translate 另有用途时（标签带整体位移）两者叠加、互不覆盖。
@@ -170,25 +262,7 @@ export function glideBy(el: HTMLElement, dx: number, dy: number): void {
   // 元素不在带 Window 的文档里：无从动画
   if (!win)
     return
-  const [cx, cy] = glides.has(el) ? currentShift(el, win) : [0, 0]
-  glides.get(el)?.cancel()
-  glides.delete(el)
-  const x = dx + cx
-  const y = dy + cy
-  // 补偿后没有位移：不用走
-  if (x === 0 && y === 0)
-    return
-  const motion = readMotion(el)
-  const handle = animate(el, [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], {
-    duration: motion.duration('move'),
-    easing: motion.easingCss('continuous'),
-  })
-  glides.set(el, handle)
-  void handle.finished.then(() => {
-    // 播完后摘掉登记；若已被新的一段顶替，就保留新的
-    if (glides.get(el) === handle)
-      glides.delete(el)
-  })
+  planGlide(el, dx, dy, win)()
 }
 
 /**
@@ -222,6 +296,7 @@ function arrive(batch: readonly Element[]): void {
  *   没有就当场移除。容器本身被卸下时不放。
  * - 换位：留下来的条目排布位变了，先写反向的 translate 并关掉过渡，提交这一帧样式后撤掉，
  *   皮肤里条目的 translate 过渡把它带回新位置；上一段没走完时从当前位置接着走。正在播关键帧的条目不补偿。
+ * - 容器自己滚动时，滚在可视范围外的条目不补偿换位、也不放替身，直接落定。
  *
  * 排布位在每批变更之后、以及容器或任一条目尺寸变化时重量一次。离场节点按原来的 offsetParent 定位，
  * 容器应是定位元素。
@@ -324,17 +399,35 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
   if (!win || typeof Observer !== 'function')
     return () => resizer?.disconnect()
 
-  /** 换位：从旧排布位（加上在途的补偿）过渡到新排布位。挪了位置返回 true。 */
-  function reflow(el: HTMLElement, from: Slot): boolean {
-    const to = slotOf(el)
-    // 换了参照父级（比如跨层级挪动）：排布位不在同一坐标系，不补偿
-    if (to.parent !== from.parent)
-      return false
-    return shift(el, from.left - to.left, from.top - to.top, win!, channel)
+  /**
+   * 换位：留下来的已知条目从旧排布位过渡到新排布位，有条目挪了位置返回 true。
+   * translate 通道整批反向补偿；transform 通道由 glideBy 沿 transform 走一段，与进退场关键帧的 translate / scale 叠加、
+   * 互不覆盖，进场还没播完的条目照样跟着挪，不会原地一跳。
+   */
+  function reflow(view: View | null): boolean {
+    const moves: Move[] = []
+    // 逐个比对新旧排布位，挪了位置的记下来
+    for (const [el, from] of slots) {
+      // 已离开文档、正在离场或不在容器里的：不是留下来的条目
+      if (!el.isConnected || departing.has(el) || !container.contains(el))
+        continue
+      const to = slotOf(el)
+      const dx = from.left - to.left
+      const dy = from.top - to.top
+      // 参照父级没换（同一坐标系）且真有位移才算换位
+      if (to.parent === from.parent && (dx !== 0 || dy !== 0))
+        moves.push({ el, to, dx, dy })
+    }
+    if (channel === 'translate')
+      return shiftAll(moves, win!, view)
+    // transform 通道：先全部备好，再一起起播
+    const plans = moves.map(({ el, dx, dy }) => planGlide(el, dx, dy, win!))
+    plans.forEach(play => play())
+    return moves.length > 0
   }
 
-  /** 离场：替身放回原处，播完退场再移除。 */
-  function depart(source: HTMLElement, parent: Node, next: Node | null, slot: Slot): void {
+  /** 在原处放一个离场条目的替身，返回替身；此时还没接退场动画。 */
+  function placeGhost({ el: source, parent, next, slot }: Departure): HTMLElement {
     const el = standIn(source)
     departing.add(el)
     markGhost(el)
@@ -348,26 +441,42 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
     el.style.setProperty('box-sizing', 'border-box')
     el.style.setProperty('pointer-events', 'none')
     parent.insertBefore(el, next !== null && next.parentNode === parent ? next : null)
+    return el
+  }
 
-    let finish = (): void => {}
-    const presence = createPresence({
-      open: true,
-      // 退场播完、不再渲染时收掉替身
-      onRenderedChange: (rendered) => {
-        // 还在渲染就不管，渲染结束才收
-        if (!rendered)
-          finish()
-      },
-    })
-    const detach = attachCssExit(el, presence, { win: win! })
-    finish = () => {
-      ghosts.delete(finish)
-      detach()
-      presence.dispose()
-      el.remove()
+  /** 离场：替身全部放回原处，再逐个接上退场动画，播完移除。先放完再接，认动画只重算一次样式。 */
+  function depart(batch: readonly Departure[]): void {
+    const placed = batch.map(placeGhost)
+    // 没有退场动画的替身先记下，全部认完再一起摘，免得边摘边读
+    const idle: Array<() => void> = []
+    let sampling = true
+    for (const el of placed) {
+      let finish = (): void => {}
+      const presence = createPresence({
+        open: true,
+        // 退场播完、不再渲染时收掉替身
+        onRenderedChange: (rendered) => {
+          // 还在渲染就不管，渲染结束才收
+          if (rendered)
+            return
+          // 当场就结束的（身上没有退场动画）留到这一批认完
+          if (sampling)
+            idle.push(finish)
+          else finish()
+        },
+      })
+      const detach = attachCssExit(el, presence, { win: win! })
+      finish = () => {
+        ghosts.delete(finish)
+        detach()
+        presence.dispose()
+        el.remove()
+      }
+      ghosts.add(finish)
+      presence.update(false)
     }
-    ghosts.add(finish)
-    presence.update(false)
+    sampling = false
+    idle.forEach(finish => finish())
   }
 
   const observer = new Observer((records) => {
@@ -442,14 +551,11 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
     }
     arrive(arrived)
 
+    // 滚动列表露出的那一段：看不见的条目不补偿换位、不放替身。transform 通道的条目另带一段 translate，
+    // 排布位说不准它露没露，不设界
+    const view = channel === 'translate' ? viewOf(container, win) : null
     // 换位：留下来的已知条目（位置另有测量负责的集合不补偿）
-    const moved = new Set<HTMLElement>()
-    // 留下来的已知条目：还连着文档、不在离场、仍在容器里的尝试补偿换位，挪了位置的记入 moved
-    for (const [el, from] of compensate() ? slots : []) {
-      if (el.isConnected && !departing.has(el) && container.contains(el) && reflow(el, from))
-        moved.add(el)
-    }
-    const reflowed = moved.size > 0
+    const reflowed = compensate() && reflow(view)
 
     // 新到的条目跟着离它最近、正在换位途中的那一个一起走（transform 通道）：新条目一插进来就在终点，
     // 它前面那个还在从旧位置往终点滑，不跟着走就会叠在一起——贴底的一列每来一条、贴顶的一列满员挤掉最旧那条时都这样。
@@ -472,13 +578,15 @@ export function trackListMotion(container: Element, options: TrackListMotionOpti
 
     // 离场：回调时已不在文档里的已知条目；同一批里被挪了位置的还在文档里，算换位
     if (placeholders && container.isConnected) {
-      // 逐个处理离场候选
+      const leaving: Departure[] = []
+      // 逐个筛离场候选
       for (const { el, parent, next } of removed) {
         const slot = slots.get(el)
-        // 量过排布位、回调时确已离开文档、原父级仍在容器里、宿主没说它在自己的退场里：才放替身
-        if (slot && !el.isConnected && parent.isConnected && container.contains(parent) && !options.exiting?.(el))
-          depart(el, parent, next, slot)
+        // 量过排布位、回调时确已离开文档、原父级仍在容器里、宿主没说它在自己的退场里、原处看得见：才放替身
+        if (slot && !el.isConnected && parent.isConnected && container.contains(parent) && !options.exiting?.(el) && inView(view, slot))
+          leaving.push({ el, parent, next, slot })
       }
+      depart(leaving)
     }
 
     measure()
@@ -572,6 +680,7 @@ export function trackReorder(container: Element, options: TrackReorderOptions): 
       return
     // 只补这一次：先断开观察，之后宿主再怎么变都不管
     observer.disconnect()
+    const moves: Move[] = []
     // 宿主重排完成：逐个对照之前记下的位置
     for (const el of items()) {
       const from = before.get(keyOf(el))
@@ -579,10 +688,13 @@ export function trackReorder(container: Element, options: TrackReorderOptions): 
       if (!from)
         continue
       const to = layoutPoint(el, container)
-      // 参照元素没变（同一坐标系）才补偿，换了参照的不补偿
-      if (to.ref === from.ref)
-        shift(el, from.x - to.x, from.y - to.y, win)
+      const dx = from.x - to.x
+      const dy = from.y - to.y
+      // 参照元素没变（同一坐标系）且真有位移才补偿，换了参照的不补偿
+      if (to.ref === from.ref && (dx !== 0 || dy !== 0))
+        moves.push({ el, to: slotOf(el), dx, dy })
     }
+    shiftAll(moves, win)
   })
   observer.observe(container, { childList: true, subtree: true })
   return () => observer.disconnect()

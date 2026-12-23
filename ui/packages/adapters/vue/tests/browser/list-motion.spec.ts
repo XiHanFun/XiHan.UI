@@ -3,6 +3,7 @@
 // 动画是否在播、替身落在哪、条目此刻的位移只有真实浏览器量得出：jsdom 不排版、不跑 CSS 动画。
 import type { App, Ref } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
+import { cdp } from 'vitest/browser'
 import { createApp, h, nextTick, ref } from 'vue'
 import {
   XhFieldArrayItem,
@@ -19,6 +20,7 @@ import {
   XhTagsInputItemPreview,
   XhTagsInputItemText,
   XhTagsInputRoot,
+  XhTransferRoot,
 } from '../../src'
 import '@xihan-ui/tokens/tokens.css'
 import '@xihan-ui/styles'
@@ -295,5 +297,89 @@ describe('网格列表的列表动效', () => {
     expect(offsetY(last!)).toBeGreaterThan(0)
     expect(Math.abs(last!.getBoundingClientRect().top - lastTop)).toBeLessThan(2)
     await until(() => !ghost.isConnected)
+  })
+})
+
+describe('穿梭框搬运的列表动效', () => {
+  const OPTION = `[data-scope='transfer'][data-part='item']`
+
+  /** 某一侧的列表：它自己就是滚动面。 */
+  function side(name: 'source' | 'target'): HTMLElement {
+    return host!.querySelector<HTMLElement>(`[data-scope='transfer'][data-part='list'][data-side='${name}']`)!
+  }
+
+  async function mountTransfer(count: number): Promise<Ref<string[]>> {
+    const value = ref<string[]>([])
+    const collection = Array.from({ length: count }, (_, index) => ({ value: `v${index}`, label: `第 ${index + 1} 行` }))
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp({ render: () => h(XhTransferRoot, { collection, value: value.value }) })
+    app.mount(host)
+    await until(() => side('source').querySelectorAll(OPTION).length === count)
+    await frame()
+    await frame()
+    return value
+  }
+
+  /** 条目露没露在它那一侧的列表里。 */
+  function shown(el: Element, list: HTMLElement): boolean {
+    const box = list.getBoundingClientRect()
+    const rect = el.getBoundingClientRect()
+    return rect.bottom > box.top && rect.top < box.bottom
+  }
+
+  it('搬走最上面一条：露出来的几条滑上去、替身在原处淡出，滚在下面的直接落到新位置', async () => {
+    const value = await mountTransfer(120)
+    const source = side('source')
+    value.value = ['v0']
+    await nextTick()
+    await until(() => source.querySelector(`${OPTION}[data-state='closed']`) !== null || source.getAnimations({ subtree: true }).length > 0)
+
+    const live = [...source.querySelectorAll(OPTION)].filter(el => !el.hasAttribute('data-xh-ghost'))
+    expect(live).toHaveLength(119)
+    const moving = live.filter(el => offsetY(el) > 0)
+    expect(moving.length).toBeGreaterThan(0)
+    // 最多多出一条：原来压在下沿的那一条
+    const visible = live.filter(el => shown(el, source))
+    expect(moving.length).toBeLessThanOrEqual(visible.length + 1)
+    expect(moving).toEqual(live.slice(0, moving.length))
+    expect(source.querySelectorAll('[data-xh-ghost]')).toHaveLength(1)
+    await until(() => source.querySelector('[data-xh-ghost]') === null)
+  })
+
+  it('整侧搬走：只给露出来的条目放替身，不克隆整份列表', async () => {
+    const value = await mountTransfer(120)
+    const source = side('source')
+    const visible = [...source.querySelectorAll(OPTION)].filter(el => shown(el, source)).length
+    value.value = Array.from({ length: 120 }, (_, index) => `v${index}`)
+    await nextTick()
+    await until(() => source.querySelector('[data-xh-ghost]') !== null)
+    expect(source.querySelectorAll('[data-xh-ghost]').length).toBeLessThanOrEqual(visible + 1)
+    await until(() => source.querySelector('[data-xh-ghost]') === null)
+  })
+
+  it('搬一条逼出的样式重算不随条目数增长', async () => {
+    /** 搬走第一条，返回这一来一回里浏览器重算样式的次数。 */
+    async function recalcs(count: number): Promise<number> {
+      const value = await mountTransfer(count)
+      const read = async (): Promise<number> => {
+        const { metrics } = await cdp().send('Performance.getMetrics') as { metrics: { name: string, value: number }[] }
+        return metrics.find(metric => metric.name === 'RecalcStyleCount')!.value
+      }
+      const before = await read()
+      value.value = ['v0']
+      await nextTick()
+      await nextTick()
+      const total = await read() - before
+      app?.unmount()
+      app = null
+      host?.remove()
+      return total
+    }
+    await cdp().send('Performance.enable')
+    const few = await recalcs(20)
+    const many = await recalcs(200)
+    // 取指标前后可能赶上一两帧，留出几次余量；逐条重算时会多出上百次
+    expect(many - few).toBeLessThan(20)
   })
 })

@@ -1042,6 +1042,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 
 - 加入用 `xh-item-in`（竖向上浮），移除用 `xh-fade-out`，都经 Presence。行内横排的胶囊集合（TagsInput、TagGroup、Select 标签行）加入用 `xh-pop-in`：竖向上浮与它们的来源方向不符，还会探出字段外壳的底边。重排用 FLIP：读取旧位置、写入新布局、以 `translate` 反向补偿后过渡到 0，`--xh-motion-duration-move` + `--xh-motion-ease-continuous`。
 - 条目由作者渲染、删掉即卸载的集合，离场由列表动效在原位置放一个退场态的替身：绝对定位在原排布位、`inert`、摘掉 id 与表单名，播完即移除。作者的列表写法不为退场改变。
+- 一批增删分成先全部量、再全部改两步，不逐条「写完就读」：每读一次浏览器就重算一遍整页样式，几百条的列表会卡住页面。列表自己滚动时，从旧位置到新位置一路都在可视范围之外的条目不播换位、不放替身，直接落定。
 - 错开步长 `--xh-motion-stagger-step`，只对同一批到达的条目按到达顺序计数，最多 5 步；不按 DOM 位置（`nth-child`）计数。
 - 首帧规则：初始渲染时已存在的内容（默认展开的披露、默认打开的浮层、历史消息、初始列表）直接呈现，只有用户操作或新数据导致的出现才播进场。headless 以共享状态属性 `data-instant` 标记这类内容，皮肤的进场写在 `:not([data-instant])` 下。
 - 启用列表增删动效的集合：TagsInput、FieldArray、GridList、FilterBuilder，以及已有的 Notification、MessageFeed、Command、Cascader 等；树形表格只在展开、收起子行的那一批播，排序、换页与刷新换来的整批行直接呈现；Transfer 只在搬运那一批播：搬过去的在目标一侧进场，原来那一侧由替身淡出；Tabs 增删标签时新加的原地放大淡入、关掉的由替身收小淡出（标签带位移占着 translate，进退场只动 scale 与 opacity）；Breadcrumb 换路径时新到的层级与分隔符淡入、走掉的由替身淡出、留下来的滑到新位置。InfiniteScroll（批量追加作者节点）不启用；DiffView 点开折叠格、CodeView 点开折叠块露出来的行播入场，收起折回的是一整段上下文，与一次翻一大片的批量展开同一条规则，当场落定。
