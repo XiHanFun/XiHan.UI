@@ -1,1 +1,0 @@
-import{o as e,r as t,t as n}from"./statistic.BDNdhZ96.js";import{n as r}from"./normalize-props.DU-ELhNM.js";var i=r();function a(){return i.jsxs(t,{children:[i.jsx(n,{children:`本月新增用户`}),i.jsx(e,{children:`12,480`})]})}export{a as default};

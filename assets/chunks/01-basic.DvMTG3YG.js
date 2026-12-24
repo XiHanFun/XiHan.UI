@@ -1,0 +1,1 @@
+import{i as e,o as t,r as n,s as r}from"./alert.D6RFPJJU.js";import{n as i}from"./normalize-props.Cb_P5h4X.js";var a=i();function o(){return a.jsx(`div`,{style:{width:`100%`,display:`grid`,gap:`12px`},children:a.jsx(t,{children:a.jsxs(n,{children:[a.jsx(r,{children:`部署已排队`}),a.jsx(e,{children:`构建完成后会自动发布。`})]})})})}export{o as default};

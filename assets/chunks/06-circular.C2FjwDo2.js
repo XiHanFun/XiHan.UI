@@ -1,1 +1,0 @@
-import{t as e}from"./json-viewer.GLICdUVk.js";import{n as t}from"./normalize-props.DU-ELhNM.js";var n=t(),r={id:1},i={name:`root`,left:r,right:r};i.parent=i;function a(){return n.jsx(e,{value:i,defaultExpandedDepth:2,style:{inlineSize:`100%`,maxInlineSize:`420px`}})}export{a as default};

@@ -5,12 +5,12 @@
 ```yaml
 layout: home
 title: 曦寒视图组件
-titleTemplate: 快速 轻量 高效 用心的框架无关 Headless UI 组件库
+titleTemplate: 框架无关的 Headless UI 组件库
 
 hero:
   name: 曦寒视图组件
   text: 框架无关的 Headless UI 组件库
-  tagline: 面向企业级前端的设计系统运行时，无头内核，多框架适配器
+  tagline: 同一套组件同时支持 Vue、React 和 Web Components
   image:
     src: /images/logo.png
     alt: 曦寒视图组件

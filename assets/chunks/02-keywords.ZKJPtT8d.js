@@ -1,1 +1,0 @@
-import{t as e}from"./highlight.nfh7Zmg-.js";import{n as t}from"./normalize-props.DU-ELhNM.js";var n=t(),r=`曦寒 UI 是一套框架无关的设计系统运行时，组件的行为与皮肤各走各的。`,i=[`曦寒`,`设计系统`,`行为`],a=[`设计`,`设计系统`];function o(){return n.jsxs(`div`,{style:{display:`flex`,flexDirection:`column`,gap:`12px`},children:[n.jsx(e,{text:r,keyword:i}),n.jsx(e,{text:r,keyword:a})]})}export{o as default};

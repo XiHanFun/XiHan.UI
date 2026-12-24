@@ -1,1 +1,0 @@
-import{d as e}from"./menu.CBlIPU_l.js";import{d as t}from"./pagination.DRXiLAqf.js";export{e as XhMenuRoot,t as XhPaginationRoot};

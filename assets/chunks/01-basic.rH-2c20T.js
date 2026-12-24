@@ -1,0 +1,1 @@
+import{o as e,r as t,t as n}from"./statistic.CEtkokOc.js";import{n as r}from"./normalize-props.Cb_P5h4X.js";var i=r();function a(){return i.jsxs(t,{children:[i.jsx(n,{children:`本月新增用户`}),i.jsx(e,{children:`12,480`})]})}export{a as default};

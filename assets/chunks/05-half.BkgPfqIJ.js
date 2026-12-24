@@ -1,0 +1,1 @@
+import{o as e}from"./pie-chart.KS3pt3uB.js";import{n as t}from"./normalize-props.Cb_P5h4X.js";var n=t(),r=[{item:`已支出`,amount:62},{item:`已冻结`,amount:18},{item:`可用`,amount:20}];function i(){return n.jsx(e,{data:r,nameField:`item`,valueField:`amount`,sweep:`half`,sort:`none`,caption:`预算执行`})}export{i as default};

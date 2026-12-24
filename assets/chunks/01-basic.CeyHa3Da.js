@@ -1,1 +1,0 @@
-import{Zt as e,at as t,ft as n,wt as r}from"./framework.yLvrKbVd.js";import{sc as i}from"./theme.BI0N0xo8.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(r(),t(e(i),{count:196,"page-size":10}))}});export{a as default};
