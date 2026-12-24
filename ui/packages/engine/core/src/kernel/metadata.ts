@@ -59,7 +59,7 @@ export const XIHAN_UI_METADATA = Object.freeze({
   /** 框架预发布标识 */
   prerelease: XIHAN_UI_VERSION.prerelease,
   /** 框架描述 */
-  description: '快速、轻量、高效、用心的框架无关 Headless UI 组件库。',
+  description: '框架无关的 Headless UI 组件库，同一套组件同时支持 Vue、React 和 Web Components。',
   /** 框架版权信息 */
   copyright: 'Copyright (c) 2021-Present XiHanFun and contributors.',
   /** 框架作者 */

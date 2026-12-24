@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="./assets/banner.png" alt="XiHan.UI, a fast, lightweight, efficient and thoughtfully built framework-agnostic headless UI component library" />
+<img src="./assets/banner.png" alt="XiHan.UI, a framework-agnostic headless UI library: the same components for Vue, React and Web Components" />
 
-<h3>One headless core, adapted to Vue, React and Web Components</h3>
+<h3>The same components for Vue, React and Web Components</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/XiHan.UI/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/XiHan.UI/ci.yml?branch=dev&style=flat-square&label=CI" /></a>
@@ -25,7 +25,7 @@
 
 </div>
 
-XiHan.UI is a framework-agnostic headless UI component library. State, interaction and accessibility logic live in a headless core, with only a thin adapter per framework. It is the frontend foundation of the XiHanFun open-source ecosystem.
+XiHan.UI is a framework-agnostic headless UI library. Components cover forms, tables, charts, overlays and AI chat, with zero third-party runtime dependencies, token-driven theming, W3C APG keyboard support, 10 languages, and component docs for AI coding assistants over MCP. It is the frontend foundation of the XiHanFun open-source ecosystem.
 
 ## Features
 
@@ -95,8 +95,8 @@ Package details, layout and development commands are in the [engineering notes](
 
 | Project | Description |
 | --- | --- |
-| [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) | A fast, lightweight, efficient, thoughtful .NET framework: microkernel, capability graph, pipeline execution |
-| [XiHan.BasicApp](https://github.com/XiHanFun/XiHan.BasicApp) | A beautifully crafted general-purpose admin kernel built on XiHan.Framework and XiHan.UI |
+| [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) | A microkernel .NET framework |
+| [XiHan.BasicApp](https://github.com/XiHanFun/XiHan.BasicApp) | A beautiful general-purpose admin kernel on .NET + Vue |
 
 ## Documentation
 

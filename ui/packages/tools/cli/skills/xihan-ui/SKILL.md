@@ -5,7 +5,7 @@ description: 在项目里用 XiHan.UI 写界面：选组件、写 Vue / React / 
 
 # 在项目里使用 XiHan.UI
 
-XiHan.UI 是框架无关的设计系统运行时：组件行为在无头内核里，Vue、React 与 Web Components 三个适配器只把属性铺到元素上，外观来自纯 CSS 皮肤与设计令牌。文档：https://ui.docs.xihanfun.com
+XiHan.UI 是框架无关的 Headless UI 组件库：组件行为在无头内核里，Vue、React 与 Web Components 三个适配器只把属性铺到元素上，外观来自纯 CSS 皮肤与设计令牌。文档：https://ui.docs.xihanfun.com
 
 ## 先查证，再写代码
 

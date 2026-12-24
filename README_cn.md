@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="./assets/banner_cn.png" alt="XiHan.UI，快速、轻量、高效、用心的框架无关 Headless UI 组件库" />
+<img src="./assets/banner_cn.png" alt="XiHan.UI，框架无关的 Headless UI 组件库，同一套组件同时支持 Vue、React 和 Web Components" />
 
-<h3>一份无头内核，同时适配 Vue、React 与 Web Components</h3>
+<h3>同一套组件同时支持 Vue、React 和 Web Components</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/XiHan.UI/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/XiHan.UI/ci.yml?branch=dev&style=flat-square&label=CI" /></a>
@@ -25,7 +25,7 @@
 
 </div>
 
-XiHan.UI 是框架无关的 Headless UI 组件库，状态、交互与无障碍逻辑集中于无头内核，各框架仅保留薄适配层，属曦寒懿（XiHanFun）开源生态的前端基座。
+XiHan.UI 是框架无关的 Headless UI 组件库。组件覆盖表单、表格、图表、导航、浮层、AI 对话等中后台常用场景，运行时零第三方依赖。设计令牌驱动主题，亮暗、主色、密度、高对比度可独立切换，键盘交互遵循 W3C APG，内置 10 种语言，可通过 MCP 让 AI 编码助手查组件文档。属曦寒懿（XiHanFun）开源生态的前端基座。
 
 ## 特性
 
@@ -95,8 +95,8 @@ import { XhDialogCloseTrigger, XhDialogContent, XhDialogRoot, XhDialogTitle, XhD
 
 | 项目 | 说明 |
 | --- | --- |
-| [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) | 快速、轻量、高效、用心的 .NET 开发框架：微内核、能力图谱、管道执行 |
-| [XiHan.BasicApp](https://github.com/XiHanFun/XiHan.BasicApp) | 基于 XiHan.Framework 和 XiHan.UI 的超高颜值通用中后台内核 |
+| [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) | 基于 .NET 的微内核开发框架 |
+| [XiHan.BasicApp](https://github.com/XiHanFun/XiHan.BasicApp) | 基于 .NET + Vue 的超高颜值通用中后台开发框架 |
 
 ## 文档
 

@@ -80,7 +80,7 @@ function sidebarStatus(component: { status?: ComponentStatus }): string {
 }
 
 const title: string = "曦寒视图组件文档";
-const description: string = "框架无关的设计系统运行时与组件库";
+const description: string = "框架无关的 Headless UI 组件库，同一套组件同时支持 Vue、React 和 Web Components";
 const keywords: string
   = "曦寒,曦寒懿,视图组件,组件库,设计系统,Vue,React,Web Components,官方文档,开源,XiHanFun,XiHan.UI";
 
@@ -404,7 +404,7 @@ export default defineXiHanConfig({
   },
   llms: {
     title: "曦寒视图组件",
-    summary: "框架无关的设计系统运行时：无头内核提供行为与无障碍，Vue、React 与 Web Components 三个适配器只负责把属性铺到宿主元素上，纯 CSS 皮肤按部件与状态属性书写、不依赖框架生成的类名。",
+    summary: "框架无关的 Headless UI 组件库：无头内核提供行为与无障碍，Vue、React 与 Web Components 三个适配器只负责把属性铺到宿主元素上，纯 CSS 皮肤按部件与状态属性书写、不依赖框架生成的类名。",
     sections: [
       { dir: ".", label: "开始" },
       { dir: "practice", label: "项目实践" },

@@ -4,7 +4,7 @@
   "version": "6.3.2",
   "private": true,
   "packageManager": "pnpm@12.25.1",
-  "description": "XiHan.UI 文档站：框架无关的设计系统运行时，提供 Vue、React 与 Web Components 三端适配器。",
+  "description": "XiHan.UI 文档站：框架无关的 Headless UI 组件库，同一套组件同时支持 Vue、React 和 Web Components。",
   "author": {
     "name": "XiHanFun"
   },
