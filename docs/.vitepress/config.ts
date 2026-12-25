@@ -358,6 +358,7 @@ const nav: DefaultTheme.NavItem[] = [
       {
         text: "官方生态",
         items: [
+          { text: "社区官网", link: "https://www.xihanfun.com" },
           { text: "开发框架", link: "https://framework.docs.xihanfun.com" },
           { text: "视图组件", link: "/" },
           { text: "基础应用", link: "https://basicapp.docs.xihanfun.com" },
@@ -396,6 +397,8 @@ export default defineXiHanConfig({
   description,
   keywords,
   repo: "XiHan.UI",
+  // 构建时产出 sitemap.xml 供搜索引擎发现全部页面；地址与 package.json 的 homepage 一致，public/robots.txt 指向它
+  sitemap: { hostname: "https://ui.docs.xihanfun.com" },
   banner: {
     id: "2026-11-designers-release",
     text: "生态产品多个设计器现已发布正式版",
@@ -476,6 +479,8 @@ export default defineXiHanConfig({
     },
   },
   themeConfig: {
+    // 左上角显示的项目名；浏览器标签与搜索结果用上面的 title
+    siteTitle: "XiHan.UI",
     nav,
     sidebar,
   },
