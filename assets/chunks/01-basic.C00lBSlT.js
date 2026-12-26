@@ -1,1 +1,0 @@
-import{i as e}from"./timer.BND-_Rc5.js";import{n as t}from"./normalize-props.Cb_P5h4X.js";var n=t();function r(){return n.jsx(e,{autoStart:!0})}export{r as default};

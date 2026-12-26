@@ -37605,6 +37605,7 @@ export default function Demo(): ReactNode {
 - 行首与行尾两格各有逐条钩子：只想加个图标或计数，不必把整条重搭。
 - 同一层里只要有一条写了行首格，这一层的行首格都至少一个图标宽，没写的条目也空出这一格，正文左缘对齐；整层都没有就不留。
 - 输入值、选中值与展开状态均可独立受控。
+- 单选时输入框显示选中项的文字：候选晚到、改名，或从外部换掉选中值，文字都跟着换；用户正在改字时不动，焦点离开后再对齐。受控的 `inputValue` 由调用方决定；给了 `defaultInputValue` 时先显示它给的字。
 - 收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 报 `esc`；点在列表外、焦点离开组件报 `interact-outside`；Tab 报 `tab`；再点触发钮、Alt+↑、没有可确认的候选时按 Enter 报 `close-trigger`；单选选中候选、`allowCustomValue` 下回车收下输入串报 `selection`；`setOpen(false)` 报 `programmatic`。展开时不带，多选选中不收起。
 - 内置过滤：给了 `collection` 再写 `filter` 即按用户打的字筛候选；没写 `filter` 即不过滤，候选由调用方按 `onInputValueChange` 换，远程搜索就这么写。
 - 支持异步候选和自定义条目内容。
