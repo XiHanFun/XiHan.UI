@@ -1,5 +1,12 @@
 # @xihan-ui/tokens
 
+## 6.3.3
+
+### Patch Changes
+
+- Updated dependencies [33366c3]
+  - @xihan-ui/core@6.3.3
+
 ## 6.3.2
 
 ### Patch Changes
