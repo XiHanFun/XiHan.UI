@@ -1,0 +1,1 @@
+import{t as e}from"./spinner.DPSMjAjI.js";import{n as t}from"./normalize-props.Bhcda6EG.js";var n=t();function r(){return n.jsx(e,{label:`加载中`})}export{r as default};
