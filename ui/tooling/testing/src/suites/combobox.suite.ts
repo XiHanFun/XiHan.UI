@@ -1132,6 +1132,43 @@ export const comboboxSuite: ConformanceSuite = {
       ],
     },
     {
+      name: '候选比选中值晚到：输入框补上选中项的文字，改名跟着换；用户正在改字时不动，删空也不填回去',
+      spec: { apg: APG },
+      fixture: (): FixtureNode => ({ part: 'root', defaultStructure: true }),
+      props: { collection: [], defaultValue: 'berlin', label: '城市' },
+      initial: { counts: { item: 0 } },
+      steps: [
+        { kind: 'setProps', props: { collection: [{ value: 'berlin', label: 'Berlin' }] }, expect: { counts: { item: 1 } } },
+        {
+          kind: 'raw',
+          why: '输入框文字只落 DOM property，不进属性快照',
+          run: async ({ doc, flush }) => {
+            await flush()
+            assertInputValue(doc, 'Berlin')
+          },
+        },
+        { kind: 'setProps', props: { collection: [{ value: 'berlin', label: '柏林' }] } },
+        {
+          kind: 'raw',
+          why: '输入框文字只落 DOM property；type 步骤改不动输入框的值',
+          run: async ({ doc, flush }) => {
+            await flush()
+            assertInputValue(doc, '柏林')
+            await typeInto(doc, '', flush)
+          },
+        },
+        { kind: 'setProps', props: { collection: [{ value: 'berlin', label: '柏林' }, { value: 'bern', label: '伯尔尼' }] }, expect: { counts: { item: 2 } } },
+        {
+          kind: 'raw',
+          why: '输入框文字只落 DOM property，不进属性快照',
+          run: async ({ doc, flush }) => {
+            await flush()
+            assertInputValue(doc, '')
+          },
+        },
+      ],
+    },
+    {
       name: 'filter=contains：按用户打的字筛 collection，选中后回显选中项文字，再展开看到全部候选；筛空时空态显形',
       spec: { apg: APG },
       fixture: (): FixtureNode => ({ part: 'root', defaultStructure: true }),

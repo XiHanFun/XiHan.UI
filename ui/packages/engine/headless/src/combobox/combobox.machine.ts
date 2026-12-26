@@ -105,6 +105,8 @@ export const comboboxMachine = createMachine({
     })),
     // 内置过滤的检索词：用户打的那段字。选中后回显的文字与内联补全补出的那段都不算，见 combobox.filter
     filterQuery: cell<string>(() => ({ defaultValue: '' })),
+    // 用户改过字没有：没改过时输入框跟着选中项的文字走。给了 defaultInputValue 即作者写的字，同样不替他改
+    inputEdited: cell<boolean>(() => ({ defaultValue: prop('defaultInputValue') !== undefined })),
     // 显示文本只能从活 DOM 取：条目文本是作者写的插槽内容，prop 里没有
     valueText: cell<string | null>(() => ({ defaultValue: null })),
     // 已选项见过的文字：候选由调用方过滤，选过的项常常已不在候选里，多选标签的文字只能从这里取
@@ -133,14 +135,16 @@ export const comboboxMachine = createMachine({
   // Layer 与消解资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
   effects: ['trackLayer', 'trackTagListMotion', 'trackPointerRest'],
   // 挂载即按选中值结算一次显示文本，并据此把输入框填成选中项的文字
-  entry: ['syncValueText', 'prefillInputValue'],
-  // 订阅外部写入：开合受控时回写状态；值变了重算显示文本；值、输入串、禁用、只读、加载变化时松开已失效的按压
+  entry: ['syncValueText', 'followValueText'],
+  // 订阅外部写入：开合受控时回写状态；值或候选变了重算显示文本，输入框跟上；值、输入串、禁用、只读、加载变化时松开已失效的按压
   watch: ({ track, prop, context, action }) => {
     // 开合受控时用户事件只发意图、不自改状态；宿主写回 open 后由这里派发影子事件无条件回写
     track([() => prop('open')], () => action(['syncOpen']))
     // 这条 watch 只兜宿主侧的写入，内部选中当场就同步过文本。
     // 值与输入串都空了清空按钮随之藏起，按住它的那一下不会再来 keyup：与禁用 / 只读 / 加载一道由机器自己收
-    track([context.dep('value')], () => action(['syncValueText', 'releaseWhenInert']))
+    track([context.dep('value')], () => action(['syncValueText', 'followValueText', 'releaseWhenInert']))
+    // 候选常比选中值晚到（远程取数）、也会改名（换语言）：选中项的文字随之重算
+    track([() => prop('collection')], () => action(['syncValueText', 'followValueText']))
     track([context.dep('inputValue')], () => action(['releaseWhenInert']))
     track([() => prop('disabled'), () => prop('readOnly'), () => prop('loading')], () => action(['releaseWhenInert']))
   },
@@ -151,10 +155,10 @@ export const comboboxMachine = createMachine({
     'TAG_LIST.TRACKED': { actions: ['markTagListTracked'] },
     'FORM.RESET': { actions: ['resetToDefault'] },
     // 这几件事与开合无关，两个状态里都得认
-    'VALUE.SET': { actions: ['setValue', 'syncValueText'] },
+    'VALUE.SET': { actions: ['setValue', 'syncValueText', 'followValueText'] },
     'VALUE.CLEAR': { actions: ['clearValue'] },
     'INPUT.SET': { actions: ['setInputValue'] },
-    'ITEMS.SYNC': { actions: ['syncItems'] },
+    'ITEMS.SYNC': { actions: ['syncItems', 'adoptLateItems'] },
   },
   states: {
     closed: {
@@ -290,8 +294,9 @@ export const comboboxMachine = createMachine({
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         resetDeclaredValue(params, 'inputValue', 'inputValue', 'defaultInputValue')
         params.context.set('filterQuery', '')
+        params.context.reset('inputEdited')
         params.context.reset('highlightedValue')
-        params.action(['syncValueText'])
+        params.action(['syncValueText', 'followValueText'])
       },
 
       // 记下展开后高亮的落点意图：OPEN / TOGGLE 带什么记什么，打字展开则记 none
@@ -367,11 +372,12 @@ export const comboboxMachine = createMachine({
 
       clearHighlightedValue: ({ context }) => context.set('highlightedValue', null),
 
-      // 输入串变化：输入串与检索词（用户打的那段字）一起记下
+      // 输入串变化：输入串与检索词（用户打的那段字）一起记下，此后输入框不再跟随选中项，直到失焦或选定
       setInputValue: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'INPUT.CHANGE' && e.type !== 'INPUT.SET')
           return
+        context.set('inputEdited', true)
         context.set('inputValue', e.value)
         context.set('filterQuery', e.value)
       },
@@ -538,8 +544,10 @@ export const comboboxMachine = createMachine({
             context.set('valueLabels', next)
           return settled
         }
-        // 算单选的显示文本：返回 true 表示已算完，false 表示条目还没挂上、要再来一次
-        const resolve = (): boolean => {
+        // 候选里没有这一项时的文字：被宿主筛出候选的取记下的；从没见过的，允许自定义值时值就是文字，否则等候选到了再算
+        const absentText = (only: string): string | null => context.get('valueLabels')[only] ?? (prop('allowCustomValue') ? only : null)
+        // 算单选的显示文本：返回 true 表示已算完，false 表示条目还没挂上、要再来一次；last 为真即最后一次，查不到也给个结果
+        const resolve = (last: boolean): boolean => {
           const value = context.get('value')
           const only = value[0]
           // 多选没有「那一个」显示文本，恒为空；输入串在多选下只是筛选用的草稿
@@ -550,49 +558,66 @@ export const comboboxMachine = createMachine({
           const collection = prop('collection')
           // 给了 collection：直接按数据取文字
           if (collection) {
-            const node = collection.find(item => item.value === value[0])
-            // 数据里没有这一项（宿主已把它筛出候选）时留着上一次算出的文本，不改写
-            if (node)
-              context.set('valueText', node.label ?? node.value)
+            const node = collection.find(item => item.value === only)
+            context.set('valueText', node ? node.label ?? node.value : absentText(only))
             return true
           }
           const content = refs.get('getContentEl')()
-          const el = content ? queryItems(content, comboboxItemQuery).find(item => itemValue(item) === value[0]) : undefined
+          const el = content ? queryItems(content, comboboxItemQuery).find(item => itemValue(item) === only) : undefined
           // 没找到条目
           if (!el) {
-            // 条目本该已挂上：返回 false 等下一拍；分离态（lazyMount 没展开过或 unmountOnExit 已收起）取记下的文字
-            if (!detached())
-              return false
-            context.set('valueText', context.get('valueLabels')[only] ?? only)
-            return true
+            // 分离态（lazyMount 没展开过或 unmountOnExit 已收起）：不再等，取记下的文字，没记过就用值本身
+            if (detached()) {
+              context.set('valueText', context.get('valueLabels')[only] ?? only)
+              return true
+            }
+            // 条目本该已挂上：先返回 false 等下一拍，再查不到就不留上一个选中项的文字
+            if (last)
+              context.set('valueText', absentText(only))
+            return last
           }
           context.set('valueText', comboboxItemText(el))
           return true
         }
         const labelsSettled = remember()
         // 显示文本与已选项的文字都算完就结束，否则推迟一拍再算一遍
-        if (resolve() && labelsSettled)
+        if (resolve(false) && labelsSettled)
           return
         flush(() => {
           remember()
-          resolve()
+          resolve(true)
         })
       },
 
-      /** 挂载时把输入框填成选中项的文字；给了 inputValue / defaultInputValue 或多选时不填。 */
-      prefillInputValue: ({ prop, context, flush }) => {
-        if (prop('multiple') || prop('inputValue') !== undefined || prop('defaultInputValue') !== undefined)
+      /**
+       * 输入框跟上单选选中项的文字：挂载、宿主换了选中值、候选晚到或改名、表单重置后都要对一次。
+       * 多选的输入框只用来检索，受控的输入串归宿主，都不跟。
+       */
+      followValueText: ({ prop, context, flush }) => {
+        if (prop('multiple') || prop('inputValue') !== undefined)
           return
-        // 把已算出的显示文本填进输入框
-        const fill = (): void => {
-          const text = context.get('valueText')
-          // 用户已经打了字就不覆盖：显示文本可能要等一拍才结算得出来
-          if (text == null || context.get('inputValue') !== '')
+        // 把此刻算出的选中项文字写进输入框，没有选中项或还查不到文字时为空
+        const follow = (): void => {
+          // 用户改过字就不动，连删空也算：远程搜索每打一个字候选都会换，这时填回去字就删不掉
+          if (context.get('inputEdited'))
             return
-          context.set('inputValue', text)
+          context.set('inputValue', context.get('valueText') ?? '')
         }
-        fill()
-        flush(fill)
+        follow()
+        // 手写的候选可能要等一拍才结算得出文字
+        flush(follow)
+      },
+
+      /**
+       * 手写的候选晚到：选中项的文字还没见过，趁这次候选提交进 DOM 再查一次。
+       * 给了 collection 的由 watch 跟着数据走；见过文字的不再查，候选每次提交都会走到这里。
+       */
+      adoptLateItems: ({ prop, context, action }) => {
+        const only = context.get('value')[0]
+        // 数据驱动、多选、没有选中项，或文字已见过：都不用查
+        if (prop('collection') || prop('multiple') || only === undefined || context.get('valueLabels')[only] !== undefined)
+          return
+        action(['syncValueText', 'followValueText'])
       },
 
       // 选中一个候选：多选按点选切换，单选直接覆盖；顺带记下它的文字并重置检索词
@@ -612,6 +637,7 @@ export const comboboxMachine = createMachine({
           context.set('valueLabels', { ...context.get('valueLabels'), [e.value]: e.label })
         // 选完这一项就不再按刚才打的字筛：多选接着筛下一个从全集起，单选再展开看到全部候选
         context.set('filterQuery', '')
+        context.set('inputEdited', false)
         const current = context.get('value')
         // 多选：点已选的取消，没选的加入
         if (prop('multiple')) {
@@ -648,6 +674,7 @@ export const comboboxMachine = createMachine({
           return
         }
         context.set('filterQuery', '')
+        context.set('inputEdited', false)
         // 输入串等于当前选中项的显示文本时不提交，否则值会被换成标签
         if (text === context.get('valueText'))
           return
@@ -669,6 +696,7 @@ export const comboboxMachine = createMachine({
         context.set('valueText', null)
         context.set('inputValue', '')
         context.set('filterQuery', '')
+        context.set('inputEdited', false)
       },
 
       /**
@@ -678,14 +706,20 @@ export const comboboxMachine = createMachine({
       reconcileInput: ({ context, prop }) => {
         const multiple = !!prop('multiple')
         const text = context.get('inputValue')
+        const edited = context.get('inputEdited')
         // 焦点离场即这一轮检索结束，不论输入串收不收回去
         context.set('filterQuery', '')
+        context.set('inputEdited', false)
         if (prop('allowCustomValue')) {
           // 多选下不替用户造 token，只把残留清掉
           if (multiple) {
             context.set('inputValue', '')
             return
           }
+          // 用户没改过字：没有可收的。手写的候选还没到时输入框是空的，收下去会把选中值清掉。
+          // 受控的输入串由宿主写，分不出是不是用户改的，照常往下比
+          if (!edited && prop('inputValue') === undefined)
+            return
           // 输入串等于当前选中项的显示文本时让开，否则值会被换成标签
           if (text === context.get('valueText'))
             return

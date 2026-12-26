@@ -281,7 +281,12 @@ export interface ComboboxSchema<V = string> extends MachineSchema {
      * 选中、提交自定义值、清空、失焦对齐与表单重置时清掉；内联补全改写输入框时不动它。
      */
     filterQuery: string
-    /** 单选选中项的显示文本；由动作从 DOM 查询后回填，失焦复原输入串时使用。 */
+    /**
+     * 输入串是不是用户改出来的（含程序化 setInputValue 与 defaultInputValue 给的）。
+     * 为 false 时输入框跟着单选选中项的文字走；选中、提交自定义值、清空、失焦对齐后回到 false。
+     */
+    inputEdited: boolean
+    /** 单选选中项的显示文本，按 collection 或活 DOM 结算；还查不到时为 null。输入框跟随与失焦复原都用它。 */
     valueText: string | null
     /**
      * 选中值见过的显示文本，按值记：选中那一刻带来的、按 collection 或 DOM 结算出的都记下。
@@ -360,7 +365,8 @@ export interface ComboboxSchema<V = string> extends MachineSchema {
     | 'refreshAfterInput'
     | 'syncItems'
     | 'syncValueText'
-    | 'prefillInputValue'
+    | 'followValueText'
+    | 'adoptLateItems'
     | 'selectItem'
     | 'commitInputValue'
     | 'setValue'

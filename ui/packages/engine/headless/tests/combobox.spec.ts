@@ -849,6 +849,145 @@ describe('自定义值与失焦复原', () => {
   })
 })
 
+describe('输入框跟随单选选中项的文字', () => {
+  const FRUITS = [{ value: 'apple', label: 'Apple' }, { value: 'cherry', label: 'Cherry' }]
+
+  /** 焦点离开整个组件。 */
+  function blur(h: Harness): void {
+    h.input.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }))
+  }
+
+  it('候选比选中值晚到：补上选中项的文字，失焦后还在', async () => {
+    const h = mount({ defaultValue: 'cherry', collection: [] })
+    await tick()
+    expect(h.input.value).toBe('')
+    h.setProps({ collection: FRUITS })
+    await tick()
+    expect(h.input.value).toBe('Cherry')
+    blur(h)
+    expect(h.input.value).toBe('Cherry')
+    expect(h.value()).toEqual(['cherry'])
+  })
+
+  it('手写的候选晚到同样补上', async () => {
+    const h = mount()
+    h.setItems([])
+    h.setProps({ value: 'cherry' })
+    await tick()
+    expect(h.input.value).toBe('')
+    h.setItems(ALL)
+    await tick()
+    expect(h.input.value).toBe('Cherry')
+  })
+
+  it('选中项改名（换语言）：输入框跟着换', async () => {
+    const h = mount({ defaultValue: 'cherry', collection: FRUITS })
+    await tick()
+    h.setProps({ collection: [{ value: 'cherry', label: '樱桃' }] })
+    await tick()
+    expect(h.input.value).toBe('樱桃')
+  })
+
+  it('宿主换掉或清空选中值：输入框换成新的文字；新值的候选还没到就先空着，不留上一个的文字', async () => {
+    const h = mount({ value: 'apple', collection: FRUITS })
+    await tick()
+    h.setProps({ value: 'cherry' })
+    await tick()
+    expect(h.input.value).toBe('Cherry')
+    h.setProps({ value: 'fig' })
+    await tick()
+    expect(h.input.value).toBe('')
+    h.setProps({ collection: [...FRUITS, { value: 'fig', label: 'Fig' }] })
+    await tick()
+    expect(h.input.value).toBe('Fig')
+    h.setProps({ value: [] })
+    await tick()
+    expect(h.input.value).toBe('')
+  })
+
+  it('远程搜索换候选时不动用户正在改的字，删空也不填回去；失焦才对齐', async () => {
+    const h = mount({ defaultValue: 'cherry', collection: FRUITS })
+    await tick()
+    type(h.input, '')
+    h.setProps({ collection: [...FRUITS] })
+    await tick()
+    expect(h.input.value).toBe('')
+    type(h.input, 'ap')
+    // 选中项被筛出候选
+    h.setProps({ collection: [FRUITS[0]!] })
+    await tick()
+    expect(h.input.value).toBe('ap')
+    blur(h)
+    expect(h.input.value).toBe('Cherry')
+  })
+
+  it('打字期间候选才到：不打断，失焦后显示选中项的文字', async () => {
+    const h = mount({ defaultValue: 'cherry', collection: [] })
+    await tick()
+    type(h.input, 'x')
+    h.setProps({ collection: FRUITS })
+    await tick()
+    expect(h.input.value).toBe('x')
+    blur(h)
+    expect(h.input.value).toBe('Cherry')
+  })
+
+  it('输入串由宿主给（受控或 defaultInputValue）时不替他改', async () => {
+    const onInputValueChange = vi.fn()
+    const controlled = mount({ defaultValue: 'cherry', inputValue: '', collection: [], onInputValueChange })
+    controlled.setProps({ collection: FRUITS })
+    await tick()
+    expect(controlled.input.value).toBe('')
+    expect(onInputValueChange).not.toHaveBeenCalled()
+    const seeded = mount({ defaultValue: 'cherry', defaultInputValue: 'ch', collection: [] })
+    seeded.setProps({ collection: FRUITS })
+    await tick()
+    expect(seeded.input.value).toBe('ch')
+  })
+
+  it('多选的输入框只用来检索，候选晚到也不填', async () => {
+    const h = mount({ multiple: true, defaultValue: ['cherry'], collection: [] })
+    h.setProps({ collection: FRUITS })
+    await tick()
+    expect(h.input.value).toBe('')
+    expect(h.api().tags.map(tag => tag.label)).toEqual(['Cherry'])
+  })
+
+  it('allowCustomValue 下候选没到就失焦：没改过字，选中值原样留着', async () => {
+    const h = mount({ allowCustomValue: true })
+    h.setItems([])
+    h.api().setValue(['cherry'])
+    await tick()
+    blur(h)
+    expect(h.value()).toEqual(['cherry'])
+    h.setItems(ALL)
+    await tick()
+    expect(h.input.value).toBe('Cherry')
+  })
+
+  it('allowCustomValue 下选中值不在候选里：值就是文字，改掉它再失焦照常收下', async () => {
+    const h = mount({ allowCustomValue: true, defaultValue: 'kiwi', collection: FRUITS })
+    await tick()
+    expect(h.input.value).toBe('kiwi')
+    blur(h)
+    expect(h.value()).toEqual(['kiwi'])
+    type(h.input, '')
+    blur(h)
+    expect(h.value()).toEqual([])
+  })
+
+  it('清空后重置表单：选中值与文字一起回来', async () => {
+    const h = mount({ defaultValue: 'cherry', collection: FRUITS })
+    await tick()
+    h.api().clear()
+    expect(h.input.value).toBe('')
+    h.send({ type: 'FORM.RESET' })
+    await tick()
+    expect(h.value()).toEqual(['cherry'])
+    expect(h.input.value).toBe('Cherry')
+  })
+})
+
 describe('候选集合变化：空态与悬空高亮', () => {
   it('候选筛空时 empty 节点显形，收起后又让位', () => {
     const h = mount({ defaultOpen: true })
