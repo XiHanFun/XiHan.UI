@@ -693,6 +693,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 - 两者都不跟随语气（§7.4）：一行里出现两种彩字，语气就失去指向。
 - 快捷键提示不换行：它是一串按键记号，折行会读成两个组合。
 - 快捷键是纯装饰，可及名由条目自己的文字承担；只为真正注册了的快捷键显示提示，写一个不存在的组合比不写更糟。
+- 浮层与页内列表（overlay 语境）的说明只占一行，放不下截断，不把列表撑出横向滚动；命令面板与页面级、导航语境的说明可以折行。
 - 说明与快捷键可以同时出现，此时说明占第 2 行、快捷键仍贴行尾；条目高度由说明行撑开，快捷键不额外增高。
 
 集合行高按语境取，不由组件自定：
@@ -706,6 +707,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 | 页面级导航 | SideNav | 最小行高取 `--xh-control-h-*`，与折叠窄栏的方形图标位、同档控件等高 |
 | 随文目录 | Anchor | 块向内距 `--xh-space-1`，贴近正文阅读节奏，不按控件高 |
 
+- 浮层与页内列表的条目不收缩（`flex-shrink: 0`，由配方给）：列表限高时由容器滚动，带说明的两行条目不会被压到单行高。
 - 新增集合组件从上表的语境里取一种，不另立行高；同一语境内 sm / md / lg 只随控件档变。
 - 组与组之间：浮层里的候选面板（Select、Combobox、Cascader）在后继分组顶上画一道所在面的面内分隔线（frosted 取 `--xh-material-frosted-separator`，floating 取 `--xh-material-solid-separator`），线下留 `--xh-space-1_5`；页内列表与命令面板（Listbox、Transfer、Command）不画线，后继分组只隔 `--xh-space-1_5`。菜单族不自动画线，要分段由作者放 `separator` 部件。三家的 `--xh-<c>-group-spacing` 都管这一段留白（画线的管线下那一截）。
 - 菜单族的 `separator` 由 Collection Item 配方画（连接层投影 `data-xh-collection-separator`）：与条目的面齐平——内容面的内衬已把面内缩 `--xh-space-1`，线不再另缩——上下各留 `--xh-space-0_5`，1px 细线取 pill，颜色取所在面的面内分隔，强制色下换 `CanvasText`。皮肤只把 `--xh-<c>-separator-*` 使用者槽桥到 `--xh-collection-separator-*`，不各写几何与颜色。

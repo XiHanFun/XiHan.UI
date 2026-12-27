@@ -496,6 +496,12 @@ ${columnTemplate()};
       opacity ${source.motion.duration} ${source.motion.easing};
   }
 
+  /* 浮层与页内列表的条目不收缩：列表在限高的 flex 容器里滚动，条目写了定高行就没有「不小于内容」的自动下限，
+     按缺省收缩会把带说明的两行条目压到单行高，两行文字叠在一起。放不下时由容器滚动 */
+  [data-xh-collection-item][data-xh-collection-context='overlay'] {
+    flex-shrink: 0;
+  }
+
 ${SIZES.map(size => `  [data-xh-collection-item][data-xh-collection-size='${size}'] {
 ${sizeVars(source, size)}
   }`).join('\n\n')}
@@ -541,6 +547,13 @@ ${columnTemplate({ check })};
     min-inline-size: 0;
     color: var(--xh-_collection-description-fg);
     font-size: var(--xh-collection-description-font-size, var(--xh-_collection-caption-size));
+  }
+
+  /* 浮层与页内列表的说明只占第 2 行这一行，放不下就截断：不裁切时长说明会把列表撑出横向滚动。
+     换不换行仍随各皮肤条目的 white-space，页面级与导航语境的说明照常折行 */
+  [data-xh-collection-item][data-xh-collection-context='overlay'] > [data-xh-collection-slot='description'] {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* 快捷键提示：与说明同档同色的次级文字，只是落位在行尾而不是第 2 行。
