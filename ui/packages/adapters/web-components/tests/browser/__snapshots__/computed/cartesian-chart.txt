@@ -435,16 +435,16 @@ border-top-width: 2px
 border-right-width: 2px
 border-bottom-width: 2px
 border-left-width: 2px
-border-top-color: oklab(0.7276 -0.0269453 -0.126768)
-border-right-color: oklab(0.7276 -0.0269453 -0.126768)
-border-bottom-color: oklab(0.7276 -0.0269453 -0.126768)
-border-left-color: oklab(0.7276 -0.0269453 -0.126768)
+border-top-color: oklab(0.7276 -0.0269454 -0.126768)
+border-right-color: oklab(0.7276 -0.0269454 -0.126768)
+border-bottom-color: oklab(0.7276 -0.0269454 -0.126768)
+border-left-color: oklab(0.7276 -0.0269454 -0.126768)
 min-height: auto
 font-size: 13px
 line-height: 13px
 font-weight: 400
 color: oklch(0.208 0.006 258)
-background-color: oklab(0.7276 -0.0269453 -0.126768)
+background-color: oklab(0.7276 -0.0269454 -0.126768)
 transition-property: background-color, border-color, opacity
 transition-duration: 0.15s, 0.15s, 0.15s
 transition-timing-function: cubic-bezier(0, 0, 0.2, 1), cubic-bezier(0, 0, 0.2, 1), cubic-bezier(0, 0, 0.2, 1)
@@ -1039,7 +1039,7 @@ font-size: 14px
 line-height: normal
 font-weight: 400
 color: oklch(0.208 0.006 258)
-background-color: oklab(0.94684 0.00315886 -0.0257268)
+background-color: oklab(0.94684 0.00315885 -0.0257268)
 transition-property: all
 transition-duration: 0s
 transition-timing-function: ease

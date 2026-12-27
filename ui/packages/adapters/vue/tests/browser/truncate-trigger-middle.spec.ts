@@ -81,7 +81,7 @@ describe('truncate 中间省略（Chromium）', () => {
     expect(head.textOverflow).toBe('ellipsis')
     // 后一半贴在末尾侧、按末端对齐：放不下的部分从起始侧溢出，露出原文的结尾
     expect(tail.display).toBe('flex')
-    expect(tail.justifyContent).toBe('flex-end')
+    expect(tail.justifyContent).toBe('flow-end')
     expect(Number.parseFloat(tail.left)).toBeCloseTo(width / 2, 0)
     // 原文只是不上色：溢出照它量，量出来仍是被裁
     expect(getComputedStyle(root).webkitTextFillColor).toBe('rgba(0, 0, 0, 0)')

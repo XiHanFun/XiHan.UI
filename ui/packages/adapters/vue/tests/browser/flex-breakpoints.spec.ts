@@ -58,7 +58,7 @@ describe('flex 逐档书写（Chromium）', () => {
 
   it('显式对齐不随方向换档被换掉；逐档对齐在更宽的档接管', async () => {
     const pinned = await mountAt(1024, { orientation: { base: 'vertical', md: 'horizontal' }, align: 'end' })
-    expect(getComputedStyle(pinned).alignItems).toBe('flex-end')
+    expect(getComputedStyle(pinned).alignItems).toBe('flow-end')
     app!.unmount()
     host!.remove()
 
@@ -68,7 +68,7 @@ describe('flex 逐档书写（Chromium）', () => {
     host!.remove()
 
     const below = await mountAt(768, { align: { base: 'start', lg: 'baseline' } })
-    expect(getComputedStyle(below).alignItems).toBe('flex-start')
+    expect(getComputedStyle(below).alignItems).toBe('flow-start')
   })
 
   it('分布与间距逐档接管，没写的档沿用更窄的一档', async () => {

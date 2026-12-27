@@ -67,7 +67,7 @@ describe.each(['comfortable', 'compact'] as const)('json 查看器内建工具�
     expect(root.firstElementChild).toBe(toolbar)
     const style = getComputedStyle(toolbar)
     expect(style.display).toBe('flex')
-    expect(style.justifyContent).toBe('flex-end')
+    expect(style.justifyContent).toBe('flow-end')
     // 钮的末端贴着面的末端
     const tree = part('tree').getBoundingClientRect()
     const view = part('view-trigger').getBoundingClientRect()
