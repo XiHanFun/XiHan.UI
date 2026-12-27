@@ -1,1 +1,0 @@
-import{t as e}from"./checkbox.DnagV5vs.js";import{n as t}from"./normalize-props.Bhcda6EG.js";var n=t();function r(){return n.jsx(e,{name:`updates`,defaultChecked:!0,children:`接收产品更新`})}export{r as default};

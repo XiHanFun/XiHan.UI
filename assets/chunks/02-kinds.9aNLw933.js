@@ -1,0 +1,1 @@
+import{t as e}from"./format-input.BoNm28cf.js";import{n as t}from"./normalize-props.BP8oKaJA.js";var n=t();function r(){return n.jsx(e,{kinds:[`number`,`percent`],defaultValue:{kind:`percent`,decimals:1},"aria-label":`占比格式`})}export{r as default};

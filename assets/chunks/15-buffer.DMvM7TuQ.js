@@ -1,0 +1,1 @@
+import{t as e}from"./progress.D243WYa7.js";import{n as t}from"./normalize-props.BP8oKaJA.js";var n=t();function r(){return n.jsx(e,{value:30,buffer:65,valueText:`已播放 30%`,"aria-label":`播放进度`,style:{width:`100%`}})}export{r as default};
