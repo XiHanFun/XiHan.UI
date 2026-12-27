@@ -288,6 +288,6 @@ jobs:
       # 性能预算与像素基线共用 Playwright Linux 镜像，但额外固定 2 CPU / 2 GiB、
       # 800×520@1x 与 4× CPU throttle；宿主 runner 的瞬时规格不直接成为判据。
       - name: Pull visual performance image
-        run: docker pull mcr.microsoft.com/playwright:v1.62.0-noble
+        run: docker pull mcr.microsoft.com/playwright:v1.66.1-noble
       - name: Visual performance budget (default vs reduced transparency)
         run: pnpm visual:performance

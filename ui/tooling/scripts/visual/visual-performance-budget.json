@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "profile": {
     "name": "chromium-linux-2cpu",
-    "playwrightImage": "mcr.microsoft.com/playwright:v1.62.0-noble",
+    "playwrightImage": "mcr.microsoft.com/playwright:v1.66.1-noble",
     "browser": "chromium",
     "viewport": {
       "width": 800,

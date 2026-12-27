@@ -3,7 +3,7 @@
   "type": "module",
   "version": "6.3.4",
   "private": true,
-  "packageManager": "pnpm@12.25.1",
+  "packageManager": "pnpm@12.31.0",
   "description": "XiHan.UI 文档站：框架无关的 Headless UI 组件库，同一套组件同时支持 Vue、React 和 Web Components。",
   "author": {
     "name": "XiHanFun"
@@ -48,15 +48,15 @@
     "@xihan-ui/vue": "link:../ui/packages/adapters/vue",
     "@xihan-ui/web-components": "link:../ui/packages/adapters/web-components",
     "@xihanfun/vitepress-theme": "^1.2.1",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
-    "vitepress": "2.0.0-alpha.20",
-    "vue": "^3.5.44"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vitepress": "2.0.0-alpha.21",
+    "vue": "^3.5.48"
   },
   "devDependencies": {
-    "@types/react": "19.2.0",
-    "@types/react-dom": "19.2.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@xihan-ui/eslint-config": "link:../ui/tooling/eslint-config",
-    "eslint": "10.7.0"
+    "eslint": "10.17.0"
   }
 }

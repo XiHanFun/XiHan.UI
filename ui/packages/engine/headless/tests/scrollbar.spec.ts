@@ -659,8 +659,13 @@ describe('容器上的标记', () => {
   it('挂上打 data-xh-scrollbar，拆走撤掉；交给原生滚动时不打', async () => {
     const r = rig({ revealMode: 'always' })
     await settle()
-    expect(r.scrollable.getAttribute('data-xh-scrollbar')).toBe('1')
+    const el = r.scrollable
+    expect(el.getAttribute('data-xh-scrollbar')).toBe('1')
+    r.stop()
+    rigs.pop()
+    expect(el.getAttribute('data-xh-scrollbar')).toBeNull()
 
+    // 同一窗口的实例共用一份指针查询，前一个拆走后换掉的 matchMedia 才会被读到
     const original = window.matchMedia
     window.matchMedia = ((query: string) => ({
       matches: query === '(pointer: coarse)',
@@ -681,11 +686,6 @@ describe('容器上的标记', () => {
     finally {
       window.matchMedia = original
     }
-
-    const el = r.scrollable
-    r.stop()
-    rigs.pop()
-    expect(el.getAttribute('data-xh-scrollbar')).toBeNull()
   })
 })
 

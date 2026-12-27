@@ -24,6 +24,10 @@ export default function xihanUi(options = {}, ...userConfigs) {
       rules: {
         // 库分发禁止 console（保留 warn/error）
         'no-console': ['warn', { allow: ['warn', 'error'] }],
+        // 换行由作者按语义断，不按长度统一重排
+        'antfu/reasonable-newline': 'off',
+        // 库里的 typeof 判断多半在探测运行环境有没有这项能力，缺能力不是参数类型错误
+        'unicorn/prefer-type-error': 'off',
       },
     },
     {

@@ -15,10 +15,10 @@ allowBuilds:
 # 依赖目录（单一版本事实源）。包内一律用 catalog: 引用，升级只改这里一处。
 # 版本基线截至 2026-07，与消费方 XiHan.BasicApp/frontend 已验证组合对齐。
 catalog:
-  '@antfu/eslint-config': ^9.5.1
-  '@arethetypeswrong/cli': ^0.18.5
+  '@antfu/eslint-config': ^10.0.0
+  '@arethetypeswrong/cli': ^0.18.6
   # —— 发布 / 门禁 ——
-  '@changesets/cli': ^3.1.0
+  '@changesets/cli': ^3.2.0
   # —— 提交规范 ——
   '@commitlint/cli': ^21.3.0
   '@commitlint/config-conventional': ^21.3.0
@@ -29,45 +29,41 @@ catalog:
   # size-limit 14 的 preset-small-lib 改用 rolldown，rolldown 不再打包 CSS（CSS 预算条目要内联 @import 才量得准），这里直接装 esbuild + file 两个插件
   '@size-limit/esbuild': ^14.3.0
   '@size-limit/file': ^14.3.0
-  '@types/node': ^26.6.11
+  '@types/node': ^26.6.12
   # —— 框架适配器 ——
-  vue: ^3.5.46
+  vue: ^3.5.48
   '@vue/test-utils': ^2.6.0
-  vue-tsc: ^3.3.14
+  vue-tsc: ^3.4.5
   # React 端只支持 19：inert 是真布尔属性、for 会透传、ref 是普通 prop，
   # 这三件直接决定三家适配器的 DOM 能不能逐字一样
   react: ^19.3.1
   react-dom: ^19.3.1
-  '@types/react': ^19.3.3
+  '@types/react': ^19.3.4
   '@types/react-dom': ^19.3.0
   '@testing-library/react': ^16.3.3
   # 只供 @xihan-ui/markdown 的一致率棘轮读官方用例（CC-BY-SA-4.0），不进任何包的运行时依赖
   commonmark-spec: 0.31.2
   # —— 构建 ——
-  tsdown: ~0.23.8
+  tsdown: ~0.23.13
   '@vitejs/plugin-vue': ^6.1.1
   # —— 质量 ——
-  eslint: ^10.16.0
-  oxlint: ^1.96.0
-  dependency-cruiser: ^18.9.0
+  eslint: ^10.17.0
+  oxlint: ^1.99.0
+  dependency-cruiser: ^18.9.1
   # —— 测试 ——
   vitest: ^5.1.2
   '@vitest/coverage-v8': ^5.1.2
-  jsdom: ^31.0.1
+  # 停在 31.2：jsdom 31.3 挪了内部文件，Vitest 5.1 读不到 Blob 的内容（vitest-dev/vitest#12288），Vitest 出修复版后放开
+  jsdom: ~31.2.0
   # —— 真实浏览器测试：无障碍与视觉时序断言只在 Chromium 里跑，jsdom 不参与 ——
   '@vitest/browser': ^5.1.2
   '@vitest/browser-playwright': ^5.1.2
-  playwright: ^1.62.0
+  playwright: ^1.66.1
   axe-core: ^4.14.1
   publint: ^0.3.25
   size-limit: ^14.3.0
-  stylelint: ^18.1.0
+  stylelint: ^18.3.0
   # —— 语言 / 运行时（锁 TS 6：TS 7 无公开编译器 API，vue-tsc 与 typescript-eslint 暂不支持）——
-  turbo: ^2.11.13
+  turbo: ^2.11.17
   typescript: ^6.0.3
-  vite: ^8.4.1
-
-minimumReleaseAgeExclude:
-  - rolldown-plugin-dts@0.30.3
-  - tsdown@0.23.8
-  - vite@8.4.1
+  vite: ^8.4.6

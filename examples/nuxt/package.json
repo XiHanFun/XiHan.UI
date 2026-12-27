@@ -2,7 +2,7 @@
   "name": "xihan-ui-example-nuxt",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@12.25.1",
+  "packageManager": "pnpm@12.31.0",
   "description": "XiHan.UI 的 Nuxt 示例：只装 @xihan-ui/vue/nuxt 模块，组件、皮肤与首帧主题都由模块接好。",
   "scripts": {
     "dev": "nuxt dev",
@@ -11,13 +11,13 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@xihan-ui/styles": "^5.2.0",
-    "@xihan-ui/vue": "^5.2.0",
-    "nuxt": "4.6.4",
-    "vue": "^3.5.44"
+    "@xihan-ui/styles": "^6.3.4",
+    "@xihan-ui/vue": "^6.3.4",
+    "nuxt": "4.7.1",
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.3.13"
+    "vue-tsc": "^3.4.5"
   }
 }
