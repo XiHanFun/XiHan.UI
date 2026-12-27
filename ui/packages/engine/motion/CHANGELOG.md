@@ -1,5 +1,9 @@
 # @xihan-ui/motion
 
+## 6.3.4
+
+No changes in this release.
+
 ## 6.3.3
 
 No changes in this release.

@@ -1,5 +1,15 @@
 # @xihan-ui/headless
 
+## 6.3.4
+
+### Patch Changes
+
+- @xihan-ui/core@6.3.4
+  - @xihan-ui/expression@6.3.4
+  - @xihan-ui/motion@6.3.4
+  - @xihan-ui/pointer@6.3.4
+  - @xihan-ui/viz@6.3.4
+
 ## 6.3.3
 
 ### Patch Changes

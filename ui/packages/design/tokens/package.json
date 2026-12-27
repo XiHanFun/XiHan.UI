@@ -1,7 +1,7 @@
 {
   "name": "@xihan-ui/tokens",
   "type": "module",
-  "version": "6.3.3",
+  "version": "6.3.4",
   "description": "XiHan.UI design tokens + theme runtime.",
   "author": {
     "name": "XiHanFun",
