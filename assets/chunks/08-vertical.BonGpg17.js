@@ -1,0 +1,1 @@
+import{$t as e,Et as t,ft as n,mt as r,st as i,zt as a}from"./framework.DWLs6qZv.js";import{Ca as o,Sa as s}from"./theme.DKdrP0Xi.js";var c=r({__name:`08-vertical`,setup(r){return(r,c)=>(t(),i(e(s),{orientation:`vertical`,label:`正在加载数据`},{default:a(()=>[n(e(o))]),_:1}))}});export{c as default};

@@ -1,1 +1,0 @@
-import{t as e}from"./react.CoA_Z5ci.js";var t=e(),n=t.createContext(void 0),r=n;function i(){return t.useContext(n)}export{i as n,r as t};

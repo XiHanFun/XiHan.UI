@@ -1,0 +1,1 @@
+import{t}from"./react.BtYpAJzN.js";var e=t();function n(t){let n=e.useRef(t);return n.current=t,n}export{n as t};

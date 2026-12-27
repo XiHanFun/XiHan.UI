@@ -1,1 +1,0 @@
-import{T as e}from"./theme.bdWM3hbt.js";import{t}from"./icon.W5AdDOVE.js";import{t as n}from"./toggle.BW77fG-X.js";import{n as r}from"./normalize-props.BHEkIiNW.js";var i=r();function a(){return i.jsxs(n,{children:[i.jsx(t,{icon:e}),`点赞`]})}export{a as default};

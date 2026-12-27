@@ -1,0 +1,1 @@
+import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{df as i}from"./theme.DKdrP0Xi.js";var a=n({__name:`23-virtualized`,setup(n){let a=Array.from({length:1e4},(e,t)=>({value:`option-${t+1}`,label:`选项 ${t+1}`}));return(n,o)=>(t(),r(e(i),{collection:e(a),virtual:``,label:`长列表`,placeholder:`请选择`},null,8,[`collection`]))}});export{a as default};

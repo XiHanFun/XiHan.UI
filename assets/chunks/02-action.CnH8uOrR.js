@@ -1,0 +1,1 @@
+import{t}from"./button.WdKyH6VB.js";import{n}from"./input-group.B_0SrrVe.js";import{i,n as r,s}from"./text-field.DY0MepVp.js";import{n as a}from"./normalize-props.tQ8GPQK6.js";var o=a();function e(){return o.jsxs(n,{children:[o.jsx(s,{placeholder:`搜索文档`,children:o.jsx(r,{children:o.jsx(i,{"aria-label":`搜索文档`})})}),o.jsx(t,{variant:`solid`,children:`搜索`})]})}export{e as default};

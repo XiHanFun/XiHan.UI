@@ -1,0 +1,1 @@
+import{t}from"./react.BtYpAJzN.js";var e=t();function n(t){let n=e.useRef(!1);return e.useCallback(()=>{n.current||(n.current=!0,queueMicrotask(()=>{n.current=!1,t.getStatus()===`Started`&&t.send({type:`ITEMS.SYNC`})}))},[t])}export{n as t};

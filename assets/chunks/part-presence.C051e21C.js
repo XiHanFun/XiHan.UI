@@ -1,0 +1,1 @@
+import{t}from"./react.BtYpAJzN.js";import{t as e}from"./layout-effect.BTxm1HmH.js";var n=t();function r(){let[t,e]=n.useState(0),r=n.useCallback(()=>(e(t=>t+1),()=>e(t=>t-1)),[]);return{present:t>0,register:r}}function i(t){e(()=>t(),[t])}export{i as n,r as t};

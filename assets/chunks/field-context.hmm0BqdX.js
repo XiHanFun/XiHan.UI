@@ -1,0 +1,1 @@
+import{t}from"./react.BtYpAJzN.js";var e=t(),n=e.createContext(void 0),r=n;function i(){return e.useContext(n)}export{i as n,r as t};

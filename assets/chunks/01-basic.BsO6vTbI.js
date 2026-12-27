@@ -1,0 +1,1 @@
+import{t}from"./switch.azQ5Jgt1.js";import{n}from"./normalize-props.tQ8GPQK6.js";var e=n();function r(){return e.jsxs(e.Fragment,{children:[e.jsx(t,{}),e.jsx(t,{defaultChecked:!0})]})}export{r as default};

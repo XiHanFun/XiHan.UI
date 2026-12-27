@@ -1,0 +1,1 @@
+import{o as e}from"./radio-group.DiaAEkTo.js";import{n}from"./normalize-props.tQ8GPQK6.js";var t=n(),r=[{value:`free`,label:`免费版`},{value:`standard`,label:`标准版`},{value:`pro`,label:`专业版`}];function i(){return t.jsx(e,{collection:r,defaultValue:`standard`,label:`套餐`,name:`plan`})}export{i as default};

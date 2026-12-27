@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`combobox-custom-value`),t=e.querySelector(`[data-xh-part="content"]`),n=[...t.children];e.addEventListener(`input-value-change`,e=>{let r=e.detail.inputValue.trim().toLowerCase();t.replaceChildren(...n.filter(e=>e.querySelector(`[data-xh-part="item-text"]`).textContent.toLowerCase().includes(r)))})}export{e as default};

@@ -1,0 +1,1 @@
+import{t}from"./react.BtYpAJzN.js";var e=t();function n(t,e){return typeof t==`function`?t(e):t}function r(t){return e.Children.toArray(t).some(t=>typeof t!=`string`||t.trim()!==``)}function i(t){return r(t)&&e.Children.toArray(t).every(t=>typeof t==`string`||typeof t==`number`)}export{i as n,r,n as t};

@@ -1,0 +1,1 @@
+import{t}from"./react.BtYpAJzN.js";var e=t(),n=typeof window>`u`?e.useEffect:e.useLayoutEffect;export{n as t};

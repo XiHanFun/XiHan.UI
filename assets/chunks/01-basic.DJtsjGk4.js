@@ -1,0 +1,1 @@
+import{i,o,r,s as e}from"./alert.DsOITyo_.js";import{n}from"./normalize-props.tQ8GPQK6.js";var a=n();function t(){return a.jsx(`div`,{style:{width:`100%`,display:`grid`,gap:`12px`},children:a.jsx(o,{children:a.jsxs(r,{children:[a.jsx(e,{children:`部署已排队`}),a.jsx(i,{children:`构建完成后会自动发布。`})]})})})}export{t as default};

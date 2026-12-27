@@ -1,1 +1,0 @@
-import{t as e}from"./react.CoA_Z5ci.js";var t=e();function n(e){let n=t.useRef(!1);return t.useCallback(()=>{n.current||(n.current=!0,queueMicrotask(()=>{n.current=!1,e.getStatus()===`Started`&&e.send({type:`ITEMS.SYNC`})}))},[e])}export{n as t};

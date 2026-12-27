@@ -1,0 +1,1 @@
+import{t}from"./react.BtYpAJzN.js";var e=t(),n=e.createContext(void 0),r=n;function i(){return e.useContext(n)}function a(){let t=e.useContext(n);if(!t)throw Error(`[xh] XhField 的部件要放在 XhFieldRoot 里`);return t}export{a as n,i as r,r as t};

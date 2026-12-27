@@ -1,0 +1,1 @@
+import{i}from"./breadcrumb.CgOHJdar.js";import{n}from"./normalize-props.tQ8GPQK6.js";var t=n(),r=[{value:`home`,label:`首页`,href:`#/`},{value:`components`,label:`组件`,href:`#/components`},{value:`navigation`,label:`导航`,href:`#/components#navigation`},{value:`breadcrumb`,label:`面包屑`,current:!0}];function e(){return t.jsx(i,{collection:r})}export{e as default};

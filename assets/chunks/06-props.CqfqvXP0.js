@@ -1,0 +1,1 @@
+import{t}from"./button.WdKyH6VB.js";import{i}from"./empty-state.B-bu_0tr.js";import{n}from"./normalize-props.tQ8GPQK6.js";var r=n();function e(){return r.jsx(i,{title:`还没有任何工单`,description:`新建一条工单，或者换个筛选条件再看看。`,indicator:`∅`,action:r.jsx(t,{variant:`solid`,children:`新建工单`}),style:{inlineSize:`100%`}})}export{e as default};

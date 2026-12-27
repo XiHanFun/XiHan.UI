@@ -1,0 +1,1 @@
+import{t}from"./bar-code.DYG3vKJj.js";import{n}from"./normalize-props.tQ8GPQK6.js";var e=n();function r(){return e.jsx(t,{value:`XH-2026-0915`})}export{r as default};

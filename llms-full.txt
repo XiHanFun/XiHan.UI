@@ -22580,7 +22580,7 @@ pnpm visual:baseline --all            # 在容器里跑 Vue 的全部浏览器�
 pnpm visual:baseline --spec <路径>    # 只跑一份用例，路径相对 packages/adapters/vue
 ```
 
-这几条都在 `mcr.microsoft.com/playwright:v1.62.0-noble` 中运行，与 CI 使用同一套渲染栈。首次运行前先 `docker pull` 该镜像；镜像版本必须与 `pnpm-workspace.yaml` 中 `playwright` 的版本一致，浏览器二进制才配套。`--all` 也是在 Windows / macOS 上按 CI 的渲染栈复现悬停、触屏类随机红的办法。
+这几条都在 `mcr.microsoft.com/playwright:v1.66.1-noble` 中运行，与 CI 使用同一套渲染栈。首次运行前先 `docker pull` 该镜像；镜像版本必须与 `pnpm-workspace.yaml` 中 `playwright` 的版本一致，浏览器二进制才配套。`--all` 也是在 Windows / macOS 上按 CI 的渲染栈复现悬停、触屏类随机红的办法。
 
 运行器把仓库同步到容器内的工作副本再安装依赖，不使用宿主的 `node_modules`：宿主安装的是 win32-x64 原生二进制，容器内无法运行，而在容器内安装会覆盖宿主的副本。pnpm store 与工作副本都落在一个命名卷上，重复运行不重复安装。
 
@@ -22617,7 +22617,7 @@ pnpm visual:baseline --spec <路径>    # 只跑一份用例，路径相对 pack
 `visual-baseline.spec.ts` 的 Dialog `variant="blur"` 夹具与 800×520 视口，在对话框后方逐帧移动固定渐变背景，
 让 `backdrop-filter` 参与真实合成。默认透明与 `data-transparency="reduce"` 交替采样，避免先后顺序把机器热态集中到某一档。
 
-设备档固定为 `mcr.microsoft.com/playwright:v1.62.0-noble`、Chromium、800×520@1x、2 CPU、2 GiB，
+设备档固定为 `mcr.microsoft.com/playwright:v1.66.1-noble`、Chromium、800×520@1x、2 CPU、2 GiB，
 并通过 CDP 对渲染进程施加 4× CPU throttle。每档先预热 30 帧，再采 120 帧，重复三轮。预算真源是
 `tooling/scripts/visual/visual-performance-budget.json`；容器镜像版本继续与 `pnpm-workspace.yaml` 的 Playwright catalog 对齐。
 
