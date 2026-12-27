@@ -30,7 +30,7 @@ import performanceBudget from './visual/visual-performance-budget.json' with { t
 const SCOPE = '只跑 Vue 适配器的截图用例；Web Components 与 React 不在其列：整库只有 Vue 这一份基线图'
 
 const IMAGE = 'mcr.microsoft.com/playwright:v1.66.1-noble'
-// 卷里同时放 pnpm store、corepack 缓存与容器自己的工作副本，重复运行不重装依赖。
+// 卷里同时放 pnpm store 与容器自己的工作副本，重复运行不重装依赖。
 const VOLUME = 'xihan-ui-visual-baseline'
 const DEFAULT_SPEC = 'tests/browser/visual-baseline.spec.ts'
 const DEFAULT_PERFORMANCE_SPEC = 'tests/browser/visual-performance.spec.ts'

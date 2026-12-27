@@ -3,7 +3,7 @@
 #
 # 挂载约定（宿主侧路径由 visual-baseline.mjs 决定）：
 #   /host   宿主仓库，只读。容器一个字节都不往里写。
-#   /cache  命名卷。pnpm store、corepack 缓存与容器自己的工作副本都放这里，跨次运行保留。
+#   /cache  命名卷。pnpm store 与容器自己的工作副本都放这里，跨次运行保留。
 #   /out    基线目录，只在更新模式挂上来。
 #   /diff   差异图落点，比对失败时把 actual / diff 拷出去。
 #
@@ -14,7 +14,6 @@ set -Eeuo pipefail
 
 WORK=/cache/work
 export PNPM_HOME=/cache/pnpm-home
-export COREPACK_HOME=/cache/corepack
 export PATH="$PNPM_HOME:$PATH"
 
 STEP=启动
@@ -76,7 +75,7 @@ case "${MATCHED}" in
 esac
 
 step 同步源码
-mkdir -p "$WORK" /cache/pnpm-store "$PNPM_HOME" "$COREPACK_HOME"
+mkdir -p "$WORK" /cache/pnpm-store "$PNPM_HOME"
 # node_modules 与 dist 排除在同步之外：容器要保留自己那一份 Linux 产物，
 # 也不能让宿主的 win32 二进制被搬进来。.git 与 .turbo 同理，跑用例用不上。
 rsync -a --delete \
@@ -89,7 +88,8 @@ rsync -a --delete \
 
 step 装依赖
 cd "$WORK"
-corepack enable pnpm
+# 镜像里的 Node 不带 corepack：按 package.json 的 packageManager 装同一版 pnpm
+npm install --global --silent "$(node -p "require('./package.json').packageManager.split('+')[0]")"
 INSTALL_STARTED=$(date +%s)
 # store 落在命名卷上，重复运行不再重新下载；与 $WORK 同卷，装包走硬链而不是复制。
 pnpm install --frozen-lockfile --store-dir /cache/pnpm-store
