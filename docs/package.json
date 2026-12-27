@@ -1,7 +1,7 @@
 {
   "name": "xihan-ui-docs",
   "type": "module",
-  "version": "6.3.3",
+  "version": "6.3.4",
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "description": "XiHan.UI 文档站：框架无关的 Headless UI 组件库，同一套组件同时支持 Vue、React 和 Web Components。",
