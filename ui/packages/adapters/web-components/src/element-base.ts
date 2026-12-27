@@ -502,9 +502,6 @@ export abstract class XhElement extends XhReactiveElement {
     reportStackingTrap(positioner, scope, this.instanceId)
   }
 
-  /** 标记 wire() 正在写属性。 */
-  private wiring = false
-
   /**
    * 作者在运行期改动 Light DOM 后重新接线，两类改动都要接住：增删角色节点（漏掉会留下没有
    * data-scope/data-part 与处理器的"死条目"）；原地改写节点上的声明（列表换数据复用节点时就是这形状，
@@ -515,9 +512,6 @@ export abstract class XhElement extends XhReactiveElement {
     if (this.partObserver)
       return
     this.partObserver = new MutationObserver((records) => {
-      // 本元素正在接线（自己写节点引起的变动）：忽略，免得自己触发自己
-      if (this.wiring)
-        return
       // 变动涉及本宿主的角色节点、被认领的节点，或新收到写了 slot 的子节点：排一轮更新
       const hit = records.some(r => ((touchesParts(r) || rewritesDeclaration(r)) && (this.ownsSubtree(r.target) || this.claimsMoved(r))) || this.addsSlotContent(r))
       if (hit)
@@ -618,9 +612,7 @@ export abstract class XhElement extends XhReactiveElement {
       return
     const ctor = this.constructor as typeof XhElement
     const contract = ctor.partContract
-    // 观察器与生成结构、wire() 写的是同一批节点，不圈出本区间会自己触发自己；观察器回调是微任务，故圈到微任务排空为止。
-    this.wiring = true
-    // 圈住本区间：期间自己写节点引起的观察器回调一律忽略
+    // 观察器与生成结构、wire() 写的是同一批节点，不把自己写的记录去掉会自己触发自己
     try {
       // 排在部件发现之前：生成的节点这一轮就能被发现、接线，必备部件的校验也认得出它们
       const structure = ctor.structure
@@ -634,9 +626,9 @@ export abstract class XhElement extends XhReactiveElement {
       this.wire()
     }
     finally {
-      queueMicrotask(() => {
-        this.wiring = false
-      })
+      // 自己写出来的记录当场取走，不留到观察器回调里再判：回调是微任务，等在 updateComplete 上的外部代码可能先一步增删节点，
+      // 与这批并在一起就分不出来，外部加的节点会一直不接线。更新之前积下的外部改动这一轮已经读到，一并取走不会漏
+      this.partObserver?.takeRecords()
     }
     // 排在 wire() 之后：data-state 得先落进 DOM，才认得出浮层这一帧是不是展开的
     this.checkStackingTrap(contract?.anatomy.name)
