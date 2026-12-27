@@ -1,1 +1,0 @@
-import{uj as e}from"./theme.B-qS1tFw.js";import{r as t}from"./config.Qb8EzbyW.js";import{i as n,n as r,t as i}from"./normalize-props.BP8oKaJA.js";var a=r();function o({value:r,size:o,label:s,...c}){let l=t(`color-swatch`,{value:r,size:o,label:s}),u=e(l,i);return a.jsx(`span`,{...n(u.getRootProps(),c)})}export{o as t};

@@ -1,1 +1,0 @@
-import{o as e}from"./radio-group.DXRh3YTN.js";import{n as t}from"./normalize-props.BP8oKaJA.js";var n=t(),r=[{value:`sm`,label:`小`},{value:`md`,label:`中`},{value:`lg`,label:`大`}];function i(){return n.jsx(e,{collection:r,defaultValue:`md`,label:`尺寸`,orientation:`horizontal`})}export{i as default};
