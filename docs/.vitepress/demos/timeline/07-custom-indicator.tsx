@@ -1,5 +1,5 @@
-// 自定义圆点 | 圆点是个容器，里面可以放图标；放图标时在根上把 --xh-timeline-indicator-size 调大一档，整列一样大，连线才对得齐
-import type { CSSProperties, ReactNode } from "react";
+// 自定义圆点 | 圆点里放了图标就直接显示图标，不垫圆底；颜色随这一条的语气，大小随 size 换档
+import type { ReactNode } from "react";
 import { PackageIcon, ReceiptIcon, TruckIcon } from "@xihan-ui/icons";
 import {
   XhIcon,
@@ -19,16 +19,9 @@ const events = [
   { tone: "info", icon: TruckIcon, time: "09-27 08:15", title: "运输中", description: "预计明天送达" },
 ] as const;
 
-// 自定义属性不在 CSSProperties 的键里，整份样式按它断言
-const rootStyle = {
-  "maxInlineSize": "360px",
-  "--xh-timeline-indicator-size": "var(--xh-space-6)",
-  "--xh-icon-size": "var(--xh-glyph-size-sm)",
-} as CSSProperties;
-
 export default function Demo(): ReactNode {
   return (
-    <XhTimelineRoot style={rootStyle}>
+    <XhTimelineRoot style={{ maxInlineSize: "360px" }}>
       {events.map(e => (
         <XhTimelineItem key={e.title} tone={e.tone}>
           <XhTimelineIndicator><XhIcon icon={e.icon} /></XhTimelineIndicator>

@@ -23,6 +23,7 @@
 ## 特性
 
 - 逐条可以有自己的语气（成功 / 失败 / 进行中）。
+- 圆点里放图标或加载环就直接显示它本身，颜色随语气、大小随 `size`；同一条线里可以与普通圆点混用，轴线仍对齐。要落在圆底上时，在根上给 `--xh-timeline-indicator-bg`、`--xh-timeline-indicator-fg` 与 `--xh-timeline-indicator-size`。
 - `label` 列与内容对置：逐条交替排布时坐标不随内容左右跳动。
 
 ## 组合

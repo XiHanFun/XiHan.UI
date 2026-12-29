@@ -35,7 +35,7 @@ const ITEM_SELECTOR = '[data-xh-part="item"]'
  * @csspart root - role=list 的容器，承载 data-orientation / data-placement / data-size
  * @csspart item - role=listitem 的单条事件；作者在此写 tone（该条的语气色）
  * @csspart label - 与内容对置的一列，放置该条的坐标（日期、版本号）
- * @csspart indicator - 事件时刻的圆点，对读屏隐藏，颜色随所属条目的 tone
+ * @csspart indicator - 事件时刻的圆点，放了图标就直接显示图标；对读屏隐藏，颜色随所属条目的 tone
  * @csspart connector - 圆点之间的连线，对读屏隐藏；长度与首尾裁切归皮肤
  * @csspart content - 该条的文字容器
  * @csspart title - 事件标题

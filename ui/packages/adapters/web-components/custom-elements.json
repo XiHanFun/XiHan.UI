@@ -75450,7 +75450,7 @@
               "name": "label"
             },
             {
-              "description": "事件时刻的圆点，对读屏隐藏，颜色随所属条目的 tone",
+              "description": "事件时刻的圆点，放了图标就直接显示图标；对读屏隐藏，颜色随所属条目的 tone",
               "name": "indicator"
             },
             {
@@ -75636,6 +75636,9 @@
             },
             {
               "name": "--xh-timeline-gutter"
+            },
+            {
+              "name": "--xh-timeline-icon-size"
             },
             {
               "name": "--xh-timeline-indicator-bg"

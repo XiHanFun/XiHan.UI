@@ -1,4 +1,4 @@
-<!-- 待定项 | 还在等的那一步写在末尾：圆点换成转圈、去掉底色，文字说明在等什么；办成后换成普通条目 -->
+<!-- 待定项 | 还在等的那一步写在末尾：圆点换成转圈，文字说明在等什么；办成后换成普通条目 -->
 <script setup lang="ts">
 import {
   XhSpinner,
@@ -31,7 +31,7 @@ const events = [
     </XhTimelineItem>
     <!-- 待定的一步：没有时刻，只说在等什么 -->
     <XhTimelineItem>
-      <XhTimelineIndicator style="--xh-timeline-indicator-bg: transparent">
+      <XhTimelineIndicator>
         <XhSpinner size="sm" label="等待财务审批" />
       </XhTimelineIndicator>
       <XhTimelineContent>

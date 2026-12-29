@@ -86332,6 +86332,37 @@
       "description": "timeline 的 item 部件 column-gap 覆盖槽。"
     },
     {
+      "name": "--xh-timeline-icon-size",
+      "component": "timeline",
+      "part": [
+        "connector",
+        "indicator",
+        "item",
+        "root"
+      ],
+      "property": [
+        "--xh-icon-size",
+        "block-size",
+        "inline-size",
+        "margin-block",
+        "margin-block-end",
+        "margin-block-start",
+        "margin-inline"
+      ],
+      "state": [
+        "@media (min-width: 768px)",
+        "has(> *)",
+        "has(> [data-scope='timeline'][data-part='item'] > [data-scope='timeline'][data-part='indicator'] > *)",
+        "has(> [data-scope='timeline'][data-part='label'])",
+        "orientation=horizontal"
+      ],
+      "defaultToken": [
+        "--xh-_timeline-icon-size"
+      ],
+      "visibility": "public",
+      "description": "timeline 的 connector、indicator、item、root 部件 --xh-icon-size、block-size、inline-size、margin-block、margin-block-end、margin-block-start、margin-inline 覆盖槽。"
+    },
+    {
       "name": "--xh-timeline-indicator-bg",
       "component": "timeline",
       "part": [
@@ -86341,10 +86372,12 @@
         "background"
       ],
       "state": [
-        "default"
+        "default",
+        "has(> *)"
       ],
       "defaultToken": [
-        "--xh-_tone-soft"
+        "--xh-_tone-soft",
+        "transparent"
       ],
       "visibility": "public",
       "description": "timeline 的 indicator 部件 background 覆盖槽。"
@@ -86359,10 +86392,12 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "has(> *)"
       ],
       "defaultToken": [
-        "--xh-_tone-on"
+        "--xh-_tone-on",
+        "--xh-_tone-soft"
       ],
       "visibility": "public",
       "description": "timeline 的 indicator 部件 color 覆盖槽。"
@@ -86407,22 +86442,33 @@
       "name": "--xh-timeline-indicator-size",
       "component": "timeline",
       "part": [
+        "connector",
         "indicator",
-        "item"
+        "item",
+        "root"
       ],
       "property": [
         "block-size",
         "inline-size",
-        "margin-block-start"
+        "margin-block",
+        "margin-block-end",
+        "margin-block-start",
+        "margin-inline"
       ],
       "state": [
-        "default"
+        "@media (min-width: 768px)",
+        "default",
+        "has(> *)",
+        "has(> [data-scope='timeline'][data-part='item'] > [data-scope='timeline'][data-part='indicator'] > *)",
+        "has(> [data-scope='timeline'][data-part='label'])",
+        "orientation=horizontal"
       ],
       "defaultToken": [
-        "--xh-_timeline-dot-size"
+        "--xh-_timeline-dot-size",
+        "--xh-timeline-icon-size"
       ],
       "visibility": "public",
-      "description": "timeline 的 indicator、item 部件 block-size、inline-size、margin-block-start 覆盖槽。"
+      "description": "timeline 的 connector、indicator、item、root 部件 block-size、inline-size、margin-block、margin-block-end、margin-block-start、margin-inline 覆盖槽。"
     },
     {
       "name": "--xh-timeline-item-gap",
@@ -86541,6 +86587,7 @@
       "name": "--xh-timeline-title-font-size",
       "component": "timeline",
       "part": [
+        "connector",
         "indicator",
         "item",
         "label",
@@ -86550,6 +86597,7 @@
       "property": [
         "font-size",
         "line-height",
+        "margin-block-end",
         "margin-block-start"
       ],
       "state": [
@@ -86559,7 +86607,7 @@
         "--xh-_timeline-title-font-size"
       ],
       "visibility": "public",
-      "description": "timeline 的 indicator、item、label、root、title 部件 font-size、line-height、margin-block-start 覆盖槽。"
+      "description": "timeline 的 connector、indicator、item、label、root、title 部件 font-size、line-height、margin-block-end、margin-block-start 覆盖槽。"
     },
     {
       "name": "--xh-timeline-title-font-weight",

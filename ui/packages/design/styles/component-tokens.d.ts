@@ -4307,6 +4307,7 @@ export type ComponentTokenName
     | '--xh-timeline-description-font-size'
     | '--xh-timeline-fg'
     | '--xh-timeline-gutter'
+    | '--xh-timeline-icon-size'
     | '--xh-timeline-indicator-bg'
     | '--xh-timeline-indicator-fg'
     | '--xh-timeline-indicator-font-size'

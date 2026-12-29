@@ -14,6 +14,10 @@
        换档不必给每个部件各写一条选择器 */
     /* 圆点只标位置，6px 实心；圆点到内容 16px；条目之间 32px，事件一条条分得开 */
     --xh-_timeline-dot-size: var(--xh-space-1_5);
+    /* 圆点里放了图标时图标就是标记本身，走控件内图标那把尺 */
+    --xh-_timeline-icon-size: var(--xh-glyph-size-md);
+    /* 标记那一列留多宽：整条线都是圆点时就是圆点的直径 */
+    --xh-_timeline-track-size: var(--xh-timeline-indicator-size, var(--xh-_timeline-dot-size));
     --xh-_timeline-gutter: var(--xh-space-4);
     --xh-_timeline-item-gap: var(--xh-space-8);
     --xh-_timeline-title-font-size: var(--xh-control-font-md);
@@ -32,6 +36,12 @@
     list-style: none;
   }
 
+  /* 有一条的圆点里放了图标，整列就按图标留宽：夹在中间的圆点居中，连线与文字起点上下对得齐。
+     逐层写直接子级，条目里再嵌一条时间线时里外各算各的 */
+  [data-scope='timeline'][data-part='root']:has(> [data-scope='timeline'][data-part='item'] > [data-scope='timeline'][data-part='indicator'] > *) {
+    --xh-_timeline-track-size: var(--xh-timeline-indicator-size, var(--xh-timeline-icon-size, var(--xh-_timeline-icon-size)));
+  }
+
   [data-scope='timeline'][data-part='root'][data-orientation='vertical'] {
     flex-direction: column;
   }
@@ -47,6 +57,7 @@
   /* 缺省档写在上面的基础规则里。圆点直径不在控件高度那把尺上，三档走空间尺相邻的三格 */
   [data-scope='timeline'][data-part='root'][data-size='sm'] {
     --xh-_timeline-dot-size: var(--xh-space-1);
+    --xh-_timeline-icon-size: var(--xh-glyph-size-sm);
     --xh-_timeline-gutter: var(--xh-space-3);
     --xh-_timeline-item-gap: var(--xh-space-6);
     --xh-_timeline-title-font-size: var(--xh-control-font-sm);
@@ -55,6 +66,7 @@
 
   [data-scope='timeline'][data-part='root'][data-size='lg'] {
     --xh-_timeline-dot-size: var(--xh-space-2);
+    --xh-_timeline-icon-size: var(--xh-glyph-size-lg);
     --xh-_timeline-gutter: var(--xh-space-5);
     --xh-_timeline-item-gap: calc(var(--xh-space-8) + var(--xh-space-2));
     --xh-_timeline-title-font-size: var(--xh-control-font-lg);
@@ -83,12 +95,14 @@
 
   /* —— 圆点 —— */
   [data-scope='timeline'][data-part='indicator'] {
+    --xh-_timeline-mark-size: var(--xh-timeline-indicator-size, var(--xh-_timeline-dot-size));
+
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    inline-size: var(--xh-timeline-indicator-size, var(--xh-_timeline-dot-size));
-    block-size: var(--xh-timeline-indicator-size, var(--xh-_timeline-dot-size));
+    inline-size: var(--xh-_timeline-mark-size);
+    block-size: var(--xh-_timeline-mark-size);
     border-radius: var(--xh-timeline-indicator-radius, var(--xh-shape-circle));
     /* 使用者令牌排在语气之前；两者都没有时退回品牌色的实心点 */
     background: var(--xh-timeline-indicator-bg, var(--xh-_tone-soft, var(--xh-fg-brand)));
@@ -102,13 +116,23 @@
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
+  /* 里面放了图标或加载环：它自己就是标记，不垫圆底，颜色取圆点那一支语气色。
+     要落在圆底上时由使用者给底色、前景与直径三个槽；直接写的文字（序号）不算元素，仍落在圆底上 */
+  [data-scope='timeline'][data-part='indicator']:has(> *) {
+    --xh-_timeline-mark-size: var(--xh-timeline-indicator-size, var(--xh-timeline-icon-size, var(--xh-_timeline-icon-size)));
+    --xh-icon-size: var(--xh-timeline-icon-size, var(--xh-_timeline-icon-size));
+
+    background: var(--xh-timeline-indicator-bg, transparent);
+    color: var(--xh-timeline-indicator-fg, var(--xh-_tone-soft, var(--xh-fg-brand)));
+  }
+
   [data-scope='timeline'][data-part='item'] [data-scope='timeline'][data-part='indicator'] {
     grid-column: 1;
     grid-row: 1;
     /* 行高减去直径的一半：calc 里的除法要写成乘 0.5，除号在这儿是无效语法 */
-    margin-block-start: calc(
-      (var(--xh-_timeline-line-h) - var(--xh-timeline-indicator-size, var(--xh-_timeline-dot-size))) * 0.5
-    );
+    margin-block-start: calc((var(--xh-_timeline-line-h) - var(--xh-_timeline-mark-size)) * 0.5);
+    /* 比标记列窄的那些居中；单独给某一条调大直径时不收成负边距 */
+    margin-inline: max(0px, calc((var(--xh-_timeline-track-size) - var(--xh-_timeline-mark-size)) * 0.5));
   }
 
   /* —— 连线 —— */
@@ -126,6 +150,9 @@
     inline-size: var(--xh-timeline-connector-thickness, var(--xh-stroke-thin));
     min-block-size: var(--xh-timeline-connector-min-length, var(--xh-space-4));
     margin-block-start: var(--xh-space-1);
+    /* 下一条的标记上方本来就空着半行减半个直径，图标大、空得少，不足起点那一端的留白时补齐；
+       圆点小，空得够，补出来是 0 */
+    margin-block-end: max(0px, calc(var(--xh-space-1) - (var(--xh-_timeline-line-h) - var(--xh-_timeline-track-size)) * 0.5));
   }
 
   /* 末条后面没有下一件事，那截线不该占地方；作者不写它也一样，写了就替他收掉 */
@@ -278,8 +305,9 @@
     [data-scope='timeline'][data-part='item'][data-orientation='horizontal']:has(> [data-scope='timeline'][data-part='label']) > [data-scope='timeline'][data-part='indicator'] {
       grid-column: 1;
       grid-row: 1;
-      /* 圆点与内容不再上下对位，窄档那半行的下移收掉 */
-      margin-block-start: 0;
+      /* 圆点与内容不再上下对位，窄档那半行的下移收掉；与图标混用时改为在这一行里上下居中，
+         各条的线才落在同一高度 */
+      margin-block: max(0px, calc((var(--xh-_timeline-track-size) - var(--xh-_timeline-mark-size)) * 0.5));
     }
 
     /* 线转成横的一条，与圆点同一行；窄档那几条竖着走的取值一并收掉 */
@@ -293,7 +321,7 @@
       min-inline-size: var(--xh-timeline-connector-min-length, var(--xh-space-4));
       block-size: var(--xh-timeline-connector-thickness, var(--xh-stroke-thin));
       min-block-size: 0;
-      margin-block-start: 0;
+      margin-block: 0;
       margin-inline: var(--xh-space-1_5) var(--xh-space-1);
     }
 
@@ -386,18 +414,19 @@
     line-height: var(--xh-leading-normal);
   }
 
-  /*
-   * 打印：底色被丢掉，圆点与连线整个是底色画出来的，纸上这条轴的骨架就此不见，
-   * 只剩几段没有次序的文字。两处都改由描边承载：圆点成一个空心圈，
-   * 连线的两条边合起来就是那条线（线本身只有一个描边厚，两边各画一半正好填满）。
-   */
   /* 强制色：圆点与连线都是底色画的，系统会把底色换成 Canvas，整条轴就此消失。
-     两处退出强制换色、直接写系统色；圆点里的序号字取 Canvas 压在 CanvasText 上 */
+     两处退出强制换色、直接写系统色；圆点里的序号字取 Canvas 压在 CanvasText 上。
+     直接显示的图标没有底，自己取 CanvasText */
   @media (forced-colors: active) {
     [data-scope='timeline'][data-part='indicator'] {
       forced-color-adjust: none;
       background: CanvasText;
       color: Canvas;
+    }
+
+    [data-scope='timeline'][data-part='indicator']:has(> *) {
+      background: Canvas;
+      color: CanvasText;
     }
 
     [data-scope='timeline'][data-part='connector'] {
@@ -406,8 +435,14 @@
     }
   }
 
+  /*
+   * 打印：底色被丢掉，圆点与连线整个是底色画出来的，纸上这条轴的骨架就此不见，
+   * 只剩几段没有次序的文字。两处都改由描边承载：圆点成一个空心圈，
+   * 连线的两条边合起来就是那条线（线本身只有一个描边厚，两边各画一半正好填满）。
+   * 直接显示的图标本身就是描边画的，照常印出来，不再套一圈。
+   */
   @media print {
-    [data-scope='timeline'][data-part='indicator'] {
+    [data-scope='timeline'][data-part='indicator']:not(:has(> *)) {
       border: var(--xh-stroke-thick) solid currentColor;
     }
 

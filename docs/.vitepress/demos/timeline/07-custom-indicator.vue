@@ -1,4 +1,4 @@
-<!-- 自定义圆点 | 圆点是个容器，里面可以放图标；放图标时在根上把 --xh-timeline-indicator-size 调大一档，整列一样大，连线才对得齐 -->
+<!-- 自定义圆点 | 圆点里放了图标就直接显示图标，不垫圆底；颜色随这一条的语气，大小随 size 换档 -->
 <script setup lang="ts">
 import { PackageIcon, ReceiptIcon, TruckIcon } from "@xihan-ui/icons";
 import {
@@ -21,7 +21,7 @@ const events = [
 </script>
 
 <template>
-  <XhTimelineRoot style="max-inline-size: 360px; --xh-timeline-indicator-size: var(--xh-space-6); --xh-icon-size: var(--xh-glyph-size-sm)">
+  <XhTimelineRoot style="max-inline-size: 360px">
     <XhTimelineItem v-for="e in events" :key="e.title" :tone="e.tone">
       <XhTimelineIndicator><XhIcon :icon="e.icon" /></XhTimelineIndicator>
       <XhTimelineConnector />
