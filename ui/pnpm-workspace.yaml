@@ -48,7 +48,7 @@ catalog:
   '@vitejs/plugin-vue': ^6.1.1
   # —— 质量 ——
   eslint: ^10.17.0
-  oxlint: ^1.99.0
+  oxlint: ^1.100.0
   dependency-cruiser: ^18.9.1
   # —— 测试 ——
   vitest: ^5.1.2
