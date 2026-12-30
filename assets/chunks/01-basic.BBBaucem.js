@@ -1,1 +1,0 @@
-import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{Vo as i}from"./theme.D5xd6hA_.js";var a=n({__name:`01-basic`,setup(n){let a=[{value:`free`,label:`免费版`},{value:`standard`,label:`标准版`},{value:`pro`,label:`专业版`}];return(n,o)=>(t(),r(e(i),{collection:a,"default-value":`standard`,label:`套餐`,name:`plan`}))}});export{a as default};

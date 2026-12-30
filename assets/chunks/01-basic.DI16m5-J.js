@@ -1,1 +1,0 @@
-import{a,c,i,n,o,r,s,t}from"./editable.CH9oN4-W.js";import{n as e}from"./normalize-props.cKvXbzEd.js";var l=e();function u(){return l.jsxs(s,{defaultValue:`曦寒`,placeholder:`未填写`,children:[l.jsx(a,{children:`昵称`}),l.jsxs(n,{children:[l.jsx(o,{}),l.jsx(i,{}),l.jsx(r,{"aria-label":`编辑`}),l.jsx(c,{"aria-label":`确认`}),l.jsx(t,{"aria-label":`取消`})]})]})}export{u as default};

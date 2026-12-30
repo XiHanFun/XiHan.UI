@@ -1,0 +1,1 @@
+import{t}from"./progress.CMkJFcxm.js";import{n}from"./normalize-props.BtPvaDhE.js";var e=n();function r(){return e.jsxs(`div`,{style:{display:`flex`,alignItems:`center`,gap:`24px`,flexWrap:`wrap`},children:[e.jsx(t,{variant:`circle`,value:30,size:`sm`}),e.jsx(t,{variant:`circle`,value:72}),e.jsx(t,{variant:`circle`,value:100,size:`lg`,tone:`success`})]})}export{r as default};

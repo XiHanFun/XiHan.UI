@@ -1,0 +1,1 @@
+import{n,r,t}from"./avatar.BccfvXjm.js";import{n as e}from"./normalize-props.BtPvaDhE.js";var i=e();function a(){return i.jsxs(i.Fragment,{children:[i.jsxs(r,{src:`/images/demo-avatar.svg`,alt:`曦寒`,children:[i.jsx(n,{}),i.jsx(t,{children:`曦`})]}),i.jsxs(r,{children:[i.jsx(n,{}),i.jsx(t,{children:`XH`})]})]})}export{a as default};

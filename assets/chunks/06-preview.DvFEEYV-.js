@@ -1,0 +1,1 @@
+import{n,r,t}from"./image.ibJ9rtkH.js";import{n as e}from"./normalize-props.BtPvaDhE.js";var i=e(),a={"--xh-image-w":`200px`,"--xh-image-ratio":`3 / 2`};function o(){return i.jsxs(r,{src:`/images/image-cropper-landscape.svg`,alt:`清晨的山谷与湖泊`,preview:!0,style:a,children:[i.jsx(n,{}),i.jsx(t,{children:`加载中`})]})}export{o as default};

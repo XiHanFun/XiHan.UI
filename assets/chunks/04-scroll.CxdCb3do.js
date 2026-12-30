@@ -1,1 +1,0 @@
-import{l as e}from"./listbox.aRzIE7Ar.js";import{n}from"./normalize-props.cKvXbzEd.js";var t=n(),r=Array.from({length:12},(e,n)=>({value:`track-${n+1}`,label:`曲目 ${String(n+1).padStart(2,`0`)}`}));function i(){return t.jsx(e,{collection:r,defaultValue:[`track-1`],label:`播放列表`,style:{inlineSize:`min(100%, 300px)`,"--xh-listbox-content-max-h":`180px`}})}export{i as default};

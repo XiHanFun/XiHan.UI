@@ -1,1 +1,0 @@
-import{t}from"./button.jJNhIXHQ.js";import{n}from"./normalize-props.cKvXbzEd.js";var e=n();function r(){return e.jsx(t,{fullWidth:!0,children:`继续`})}export{r as default};

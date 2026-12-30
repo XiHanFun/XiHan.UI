@@ -1,1 +1,0 @@
-import{n,s as t}from"./dist.6JTqrqqJ.js";var e=n();function r(n,t={}){return e.withNotificationSound(n,t)}function i(n,r){let i=t(r);return e.bindSoundPress(n,()=>i)}export{r as n,i as t};

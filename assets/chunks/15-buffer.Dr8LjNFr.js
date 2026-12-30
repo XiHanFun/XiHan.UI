@@ -1,0 +1,1 @@
+import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{ms as i}from"./theme.B7hd0UZg.js";var a=n({__name:`15-buffer`,setup(n){return(n,a)=>(t(),r(e(i),{value:30,buffer:65,"value-text":`已播放 30%`,"aria-label":`播放进度`,style:{width:`100%`}}))}});export{a as default};

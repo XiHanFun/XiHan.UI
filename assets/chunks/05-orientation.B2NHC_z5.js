@@ -1,1 +1,0 @@
-import{n}from"./toggle-group.C4vviiQG.js";import{n as t}from"./normalize-props.cKvXbzEd.js";var e=t(),r=[{value:`day`,label:`日`},{value:`week`,label:`周`},{value:`month`,label:`月`}];function i(){return e.jsxs(e.Fragment,{children:[e.jsx(n,{collection:r,defaultValue:`day`}),e.jsx(n,{collection:r,defaultValue:`day`,orientation:`vertical`})]})}export{i as default};

@@ -1,0 +1,1 @@
+import{c as e,l as r,n,t}from"./listbox.VfIf2av1.js";import{n as i}from"./normalize-props.BtPvaDhE.js";var a=i();function o(){return a.jsxs(r,{collection:[],style:{inlineSize:`min(100%, 300px)`},children:[a.jsx(e,{children:`团队成员`}),a.jsx(t,{}),a.jsx(n,{children:`暂无成员`})]})}export{o as default};

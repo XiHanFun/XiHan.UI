@@ -1,1 +1,0 @@
-import{t}from"./separator.B_geohSz.js";import{n}from"./normalize-props.cKvXbzEd.js";var e=n();function r(){return e.jsxs(`div`,{style:{display:`grid`,gap:`20px`,inlineSize:`min(480px, 100%)`},children:[e.jsx(t,{decorative:!0,children:`基本信息`}),e.jsx(t,{decorative:!0,align:`start`,children:`联系方式`}),e.jsx(t,{decorative:!0,align:`end`,children:`其他信息`})]})}export{r as default};

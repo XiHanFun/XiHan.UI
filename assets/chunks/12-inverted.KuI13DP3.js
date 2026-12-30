@@ -1,1 +1,0 @@
-import{a,c,i,o,r,t}from"./slider.C5Egu9pa.js";import{n}from"./normalize-props.cKvXbzEd.js";var s=n();function e(){return s.jsxs(a,{defaultValue:[18],min:0,max:40,orientation:`vertical`,inverted:!0,children:[s.jsx(r,{children:`潜水深度（米）`}),s.jsxs(t,{children:[s.jsx(c,{children:s.jsx(i,{})}),s.jsx(o,{})]})]})}export{e as default};

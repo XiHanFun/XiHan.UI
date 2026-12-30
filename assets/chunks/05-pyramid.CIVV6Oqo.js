@@ -1,0 +1,1 @@
+import{t}from"./funnel-chart.Di310F7S.js";import{n}from"./normalize-props.BtPvaDhE.js";var e=n(),r=[{stage:`普通会员`,users:48e3},{stage:`银卡`,users:12500},{stage:`金卡`,users:3100},{stage:`钻石`,users:420}];function i(){return e.jsx(t,{data:r,nameField:`stage`,valueField:`users`,direction:`up`,conversion:`none`,caption:`会员等级分布`})}export{i as default};

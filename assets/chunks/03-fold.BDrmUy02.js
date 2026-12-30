@@ -1,0 +1,2 @@
+import{o,r,s,t}from"./code-view.D0EvcGzZ.js";import{t as i}from"./react.BtYpAJzN.js";import{n}from"./normalize-props.BtPvaDhE.js";var e=i(),a=n(),c=Array.from({length:24},(o,r)=>`const step${r+1} = pipeline.at(${r})`).join(`
+`),l={expand:`展开全部 24 行`,collapse:`收起`};function u(){let[i,n]=e.useState(!0);return a.jsxs(s,{clamped:i,onClampedChange:o=>n(o.clamped),code:c,lang:`typescript`,complete:!0,lineNumbers:!0,clamp:8,translations:l,style:{inlineSize:`100%`},children:[a.jsx(o,{children:a.jsx(t,{})}),a.jsx(r,{children:i?l.expand:l.collapse})]})}export{u as default};

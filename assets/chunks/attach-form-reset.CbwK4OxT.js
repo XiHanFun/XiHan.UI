@@ -1,0 +1,1 @@
+import{nP as e,rP as n}from"./theme.B7hd0UZg.js";import{t}from"./react.BtYpAJzN.js";var r=t();function i(t,i){let a=n(t.machine);r.useEffect(()=>{if(!a)return;let n=e(()=>t,()=>i.current);return()=>{n?.dispose(),n=null}},[a,t,i])}export{i as t};

@@ -1,1 +1,0 @@
-import{t}from"./highlight.Cfxlhi2H.js";import{n}from"./normalize-props.cKvXbzEd.js";var e=n(),r=`XiHan UI 与 xihan ui 是同一个名字的两种写法。`;function i(){return e.jsxs(`div`,{style:{display:`flex`,flexDirection:`column`,gap:`12px`},children:[e.jsx(t,{text:r,keyword:`ui`}),e.jsx(t,{text:r,keyword:`ui`,caseSensitive:!0})]})}export{i as default};

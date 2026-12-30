@@ -1,1 +1,0 @@
-import{t}from"./button.jJNhIXHQ.js";import{n}from"./normalize-props.cKvXbzEd.js";var e=n();function r(){return e.jsx(t,{children:`按钮`})}export{r as default};
