@@ -1,1 +1,0 @@
-import{d as e}from"./file-upload.D_Y5PO4G.js";import{n}from"./normalize-props.tQ8GPQK6.js";var t=n();function r(){return t.jsx(`div`,{style:{width:`100%`,maxWidth:480},children:t.jsx(e,{label:`附件`})})}export{r as default};

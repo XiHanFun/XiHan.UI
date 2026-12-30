@@ -1,0 +1,1 @@
+import{VA as e}from"./theme.D5xd6hA_.js";import{r}from"./config.CRa18ECa.js";import{i,n,t}from"./normalize-props.cKvXbzEd.js";var a=n();function o({maxWidth:n,children:o,...s}){let c=r(`container`,{maxWidth:n}),l=e({maxWidth:c.maxWidth},t);return a.jsx(`div`,{...i(l.getRootProps(),s),children:o})}export{o as t};

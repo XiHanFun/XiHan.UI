@@ -884,7 +884,7 @@ export default function Demo(): ReactNode {
 
 ### 自定义圆点
 
-圆点是个容器，里面可以放图标；放图标时在根上把 --xh-timeline-indicator-size 调大一档，整列一样大，连线才对得齐
+圆点里放了图标就直接显示图标，不垫圆底；颜色随这一条的语气，大小随 size 换档
 
 ```vue
 <script setup lang="ts">
@@ -909,7 +909,7 @@ const events = [
 </script>
 
 <template>
-  <XhTimelineRoot style="max-inline-size: 360px; --xh-timeline-indicator-size: var(--xh-space-6); --xh-icon-size: var(--xh-glyph-size-sm)">
+  <XhTimelineRoot style="max-inline-size: 360px">
     <XhTimelineItem v-for="e in events" :key="e.title" :tone="e.tone">
       <XhTimelineIndicator><XhIcon :icon="e.icon" /></XhTimelineIndicator>
       <XhTimelineConnector />
@@ -924,7 +924,7 @@ const events = [
 ```
 
 ```tsx
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { PackageIcon, ReceiptIcon, TruckIcon } from "@xihan-ui/icons";
 import {
   XhIcon,
@@ -944,16 +944,9 @@ const events = [
   { tone: "info", icon: TruckIcon, time: "09-27 08:15", title: "运输中", description: "预计明天送达" },
 ] as const;
 
-// 自定义属性不在 CSSProperties 的键里，整份样式按它断言
-const rootStyle = {
-  "maxInlineSize": "360px",
-  "--xh-timeline-indicator-size": "var(--xh-space-6)",
-  "--xh-icon-size": "var(--xh-glyph-size-sm)",
-} as CSSProperties;
-
 export default function Demo(): ReactNode {
   return (
-    <XhTimelineRoot style={rootStyle}>
+    <XhTimelineRoot style={{ maxInlineSize: "360px" }}>
       {events.map(e => (
         <XhTimelineItem key={e.title} tone={e.tone}>
           <XhTimelineIndicator><XhIcon icon={e.icon} /></XhTimelineIndicator>
@@ -972,7 +965,7 @@ export default function Demo(): ReactNode {
 
 ```html
 <xh-timeline>
-  <ol data-xh-part="root" style="max-inline-size: 360px; --xh-timeline-indicator-size: var(--xh-space-6); --xh-icon-size: var(--xh-glyph-size-sm)">
+  <ol data-xh-part="root" style="max-inline-size: 360px">
     <li data-xh-part="item" tone="success">
       <span data-xh-part="indicator">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="inline-size: var(--xh-icon-size); block-size: var(--xh-icon-size)"><path d="M5 2.5h14v19l-2.33-1.5-2.34 1.5-2.33-1.5-2.34 1.5-2.33-1.5-2.33 1.5Z"/><path d="M8.5 8h7"/><path d="M8.5 12h7"/><path d="M8.5 16h4"/></svg>
@@ -1012,7 +1005,7 @@ export default function Demo(): ReactNode {
 
 ### 待定项
 
-还在等的那一步写在末尾：圆点换成转圈、去掉底色，文字说明在等什么；办成后换成普通条目
+还在等的那一步写在末尾：圆点换成转圈，文字说明在等什么；办成后换成普通条目
 
 ```vue
 <script setup lang="ts">
@@ -1047,7 +1040,7 @@ const events = [
     </XhTimelineItem>
     <!-- 待定的一步：没有时刻，只说在等什么 -->
     <XhTimelineItem>
-      <XhTimelineIndicator style="--xh-timeline-indicator-bg: transparent">
+      <XhTimelineIndicator>
         <XhSpinner size="sm" label="等待财务审批" />
       </XhTimelineIndicator>
       <XhTimelineContent>
@@ -1060,7 +1053,7 @@ const events = [
 ```
 
 ```tsx
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   XhSpinner,
   XhTimelineConnector,
@@ -1078,9 +1071,6 @@ const events = [
   { tone: "success", time: "09-25 17:05", title: "部门经理通过", description: "王五 · 附言“同意”" },
 ] as const;
 
-// 自定义属性不在 CSSProperties 的键里，整份样式按它断言
-const pendingIndicator = { "--xh-timeline-indicator-bg": "transparent" } as CSSProperties;
-
 export default function Demo(): ReactNode {
   return (
     <XhTimelineRoot style={{ maxInlineSize: "360px" }}>
@@ -1097,7 +1087,7 @@ export default function Demo(): ReactNode {
       ))}
       {/* 待定的一步：没有时刻，只说在等什么 */}
       <XhTimelineItem>
-        <XhTimelineIndicator style={pendingIndicator}>
+        <XhTimelineIndicator>
           <XhSpinner size="sm" label="等待财务审批" />
         </XhTimelineIndicator>
         <XhTimelineContent>
@@ -1133,7 +1123,7 @@ export default function Demo(): ReactNode {
     </li>
     <!-- 待定的一步：没有时刻，只说在等什么 -->
     <li data-xh-part="item">
-      <span data-xh-part="indicator" style="--xh-timeline-indicator-bg: transparent">
+      <span data-xh-part="indicator">
         <xh-spinner size="sm" label="等待财务审批">
           <span data-xh-part="root"></span>
         </xh-spinner>
@@ -1217,6 +1207,7 @@ export default function Demo(): ReactNode {
 ### 特性
 
 - 逐条可以有自己的语气（成功 / 失败 / 进行中）。
+- 圆点里放图标或加载环就直接显示它本身，颜色随语气、大小随 `size`；同一条线里可以与普通圆点混用，轴线仍对齐。要落在圆底上时，在根上给 `--xh-timeline-indicator-bg`、`--xh-timeline-indicator-fg` 与 `--xh-timeline-indicator-size`。
 - `label` 列与内容对置：逐条交替排布时坐标不随内容左右跳动。
 
 ### 组合
@@ -1355,18 +1346,19 @@ export default function Demo(): ReactNode {
 | `--xh-timeline-description-font-size` | `description` | `font-size` | `default` | `--xh-text-secondary-size` | timeline 的 description 部件 font-size 覆盖槽。 |
 | `--xh-timeline-fg` | `root` | `color` | `default` | `--xh-fg-default` | timeline 的 root 部件 color 覆盖槽。 |
 | `--xh-timeline-gutter` | `item` | `column-gap` | `default` | `--xh-_timeline-gutter` | timeline 的 item 部件 column-gap 覆盖槽。 |
-| `--xh-timeline-indicator-bg` | `indicator` | `background` | `default` | `--xh-_tone-soft` | timeline 的 indicator 部件 background 覆盖槽。 |
-| `--xh-timeline-indicator-fg` | `indicator` | `color` | `default` | `--xh-_tone-on` | timeline 的 indicator 部件 color 覆盖槽。 |
+| `--xh-timeline-icon-size` | `connector`<br>`indicator`<br>`item`<br>`root` | `--xh-icon-size`<br>`block-size`<br>`inline-size`<br>`margin-block`<br>`margin-block-end`<br>`margin-block-start`<br>`margin-inline` | `@media (min-width: 768px)`<br>`has(> *)`<br>`has(> [data-scope='timeline'][data-part='item'] > [data-scope='timeline'][data-part='indicator'] > *)`<br>`has(> [data-scope='timeline'][data-part='label'])`<br>`orientation=horizontal` | `--xh-_timeline-icon-size` | timeline 的 connector、indicator、item、root 部件 --xh-icon-size、block-size、inline-size、margin-block、margin-block-end、margin-block-start、margin-inline 覆盖槽。 |
+| `--xh-timeline-indicator-bg` | `indicator` | `background` | `default`<br>`has(> *)` | `--xh-_tone-soft`<br>`transparent` | timeline 的 indicator 部件 background 覆盖槽。 |
+| `--xh-timeline-indicator-fg` | `indicator` | `color` | `default`<br>`has(> *)` | `--xh-_tone-on`<br>`--xh-_tone-soft` | timeline 的 indicator 部件 color 覆盖槽。 |
 | `--xh-timeline-indicator-font-size` | `indicator` | `font-size` | `default` | `--xh-_timeline-caption-font-size` | timeline 的 indicator 部件 font-size 覆盖槽。 |
 | `--xh-timeline-indicator-radius` | `indicator` | `border-radius` | `default` | `--xh-shape-circle` | timeline 的 indicator 部件 border-radius 覆盖槽。 |
-| `--xh-timeline-indicator-size` | `indicator`<br>`item` | `block-size`<br>`inline-size`<br>`margin-block-start` | `default` | `--xh-_timeline-dot-size` | timeline 的 indicator、item 部件 block-size、inline-size、margin-block-start 覆盖槽。 |
+| `--xh-timeline-indicator-size` | `connector`<br>`indicator`<br>`item`<br>`root` | `block-size`<br>`inline-size`<br>`margin-block`<br>`margin-block-end`<br>`margin-block-start`<br>`margin-inline` | `@media (min-width: 768px)`<br>`default`<br>`has(> *)`<br>`has(> [data-scope='timeline'][data-part='item'] > [data-scope='timeline'][data-part='indicator'] > *)`<br>`has(> [data-scope='timeline'][data-part='label'])`<br>`orientation=horizontal` | `--xh-_timeline-dot-size`<br>`--xh-timeline-icon-size` | timeline 的 connector、indicator、item、root 部件 block-size、inline-size、margin-block、margin-block-end、margin-block-start、margin-inline 覆盖槽。 |
 | `--xh-timeline-item-gap` | `content`<br>`item` | `padding-block-end`<br>`padding-inline-end` | `@media (min-width: 768px)`<br>`default`<br>`has(> [data-scope='timeline'][data-part='label'])`<br>`orientation=horizontal` | `--xh-_timeline-item-gap` | timeline 的 content、item 部件 padding-block-end、padding-inline-end 覆盖槽。 |
 | `--xh-timeline-label-fg` | `label` | `color` | `default` | `--xh-fg-subtle` | timeline 的 label 部件 color 覆盖槽。 |
 | `--xh-timeline-label-font-size` | `label` | `font-size` | `default` | `--xh-_timeline-caption-font-size` | timeline 的 label 部件 font-size 覆盖槽。 |
 | `--xh-timeline-time-fg` | `time` | `color` | `default` | `--xh-fg-subtle` | timeline 的 time 部件 color 覆盖槽。 |
 | `--xh-timeline-time-font-size` | `time` | `font-size` | `default` | `--xh-_timeline-caption-font-size` | timeline 的 time 部件 font-size 覆盖槽。 |
 | `--xh-timeline-title-fg` | `title` | `color` | `default` | `--xh-fg-default` | timeline 的 title 部件 color 覆盖槽。 |
-| `--xh-timeline-title-font-size` | `indicator`<br>`item`<br>`label`<br>`root`<br>`title` | `font-size`<br>`line-height`<br>`margin-block-start` | `default` | `--xh-_timeline-title-font-size` | timeline 的 indicator、item、label、root、title 部件 font-size、line-height、margin-block-start 覆盖槽。 |
+| `--xh-timeline-title-font-size` | `connector`<br>`indicator`<br>`item`<br>`label`<br>`root`<br>`title` | `font-size`<br>`line-height`<br>`margin-block-end`<br>`margin-block-start` | `default` | `--xh-_timeline-title-font-size` | timeline 的 connector、indicator、item、label、root、title 部件 font-size、line-height、margin-block-end、margin-block-start 覆盖槽。 |
 | `--xh-timeline-title-font-weight` | `title` | `font-weight` | `default` | `--xh-text-label-weight` | timeline 的 title 部件 font-weight 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

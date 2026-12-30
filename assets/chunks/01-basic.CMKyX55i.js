@@ -1,0 +1,1 @@
+import{t}from"./number-animation.C_coXS0F.js";import{n}from"./normalize-props.cKvXbzEd.js";var e=n();function r(){return e.jsxs(e.Fragment,{children:[e.jsx(t,{from:0,to:1024,size:`sm`}),e.jsx(t,{from:0,to:12480,size:`md`}),e.jsx(t,{from:0,to:98600,size:`lg`,tone:`brand`})]})}export{r as default};

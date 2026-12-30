@@ -1,0 +1,1 @@
+import{g as e}from"./select.CZ3O9eSM.js";import{n}from"./normalize-props.cKvXbzEd.js";var t=n(),r=Array.from({length:1e4},(e,n)=>({value:`option-${n+1}`,label:`选项 ${n+1}`}));function i(){return t.jsx(e,{collection:r,virtual:!0,label:`长列表`,placeholder:`请选择`})}export{i as default};

@@ -1,0 +1,1 @@
+import{s as e}from"./text-field.BTfmzm3X.js";import{n}from"./normalize-props.cKvXbzEd.js";var t=n();function r(){return t.jsx(e,{label:`邮箱`,name:`email`,type:`email`,placeholder:`输入你的邮箱`,clearable:!0})}export{r as default};

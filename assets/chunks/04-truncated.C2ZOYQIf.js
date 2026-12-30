@@ -1,0 +1,2 @@
+import{Bk as e}from"./theme.D5xd6hA_.js";import{a,n,o,r,t}from"./diff-view.Bmgx3cmW.js";import{n as i}from"./normalize-props.cKvXbzEd.js";var s=i(),c=Array.from({length:30},(e,a)=>`const item${a} = ${a}`).join(`
+`),l=c.replace(`const item2 = 2`,`const item2 = 200`),u=e(c,l,{maxLines:6});function d(){return s.jsxs(r,{model:u,contextLines:2,children:[s.jsx(n,{children:`src/items.ts`}),s.jsx(o,{children:s.jsx(t,{})}),s.jsx(a,{})]})}export{d as default};

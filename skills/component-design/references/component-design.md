@@ -325,7 +325,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 - 正方盒（inline-size 与 block-size 同槽）必须取 circle，不得用 pill 冒充圆。
 - 位置指示点（Carousel indicator、Tour progress-dot）统一为一种语言：6px 圆点（circle）、点距 8px，当前项拉长为 20px 胶囊（pill）。
 - 序号状态圆点（Steps / Timeline indicator）取 circle；可点分页按钮（Pagination item）是描边方块，取 surface，二者不互相对齐。
-- 盛内容的圆（Avatar、带框 Icon）直径同一把尺：`--xh-control-h-sm/md/lg`，随密度换档，与同档控件等高；圆里的字形另按字形或指示符档取尺。Avatar 的回退字号取直径的一半，底取 `--xh-bg-subtle-active-opaque`、字取 `--xh-fg-default`；AvatarGroup 三档叠放量同为 8px，「+N」与组里的头像同一副面。Steps 序号圆点是状态圆，取 `--xh-marker-size-sm/md/lg`（24 / 28 / 32px，比同档控件矮一档，随密度换档），圆里的序号 16px（sm 14px）。Timeline 圆点与 Steps 点状形态（`variant="dot"`）的圆点不盛内容，是纯位置标记，走自己的小尺（`--xh-space-*`，不随密度换档）：Timeline 圆点 sm / md / lg = 4 / 6 / 8px，缺省品牌色；Steps 点状 md 8px、当前步放大一档到 10px（sm 6 / 8px、lg 10 / 12px），每个点都按当前步的直径占位。
+- 盛内容的圆（Avatar、带框 Icon）直径同一把尺：`--xh-control-h-sm/md/lg`，随密度换档，与同档控件等高；圆里的字形另按字形或指示符档取尺。Avatar 的回退字号取直径的一半，底取 `--xh-bg-subtle-active-opaque`、字取 `--xh-fg-default`；AvatarGroup 三档叠放量同为 8px，「+N」与组里的头像同一副面。Steps 序号圆点是状态圆，取 `--xh-marker-size-sm/md/lg`（24 / 28 / 32px，比同档控件矮一档，随密度换档），圆里的序号 16px（sm 14px）。Timeline 圆点与 Steps 点状形态（`variant="dot"`）的圆点不盛内容，是纯位置标记，走自己的小尺（`--xh-space-*`，不随密度换档）：Timeline 圆点 sm / md / lg = 4 / 6 / 8px，缺省品牌色，圆点里放了图标或加载环时直接显示它本身、不垫圆底，取控件内图标档（§6.5）与圆点同一支语气色，标记列整列按图标留宽，混用的圆点在列内居中；Steps 点状 md 8px、当前步放大一档到 10px（sm 6 / 8px、lg 10 / 12px），每个点都按当前步的直径占位。
 - 组件不得写字面圆角，只引形状角色；角色之外的档（种子的其他倍数）不直接给部件用。
 - 内层圆角不得大于外层圆角减去内边距：surface 8px 轨道内 2px 内衬，滑块取 inset 4px 满足；浮层 8px 内衬 4px，选项行取 inset 4px 满足；字段 8px、有标签时起始内衬 4px，标签取 inset 4px 满足。
 - 相连控件消除相接侧圆角，不使用负 margin 伪造连接。
@@ -566,7 +566,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | Avatar、AvatarGroup、Icon 底框 | `control-h-md` | `control-h-sm` / `control-h-lg` |
 | Steps 序号圆 | `marker-size-md`（28px），序号 16px | `marker-size-sm` / `marker-size-lg`（24 / 32px），序号 14 / 16px |
 | Steps 点状 | 8px，当前步 10px | 6 / 8px、10 / 12px |
-| Timeline 圆点 | 6px | 4 / 8px |
+| Timeline 圆点 | 6px；放图标时图标 18px | 4 / 8px；图标 16 / 20px |
 | Badge 计数 | 最小 20px | 14 / 24px |
 | Badge 圆点 | 8px | 6 / 10px |
 | Spinner | 20px | 16 / 24px |

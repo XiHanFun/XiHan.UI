@@ -1,1 +1,0 @@
-import{a,c,i,o,r,t}from"./slider.BRx8bXLs.js";import{n}from"./normalize-props.tQ8GPQK6.js";var s=n();function e(){return s.jsxs(a,{defaultValue:[9,12],min:0,max:24,draggableRange:!0,style:{inlineSize:`320px`},children:[s.jsx(r,{children:`会议时段（时）`}),s.jsxs(t,{children:[s.jsx(c,{children:s.jsx(i,{})}),s.jsx(o,{index:0}),s.jsx(o,{index:1})]})]})}export{e as default};

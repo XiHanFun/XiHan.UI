@@ -1,1 +1,0 @@
-import{t}from"./progress.CD4z0fu8.js";import{n}from"./normalize-props.tQ8GPQK6.js";var e=n();function r(){return e.jsxs(`div`,{style:{width:`100%`,display:`grid`,gap:`12px`},children:[e.jsx(t,{value:30}),e.jsx(t,{value:72}),e.jsx(t,{value:3,max:4})]})}export{r as default};

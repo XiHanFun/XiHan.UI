@@ -1,0 +1,1 @@
+import{o as e}from"./steps.CbioM9kR.js";import{n}from"./normalize-props.cKvXbzEd.js";var t=n(),r=[{title:`填写地址`,description:`收货人与联系方式`},{title:`选择支付`,description:`支付方式与优惠`},{title:`确认订单`,description:`核对金额`}];function i(){return t.jsx(e,{collection:r,defaultValue:1})}export{i as default};

@@ -1,0 +1,1 @@
+import{t}from"./truncate.DfzVvMDm.js";import{n}from"./normalize-props.cKvXbzEd.js";var e=n();function r(){return e.jsx(`div`,{style:{inlineSize:`240px`,maxInlineSize:`100%`},children:e.jsx(t,{tooltip:!0,children:`浙江省杭州市余杭区文一西路 969 号 3 号楼 12 层 1203 室`})})}export{r as default};

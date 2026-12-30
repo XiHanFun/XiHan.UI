@@ -1,0 +1,1 @@
+import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{Wh as i,at as a}from"./theme.D5xd6hA_.js";var o=n({__name:`03-label`,setup(n){return(n,o)=>(t(),r(e(i),{icon:e(a),label:`关闭`},null,8,[`icon`]))}});export{o as default};

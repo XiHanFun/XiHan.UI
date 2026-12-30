@@ -1,1 +1,0 @@
-import{y as e}from"./theme.DKdrP0Xi.js";import{t}from"./download-trigger.BI8IWaqB.js";import{t as r}from"./icon.BIPVYyXt.js";import{n}from"./normalize-props.tQ8GPQK6.js";var i=n(),a=`XiHan.UI`;function o(){return i.jsxs(t,{data:a,fileName:`xihan-ui.txt`,children:[i.jsx(r,{icon:e}),` `,`下载文件`]})}export{o as default};

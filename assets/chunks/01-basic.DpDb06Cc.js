@@ -1,1 +1,0 @@
-import{b as e}from"./date-range-picker.feGtY5bq.js";import{n}from"./normalize-props.tQ8GPQK6.js";var t=n();function r(){return t.jsx(e,{label:`行程日期`,locale:`zh-CN`,name:`trip-start`,endName:`trip-end`})}export{r as default};

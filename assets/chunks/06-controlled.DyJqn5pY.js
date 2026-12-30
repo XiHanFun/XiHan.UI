@@ -1,0 +1,1 @@
+import{T as e}from"./theme.D5xd6hA_.js";import{t}from"./icon.CLObqoUH.js";import{t as i}from"./toggle.l-w7MIvo.js";import{t as r}from"./react.BtYpAJzN.js";import{n}from"./normalize-props.cKvXbzEd.js";var a=r(),o=n();function s(){let[r,n]=a.useState(!1);return o.jsxs(i,{pressed:r,onPressedChange:e=>n(e.pressed),children:[o.jsx(t,{icon:e}),r?`已点赞`:`点赞`]})}export{s as default};

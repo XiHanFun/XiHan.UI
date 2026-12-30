@@ -1,0 +1,5 @@
+import{t}from"./dist.DBeyy5Hw.js";import{Bk as e}from"./theme.D5xd6hA_.js";import{i,n,o,r,t as a}from"./diff-view.Bmgx3cmW.js";import{n as s}from"./normalize-props.cKvXbzEd.js";var c=s(),l=e(`const endpoint = "https://api.example.com/v1/workspaces/{id}/documents?include=revisions&limit=50"
+const timeout = 3000
+export const client = createClient({ endpoint, timeout })`,`const endpoint = "https://api.example.com/v2/workspaces/{id}/documents?include=revisions,authors&limit=100"
+const timeout = 8000
+export const client = createClient({ endpoint, timeout })`,{lang:`typescript`,highlighter:t()});function u(){return c.jsxs(r,{model:l,wrap:!0,children:[c.jsxs(n,{children:[c.jsx(`span`,{children:`src/client.ts`}),c.jsx(i,{change:`added`}),c.jsx(i,{change:`removed`})]}),c.jsx(o,{children:c.jsx(a,{})})]})}export{u as default};

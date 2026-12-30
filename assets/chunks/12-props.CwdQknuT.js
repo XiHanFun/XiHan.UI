@@ -1,0 +1,1 @@
+import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{Yn as i}from"./theme.D5xd6hA_.js";var a=n({__name:`12-props`,setup(n){return(n,a)=>(t(),r(e(i),{"trigger-text":`保存`,content:`写入草稿箱，不会发布`}))}});export{a as default};

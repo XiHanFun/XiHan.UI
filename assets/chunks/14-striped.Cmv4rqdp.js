@@ -1,0 +1,1 @@
+import{t}from"./progress.GJH4sSJU.js";import{n}from"./normalize-props.cKvXbzEd.js";var e=n();function r(){return e.jsxs(`div`,{style:{width:`100%`,display:`grid`,gap:`12px`},children:[e.jsx(t,{value:45,striped:!0,"aria-label":`导出进度`}),e.jsx(t,{value:100,striped:!0,tone:`success`,"aria-label":`已完成的导出`})]})}export{r as default};

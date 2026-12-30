@@ -1,0 +1,1 @@
+import{a,i,n,o,r,t}from"./password-input.BArGoGMv.js";import{n as e}from"./normalize-props.cKvXbzEd.js";var s=e();function c(){return s.jsxs(a,{placeholder:`打开大写锁定再敲一个字`,translations:{capsLockOn:`大写锁定已打开`},children:[s.jsx(i,{children:`密码`}),s.jsxs(n,{children:[s.jsx(r,{}),s.jsx(t,{}),s.jsx(o,{})]})]})}export{c as default};
