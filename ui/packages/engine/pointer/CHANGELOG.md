@@ -1,5 +1,9 @@
 # @xihan-ui/pointer
 
+## 6.3.5
+
+No changes in this release.
+
 ## 6.3.4
 
 No changes in this release.

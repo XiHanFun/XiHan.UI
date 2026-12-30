@@ -1,5 +1,11 @@
 # @xihan-ui/code-highlight
 
+## 6.3.5
+
+### Patch Changes
+
+- @xihan-ui/core@6.3.5
+
 ## 6.3.4
 
 ### Patch Changes

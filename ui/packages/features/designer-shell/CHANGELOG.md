@@ -1,5 +1,18 @@
 # @xihan-ui/designer-shell
 
+## 6.3.5
+
+### Patch Changes
+
+- Updated dependencies [8bbeeb8]
+- Updated dependencies [5360a98]
+  - @xihan-ui/web-components@6.3.5
+  - @xihan-ui/tokens@6.3.5
+  - @xihan-ui/core@6.3.5
+  - @xihan-ui/pointer@6.3.5
+  - @xihan-ui/viz@6.3.5
+  - @xihan-ui/designer-kit@6.3.5
+
 ## 6.3.4
 
 ### Patch Changes
