@@ -2,6 +2,12 @@
 
 只记录使用者能感知的变更，按 **新增 / 调整 / 优化 / 修复 / 移除** 排列。需要改代码的写在各版的「升级须知」里；逐条细节见各包随 npm 发布的 `CHANGELOG.md`。
 
+## v6.3.5 (2026-12-30)
+
+- **新增** Timeline 的 `--xh-timeline-icon-size`，单独改圆点里图标的大小
+- **调整** Timeline 的圆点里放图标或加载环时直接显示它本身，不垫圆底，大小随 `size`；要保留圆底，在根上给 `--xh-timeline-indicator-bg`、`--xh-timeline-indicator-fg` 与 `--xh-timeline-indicator-size`。见[时间线](./components/timeline)
+- **修复** Web Components 更新后紧接着追加的部件节点偶尔不接线，点了没反应，读屏也念不出角色
+
 ## v6.3.4 (2026-12-28)
 
 - **修复** Select、Combobox、Menu、Command 等浮层里条目多到要滚动时，带说明的两行条目被压到单行高，名称与说明叠在一起
