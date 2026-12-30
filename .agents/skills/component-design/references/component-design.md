@@ -316,7 +316,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | surface | 8px（md） | Card、Panel、列表容器、Tabs segmented 的轨道、选择卡片（RadioGroup / CheckboxGroup card 档条目） |
 | overlay | 8px（md） | Popover、Menu、Select / Combobox 等候选面板、Tour 气泡（材质是 sheet，但贴着锚点，圆角留在浮层档）、Tooltip 以外的锚定浮层与无锚弹层（Tooltip 通常只有一行字、高度接近控件，取 control）。令牌层引用 surface：使用者只改承载面圆角时浮层跟着走，面与浮层不各圆各的 |
 | sheet | 10px（lg） | 模态与强反馈面：Dialog、Command（带遮罩、宽度与 Dialog 同一组令牌）、Notification 卡片预设、Drawer 朝向页面的两个角（贴边的两个角不取圆角；Notification 轻提示预设是一行短消息，取 control）。比浮层再圆一档，读得出「这是一张独立的面」 |
-| circle | 50% | 宽高相等的圆形对象：avatar、加了底框的 icon、radio / question-flow 单选指示器及内点、switch / slider / color thumb、steps / timeline indicator、spinner 与全部加载环、色块选中徽标、skeleton circle、Citation 来源列表的序号；以及悬浮于内容之上的单图标动作（FloatButton、BackTop、Carousel 翻页、Log / MessageFeed 回底、ImageViewer 翻页与关闭，走 Action Control `floating` profile）；字段里的清空钮（§8.3）；图表的数据点与端点、关系图节点；日历日视图的 24px 日期格、日期面板的翻页钮与「今天」圆点（月 / 季 / 年格不是一维对象，仍取 control） |
+| circle | 50% | 宽高相等的圆形对象：avatar、radio / question-flow 单选指示器及内点、switch / slider / color thumb、steps / timeline indicator、spinner 与全部加载环、色块选中徽标、skeleton circle、Citation 来源列表的序号；以及悬浮于内容之上的单图标动作（FloatButton、BackTop、Carousel 翻页、Log / MessageFeed 回底、ImageViewer 翻页与关闭，走 Action Control `floating` profile）；字段里的清空钮（§8.3）；图表的数据点与端点、关系图节点；日历日视图的 24px 日期格、日期面板的翻页钮与「今天」圆点（月 / 季 / 年格不是一维对象，仍取 control） |
 | pill | 9999px | 仅两类身份：(a) 状态 chip：Badge（Tag、ToolCall status、Approval result、QuestionFlow result 是方签，取 control）；(b) 一维对象：switch 轨道、slider / progress / strength / upload 的 track 与 range、顶部加载条进度段露出的前端（行首贴边方头）、tick、hairline separator、tabs / anchor / navigation-menu 滑动指示条、resize / drag 手柄、scrollbar thumb、sortable 落点线、位置指示点的当前拉长态、图例的折线色标、图表缩放手柄、不贴边的 liquid 一维栏（§8.5）、随文的引用编号（Citation trigger）、日视图日期区间轨道的两端帽（周期格的帽随端点胶囊取圆角，见 §6.8 日历行） |
 
 强制规则：
@@ -324,9 +324,9 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 - 普通按钮、字段、卡片和浮层不得使用 pill。
 - 正方盒（inline-size 与 block-size 同槽）必须取 circle，不得用 pill 冒充圆。
 - 位置指示点（Carousel indicator、Tour progress-dot）统一为一种语言：6px 圆点（circle）、点距 8px，当前项拉长为 20px 胶囊（pill）。
-- 图标直接显示，不垫圆底或色块：Dialog 语气徽记、写了语气的 EmptyState、Steps 走过那一步的对号与放进圆点的图标、Timeline 圆点里的图标，都只画图形本身，语气由图形的颜色表达。皮肤保留的底色槽缺省透明，只有使用者给了值才有底。压在任意颜色上的标记（ColorSwatchPicker 的选中徽标）不在此列：底是为了在任何色块上都看得清。
+- 图标直接显示，不垫圆底或色块：Dialog 语气徽记、写了语气的 EmptyState、Steps 走过那一步的对号与放进圆点的图标、Timeline 圆点里的图标，都只画图形本身，语气由图形的颜色表达；Icon 不提供底框。皮肤保留的底色槽缺省透明，只有使用者给了值才有底。压在任意颜色上的标记（ColorSwatchPicker 的选中徽标）不在此列：底是为了在任何色块上都看得清。
 - 序号状态圆点（Steps / Timeline indicator）取 circle；可点分页按钮（Pagination item）是描边方块，取 surface，二者不互相对齐。
-- 盛内容的圆（Avatar、带框 Icon）直径同一把尺：`--xh-control-h-sm/md/lg`，随密度换档，与同档控件等高；圆里的字形另按字形或指示符档取尺。Avatar 的回退字号取直径的一半，底取 `--xh-bg-subtle-active-opaque`、字取 `--xh-fg-default`；AvatarGroup 三档叠放量同为 8px，「+N」与组里的头像同一副面。Steps 序号圆点是状态圆，取 `--xh-marker-size-sm/md/lg`（24 / 28 / 32px，比同档控件矮一档，随密度换档），圆里的序号 16px（sm 14px）；圆底只衬序号，对号与放进去的图标直接显示，圆点的盒照旧占位。Timeline 圆点与 Steps 点状形态（`variant="dot"`）的圆点不盛内容，是纯位置标记，走自己的小尺（`--xh-space-*`，不随密度换档）：Timeline 圆点 sm / md / lg = 4 / 6 / 8px，缺省品牌色，圆点里放了图标或加载环时直接显示它本身、不垫圆底，取控件内图标档（§6.5）与圆点同一支语气色，标记列整列按图标留宽，混用的圆点在列内居中；Steps 点状 md 8px、当前步放大一档到 10px（sm 6 / 8px、lg 10 / 12px），每个点都按当前步的直径占位。
+- 盛内容的圆（Avatar）直径同一把尺：`--xh-control-h-sm/md/lg`，随密度换档，与同档控件等高；圆里的字形另按字形或指示符档取尺。Avatar 的回退字号取直径的一半，底取 `--xh-bg-subtle-active-opaque`、字取 `--xh-fg-default`；AvatarGroup 三档叠放量同为 8px，「+N」与组里的头像同一副面。Steps 序号圆点是状态圆，取 `--xh-marker-size-sm/md/lg`（24 / 28 / 32px，比同档控件矮一档，随密度换档），圆里的序号 16px（sm 14px）；圆底只衬序号，对号与放进去的图标直接显示，圆点的盒照旧占位。Timeline 圆点与 Steps 点状形态（`variant="dot"`）的圆点不盛内容，是纯位置标记，走自己的小尺（`--xh-space-*`，不随密度换档）：Timeline 圆点 sm / md / lg = 4 / 6 / 8px，缺省品牌色，圆点里放了图标或加载环时直接显示它本身、不垫圆底，取控件内图标档（§6.5）与圆点同一支语气色，标记列整列按图标留宽，混用的圆点在列内居中；Steps 点状 md 8px、当前步放大一档到 10px（sm 6 / 8px、lg 10 / 12px），每个点都按当前步的直径占位。
 - 组件不得写字面圆角，只引形状角色；角色之外的档（种子的其他倍数）不直接给部件用。
 - 内层圆角不得大于外层圆角减去内边距：surface 8px 轨道内 2px 内衬，滑块取 inset 4px 满足；浮层 8px 内衬 4px，选项行取 inset 4px 满足；字段 8px、有标签时起始内衬 4px，标签取 inset 4px 满足。
 - 相连控件消除相接侧圆角，不使用负 margin 伪造连接。
@@ -564,7 +564,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 
 | 组件 | 缺省 | sm / lg |
 | --- | --- | --- |
-| Avatar、AvatarGroup、Icon 底框 | `control-h-md` | `control-h-sm` / `control-h-lg` |
+| Avatar、AvatarGroup | `control-h-md` | `control-h-sm` / `control-h-lg` |
 | Steps 序号圆 | `marker-size-md`（28px），序号 16px | `marker-size-sm` / `marker-size-lg`（24 / 32px），序号 14 / 16px |
 | Steps 点状 | 8px，当前步 10px | 6 / 8px、10 / 12px |
 | Timeline 圆点 | 6px；放图标时图标 18px | 4 / 8px；图标 16 / 20px |

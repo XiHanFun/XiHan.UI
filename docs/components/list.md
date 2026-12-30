@@ -81,7 +81,7 @@ variant 决定整份列表的外框：ghost 不画壳（缺省），outline 绘�
 
 ### 组合
 
-- 媒体位放[头像](./avatar)或带底框的[图标](./icon)；操作位放[按钮](./button)或[菜单](./menu)；末尾接[分页](./pagination)或[无限滚动](./infinite-scroll)。
+- 媒体位放[头像](./avatar)或[图标](./icon)；操作位放[按钮](./button)或[菜单](./menu)；末尾接[分页](./pagination)或[无限滚动](./infinite-scroll)。
 
 ### 最佳实践
 

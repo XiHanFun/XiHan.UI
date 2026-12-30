@@ -15971,7 +15971,6 @@
     ],
     "icon": [
       "flip",
-      "frame",
       "icon",
       "label",
       "rotate",
@@ -17600,7 +17599,6 @@
     "data-following",
     "data-form-path",
     "data-format",
-    "data-frame",
     "data-from",
     "data-frozen",
     "data-frozen-actions",
@@ -20902,12 +20900,6 @@
     "--xh-hover-card-title-font-weight",
     "--xh-hover-card-trigger-gap",
     "--xh-icon-fg",
-    "--xh-icon-frame-bg",
-    "--xh-icon-frame-border",
-    "--xh-icon-frame-glyph-size",
-    "--xh-icon-frame-radius",
-    "--xh-icon-frame-shadow",
-    "--xh-icon-frame-size",
     "--xh-icon-shift",
     "--xh-icon-size",
     "--xh-icon-stroke",
@@ -24922,7 +24914,6 @@
     "xh-icon": {
       "attributes": [
         "flip",
-        "frame",
         "label",
         "rotate",
         "size",

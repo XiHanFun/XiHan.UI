@@ -3,7 +3,6 @@
 // 进度填充、转圈的弧、面的语气描边都是非文字图形，同样要对承载面 3:1（WCAG 1.4.11）。
 // 裸主色 --xh-_tone 在浅色档下的黄（warning）只有 2.70:1：tone.css 按主题兜底的是
 // --xh-_tone-border-control（与它同值的 --xh-_tone-soft），绕过它的几家就漏了这一档。
-// Icon 的描边框与 Tag 的描边档同是「语气淡底 + 语气描边的小盒」，同取控件描边那一档。
 import { afterEach, describe, expect, it } from 'vitest'
 import { tokenValue } from './design-token'
 import '@xihan-ui/tokens/tokens.css'
@@ -55,13 +54,5 @@ describe('语气细线取保证 3:1 的那一档（浅色档 warning）', () => 
     const root = mount(`<div data-scope="approval" class="xh-scope-approval" data-part="root" data-state="pending" data-tone="warning"></div>`)
     const approval = root.firstElementChild!
     expect(getComputedStyle(approval).borderTopColor).toBe(toneColor(approval, '--xh-_tone-border-control'))
-  })
-
-  it('icon：描边框与 Tag 的描边档同取控件描边那一档', () => {
-    const root = mount(`<span data-scope="icon" class="xh-scope-icon" data-part="root" data-frame="outline" data-tone="warning"></span>
-      <span data-scope="tag" class="xh-scope-tag" data-part="root" data-variant="outline" data-tone="warning"></span>`)
-    const [icon, tag] = root.children
-    expect(getComputedStyle(icon!).borderTopColor).toBe(toneColor(icon!, '--xh-_tone-border-control'))
-    expect(getComputedStyle(icon!).borderTopColor).toBe(getComputedStyle(tag!).borderTopColor)
   })
 })

@@ -37874,7 +37874,7 @@
           "name": "XhIconElement",
           "cssParts": [
             {
-              "description": "根 `<svg>`，承载 viewBox / data-icon / 命名属性 / data-size / data-weight / data-tone / data-frame / data-rotate / data-flip",
+              "description": "根 `<svg>`，承载 viewBox / data-icon / 命名属性 / data-size / data-weight / data-tone / data-rotate / data-flip",
               "name": "root"
             },
             {
@@ -37936,15 +37936,6 @@
                 "text": "Tone | undefined"
               },
               "attribute": "tone"
-            },
-            {
-              "kind": "field",
-              "name": "frame",
-              "privacy": "public",
-              "type": {
-                "text": "ActionVariant | undefined"
-              },
-              "attribute": "frame"
             },
             {
               "kind": "field",
@@ -38123,17 +38114,9 @@
               "type": {
                 "text": "Tone | undefined"
               },
-              "description": "颜色；加了底框时同时决定框的配色",
+              "description": "颜色",
               "name": "tone",
               "fieldName": "tone"
-            },
-            {
-              "type": {
-                "text": "ActionVariant | undefined"
-              },
-              "description": "底框，不写即无框；框只是外观，不改可及名",
-              "name": "frame",
-              "fieldName": "frame"
             },
             {
               "type": {
@@ -38161,24 +38144,6 @@
           "cssProperties": [
             {
               "name": "--xh-icon-fg"
-            },
-            {
-              "name": "--xh-icon-frame-bg"
-            },
-            {
-              "name": "--xh-icon-frame-border"
-            },
-            {
-              "name": "--xh-icon-frame-glyph-size"
-            },
-            {
-              "name": "--xh-icon-frame-radius"
-            },
-            {
-              "name": "--xh-icon-frame-shadow"
-            },
-            {
-              "name": "--xh-icon-frame-size"
             },
             {
               "name": "--xh-icon-shift"

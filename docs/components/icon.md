@@ -52,18 +52,11 @@ tone 使用语义颜色；size 设置图标大小，weight 设置描边粗细
 
 <XhDemo src="icon/06-rotate-flip" />
 
-### 底框
-
-用 frame 给图标套一层圆形底框：四种底框形态之外，tone 同时决定底框与图标的配色，sm、md、lg 三档底框与头像同档
-
-<XhDemo src="icon/07-frame" />
-
 ## 设计指引
 
 ### 何时使用
 
 - 为操作、状态或条目提供图形标识。
-- 需要突出功能入口、状态或分类时，用 `frame` 给图标套一层底框。
 
 ### 何时不用
 
@@ -73,30 +66,29 @@ tone 使用语义颜色；size 设置图标大小，weight 设置描边粗细
 ### 相近组件
 
 - [图片](./image)：显示远端位图，自带加载中占位与失败回退，还能点开预览，而图标是内联 `<svg>`，几何来自传入的 `icon` 数据，不经网络加载，也就没有加载与失败两态；显示照片、截图这类内容图时选它。
-- [头像](./avatar)：标识一个人或组织，优先显示图片、加载失败时回退到文字或图标，而带底框（`frame`）的图标标识的是功能或分类；对象是人或组织时选它。
+- [头像](./avatar)：标识一个人或组织，优先显示图片、加载失败时回退到文字或图标，而图标标识的是功能、状态或分类；对象是人或组织时选它。
 
 ### 特性
 
 - 尺寸八档（`size`），描边粗细三档（`weight`）。
 - Web Components 的 `<xh-icon>` 宿主是一层只包住 `<svg>` 根的行内块，行高归 0，盒子与图标一样大：放进弹性或网格容器居中时与 Vue / React 一样落在中线上，不会在宿主里另起一行按基线排、贴着上沿；在行内文字里与直接渲染的 `<svg>` 落在同一高度。给宿主写了 `display` 时以作者为准。
-- 不加框时颜色只作用于图标前景。
+- 颜色只作用于图标本身，不带底色：图标后面不垫圆底或色块。
 
 ### 组合
 
 - 放入[按钮](./button)作前缀、后缀或图标按钮的图形。
-- 加框的图标常用于[列表](./list)的媒体位和[空状态](./empty-state)。
+- 可放进[列表](./list)的媒体位和[空状态](./empty-state)。
 
 ### 最佳实践
 
 - 图标是页面上唯一表达该信息的元素时写 `label`；旁边已有同义文字、或放进按钮时保持装饰态，名字写在按钮上。
 - 同一操作区域使用一致的描边粗细。
-- 同组加框图标使用一致的尺寸和底框。
-- 加框的图标不承载交互；可点击操作使用[按钮](./button)。
+- 图标不承载交互；可点击操作使用[按钮](./button)。
 
 ### 反模式
 
 - 不要只用图标表达不明确的状态。
-- 不要用加框的图标替代[徽标](./badge)显示计数。
+- 不要用图标替代[徽标](./badge)显示计数。
 
 ## API 参考
 
@@ -115,12 +107,11 @@ tone 使用语义颜色；size 设置图标大小，weight 设置描边粗细
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `flip` | `IconFlip` |  | 翻转轴：horizontal / vertical / both，不翻转时不写。旋转与翻转同时提供时两者叠加。 |
-| `frame` | `ActionVariant` |  | 底框：solid / subtle / outline / ghost，不写即无框。 加框后图标是一个定直径的圆底座，sm / md / lg 三档与头像同档，图元仍按 size 取字形直径； 框只是外观，可及名与装饰态不因它改变。 |
 | `icon` | `IconRecord` |  | 要绘制的图标。传入的是记录本身而不是名字： 名字需要运行期查表，查表就必须把全表静态引入，摇树完全失效。 |
 | `label` | `string` |  | 可及名。 提供非空白文本 = 该图标是页面上唯一表达该信息的元素，输出 role="img" + aria-label； 缺席或全空白 = 装饰，输出 aria-hidden="true"。没有第三种形态。 |
 | `rotate` | `IconRotate \| string` |  | 旋转档位：90 / 180 / 270，不旋转时不写。 接受字符串是因为 WC 侧的档位来自 DOM 属性；不是这三档的值一律不写出。 |
 | `size` | `IconSize` |  | 直径档位，默认 md；默认档不输出 data-size。 |
-| `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info；加了底框时同时决定框的配色。 |
+| `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info。 |
 | `weight` | `IconWeight` |  | 描边粗细档位，默认 regular；默认档不输出 data-weight。 |
 
 ### connect API
@@ -169,7 +160,6 @@ WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与�
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-flip` | 'horizontal' \| 'vertical' \| 'both'（条件成立时才出现） |
-| `root` | `data-frame` | 'outline' \| 'subtle' \| 'ghost' \| 'solid'（条件成立时才出现） |
 | `root` | `data-icon` | icon?.name |
 | `root` | `data-rotate` | rotateAttr(props.rotate) |
 | `root` | `data-size` | 'sm' \| 'md' \| 'lg' \| 'text' \| 'xl' \| '2xl' \| '3xl' \| '4xl'（条件成立时才出现） |
@@ -183,13 +173,7 @@ WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与�
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-icon-fg` | `root` | `color` | `default`<br>`frame=ghost`<br>`frame=outline`<br>`frame=solid`<br>`frame=subtle`<br>`tone` | `--xh-_tone-fg`<br>`--xh-_tone-on`<br>`--xh-fg-default`<br>`--xh-fg-on-brand`<br>`currentColor` | icon 的 root 部件 color 覆盖槽。 |
-| `--xh-icon-frame-bg` | `root` | `background` | `frame=solid`<br>`frame=subtle`<br>`tone` | `--xh-_tone`<br>`--xh-_tone-subtle`<br>`--xh-bg-brand`<br>`--xh-bg-subtle` | icon 的 root 部件 background 覆盖槽。 |
-| `--xh-icon-frame-border` | `root` | `border-color` | `frame=outline`<br>`tone` | `--xh-_tone-border-control`<br>`--xh-border-default` | icon 的 root 部件 border-color 覆盖槽。 |
-| `--xh-icon-frame-glyph-size` | `root` | `padding` | `frame`<br>`size=lg`<br>`size=sm` | `--xh-_icon-glyph-step`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-sm` | icon 的 root 部件 padding 覆盖槽。 |
-| `--xh-icon-frame-radius` | `root` | `border-radius` | `frame` | `--xh-shape-circle` | icon 的 root 部件 border-radius 覆盖槽。 |
-| `--xh-icon-frame-shadow` | `root` | `box-shadow` | `frame=solid`<br>`tone` | `--xh-_highlight-brand`<br>`--xh-_highlight-tone` | icon 的 root 部件 box-shadow 覆盖槽。 |
-| `--xh-icon-frame-size` | `root` | `block-size`<br>`inline-size`<br>`padding` | `frame`<br>`size=lg`<br>`size=sm` | `--xh-_icon-frame-step`<br>`--xh-control-h-lg`<br>`--xh-control-h-sm` | icon 的 root 部件 block-size、inline-size、padding 覆盖槽。 |
+| `--xh-icon-fg` | `root` | `color` | `default`<br>`tone` | `--xh-_tone-fg`<br>`currentColor` | icon 的 root 部件 color 覆盖槽。 |
 | `--xh-icon-shift` | `root` | `vertical-align` | `default` | `--xh-glyph-baseline-shift` | icon 的 root 部件 vertical-align 覆盖槽。 |
 | `--xh-icon-size` | `autoplay-trigger`<br>`branch-error`<br>`branch-indicator`<br>`branch-loading`<br>`branch-trigger`<br>`cancel-trigger`<br>`caps-lock-indicator`<br>`close-trigger`<br>`comment-trigger`<br>`edit-trigger`<br>`indicator`<br>`item`<br>`item-indicator`<br>`item-preview`<br>`line-content`<br>`line-fold-trigger`<br>`loading`<br>`next-trigger`<br>`path`<br>`path-item`<br>`prev-trigger`<br>`root`<br>`scroll-to-end-trigger`<br>`status`<br>`submit-trigger`<br>`toolbar`<br>`trend`<br>`truncation`<br>`viewport`<br>`visibility-trigger` | `block-size`<br>`column-gap`<br>`inline-size` | `default`<br>`empty`<br>`error`<br>`folded`<br>`has(> [data-part='unread-count']:only-child)`<br>`is([data-part='edit-trigger'], [data-part='submit-trigger'], [data-part='cancel-trigger'])`<br>`mode=stop`<br>`not([data-part='status'])`<br>`not([data-variant='dot'])`<br>`not([data-xh-check-mark])`<br>`preset=toast`<br>`size=2xl`<br>`size=3xl`<br>`size=4xl`<br>`size=lg`<br>`size=md`<br>`size=sm`<br>`size=text`<br>`size=xl`<br>`state=completed`<br>`trend`<br>`variant=dot`<br>`xh-check-mark` | `--xh-_color-swatch-picker-mark`<br>`--xh-glyph-size-2xl`<br>`--xh-glyph-size-3xl`<br>`--xh-glyph-size-4xl`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm`<br>`--xh-glyph-size-text`<br>`--xh-glyph-size-xl` | icon 的 autoplay-trigger、branch-error、branch-indicator、branch-loading、branch-trigger、cancel-trigger、caps-lock-indicator、close-trigger、comment-trigger、edit-trigger、indicator、item、item-indicator、item-preview、line-content、line-fold-trigger、loading、next-trigger、path、path-item、prev-trigger、root、scroll-to-end-trigger、status、submit-trigger、toolbar、trend、truncation、viewport、visibility-trigger 部件 block-size、column-gap、inline-size 覆盖槽。 |
 | `--xh-icon-stroke` | `root` | `stroke-width` | `default`<br>`weight=bold`<br>`weight=light` | `--xh-glyph-stroke-bold`<br>`--xh-glyph-stroke-light`<br>`--xh-glyph-stroke-regular` | icon 的 root 部件 stroke-width 覆盖槽。 |

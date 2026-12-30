@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { ActionVariant, IconNode, IconRecord, Tone } from '@xihan-ui/core'
+import type { IconNode, IconRecord, Tone } from '@xihan-ui/core'
 import type { IconFlip, IconProps, IconRotate, IconSize, IconWeight } from '@xihan-ui/headless'
 import type { FunctionalComponent, PropType, VNode } from 'vue'
 import type { PropsOf } from '../../runtime/props-of'
@@ -47,7 +47,6 @@ export const XhIcon = defineComponent({
     size: { type: String as PropType<IconSize> },
     weight: { type: String as PropType<IconWeight> },
     tone: { type: String as PropType<Tone> },
-    frame: { type: String as PropType<ActionVariant> },
     rotate: { type: [Number, String] as PropType<IconRotate | string> },
     flip: { type: String as PropType<IconFlip> },
   },

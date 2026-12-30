@@ -21,7 +21,7 @@
     '--xh-shape-surface': '8px（md）· 成面的静态容器：Card、Panel、列表容器、Tabs segmented 的轨道、选择卡片、分页的描边方块',
     '--xh-shape-overlay': '8px（md）· 脱离文档流的弹层：Popover、Menu、Select / Combobox 等候选面板、Tour 气泡与无锚弹层；引用 surface，只改承载面圆角时浮层跟着走',
     '--xh-shape-sheet': '10px（lg）· 模态与强反馈面：Dialog、Command、Notification 卡片预设、Drawer 朝向页面的两个角；比浮层再圆一档。Notification 轻提示预设取 control',
-    '--xh-shape-circle': '50% · 宽高相等的圆：头像、加了底框的 Icon、单选圈、开关与滑杆的拇指、Steps / Timeline 圆点、加载环、悬浮单图标动作、字段里的清空钮、日历日视图的日期格与「今天」圆点、图表的数据点',
+    '--xh-shape-circle': '50% · 宽高相等的圆：头像、单选圈、开关与滑杆的拇指、Steps / Timeline 圆点、加载环、悬浮单图标动作、字段里的清空钮、日历日视图的日期格与「今天」圆点、图表的数据点',
     '--xh-shape-pill': '9999px · 只两类身份：状态 chip（Badge）与一维对象（开关轨道、滑杆与进度的轨道、滑动指示条、拖柄、滚动条滑块、位置指示点的当前拉长态）',
   }"
 />
