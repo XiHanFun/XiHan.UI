@@ -3,6 +3,9 @@ import { userEvent } from 'vitest/browser'
 import '@xihan-ui/tokens/tokens.css'
 import '@xihan-ui/styles'
 
+/** 透明底 / 透明边的计算值。 */
+const CLEAR = 'rgba(0, 0, 0, 0)'
+
 let host: HTMLElement | null = null
 
 afterEach(() => {
@@ -156,6 +159,63 @@ describe('steps 默认视觉', () => {
     expect(Number.parseFloat(mark.inlineSize)).toBe(16)
     expect(Number.parseFloat(mark.blockSize)).toBe(16)
     expect(mark.backgroundColor).toBe(getComputedStyle(completed).color)
+  })
+
+  it('走过的步只显示对号：没有圆底，悬停与按下也不铺底；写了序号的仍落在淡底圆上', async () => {
+    const steps = mount('horizontal', { 0: 'success' })
+    // 断言读的是终值：悬停与按压的过渡时长归零
+    host!.style.setProperty('--xh-motion-duration-micro', '0ms')
+    host!.style.setProperty('--xh-motion-duration-press', '0ms')
+    const completed = steps.indicators[0]!
+    const trigger = steps.items[0]!.querySelector<HTMLElement>('[data-part="trigger"]')!
+    expect(getComputedStyle(completed).backgroundColor).not.toBe(CLEAR)
+    completed.textContent = ''
+    expect(getComputedStyle(completed).backgroundColor).toBe(CLEAR)
+    expect(getComputedStyle(completed).borderTopColor).toBe(CLEAR)
+    await userEvent.hover(trigger)
+    expect(getComputedStyle(completed).backgroundColor).toBe(CLEAR)
+    trigger.setAttribute('data-pressed', '')
+    expect(getComputedStyle(completed).backgroundColor).toBe(CLEAR)
+    await userEvent.unhover(trigger)
+  })
+
+  it('圆点里放图标时三态都只显示图标：没有圆底，没走到的次级色，当前步与标了语气的步取强调色', async () => {
+    const steps = mount('horizontal', { 2: 'danger' })
+    host!.style.setProperty('--xh-motion-duration-micro', '0ms')
+    host!.style.setProperty('--xh-motion-duration-press', '0ms')
+    for (const indicator of steps.indicators)
+      indicator.innerHTML = '<svg data-scope="icon" class="xh-scope-icon" data-part="root" viewBox="0 0 24 24"></svg>'
+    const [completed, current, toned] = steps.indicators
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--xh-_tone-fg)'
+    steps.items[2]!.append(probe)
+    const danger = getComputedStyle(probe).color
+    probe.remove()
+    expect(getComputedStyle(completed!).color).toBe(token('--xh-fg-brand'))
+    expect(getComputedStyle(current!).color).toBe(token('--xh-fg-brand'))
+    expect(getComputedStyle(toned!).color).toBe(danger)
+    // 语气去掉后就是普通的没走到的步
+    for (const tone of ['danger', null]) {
+      if (tone === null)
+        steps.items[2]!.removeAttribute('data-tone')
+      for (const [index, indicator] of steps.indicators.entries()) {
+        const trigger = steps.items[index]!.querySelector<HTMLElement>('[data-part="trigger"]')!
+        const where = `${tone}/${indicator.dataset.state}`
+        expect(getComputedStyle(indicator).backgroundColor, where).toBe(CLEAR)
+        expect(getComputedStyle(indicator).borderTopColor, where).toBe(CLEAR)
+        await userEvent.hover(trigger)
+        expect(getComputedStyle(indicator).backgroundColor, `${where} 悬停`).toBe(CLEAR)
+        trigger.setAttribute('data-pressed', '')
+        expect(getComputedStyle(indicator).backgroundColor, `${where} 按下`).toBe(CLEAR)
+        trigger.removeAttribute('data-pressed')
+        await userEvent.unhover(trigger)
+      }
+    }
+    expect(getComputedStyle(toned!).color).toBe(token('--xh-fg-muted'))
+    steps.items[2]!.dataset.disabled = ''
+    expect(getComputedStyle(toned!).backgroundColor).toBe(CLEAR)
+    expect(getComputedStyle(toned!).borderTopColor).toBe(CLEAR)
+    expect(getComputedStyle(toned!).color).toBe(token('--xh-fg-disabled'))
   })
 
   it('compact 下兜底对号随指示符档收到 14px，圆点随 marker-size-md 收到 24px', () => {

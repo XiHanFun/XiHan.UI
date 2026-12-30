@@ -29161,7 +29161,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-_tone-subtle"
+        "transparent"
       ],
       "visibility": "public",
       "description": "dialog 的 indicator 部件 background 覆盖槽。"
@@ -32922,7 +32922,6 @@
       "property": [
         "--xh-icon-size",
         "block-size",
-        "font-size",
         "inline-size"
       ],
       "state": [
@@ -32930,11 +32929,10 @@
         "tone"
       ],
       "defaultToken": [
-        "--xh-_empty-state-icon-size",
-        "--xh-glyph-size-md"
+        "--xh-_empty-state-icon-size"
       ],
       "visibility": "public",
-      "description": "empty-state 的 indicator、root 部件 --xh-icon-size、block-size、font-size、inline-size 覆盖槽。"
+      "description": "empty-state 的 indicator、root 部件 --xh-icon-size、block-size、inline-size 覆盖槽。"
     },
     {
       "name": "--xh-empty-state-indicator-bg",
@@ -32950,7 +32948,7 @@
         "tone"
       ],
       "defaultToken": [
-        "--xh-_tone-subtle"
+        "transparent"
       ],
       "visibility": "public",
       "description": "empty-state 的 indicator、root 部件 background 覆盖槽。"
@@ -32970,7 +32968,7 @@
         "tone"
       ],
       "defaultToken": [
-        "--xh-control-box-lg"
+        "--xh-empty-state-icon-size"
       ],
       "visibility": "public",
       "description": "empty-state 的 indicator、root 部件 block-size、inline-size 覆盖槽。"
@@ -73696,7 +73694,7 @@
         "variant=dot"
       ],
       "defaultToken": [
-        "--xh-bg-subtle",
+        "--xh-_steps-face",
         "transparent"
       ],
       "visibility": "public",
@@ -73795,7 +73793,8 @@
         "variant=dot"
       ],
       "defaultToken": [
-        "--xh-_steps-accent"
+        "--xh-_steps-accent",
+        "--xh-_steps-face-solid"
       ],
       "visibility": "public",
       "description": "steps 的 indicator、trigger 部件 background、border-color 覆盖槽。"
@@ -73826,6 +73825,7 @@
         "variant=dot"
       ],
       "defaultToken": [
+        "--xh-_steps-face-solid-pressed",
         "--xh-_tone-active"
       ],
       "visibility": "public",
@@ -73850,7 +73850,7 @@
         "variant=dot"
       ],
       "defaultToken": [
-        "--xh-bg-subtle",
+        "--xh-_steps-face",
         "--xh-fg-disabled"
       ],
       "visibility": "public",
@@ -73921,7 +73921,7 @@
         "variant=dot"
       ],
       "defaultToken": [
-        "--xh-_steps-accent",
+        "--xh-_steps-face-solid",
         "--xh-_tone-subtle"
       ],
       "visibility": "public",
@@ -73979,7 +73979,7 @@
         "state=current"
       ],
       "defaultToken": [
-        "--xh-_steps-accent"
+        "--xh-_steps-face-solid"
       ],
       "visibility": "public",
       "description": "steps 的 indicator 部件 border-color 覆盖槽。"
@@ -73999,7 +73999,7 @@
         "variant=dot"
       ],
       "defaultToken": [
-        "--xh-border-default",
+        "--xh-_steps-edge-disabled",
         "--xh-fg-disabled"
       ],
       "visibility": "public",
@@ -74023,7 +74023,8 @@
         "variant=dot"
       ],
       "defaultToken": [
-        "--xh-_steps-accent"
+        "--xh-_steps-accent",
+        "--xh-_steps-face-solid"
       ],
       "visibility": "public",
       "description": "steps 的 indicator、item、trigger 部件 border-color 覆盖槽。"
@@ -74077,7 +74078,7 @@
         "state=current"
       ],
       "defaultToken": [
-        "--xh-_steps-on-accent"
+        "--xh-_steps-on-face"
       ],
       "visibility": "public",
       "description": "steps 的 indicator 部件 color 覆盖槽。"
@@ -74142,7 +74143,7 @@
         "variant=dot"
       ],
       "defaultToken": [
-        "--xh-_steps-on-accent"
+        "--xh-_steps-on-face"
       ],
       "visibility": "public",
       "description": "steps 的 indicator、item、trigger 部件 color 覆盖槽。"

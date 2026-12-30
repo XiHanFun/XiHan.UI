@@ -84,12 +84,25 @@ describe('空状态的排版档', () => {
     expect(action.top - description.bottom).toBeCloseTo(gap + 4, 0)
   })
 
-  it('写了语气时图标坐进 44px 语气淡底圆', async () => {
-    const root = await mount('md', 'success')
-    const indicator = getComputedStyle(part(root, 'indicator'))
-    expect(Number.parseFloat(indicator.inlineSize)).toBe(resolvedLength(root, 'var(--xh-control-box-lg)'))
-    expect(indicator.borderTopLeftRadius).not.toBe('0px')
-    expect(indicator.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+  it('写了语气时直接显示图标：没有圆底，尺寸与没写语气时同档，颜色取语气前景', async () => {
+    for (const size of ['sm', 'md', 'lg'] as const) {
+      const plain = getComputedStyle(part(await mount(size), 'indicator'))
+      const expected = { inlineSize: plain.inlineSize, blockSize: plain.blockSize, fontSize: plain.fontSize }
+      app?.unmount()
+      host?.remove()
+      const root = await mount(size, 'success')
+      const indicator = getComputedStyle(part(root, 'indicator'))
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--xh-_tone-fg)'
+      root.append(probe)
+      const fg = getComputedStyle(probe).color
+      probe.remove()
+      expect(indicator.backgroundColor, size).toBe('rgba(0, 0, 0, 0)')
+      expect({ inlineSize: indicator.inlineSize, blockSize: indicator.blockSize, fontSize: indicator.fontSize }, size).toEqual(expected)
+      expect(indicator.color, size).toBe(fg)
+      app?.unmount()
+      host?.remove()
+    }
   })
 
   it('说明是 13/fg-muted，根无壳：不画边、底与影', async () => {

@@ -271,14 +271,12 @@
     border-block-end: var(--xh-stroke-thin) solid var(--xh-dialog-separator, var(--xh-material-elevated-separator));
   }
 
-  /* 语气徽记：圆底与字形两层。圆底是这个节点自己（底色、直径、圆角），字形走下面那条
-     :empty::before；作者往里塞了节点，兜底那几条即不命中，整枚换成他的图形。
-     底与前景取语气层派生好的槽，不在这儿另兑一遍——兑法差一档，字形压上去的对比度
-     就跟着差一档。节点自己带 data-tone 时那一族的槽就声明在它身上。 */
+  /* 语气徽记：直接显示图标，不垫圆底。字形走下面那条 :empty::before；作者往里塞了节点，
+     兜底那几条即不命中，整枚换成他的图形。前景取语气层派生好的槽，节点自己带 data-tone 时
+     那一族的槽就声明在它身上。要落在圆底上时由使用者给底色、直径与图形三个槽 */
   [data-scope='dialog'][data-part='indicator'] {
-    /* 圆底里的图形四边各收一个 space-1，不顶到圆边上；
-       这把尺同时给作者塞进来的图标，换成 XhIcon 也不会撑破圆底 */
-    --xh-icon-size: var(--xh-dialog-indicator-mark-size, calc(var(--xh-dialog-indicator-size, var(--xh-glyph-size-md)) - 2 * var(--xh-space-1)));
+    /* 图形占满徽记的盒；这把尺同时给作者塞进来的图标 */
+    --xh-icon-size: var(--xh-dialog-indicator-mark-size, var(--xh-dialog-indicator-size, var(--xh-glyph-size-md)));
 
     flex: none;
     display: grid;
@@ -286,7 +284,7 @@
     inline-size: var(--xh-dialog-indicator-size, var(--xh-glyph-size-md));
     block-size: var(--xh-dialog-indicator-size, var(--xh-glyph-size-md));
     border-radius: var(--xh-dialog-indicator-radius, var(--xh-shape-circle));
-    background: var(--xh-dialog-indicator-bg, var(--xh-_tone-subtle, var(--xh-bg-subtle)));
+    background: var(--xh-dialog-indicator-bg, transparent);
     color: var(--xh-dialog-indicator-fg, var(--xh-_tone-fg, var(--xh-fg-default)));
   }
 

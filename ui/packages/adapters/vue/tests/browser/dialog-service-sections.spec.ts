@@ -41,6 +41,33 @@ describe('命令对话框公共三段结构', () => {
     expect(part('footer').style.cssText).toBe('')
   })
 
+  it('标题徽记只显示图标：没有圆底，字形占满 18px，颜色取语气前景', async () => {
+    for (const badge of ['success', 'warning', 'error', 'info'] as const) {
+      service = createDialogService()
+      void service.confirm({ title: '不开户了？', content: '填的资料会丢', badge })
+      await settle()
+      const indicator = part('indicator')
+      const style = getComputedStyle(indicator)
+      const mark = getComputedStyle(indicator, '::before')
+      // 语气前景由徽记自己身上的 data-tone 派生：在它里面探出来比
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--xh-_tone-fg)'
+      indicator.after(probe)
+      probe.dataset.tone = indicator.dataset.tone
+      const fg = getComputedStyle(probe).color
+      probe.remove()
+
+      expect(style.backgroundColor, badge).toBe('rgba(0, 0, 0, 0)')
+      expect(indicator.getBoundingClientRect().width, badge).toBe(18)
+      expect(Number.parseFloat(mark.inlineSize), badge).toBe(18)
+      expect(Number.parseFloat(mark.blockSize), badge).toBe(18)
+      expect(style.color, badge).toBe(fg)
+      expect(mark.backgroundColor, badge).toBe(fg)
+      service.dispose()
+      service = null
+    }
+  })
+
   it('函数长正文只滚 Body，Header/Footer 不随内容滚走', async () => {
     service = createDialogService()
     void service.confirm({ title: '长正文', content: () => h('div', { style: { height: '1800px' } }, '完整记录') })

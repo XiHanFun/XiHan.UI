@@ -71,15 +71,13 @@
     --xh-_empty-state-accent: var(--xh-_tone-fg);
   }
 
-  /* 结果页（写了语气）：图标坐进一枚 44px 语气淡底圆，字形收到 18px；淡底由语气层按 data-tone 给 */
+  /* 结果页（写了语气）：直接显示图标，不垫圆底，大小与没写语气时同一档，颜色随语气。
+     要落在圆底上时由使用者给底色与直径两个槽 */
   [data-scope='empty-state'][data-part='root'][data-tone] [data-scope='empty-state'][data-part='indicator'] {
-    --xh-icon-size: var(--xh-empty-state-icon-size, var(--xh-glyph-size-md));
-
-    inline-size: var(--xh-empty-state-indicator-box, var(--xh-control-box-lg));
-    block-size: var(--xh-empty-state-indicator-box, var(--xh-control-box-lg));
+    inline-size: var(--xh-empty-state-indicator-box, var(--xh-empty-state-icon-size, var(--xh-_empty-state-icon-size)));
+    block-size: var(--xh-empty-state-indicator-box, var(--xh-empty-state-icon-size, var(--xh-_empty-state-icon-size)));
     border-radius: var(--xh-empty-state-indicator-radius, var(--xh-shape-circle));
-    background: var(--xh-empty-state-indicator-bg, var(--xh-_tone-subtle));
-    font-size: var(--xh-empty-state-icon-size, var(--xh-glyph-size-md));
+    background: var(--xh-empty-state-indicator-bg, transparent);
   }
 
   /*
