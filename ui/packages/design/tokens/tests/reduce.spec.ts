@@ -181,6 +181,23 @@ describe('tokens.css 产物', () => {
     }
   })
 
+  // 减弱档靠继承传到子树：别的轴的边界（浮层壳就带着 data-density）上再声明一次动效基线，那一层以下就回到完整动效
+  it('动效令牌只在文档根与 data-motion 钩子上声明，不挂在别的轴的边界上', () => {
+    const at = new Map<string, number>()
+    for (const block of css.matchAll(/^ *(:where\([^{]*) \{\n([^}]*)\}/gm)) {
+      const count = [...block[2]!.matchAll(/^\s*--xh-motion-[\w-]+:/gm)].length
+      if (count)
+        at.set(block[1]!, (at.get(block[1]!) ?? 0) + count)
+    }
+    const total = base.filter(t => t.name.startsWith('motion-')).length
+    expect(Object.fromEntries(at)).toEqual({
+      // 完整档的全部动效令牌，加上 @media 减弱块
+      ':where(:root)': total + reduce.length,
+      [`:where([data-motion='reduce'])`]: reduce.length,
+      [`:where([data-motion='default'])`]: reduce.length,
+    })
+  })
+
   it('层序声明仍然只有一条，且在任何 @layer 块之前', () => {
     const statements = css.match(/^@layer [^{]*;$/gm) ?? []
     expect(statements).toHaveLength(1)

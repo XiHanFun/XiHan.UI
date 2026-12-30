@@ -30,8 +30,16 @@ const emulateColorScheme: BrowserCommand<[scheme: 'light' | 'dark' | null]> = as
   await page.emulateMedia({ colorScheme: scheme })
 }
 
+/**
+ * 模拟系统的「减少动态效果」（prefers-reduced-motion），null 撤掉模拟、回到浏览器缺省。
+ * 令牌的减弱档与 JS 侧的偏好探测都认这一个媒体特性，用例借它切系统设置。
+ */
+const emulateReducedMotion: BrowserCommand<[preference: 'reduce' | 'no-preference' | null]> = async ({ page }, preference) => {
+  await page.emulateMedia({ reducedMotion: preference })
+}
+
 /** 交给 `test.browser.commands`。 */
-export const browserCommands = { holdImageSources, emulateColorScheme }
+export const browserCommands = { holdImageSources, emulateColorScheme, emulateReducedMotion }
 
 declare module 'vitest/internal/browser' {
   interface BrowserCommands {
@@ -39,5 +47,7 @@ declare module 'vitest/internal/browser' {
     holdImageSources: () => Promise<void>
     /** 见 {@link browserCommands} 里的同名实现。 */
     emulateColorScheme: (scheme: 'light' | 'dark' | null) => Promise<void>
+    /** 见 {@link browserCommands} 里的同名实现。 */
+    emulateReducedMotion: (preference: 'reduce' | 'no-preference' | null) => Promise<void>
   }
 }

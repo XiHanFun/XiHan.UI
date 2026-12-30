@@ -201,7 +201,16 @@ async function main() {
   // 会把子树从 rtl 祖先继承来的符号重置回 ltr
   const isDirection = entry => entry.name.startsWith('--xh-direction-')
   const direction = base.filter(isDirection)
-  const basePlain = base.filter(entry => !isMaterial(entry) && !isDirection(entry))
+  // 动效令牌同样有自己的轴（data-motion 与系统的减少动态效果），也不进密度基线合并块：减弱档写在文档根或
+  // 带 data-motion 的祖先上，子树靠继承拿到；密度边界上重声明一遍基线，就把整块子树重置回完整动效。
+  // 浮层壳带着从 <html> 复制来的 data-density，正是这样的边界
+  const isMotion = entry => entry.name.startsWith('--xh-motion-')
+  const motion = base.filter(isMotion)
+  const basePlain = base.filter(entry => !isMaterial(entry) && !isDirection(entry) && !isMotion(entry))
+  for (const entry of reduce) {
+    if (!motion.some(full => full.name === entry.name))
+      throw new Error(`[emit-tokens] semantic.reduce.json 的 ${entry.name} 在 semantic.base.json 的 motion 组里没有基线`)
+  }
   for (const entry of rtl) {
     if (!direction.some(ltr => ltr.name === entry.name))
       throw new Error(`[emit-tokens] semantic.rtl.json 的 ${entry.name} 在 semantic.base.json 的 direction 组里没有 ltr 基线`)
@@ -224,7 +233,7 @@ async function main() {
   }
   const compactDerived = basePlain.filter(entry => tightened.has(entry.name) && !compactNames.has(entry.name))
   // 其余各块挂在主题、方向、墨色域等边界上，不在 density 边界上重声明：引到收紧项的话局部 compact 子树里同样收不动
-  for (const entry of [...base.filter(entry => isMaterial(entry) || isDirection(entry)), ...rtl, ...lightAll, ...darkAll, ...lightMore, ...darkMore, ...transparencyReduce, ...forcedColors, ...reduce, ...print]) {
+  for (const entry of [...base.filter(entry => isMaterial(entry) || isDirection(entry) || isMotion(entry)), ...rtl, ...lightAll, ...darkAll, ...lightMore, ...darkMore, ...transparencyReduce, ...forcedColors, ...reduce, ...print]) {
     const hit = refsOf(entry).find(name => tightened.has(name))
     if (hit)
       throw new Error(`[emit-tokens] ${entry.name} 引用了随密度收紧的 ${hit}，它所在的块不挂在 density 边界上，局部 compact 子树里收不动`)
@@ -318,6 +327,12 @@ ${brandPresetBlocks.join('\n\n')}
   /* 非模式语义（密度等轴的基线合并写法） */
   :where(:root), :where([data-density='comfortable']) {
 ${await declarations(basePlain)}
+  }
+
+  /* motion 轴的完整档：只写在文档根上，子树靠继承拿到。减弱档在后面的 @media 块与 data-motion 钩子里改写；
+     不挂到别的轴的边界上，否则那一层会把继承来的减弱档重置回完整动效 */
+  :where(:root) {
+${await declarations(motion)}
   }
 
   /* 材质里跨主题同源的通道：值是指向主题语义的 var() 引用，自定义属性在声明处求值，
@@ -436,7 +451,7 @@ ${await declarations(reduce)}
   /* 完整动效的 DOM 钩子：系统要求减弱、而应用或局部容器选择完整动效时，恢复减弱档覆盖掉的基线取值。
      排在 @media 块与减弱钩子之后，同为零特指度靠书写顺序取胜；嵌套时元素自身命中的一块压过继承来的值，最近的一层生效 */
   :where([data-motion='default']) {
-${await declarations(base.filter(e => reduce.some(r => r.name === e.name)))}
+${await declarations(motion.filter(e => reduce.some(r => r.name === e.name)))}
   }
 
   /* 打印：海拔投影与材质光效取消。皮肤消费的是语义角色，
