@@ -27,8 +27,7 @@ async function mount(props: Record<string, unknown>, motion?: 'reduce'): Promise
   app = createApp({
     render: () => h(XhCarouselRoot, { slideCount: 3, effect: 'fade', ...props }, () => [
       h(XhCarouselViewport, { style: 'block-size: 120px' }, () => h(XhCarouselList, null, () => [0, 1, 2].map(index =>
-        h(XhCarouselItem, { index, key: index }, () => `第 ${index + 1} 张`),
-      ))),
+        h(XhCarouselItem, { index, key: index }, () => `第 ${index + 1} 张`)))),
       h(XhCarouselNextTrigger),
     ]),
   })

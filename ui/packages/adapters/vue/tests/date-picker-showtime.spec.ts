@@ -61,9 +61,7 @@ function mountPicker(props: Record<string, unknown> = {}): { change: ReturnType<
                     h(XhDatePickerWeekRow, { key: i }, () => week.map(day =>
                       h(XhDatePickerCell, { key: day.start, value: day.start }, () => [
                         h(XhDatePickerCellTrigger, () => String(day.day)),
-                      ]),
-                    )),
-                  )),
+                      ]))))),
                 ]),
               ]),
               h(XhDatePickerTimePanel),

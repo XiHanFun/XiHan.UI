@@ -49,16 +49,16 @@ export interface DatePickerFrameSchema extends MachineSchema {
 }
 
 /** 骨架用到的部件：两个选择器在这几处同名，选择器按各自的 scope 区分。 */
-export type DatePickerFramePart
-  = | 'root'
-    | 'segment-group'
-    | 'trigger'
-    | 'clear-trigger'
-    | 'content'
-    | 'preset-group'
-    | 'preset'
-    | 'time-column'
-    | 'time-item'
+export type DatePickerFramePart =
+  | 'root'
+  | 'segment-group'
+  | 'trigger'
+  | 'clear-trigger'
+  | 'content'
+  | 'preset-group'
+  | 'preset'
+  | 'time-column'
+  | 'time-item'
 
 export interface DatePickerFrameOptions {
   /** showTime 生效：快捷选项写值时拼上时刻。 */

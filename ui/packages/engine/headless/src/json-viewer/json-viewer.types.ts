@@ -98,11 +98,11 @@ export interface JsonViewerCopyErrorDetails {
 export type JsonViewerTool = 'expand' | 'wrap' | 'copy' | 'view'
 
 /** 工具条里各颗钮的部件名，按压通道据此记「正被按住的那一颗」。 */
-export type JsonViewerToolTrigger
-  = | 'expand-trigger'
-    | 'wrap-trigger'
-    | 'copy-trigger'
-    | 'view-trigger'
+export type JsonViewerToolTrigger =
+  | 'expand-trigger'
+  | 'wrap-trigger'
+  | 'copy-trigger'
+  | 'view-trigger'
 
 /** 写入剪贴板的相位：在途为 copying，成功后在停留窗口内为 copied。 */
 export type JsonViewerCopyStatus = 'idle' | 'copying' | 'copied'

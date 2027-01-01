@@ -66,12 +66,9 @@ async function mountPicker(props: Record<string, unknown> = {}): Promise<void> {
                   h(XhDatePickerGridBody, null, () => panel.weeks.map(week =>
                     h(XhDatePickerWeekRow, { key: week[0]!.start }, () => week.map(day =>
                       h(XhDatePickerCell, { key: day.start, value: day.start }, () =>
-                        h(XhDatePickerCellTrigger, null, () => String(day.day))),
-                    )),
-                  )),
+                        h(XhDatePickerCellTrigger, null, () => String(day.day))))))),
                 ]),
-              ]),
-            )),
+              ]))),
           ]),
         ],
       }),
@@ -138,8 +135,7 @@ describe('双面板的面板号写在日历上', () => {
                 // 日历自报 0，标题偏要写 1
                 h(XhDatePickerCalendar, { key: panel.index, index: 0 }, () => [
                   h(XhDatePickerHeading, { index: 1 }),
-                ]),
-              )),
+                ]))),
             ]),
           ],
         }),

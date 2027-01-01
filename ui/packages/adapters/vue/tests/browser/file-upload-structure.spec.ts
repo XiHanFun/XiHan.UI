@@ -150,8 +150,7 @@ describe('文件上传的标准结构', () => {
             h(XhFileUploadItemName),
             'url' in file && file.id === 'r1' ? h('a', { href: file.url, id: `link-${index}` }, '打开') : null,
             h(XhFileUploadItemDeleteTrigger),
-          ]),
-        ))],
+          ])))],
       }),
     })
     app.mount(host)

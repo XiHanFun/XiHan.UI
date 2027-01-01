@@ -47,8 +47,7 @@ function mountFromParts(value: string[]) {
         h(XhListboxItem, { key: node.value, value: node.value }, () => [
           h(XhListboxItemText, () => node.label),
           h(XhListboxItemIndicator),
-        ]),
-      )),
+        ]))),
       h(XhListboxEmpty, () => 'No data'),
       h(XhListboxLoading, () => 'Loading'),
     ]),

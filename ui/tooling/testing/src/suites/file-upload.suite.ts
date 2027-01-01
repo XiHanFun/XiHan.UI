@@ -134,8 +134,7 @@ function withItems(n: number) {
     children: base.children!.map(child =>
       child.part === 'list'
         ? { ...child, children: Array.from({ length: n }, (_, i) => itemNode(i)) }
-        : child,
-    ),
+        : child),
   })
 }
 

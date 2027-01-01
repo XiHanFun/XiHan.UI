@@ -59,8 +59,7 @@ async function mountTree(branchDescription = false): Promise<HTMLElement> {
             h(XhTreeItemText, null, () => field.label),
             ...(field.description ? [h(XhTreeItemDescription, null, () => field.description)] : []),
             h(XhTreeItemIndicator),
-          ]),
-        )),
+          ]))),
       ]))),
   })
   app.mount(host)

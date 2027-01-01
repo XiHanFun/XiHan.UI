@@ -31,16 +31,16 @@ export type TableAxis = 'row' | 'column'
  * - `overlap`：单元格与先出现的单元格重叠，报在后出现的那个上；
  * - `gap`：这个位置没有被任何单元格覆盖，按行优先依次报出。
  */
-export type TableCellIssue
-  = | { readonly code: 'invalid-size' }
-    | { readonly code: 'invalid-cell' | 'out-of-bounds' | 'overlap', readonly id: string }
-    | { readonly code: 'gap', readonly row: number, readonly column: number }
+export type TableCellIssue =
+  | { readonly code: 'invalid-size' }
+  | { readonly code: 'invalid-cell' | 'out-of-bounds' | 'overlap', readonly id: string }
+  | { readonly code: 'gap', readonly row: number, readonly column: number }
 
 /** 合并的结果：成功时左上角的单元格扩成整个矩形，其余所选单元格并入它；失败时给出原因。 */
-export type TableMergePlan
-  = | { readonly ok: true, readonly anchor: string, readonly rowSpan: number, readonly columnSpan: number, readonly absorbed: readonly string[] }
-    | { readonly ok: false, readonly code: 'unknown-cell', readonly id: string }
-    | { readonly ok: false, readonly code: 'too-few-cells' | 'not-rectangle' }
+export type TableMergePlan =
+  | { readonly ok: true, readonly anchor: string, readonly rowSpan: number, readonly columnSpan: number, readonly absorbed: readonly string[] }
+  | { readonly ok: false, readonly code: 'unknown-cell', readonly id: string }
+  | { readonly ok: false, readonly code: 'too-few-cells' | 'not-rectangle' }
 
 /** 一个新单元格的位置，跨度都是 1。 */
 export interface TableCellPosition {

@@ -10,10 +10,10 @@
  * 管线若产出 script / style / foreignObject / animate / use / image / text / filter，
  * 在编译期就通不过。
  */
-export type IconTag
-  = | 'path' | 'circle' | 'ellipse' | 'rect' | 'line' | 'polyline' | 'polygon'
-    | 'g' | 'defs' | 'clipPath' | 'mask'
-    | 'linearGradient' | 'radialGradient' | 'stop'
+export type IconTag =
+  | 'path' | 'circle' | 'ellipse' | 'rect' | 'line' | 'polyline' | 'polygon'
+  | 'g' | 'defs' | 'clipPath' | 'mask'
+  | 'linearGradient' | 'radialGradient' | 'stop'
 
 /**
  * 一个 SVG 图元。

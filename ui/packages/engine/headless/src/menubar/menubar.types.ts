@@ -172,10 +172,10 @@ export interface MenubarItemProps {
 
 export type MenubarCheckboxItemProps = SharedMenuCheckboxItemProps
 export type MenubarRadioItemProps = SharedMenuRadioItemProps
-export type MenubarAnyItemProps
-  = | (MenubarItemProps & { kind?: 'item' })
-    | (MenubarCheckboxItemProps & { kind: 'checkbox' })
-    | (MenubarRadioItemProps & { kind: 'radio' })
+export type MenubarAnyItemProps =
+  | (MenubarItemProps & { kind?: 'item' })
+  | (MenubarCheckboxItemProps & { kind: 'checkbox' })
+  | (MenubarRadioItemProps & { kind: 'radio' })
 
 /** 分组身份，group 与 group-label 依靠该值配对。 */
 export interface MenubarGroupProps extends MenuChoiceGroupProps {}

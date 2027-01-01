@@ -8,22 +8,22 @@
 import type { NumberFormatSpec } from '../format/number'
 import type { TimeInterval, TimeIntervalName } from '../time/interval'
 
-export type ScaleKind
-  = | 'linear'
-    | 'pow'
-    | 'sqrt'
-    | 'log'
-    | 'symlog'
-    | 'time'
-    | 'utc'
-    | 'sequential'
-    | 'diverging'
-    | 'quantize'
-    | 'quantile'
-    | 'threshold'
-    | 'ordinal'
-    | 'band'
-    | 'point'
+export type ScaleKind =
+  | 'linear'
+  | 'pow'
+  | 'sqrt'
+  | 'log'
+  | 'symlog'
+  | 'time'
+  | 'utc'
+  | 'sequential'
+  | 'diverging'
+  | 'quantize'
+  | 'quantile'
+  | 'threshold'
+  | 'ordinal'
+  | 'band'
+  | 'point'
 
 export interface ScaleBase<D, R> {
   readonly kind: ScaleKind

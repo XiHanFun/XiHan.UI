@@ -192,9 +192,9 @@ type MenubarNode = NonNullable<MenubarHost['collection']>[number]
 type MenuHost = XhMenuElement
 
 /** 条目选中后做什么：执行一条命令，或交给菜单命令的 select。 */
-type MenubarAction
-  = | { readonly kind: 'command', readonly id: string }
-    | { readonly kind: 'item', readonly command: string, readonly value: string }
+type MenubarAction =
+  | { readonly kind: 'command', readonly id: string }
+  | { readonly kind: 'item', readonly command: string, readonly value: string }
 
 /** 一轮铺出的数据。 */
 interface MenubarData {

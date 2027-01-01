@@ -38,17 +38,17 @@ export interface ImageViewerTranslations {
 export type ImageViewerImageStatus = 'loading' | 'loaded' | 'error'
 
 /** 按压通道里「正被按住的那一颗」：关闭钮、工具条七颗与两端翻页钮共用一台机器，按住的只能是其中一颗。 */
-export type ImageViewerPressedPart
-  = | 'close-trigger'
-    | 'zoom-in-trigger'
-    | 'zoom-out-trigger'
-    | 'rotate-left-trigger'
-    | 'rotate-right-trigger'
-    | 'flip-horizontal-trigger'
-    | 'flip-vertical-trigger'
-    | 'reset-trigger'
-    | 'prev-trigger'
-    | 'next-trigger'
+export type ImageViewerPressedPart =
+  | 'close-trigger'
+  | 'zoom-in-trigger'
+  | 'zoom-out-trigger'
+  | 'rotate-left-trigger'
+  | 'rotate-right-trigger'
+  | 'flip-horizontal-trigger'
+  | 'flip-vertical-trigger'
+  | 'reset-trigger'
+  | 'prev-trigger'
+  | 'next-trigger'
 
 /** 当前图的变换：缩放、旋转（度）、翻转与平移（px）。 */
 export interface ImageViewerTransform {

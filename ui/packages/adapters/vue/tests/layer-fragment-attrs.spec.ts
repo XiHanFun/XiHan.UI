@@ -94,8 +94,7 @@ describe('cascader 片段作根的列部件接住直通属性', () => {
             h(XhCascaderColumn, { key: lv.level, level: lv.level, ...AUTHORED }, () =>
               lv.items.map(node => h(XhCascaderItem, { key: node.value, value: node.value }, () => [
                 h(XhCascaderItemText, () => node.label),
-              ]))),
-          )),
+              ]))))),
         ]),
       ],
     }))

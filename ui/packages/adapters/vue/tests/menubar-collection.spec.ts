@@ -49,17 +49,14 @@ function mountFromParts() {
   return mount(defineComponent({
     setup: () => () => h(XhMenubarRoot, { collection: COLLECTION }, () => [
       ...COLLECTION.map(menu =>
-        h(XhMenubarTrigger, { key: `trigger:${menu.value}`, value: menu.value }, () => menu.label),
-      ),
+        h(XhMenubarTrigger, { key: `trigger:${menu.value}`, value: menu.value }, () => menu.label)),
       ...COLLECTION.map(menu =>
         h(XhMenubarPositioner, { key: `positioner:${menu.value}`, value: menu.value }, () => [
           h(XhMenubarContent, null, () => (menu.items ?? []).map(item =>
             h(XhMenubarItem, { key: item.value, value: item.value }, () => [
               h(XhMenubarItemText, null, () => item.label),
-            ]),
-          )),
-        ]),
-      ),
+            ]))),
+        ])),
     ]),
   }), { attachTo: document.body })
 }

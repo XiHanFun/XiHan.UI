@@ -62,8 +62,7 @@ export function listComponents(knowledge: Knowledge, options: ListOptions = {}):
           || entry.id.includes(query)
           || entry.title.toLowerCase().includes(query)
           || entry.name.includes(query)
-          || (entry.overview ?? '').toLowerCase().includes(query)),
-      ),
+          || (entry.overview ?? '').toLowerCase().includes(query))),
     }))
     .filter(c => c.components.length > 0)
 }
@@ -192,10 +191,10 @@ export interface TokenQuery {
   readonly component?: string
 }
 
-export type TokenResult
-  = | { readonly kind: 'global', readonly query: string, readonly tokens: readonly TokenEntry[], readonly tone: readonly string[] }
-    | { readonly kind: 'component', readonly component: ComponentEntry, readonly tokens: readonly ComponentToken[] }
-    | { readonly kind: 'families', readonly families: readonly { readonly family: string, readonly count: number }[] }
+export type TokenResult =
+  | { readonly kind: 'global', readonly query: string, readonly tokens: readonly TokenEntry[], readonly tone: readonly string[] }
+  | { readonly kind: 'component', readonly component: ComponentEntry, readonly tokens: readonly ComponentToken[] }
+  | { readonly kind: 'families', readonly families: readonly { readonly family: string, readonly count: number }[] }
 
 /** 令牌族：`--xh-<族>-…` 的第一段。 */
 export function tokenFamily(name: string): string {

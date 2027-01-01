@@ -31,14 +31,14 @@ export interface CalendarPickerRefs extends CalendarBaseRefs {}
  * 按压通道里「正被按住的那一个」的键：四颗翻页钮各占一个身份，标题两截按面板下标记，
  * 日期格按格子的 ISO 键记（同一天在多面板下可能出现两次，两格同时投影是对的：它们就是同一格）。
  */
-export type CalendarPickerPressedKey
-  = | 'prev-year'
-    | 'prev'
-    | 'next'
-    | 'next-year'
-    | `heading-year:${number}`
-    | `heading-month:${number}`
-    | `cell:${string}`
+export type CalendarPickerPressedKey =
+  | 'prev-year'
+  | 'prev'
+  | 'next'
+  | 'next-year'
+  | `heading-year:${number}`
+  | `heading-month:${number}`
+  | `cell:${string}`
 
 export interface CalendarPickerSchema extends MachineSchema {
   props: CalendarBaseProps & {

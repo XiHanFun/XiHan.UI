@@ -43,9 +43,9 @@ export interface RenderedBlock {
  * - math：`$…$` 行内公式（display 为 false）或行内写的 `$$…$$`（display 为 true），
  *   source 是未经转义的 TeX 原文，公式由宿主选的引擎渲染。
  */
-export type RenderedInline
-  = | { readonly kind: 'citation', readonly sourceIds: readonly string[] }
-    | { readonly kind: 'math', readonly source: string, readonly display: boolean }
+export type RenderedInline =
+  | { readonly kind: 'citation', readonly sourceIds: readonly string[] }
+  | { readonly kind: 'math', readonly source: string, readonly display: boolean }
 
 export interface StreamRendererOptions {
   /**

@@ -50,11 +50,11 @@ export interface PickerOverlaySchema extends MachineSchema {
 }
 
 /** 公共动作读到的那几种事件。 */
-type PickerOverlayEvent
-  = | { type: 'OPEN' | 'TOGGLE', src?: string }
-    | { type: 'CLOSE', src?: string }
-    | { type: 'PRESS.START', key: string, disabled?: boolean }
-    | { type: 'PRESS.END', key: string }
+type PickerOverlayEvent =
+  | { type: 'OPEN' | 'TOGGLE', src?: string }
+  | { type: 'CLOSE', src?: string }
+  | { type: 'PRESS.START', key: string, disabled?: boolean }
+  | { type: 'PRESS.END', key: string }
 
 /** 公共 context 的六个 cell；机器在 context 里摊开，再接自己的值模型。Key 是这台机器按压通道的部件名。 */
 export function pickerOverlayContext<S extends PickerOverlaySchema, Key extends string>(

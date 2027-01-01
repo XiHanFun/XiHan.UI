@@ -92,8 +92,7 @@ function macrotask(): Promise<void> {
 async function waitForAnimationsDone(): Promise<void> {
   for (;;) {
     const running = document.getAnimations().filter(animation =>
-      animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime),
-    )
+      animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
     if (running.length === 0) {
       await raf()
       return
@@ -237,8 +236,7 @@ async function sampleOpens(scope: Scope, count: number): Promise<OpenSample[]> {
 
 function report(label: string, scope: Scope, samples: OpenSample[]): string {
   const rows = samples.map((sample, index) =>
-    `第 ${index + 2} 次 同步 ${sample.syncMs.toFixed(1)}ms 长任务 [${sample.longTasks.map(ms => ms.toFixed(0)).join(', ')}]`,
-  )
+    `第 ${index + 2} 次 同步 ${sample.syncMs.toFixed(1)}ms 长任务 [${sample.longTasks.map(ms => ms.toFixed(0)).join(', ')}]`)
   return `[${label}] ${scope}: ${rows.join(' · ')}`
 }
 

@@ -19,15 +19,15 @@ export interface DesignerShortcutTableGroup {
 }
 
 /** 只显示、不存值的条目种类。 */
-export type DesignerDisplayControl
+export type DesignerDisplayControl =
   /** 几段说明文字，按段铺，只收纯文本。 */
-  = | { readonly kind: 'note', readonly paragraphs: readonly string[] }
-    /** 一颗钮：点了派发设置对话框的 settings-command，由设计器跑这条命令。 */
-    | { readonly kind: 'action', readonly command: string, readonly text: string }
-    /** 名字与值的几行，如版本。 */
-    | { readonly kind: 'info', readonly rows: readonly { readonly label: string, readonly value: string }[] }
-    /** 快捷键表：几组，每组若干行。 */
-    | { readonly kind: 'shortcutTable', readonly groups: readonly DesignerShortcutTableGroup[] }
+  | { readonly kind: 'note', readonly paragraphs: readonly string[] }
+  /** 一颗钮：点了派发设置对话框的 settings-command，由设计器跑这条命令。 */
+  | { readonly kind: 'action', readonly command: string, readonly text: string }
+  /** 名字与值的几行，如版本。 */
+  | { readonly kind: 'info', readonly rows: readonly { readonly label: string, readonly value: string }[] }
+  /** 快捷键表：几组，每组若干行。 */
+  | { readonly kind: 'shortcutTable', readonly groups: readonly DesignerShortcutTableGroup[] }
 
 /** 只显示条目的种类名。 */
 export const DESIGNER_DISPLAY_CONTROL_KINDS: readonly DesignerDisplayControl['kind'][] = ['note', 'action', 'info', 'shortcutTable']
@@ -53,9 +53,9 @@ export type DesignerCommonKeyId = 'nudge' | 'nudgeLarge' | 'pan' | 'menubar' | '
  * 快捷键表「通用」组末尾的一行按键。id 是 DESIGNER_COMMON_KEYS 里的几种时可以不写名字，由设置对话框按语言取；
  * 写了 label（已按语言取好）就用它，各款改写某一行的说明时用；另加的行必须写 label。
  */
-export type DesignerCommonKey
-  = | { readonly id: DesignerCommonKeyId, readonly keys: readonly (readonly string[])[], readonly label?: string }
-    | { readonly id: string, readonly keys: readonly (readonly string[])[], readonly label: string }
+export type DesignerCommonKey =
+  | { readonly id: DesignerCommonKeyId, readonly keys: readonly (readonly string[])[], readonly label?: string }
+  | { readonly id: string, readonly keys: readonly (readonly string[])[], readonly label: string }
 
 /** 快捷键页要的数据。 */
 export interface DesignerShortcutsSource {

@@ -159,8 +159,7 @@ function withTags(base: FixtureNode): FixtureNode {
   const children = (base.children ?? []).map(node =>
     node.part === 'control'
       ? { ...node, children: [{ part: 'tag-list', children: [tag('apple', 'Apple'), tag('cherry', 'Cherry'), { part: 'overflow-tag' }] }, ...(node.children ?? [])] }
-      : node,
-  )
+      : node)
   return { ...base, children }
 }
 

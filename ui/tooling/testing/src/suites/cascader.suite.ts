@@ -386,16 +386,13 @@ function withTags(base: FixtureNode): FixtureNode {
                     children: (child.children ?? []).flatMap((grandchild): FixtureNode[] =>
                       grandchild.part === 'value-text'
                         ? [grandchild, { part: 'tag-list', children: [tag(TAG_XIHU, 'Xihu'), tag(TAG_MACAU, 'Macau'), { part: 'overflow-tag' }] }]
-                        : [grandchild],
-                    ),
+                        : [grandchild]),
                   }
-                : child,
-            ),
+                : child),
           },
           tag(TAG_XIHU, 'Xihu', true),
         ]
-      : [node],
-  )
+      : [node])
   return { ...base, children }
 }
 

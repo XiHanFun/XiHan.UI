@@ -10,16 +10,16 @@ import type { PointCloud } from '../types'
 import { hexToRgb } from '../params'
 import { createRng } from './cloud'
 
-export type ShapeName
-  = | 'heart'
-    | 'sphere'
-    | 'torus'
-    | 'ring'
-    | 'disc'
-    | 'grid'
-    | 'spiral'
-    | 'cube'
-    | 'wave'
+export type ShapeName =
+  | 'heart'
+  | 'sphere'
+  | 'torus'
+  | 'ring'
+  | 'disc'
+  | 'grid'
+  | 'spiral'
+  | 'cube'
+  | 'wave'
 
 export const SHAPE_NAMES: readonly ShapeName[] = [
   'heart',

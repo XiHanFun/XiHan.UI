@@ -45,8 +45,7 @@ function rangeColumnGroup(index: 0 | 1) {
   return h(XhTimeRangePickerColumnGroup, { index }, () => (['hour', 'minute'] as const).map(unit =>
     h(XhTimeRangePickerColumn, { unit }, {
       default: ({ options }: { options: string[] }) => options.map(value => h(XhTimeRangePickerItem, { key: value, value })),
-    }),
-  ))
+    })))
 }
 
 function mount(render: () => ReturnType<typeof h>): void {

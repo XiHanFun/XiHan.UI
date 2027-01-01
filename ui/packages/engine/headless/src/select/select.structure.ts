@@ -122,14 +122,14 @@ export function selectStructure(model: SelectStructureModel, options: SelectStru
       { key: 'value-text', tag: 'span', part: 'value-text' },
       ...(model.multiple
         ? [{
-          key: 'tag-list',
-          tag: 'span',
-          part: 'tag-list',
-          children: [
-            ...model.tags.map((tag): SelectNode => ({ key: `tag:${tag.key}`, tag: 'span', component: 'tag', part: 'tag', attrs: { value: tag.key }, text: tag.label })),
-            { key: 'overflow-tag', tag: 'span', component: 'tag', part: 'overflow-tag' },
-          ],
-        } satisfies SelectNode]
+            key: 'tag-list',
+            tag: 'span',
+            part: 'tag-list',
+            children: [
+              ...model.tags.map((tag): SelectNode => ({ key: `tag:${tag.key}`, tag: 'span', component: 'tag', part: 'tag', attrs: { value: tag.key }, text: tag.label })),
+              { key: 'overflow-tag', tag: 'span', component: 'tag', part: 'overflow-tag' },
+            ],
+          } satisfies SelectNode]
         : []),
       { key: 'indicator', tag: 'span', part: 'indicator' },
     ],

@@ -38,8 +38,7 @@ function mountFromParts(value: string[]) {
           h(XhAccordionTrigger, () => [h('span', null, node.label), h(XhAccordionIndicator)]),
         ]),
         h(XhAccordionContent, () => node.content),
-      ]),
-    )),
+      ]))),
   }), { attachTo: document.body })
 }
 

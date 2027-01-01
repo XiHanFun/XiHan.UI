@@ -46,8 +46,7 @@ async function mount(): Promise<void> {
           ...pageItems.map((item, i) =>
             item.type === 'ellipsis'
               ? h(XhPaginationEllipsisTrigger, { key: `e${i}`, side: item.side as 'start' | 'end' })
-              : h(XhPaginationItem, { key: `p${i}`, value: item.value as number }, () => String(item.value)),
-          ),
+              : h(XhPaginationItem, { key: `p${i}`, value: item.value as number }, () => String(item.value))),
           h(XhPaginationPositioner, null, () => [
             h(XhPaginationContent, null, {
               default: ({ pages }: { pages: number[] }) =>

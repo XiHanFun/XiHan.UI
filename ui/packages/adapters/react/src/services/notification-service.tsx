@@ -38,9 +38,9 @@ import { mountServiceHost } from './mount-host'
 import { createServiceConfig } from './service-config'
 
 /** 文案可以传常量，也可以传取值函数：堆叠中的卡片会跨过一次语言切换。 */
-export type NotificationTranslationsSource
-  = | Partial<NotificationTranslations>
-    | (() => Partial<NotificationTranslations>)
+export type NotificationTranslationsSource =
+  | Partial<NotificationTranslations>
+  | (() => Partial<NotificationTranslations>)
 
 export interface NotificationServiceOptions {
   /** 形态预设，默认 card；轻提示传 'toast'。决定下面几项没写时的缺省值与卡片排版。 */

@@ -110,9 +110,9 @@ export interface FormStandardSchema<Input = unknown, Output = Input> {
 }
 
 /** Standard Schema 一次校验的结果：通过时带输出值，不通过时带一组问题。 */
-export type FormStandardResult<Output>
-  = | { readonly value: Output, readonly issues?: undefined }
-    | { readonly issues: ReadonlyArray<FormStandardIssue> }
+export type FormStandardResult<Output> =
+  | { readonly value: Output, readonly issues?: undefined }
+  | { readonly issues: ReadonlyArray<FormStandardIssue> }
 
 /** Standard Schema 报的一个问题：文案，与它指向的路径（每段是键，或带 key 的对象）。 */
 export interface FormStandardIssue {

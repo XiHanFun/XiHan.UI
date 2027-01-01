@@ -358,11 +358,9 @@ describe('transfer 两侧列表各一路自绘条', () => {
   function mountTransfer(): void {
     render(() => h(XhTransferRoot, { collection: ITEMS, defaultValue: ['b'] }, () => [
       h(XhTransferSourcePanel, null, () => [h(XhTransferList, null, () => ITEMS.map(item =>
-        h(XhTransferItem, { value: item.value, side: 'source' }, () => [h(XhTransferItemText, null, () => item.label)]),
-      ))]),
+        h(XhTransferItem, { value: item.value, side: 'source' }, () => [h(XhTransferItemText, null, () => item.label)])))]),
       h(XhTransferTargetPanel, null, () => [h(XhTransferList, null, () => ITEMS.map(item =>
-        h(XhTransferItem, { value: item.value, side: 'target' }, () => [h(XhTransferItemText, null, () => item.label)]),
-      ))]),
+        h(XhTransferItem, { value: item.value, side: 'target' }, () => [h(XhTransferItemText, null, () => item.label)])))]),
     ]))
   }
 

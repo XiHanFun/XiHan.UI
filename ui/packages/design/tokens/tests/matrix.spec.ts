@@ -275,8 +275,7 @@ function cascade(combo: Combination): Resolved {
 
   for (const block of blocks) {
     const hit = block.matchers.some(req =>
-      Object.entries(req).every(([axis, value]) => combo[axis as Axis] === value),
-    )
+      Object.entries(req).every(([axis, value]) => combo[axis as Axis] === value))
     if (!hit)
       continue
     applied.push(block)

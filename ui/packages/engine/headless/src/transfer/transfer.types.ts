@@ -91,12 +91,12 @@ export interface TransferItemProps {
  * 全选格带上所在侧。
  * 四类部件共用一个机器，同一时刻只有一个在按着，按键比对投影。
  */
-export type TransferPressedKey
-  = | 'to-target'
-    | 'to-source'
-    | `item:${string}`
-    | `select-all:${TransferSide}`
-    | `group-select-all:${TransferSide}:${string}`
+export type TransferPressedKey =
+  | 'to-target'
+  | 'to-source'
+  | `item:${string}`
+  | `select-all:${TransferSide}`
+  | `group-select-all:${TransferSide}:${string}`
 
 export interface TransferSchema extends MachineSchema {
   props: {

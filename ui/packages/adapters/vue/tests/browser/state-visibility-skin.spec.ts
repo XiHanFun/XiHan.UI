@@ -109,9 +109,7 @@ describe('calendar-picker 的只读手势', () => {
           h(XhCalendarPickerGrid, null, () => [
             h(XhCalendarPickerGridBody, null, () => weeks.map(week =>
               h(XhCalendarPickerWeekRow, null, () => week.map(day =>
-                h(XhCalendarPickerCell, { value: day.start, key: day.start }, () => [h(XhCalendarPickerCellTrigger)]),
-              )),
-            )),
+                h(XhCalendarPickerCell, { value: day.start, key: day.start }, () => [h(XhCalendarPickerCellTrigger)]))))),
           ]),
         ],
       },

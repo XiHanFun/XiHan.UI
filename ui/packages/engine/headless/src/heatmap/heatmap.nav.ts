@@ -17,15 +17,15 @@ import { heatmapMatrixKey } from './heatmap.matrix'
  * inline 是横着走一格，block 是竖着走一格。三种形态的按键映射一样，
  * 一格是「一周」还是「一天」还是「一列」由各自的落点函数解释。
  */
-export type HeatmapNavIntent
-  = | 'inline.prev'
-    | 'inline.next'
-    | 'block.prev'
-    | 'block.next'
-    | 'row.start'
-    | 'row.end'
-    | 'grid.start'
-    | 'grid.end'
+export type HeatmapNavIntent =
+  | 'inline.prev'
+  | 'inline.next'
+  | 'block.prev'
+  | 'block.next'
+  | 'row.start'
+  | 'row.end'
+  | 'grid.start'
+  | 'grid.end'
 
 /** 只需要读键名与修饰键，形状放宽以便直接传 KeyboardEvent。 */
 export interface HeatmapNavKeyEventLike {

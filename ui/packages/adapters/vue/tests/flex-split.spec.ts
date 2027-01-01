@@ -73,8 +73,7 @@ describe('flex 分隔符部件', () => {
     )
     const root = document.querySelector('[data-scope="flex"][data-part="root"]')!
     const handWritten = Array.from(root.children).map(el =>
-      (el.getAttribute('data-part') === 'split' ? 'split' : el.tagName.toLowerCase()),
-    )
+      (el.getAttribute('data-part') === 'split' ? 'split' : el.tagName.toLowerCase()))
     expect(handWritten).toEqual(slotted)
   })
 })

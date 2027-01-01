@@ -437,8 +437,7 @@ describe('分页省略位划过换底', () => {
         pageItems.map((item, i) =>
           item.type === 'ellipsis'
             ? h(XhPaginationEllipsisTrigger, { key: `e${i}`, side: item.side as 'start' | 'end' })
-            : h(XhPaginationItem, { key: `p${i}`, value: item.value as number }, () => String(item.value)),
-        ),
+            : h(XhPaginationItem, { key: `p${i}`, value: item.value as number }, () => String(item.value))),
     },
   )
 

@@ -212,11 +212,11 @@ export interface CalendarBaseRefs {
  *   另一格上。真正选中时再提交聚焦日并通知作者重画目标月份。
  * - VIEW.SET：钻到另一层，点标题往上、点格子往下。restoreFocus 表示焦点要跟到新格子上。
  */
-export type CalendarBaseEvent
-  = | { type: 'VALUE.SET', value: string[] }
-    | { type: 'CELL.SELECT', value: string }
-    | { type: 'FOCUS.SET', value: string, months?: number, restoreFocus?: boolean, keepVisible?: boolean }
-    | { type: 'VIEW.SET', activeView: CalendarView, restoreFocus?: boolean }
+export type CalendarBaseEvent =
+  | { type: 'VALUE.SET', value: string[] }
+  | { type: 'CELL.SELECT', value: string }
+  | { type: 'FOCUS.SET', value: string, months?: number, restoreFocus?: boolean, keepVisible?: boolean }
+  | { type: 'VIEW.SET', activeView: CalendarView, restoreFocus?: boolean }
 
 /** 两个日历组件都实现的 action 名。 */
 export type CalendarBaseAction = 'setFocusedValue' | 'setActiveView' | 'pageVisibleStart' | 'focusVisibleCell'

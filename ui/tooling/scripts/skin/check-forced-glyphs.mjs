@@ -259,8 +259,7 @@ for (const dir of [SKINS_DIR, FAMILY_DIR]) {
         const caught = subjects.every(glyph => catchers.some(catcher =>
           catcher.rule.line > rule.line
           && compare(catcher.spec, spec) >= 0
-          && catcher.subjects.some(s => s.pseudo === glyph.pseudo && subset(s.attrs, glyph.attrs)),
-        ))
+          && catcher.subjects.some(s => s.pseudo === glyph.pseudo && subset(s.attrs, glyph.attrs))))
         if (!caught) {
           problems.push(
             `${label}:${rule.line}  ${branch.slice(0, 110)}\n`

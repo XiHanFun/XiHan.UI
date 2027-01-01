@@ -80,8 +80,7 @@ describe('对话框内浮层的 escape 仲裁', () => {
             }),
           ]),
         ],
-      }),
-    )
+      }))
     try {
       await tick()
       expect(state('[data-scope="dialog"][data-part="content"]')).toBe('open')
@@ -123,8 +122,7 @@ describe('对话框内浮层的 escape 仲裁', () => {
             }),
           ]),
         ],
-      }),
-    )
+      }))
     try {
       await tick()
       const trigger = document.querySelector<HTMLElement>('[data-scope="navigation-menu"][data-part="trigger"]')!

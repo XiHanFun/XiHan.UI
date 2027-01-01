@@ -225,8 +225,7 @@ describe('自定义元素版示例', () => {
       await settle(stage)
 
       const hosts = Array.from(stage.querySelectorAll('*')).filter(el =>
-        el.tagName.toLowerCase().startsWith('xh-'),
-      ) as HTMLElement[]
+        el.tagName.toLowerCase().startsWith('xh-')) as HTMLElement[]
 
       // 目录的主语是一个元素时，示例里至少要有一个 xh-* 标签；
       // 主语是框架无关的 JS 包的目录（motion 等）照原样用原生标签，不要求

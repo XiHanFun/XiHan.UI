@@ -68,8 +68,8 @@ function usePanelIndex(index: number | string | undefined): number {
 }
 
 /** 函数式 children 的载荷：选择器的开合与两端、内嵌范围日历的展示数据、两组段位，以及改写值的句柄。 */
-export type DateRangePickerRootSlotProps
-  = & Pick<
+export type DateRangePickerRootSlotProps =
+  & Pick<
     DateRangePickerApi,
     | 'open'
     | 'value'

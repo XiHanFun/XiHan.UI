@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { createHistory, HISTORY_NUDGE_MERGE_WITHIN, nudgeMergeKey, snapshotHistory } from '../src'
 
 type Doc = readonly string[]
-type Op
-  = | { type: 'insert', index: number, value: string }
-    | { type: 'remove', index: number }
-    | { type: 'set', index: number, value: string }
+type Op =
+  | { type: 'insert', index: number, value: string }
+  | { type: 'remove', index: number }
+  | { type: 'set', index: number, value: string }
 
 const apply: ApplyOperation<Doc, Op> = (doc, op) => {
   if (op.index < 0 || op.index > doc.length || (op.type !== 'insert' && op.index === doc.length))

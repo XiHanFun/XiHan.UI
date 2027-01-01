@@ -46,8 +46,7 @@ function mountFromParts(value: string[]) {
         h(XhCheckboxGroupItem, { key: node.value, value: node.value }, () => [
           h(XhCheckboxGroupIndicator),
           h(XhCheckboxGroupItemText, () => node.label),
-        ]),
-      ),
+        ])),
     ]),
   }), { attachTo: document.body })
 }

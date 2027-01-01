@@ -41,9 +41,9 @@ export interface MarkdownBlock {
  * - citation：正文里 `[@来源]` / `[@甲; @乙]` 写成的行内引用。
  * - math：`$…$` 行内公式；行内写的 `$$…$$` 记 display。
  */
-export type MarkdownInline
-  = | { readonly kind: 'citation', readonly sourceIds: readonly string[] }
-    | { readonly kind: 'math', readonly source: string, readonly display: boolean }
+export type MarkdownInline =
+  | { readonly kind: 'citation', readonly sourceIds: readonly string[] }
+  | { readonly kind: 'math', readonly source: string, readonly display: boolean }
 
 /**
  * 占位节点上写挂点下标的属性名，与 `@xihan-ui/markdown` 产出的 html 逐字相同。

@@ -30,8 +30,7 @@ function mountFeed(initial: readonly string[]): Mounted {
           // key 取位次而不是 itemId：itemId 换掉时 Vue 复用同一个 DOM 节点，
           // 「节点还在、身份变了」这一路才演得出来
           default: () => ids.value.map((id, i) =>
-            h(XhMessageFeedItem, { key: i, itemId: id, itemIndex: i }, { default: () => id }),
-          ),
+            h(XhMessageFeedItem, { key: i, itemId: id, itemIndex: i }, { default: () => id })),
         }),
       }),
     }),

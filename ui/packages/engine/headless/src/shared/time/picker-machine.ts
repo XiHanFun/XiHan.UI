@@ -30,17 +30,17 @@ export interface TimePickerBaseSchema extends MachineSchema {
 }
 
 /** 分段输入的四种事件；区间版另带 index，指明改的是哪一端（区间机器把 E 收窄成自己那份，index 必填）。 */
-export type TimePickerSegmentEvent
-  = | { type: 'SEGMENT.STEP', segment: TimeSegmentType, delta: 1 | -1, index?: 0 | 1 }
-    | { type: 'SEGMENT.DIGIT', segment: TimeSegmentType, digit: string, index?: 0 | 1 }
-    | { type: 'SEGMENT.CLEAR', segment: TimeSegmentType, index?: 0 | 1 }
-    | { type: 'SEGMENT.PERIOD', period: TimeDayPeriod, index?: 0 | 1 }
+export type TimePickerSegmentEvent =
+  | { type: 'SEGMENT.STEP', segment: TimeSegmentType, delta: 1 | -1, index?: 0 | 1 }
+  | { type: 'SEGMENT.DIGIT', segment: TimeSegmentType, digit: string, index?: 0 | 1 }
+  | { type: 'SEGMENT.CLEAR', segment: TimeSegmentType, index?: 0 | 1 }
+  | { type: 'SEGMENT.PERIOD', period: TimeDayPeriod, index?: 0 | 1 }
 
 /** 这一层的动作读到的其余事件。 */
-type TimePickerBaseEvent
-  = | TimePickerSegmentEvent
-    | { type: 'OPEN' | 'TOGGLE', focus?: 'selected' | 'first' | 'last' }
-    | { type: 'VALUE.SET', src?: string }
+type TimePickerBaseEvent =
+  | TimePickerSegmentEvent
+  | { type: 'OPEN' | 'TOGGLE', focus?: 'selected' | 'first' | 'last' }
+  | { type: 'VALUE.SET', src?: string }
 
 /** 此刻的时制：作者给了就用，没给按 locale 推断。 */
 export function timePickerHourCycle<S extends TimePickerBaseSchema>(params: Pick<Params<S>, 'prop'>): TimeHourCycle {

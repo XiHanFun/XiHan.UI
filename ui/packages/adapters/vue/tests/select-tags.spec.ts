@@ -70,8 +70,7 @@ function mountSelect(props: Record<string, unknown> = {}): { change: ReturnType<
             ])),
             h(XhSelectPositioner, null, () => [
               h(XhSelectContent, null, () => h(XhSelectList, null, () => COLLECTION.map(o =>
-                h(XhSelectItem, { key: o.value, value: o.value }, () => [h(XhSelectItemText, () => o.label)]),
-              ))),
+                h(XhSelectItem, { key: o.value, value: o.value }, () => [h(XhSelectItemText, () => o.label)])))),
             ]),
           ]
         },

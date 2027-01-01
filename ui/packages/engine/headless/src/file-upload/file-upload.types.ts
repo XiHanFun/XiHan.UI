@@ -6,15 +6,15 @@
 import type { MachineSchema, PropTypes, Size } from '@xihan-ui/core'
 
 /** 被拒绝的原因。 */
-export type FileRejectReason
+export type FileRejectReason =
   /** 与 accept 声明的类型 / 扩展名都不匹配。 */
-  = | 'type'
+  | 'type'
   /** 超过 maxFileSize。 */
-    | 'size-too-large'
+  | 'size-too-large'
   /** 小于 minFileSize。 */
-    | 'size-too-small'
+  | 'size-too-small'
   /** 其余校验都通过，但超过 maxFiles。 */
-    | 'too-many-files'
+  | 'too-many-files'
 
 /**
  * 拒绝码：内建的四种原因之外，validate 返回的作者自定义码（如 'duplicate'、'image-too-small'）原样并入。

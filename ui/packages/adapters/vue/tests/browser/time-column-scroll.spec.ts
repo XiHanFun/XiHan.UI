@@ -75,9 +75,7 @@ async function mountTimeRangePicker(): Promise<void> {
         h(XhTimeRangePickerColumnGroup, { index, key: index }, () => (['hour', 'minute'] as const).map(unit =>
           h(XhTimeRangePickerColumn, { unit, key: unit }, {
             default: ({ options }: { options: readonly string[] }) => options.map(value => h(XhTimeRangePickerItem, { key: value, value }, () => value)),
-          }),
-        )),
-      )))),
+          }))))))),
   })
   app.mount(host)
   await settle()

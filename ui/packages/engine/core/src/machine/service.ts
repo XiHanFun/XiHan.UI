@@ -57,9 +57,9 @@ interface EffectDisposer {
 
 type EffectPath = string | typeof ROOT_EFFECT_PATH
 
-type CollectedError
-  = | { found: false }
-    | { found: true, error: unknown }
+type CollectedError =
+  | { found: false }
+  | { found: true, error: unknown }
 
 /** 把任意异常转成可读文字；格式化本身出错时给占位文字。 */
 function describeThrown(error: unknown): string {

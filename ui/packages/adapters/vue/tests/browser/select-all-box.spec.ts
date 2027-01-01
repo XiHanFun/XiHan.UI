@@ -49,8 +49,7 @@ async function mountGroup(value: string[]) {
         h(XhCheckboxGroupItem, { key: node.value, value: node.value }, () => [
           h(XhCheckboxGroupIndicator),
           h(XhCheckboxGroupItemText, null, () => node.label),
-        ]),
-      ),
+        ])),
     ]),
   })
   app.mount(host)

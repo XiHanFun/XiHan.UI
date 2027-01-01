@@ -121,8 +121,7 @@ const CASES: Record<string, Case> = {
             h(XhSelectItem, { key: node.value, value: node.value }, () => [
               h(XhSelectItemText, null, () => node.label),
               h(XhSelectItemIndicator),
-            ]),
-          )),
+            ]))),
         ]),
       ]),
     ]),
@@ -141,8 +140,7 @@ const CASES: Record<string, Case> = {
           h(XhComboboxItem, { key: node.value, value: node.value }, () => [
             h(XhComboboxItemText, null, () => node.label),
             h(XhComboboxItemIndicator),
-          ]),
-        )),
+          ]))),
       ]),
     ]),
   },
@@ -161,8 +159,7 @@ const CASES: Record<string, Case> = {
             h(XhCascaderItem, { key: node.value, value: node.value }, () => [
               h(XhCascaderItemText, null, () => node.label),
               h(XhCascaderItemIndicator),
-            ]),
-          )),
+            ]))),
         ]),
       ]),
     ]),
@@ -181,8 +178,7 @@ const CASES: Record<string, Case> = {
           h(XhContextMenuItem, { key: node.value, value: node.value }, () => [
             h(XhContextMenuItemIndicator, null, () => '✓'),
             h(XhContextMenuItemText, null, () => node.label),
-          ]),
-        )),
+          ]))),
       ]),
     ]),
   },
@@ -218,8 +214,7 @@ const CASES: Record<string, Case> = {
         h(XhMentionContent, null, () => FRUITS.map(node =>
           h(XhMentionItem, { key: node.value, value: node.value }, () => [
             h(XhMentionItemText, null, () => node.label),
-          ]),
-        )),
+          ]))),
       ]),
     ]),
   },
@@ -243,8 +238,7 @@ const CASES: Record<string, Case> = {
         h(XhPaginationPositioner, null, () => [
           h(XhPaginationContent, null, {
             default: ({ pages }: { pages: number[] }) => pages.map(page =>
-              h(XhPaginationItem, { key: page, value: page }, () => String(page)),
-            ),
+              h(XhPaginationItem, { key: page, value: page }, () => String(page))),
           }),
         ]),
       ],
@@ -284,8 +278,7 @@ const CASES: Record<string, Case> = {
             h(XhTreeSelectItem, { key: node.value, value: node.value }, () => [
               h(XhTreeSelectItemText, null, () => node.label),
               h(XhTreeSelectItemIndicator),
-            ]),
-          )),
+            ]))),
         ]),
       ]),
     ]),

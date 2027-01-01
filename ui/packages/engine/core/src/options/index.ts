@@ -18,18 +18,18 @@ import { appendJsonPointer, isPlainObject } from '../json'
  * - `duplicate-value`：`value` 重复，按 `unique` 判定范围；
  * - `too-deep`：树的层数超过上限。
  */
-export type OptionViolationCode
-  = | 'not-array'
-    | 'not-object'
-    | 'invalid-value'
-    | 'invalid-label'
-    | 'invalid-disabled'
-    | 'invalid-description'
-    | 'invalid-tone'
-    | 'invalid-has-children'
-    | 'unknown-key'
-    | 'duplicate-value'
-    | 'too-deep'
+export type OptionViolationCode =
+  | 'not-array'
+  | 'not-object'
+  | 'invalid-value'
+  | 'invalid-label'
+  | 'invalid-disabled'
+  | 'invalid-description'
+  | 'invalid-tone'
+  | 'invalid-has-children'
+  | 'unknown-key'
+  | 'duplicate-value'
+  | 'too-deep'
 
 /** 第一处问题：`pointer` 是出问题的位置（JSON Pointer，相对传入的值），`code` 是原因。 */
 export interface OptionViolation {

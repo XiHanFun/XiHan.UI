@@ -17,12 +17,12 @@ interface NumericSpec {
 }
 
 /** 格式说明，与 formatValue 的规格同形：数字、百分比、日期模式、人民币大写、数字字形。 */
-export type XlsxFormatSpec
-  = | ({ readonly kind: 'number' } & NumericSpec)
-    | ({ readonly kind: 'percent' } & NumericSpec)
-    | { readonly kind: 'date', readonly pattern: string }
-    | { readonly kind: 'rmb-upper', readonly rounding?: XlsxFormatRounding }
-    | { readonly kind: 'numeral', readonly style: 'roman-upper' | 'roman-lower' | 'cn-lower' | 'cn-upper' }
+export type XlsxFormatSpec =
+  | ({ readonly kind: 'number' } & NumericSpec)
+  | ({ readonly kind: 'percent' } & NumericSpec)
+  | { readonly kind: 'date', readonly pattern: string }
+  | { readonly kind: 'rmb-upper', readonly rounding?: XlsxFormatRounding }
+  | { readonly kind: 'numeral', readonly style: 'roman-upper' | 'roman-lower' | 'cn-lower' | 'cn-upper' }
 
 type DateRole = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond'
 

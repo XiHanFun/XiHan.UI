@@ -18,9 +18,9 @@ export type PaginationPage = number | 'ellipsis'
  * `pages` 序列只说「这里折了一段」，说不出折的是哪几页；省略号要能摊开就得知道。
  * 至多两个省略位：首页与窗口之间一个（side='start'）、窗口与末页之间一个（side='end'）。
  */
-export type PaginationPageItem
-  = | { type: 'page', value: number }
-    | { type: 'ellipsis', side: PaginationEllipsisSide, pages: number[] }
+export type PaginationPageItem =
+  | { type: 'page', value: number }
+  | { type: 'ellipsis', side: PaginationEllipsisSide, pages: number[] }
 
 /** 省略位在序列里的哪一侧。至多两个，用它区分。 */
 export type PaginationEllipsisSide = 'start' | 'end'

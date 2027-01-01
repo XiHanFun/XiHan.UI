@@ -28,9 +28,9 @@ export interface EngineCompileOptions {
 }
 
 /** 求值结果：成功时是 JSON 能表示的普通 JS 值（数字转 JS 数字，日期转规范文本）。 */
-export type EngineEvaluation
-  = | { readonly ok: true, readonly value: unknown }
-    | { readonly ok: false, readonly issue: ExpressionIssue }
+export type EngineEvaluation =
+  | { readonly ok: true, readonly value: unknown }
+  | { readonly ok: false, readonly issue: ExpressionIssue }
 
 /** 编译成功的表达式。 */
 export interface CompiledExpression {
@@ -42,9 +42,9 @@ export interface CompiledExpression {
 }
 
 /** 编译结果：成功时可求值，失败时带全部问题。 */
-export type EngineCompileResult
-  = | CompiledExpression
-    | { readonly ok: false, readonly issues: readonly ExpressionIssue[] }
+export type EngineCompileResult =
+  | CompiledExpression
+  | { readonly ok: false, readonly issues: readonly ExpressionIssue[] }
 
 /** 表达式引擎：四款设计器注入表达式能力的统一形状。 */
 export interface ExpressionEngine {

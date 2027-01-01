@@ -27,8 +27,7 @@ const headers = ref<Header[]>([
 
 function patch(index: number, key: keyof Header, next: string) {
   headers.value = headers.value.map((row, i) =>
-    i === index ? { ...row, [key]: next } : row,
-  );
+    i === index ? { ...row, [key]: next } : row);
 }
 </script>
 

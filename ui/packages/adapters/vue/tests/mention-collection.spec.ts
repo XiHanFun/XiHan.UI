@@ -40,8 +40,7 @@ function mountFromParts() {
         h(XhMentionContent, () => COLLECTION.map(node =>
           h(XhMentionItem, { key: node.value, value: node.value }, () => [
             h(XhMentionItemText, () => node.label),
-          ]),
-        )),
+          ]))),
         h(XhMentionEmpty, () => 'No results'),
         h(XhMentionLoading, () => 'Loading'),
       ]),

@@ -34,8 +34,7 @@ const PANELS: Record<string, Array<{ href: string, label: string }>> = {
 /** 面板内容：两棵树共用同一份，比对时才只剩结构差异 */
 function panelLinks(node: NavigationMenuNodeMeta): VNode[] {
   return (PANELS[node.value] ?? []).map(l =>
-    h(XhNavigationMenuLink, { key: l.href, href: l.href }, () => l.label),
-  )
+    h(XhNavigationMenuLink, { key: l.href, href: l.href }, () => l.label))
 }
 
 afterEach(() => {

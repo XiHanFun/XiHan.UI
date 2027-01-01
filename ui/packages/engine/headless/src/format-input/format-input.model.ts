@@ -53,9 +53,9 @@ export interface FormatInputDraft {
 export type FormatInputIssueCode = 'decimals-empty' | 'range-inverted' | 'pattern-empty' | FormatSpecIssueCode
 
 /** 草稿换成格式说明的结果。 */
-export type FormatInputResult
-  = | { readonly ok: true, readonly value: FormatSpec | undefined }
-    | { readonly ok: false, readonly issue: FormatInputIssueCode }
+export type FormatInputResult =
+  | { readonly ok: true, readonly value: FormatSpec | undefined }
+  | { readonly ok: false, readonly issue: FormatInputIssueCode }
 
 /** 空草稿：不设格式，各参数取缺省。 */
 export function emptyFormatDraft(patterns: readonly string[] = FORMAT_INPUT_DATE_PATTERNS): FormatInputDraft {

@@ -80,19 +80,19 @@ export interface ArcMark extends MarkBase {
 }
 
 /** 曲线的名字；标记只引用名字，保持可序列化。 */
-export type CurveName
-  = | 'linear'
-    | 'linearClosed'
-    | 'monotoneX'
-    | 'monotoneY'
-    | 'step'
-    | 'stepBefore'
-    | 'stepAfter'
-    | 'catmullRom'
-    | 'catmullRomClosed'
-    | 'basis'
-    | 'bumpX'
-    | 'bumpY'
+export type CurveName =
+  | 'linear'
+  | 'linearClosed'
+  | 'monotoneX'
+  | 'monotoneY'
+  | 'step'
+  | 'stepBefore'
+  | 'stepAfter'
+  | 'catmullRom'
+  | 'catmullRomClosed'
+  | 'basis'
+  | 'bumpX'
+  | 'bumpY'
 
 /** 折线：按数据键给出的点，过渡时按键对齐插值后重新生成路径。 */
 export interface LineMark extends MarkBase {

@@ -34,8 +34,7 @@ function mount(node: ReactNode): void {
 function marks(): string[] {
   const el = host!.querySelector('[data-scope="flex"][data-part="root"]')!
   return [...el.children].map(node =>
-    (node.getAttribute('data-part') === 'split' ? 'split' : node.tagName.toLowerCase()),
-  )
+    (node.getAttribute('data-part') === 'split' ? 'split' : node.tagName.toLowerCase()))
 }
 
 const rule = <i />

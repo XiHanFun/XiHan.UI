@@ -37,13 +37,13 @@ export function toggleGridSelection(current: readonly string[], value: string, m
 }
 
 /** 网格认得的按键命令；导航与空格带着 Shift，交给调用方决定要不要扩选。 */
-export type GridKey
-  = | { kind: 'select-all' }
-    | { kind: 'navigate', intent: NavIntent, extend: boolean }
-    | { kind: 'delete' }
-    | { kind: 'enter' }
-    | { kind: 'typeahead', query: string }
-    | { kind: 'space', extend: boolean }
+export type GridKey =
+  | { kind: 'select-all' }
+  | { kind: 'navigate', intent: NavIntent, extend: boolean }
+  | { kind: 'delete' }
+  | { kind: 'enter' }
+  | { kind: 'typeahead', query: string }
+  | { kind: 'space', extend: boolean }
 
 export interface GridKeyOptions {
   /** 方向键的轴：条目竖排走上下键、横排走左右键。 */

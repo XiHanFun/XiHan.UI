@@ -11,9 +11,9 @@ export interface ComplexAttributeConverter<Type = unknown> {
 }
 
 /** 转换器可写成对象，也可直接写成 fromAttribute 函数。 */
-export type AttributeConverter<Type = unknown>
-  = | ComplexAttributeConverter<Type>
-    | ((value: string | null, type?: unknown) => Type)
+export type AttributeConverter<Type = unknown> =
+  | ComplexAttributeConverter<Type>
+  | ((value: string | null, type?: unknown) => Type)
 
 export interface PropertyDeclaration<Type = unknown> {
   /** false=不观察属性；字符串=指定属性名；默认=字段名转小写（不转短横线）。 */

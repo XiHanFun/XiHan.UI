@@ -73,11 +73,11 @@ export interface MenuPopupMachineSchema extends MenuMachineSchema {
 }
 
 /** 基座的 action 与守卫读到的那几种事件：三台机器的事件联合里都有，形状一致。 */
-type MenuBaseEvent
-  = | { type: 'ITEM.SELECT', value: string, kind: MenuChoiceKind, group?: string, close: boolean }
-    | { type: 'ITEM.FOCUS', value: string }
-    | { type: 'CHECKBOX.VALUE.SET', value: string[] }
-    | { type: 'RADIO.VALUE.SET', value: MenuRadioValue }
+type MenuBaseEvent =
+  | { type: 'ITEM.SELECT', value: string, kind: MenuChoiceKind, group?: string, close: boolean }
+  | { type: 'ITEM.FOCUS', value: string }
+  | { type: 'CHECKBOX.VALUE.SET', value: string[] }
+  | { type: 'RADIO.VALUE.SET', value: MenuRadioValue }
 
 type Cells<C> = { [K in keyof C]: Bindable<C[K]> }
 

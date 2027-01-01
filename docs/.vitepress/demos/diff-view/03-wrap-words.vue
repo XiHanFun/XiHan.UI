@@ -15,8 +15,7 @@ export const client = createClient({ endpoint, timeout })`;
 
 // 词级差异默认就算，wordDiff: false 可以关掉
 const model = computed(() =>
-  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }),
-);
+  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }));
 </script>
 
 <template>

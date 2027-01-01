@@ -25,9 +25,9 @@ export interface CheckOptions {
 }
 
 /** 解析并检查：成功时带语法树，失败时带全部问题。 */
-export type CompileResult
-  = | { readonly ok: true, readonly ast: ExpressionNode }
-    | { readonly ok: false, readonly issues: readonly ExpressionIssue[] }
+export type CompileResult =
+  | { readonly ok: true, readonly ast: ExpressionNode }
+  | { readonly ok: false, readonly issues: readonly ExpressionIssue[] }
 
 const UNARY_OPERATORS: ReadonlySet<unknown> = new Set(['-', '!'])
 const BINARY_OPERATORS: ReadonlySet<unknown> = new Set(['+', '-', '*', '/', '%', '==', '!=', '<', '<=', '>', '>='])

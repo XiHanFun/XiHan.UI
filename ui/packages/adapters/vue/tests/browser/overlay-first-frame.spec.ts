@@ -212,8 +212,7 @@ const CASES: Record<string, Case> = {
     render: props => h(XhMenuRoot, props, () => [
       h(XhMenuTrigger, null, () => '打开'),
       h(XhMenuPositioner, null, () => h(XhMenuContent, null, () => FRUITS.map(node =>
-        h(XhMenuItem, { key: node.value, value: node.value }, () => h(XhMenuItemText, null, () => node.label)),
-      ))),
+        h(XhMenuItem, { key: node.value, value: node.value }, () => h(XhMenuItemText, null, () => node.label))))),
     ]),
   },
   'context-menu': {
@@ -222,8 +221,7 @@ const CASES: Record<string, Case> = {
     render: props => h(XhContextMenuRoot, props, () => [
       h(XhContextMenuTrigger, null, () => '右键这块区域'),
       h(XhContextMenuPositioner, null, () => h(XhContextMenuContent, null, () => FRUITS.map(node =>
-        h(XhContextMenuItem, { key: node.value, value: node.value }, () => h(XhContextMenuItemText, null, () => node.label)),
-      ))),
+        h(XhContextMenuItem, { key: node.value, value: node.value }, () => h(XhContextMenuItemText, null, () => node.label))))),
     ]),
   },
   'menubar': {
@@ -254,8 +252,7 @@ const CASES: Record<string, Case> = {
     render: props => h(XhSelectRoot, props, () => [
       h(XhSelectTrigger, null, () => h(XhSelectValueText)),
       h(XhSelectPositioner, null, () => h(XhSelectContent, null, () => h(XhSelectList, null, () => FRUITS.map(node =>
-        h(XhSelectItem, { key: node.value, value: node.value }, () => h(XhSelectItemText, null, () => node.label)),
-      )))),
+        h(XhSelectItem, { key: node.value, value: node.value }, () => h(XhSelectItemText, null, () => node.label)))))),
     ]),
   },
   'combobox': {
@@ -264,8 +261,7 @@ const CASES: Record<string, Case> = {
     render: props => h(XhComboboxRoot, { ...props, collection: FRUITS }, () => [
       h(XhComboboxControl, null, () => h(XhComboboxInput)),
       h(XhComboboxPositioner, null, () => h(XhComboboxContent, null, () => FRUITS.map(node =>
-        h(XhComboboxItem, { key: node.value, value: node.value }, () => h(XhComboboxItemText, null, () => node.label)),
-      ))),
+        h(XhComboboxItem, { key: node.value, value: node.value }, () => h(XhComboboxItemText, null, () => node.label))))),
     ]),
   },
   'tree-select': {
@@ -274,8 +270,7 @@ const CASES: Record<string, Case> = {
     render: props => h(XhTreeSelectRoot, { ...props, collection: FRUITS }, () => [
       h(XhTreeSelectTrigger, null, () => h(XhTreeSelectValueText)),
       h(XhTreeSelectPositioner, null, () => h(XhTreeSelectContent, null, () => h(XhTreeSelectTree, null, () => FRUITS.map(node =>
-        h(XhTreeSelectItem, { key: node.value, value: node.value }, () => h(XhTreeSelectItemText, null, () => node.label)),
-      )))),
+        h(XhTreeSelectItem, { key: node.value, value: node.value }, () => h(XhTreeSelectItemText, null, () => node.label)))))),
     ]),
   },
   'cascader': {
@@ -284,8 +279,7 @@ const CASES: Record<string, Case> = {
     render: props => h(XhCascaderRoot, { ...props, collection: FRUITS }, () => [
       h(XhCascaderTrigger, null, () => h(XhCascaderValueText)),
       h(XhCascaderPositioner, null, () => h(XhCascaderContent, null, () => h(XhCascaderColumn, { level: 0 }, () => FRUITS.map(node =>
-        h(XhCascaderItem, { key: node.value, value: node.value }, () => h(XhCascaderItemText, null, () => node.label)),
-      )))),
+        h(XhCascaderItem, { key: node.value, value: node.value }, () => h(XhCascaderItemText, null, () => node.label)))))),
     ]),
   },
   'date-picker': {
@@ -332,8 +326,7 @@ const CASES: Record<string, Case> = {
         h(XhTimeRangePickerColumnGroup, { key: index, index }, () => h(XhTimeRangePickerColumn, { unit: 'hour' }, () => [
           h(XhTimeRangePickerItem, { value: '09' }),
           h(XhTimeRangePickerItem, { value: '10' }),
-        ])),
-      ))),
+        ]))))),
     ]),
   },
   'color-picker': {

@@ -43,8 +43,7 @@ async function mount(props: Record<string, unknown>, motion?: 'reduce'): Promise
       h(XhTreeBranch, { value: 'src' }, () => [
         h(XhTreeBranchControl, null, () => [h(XhTreeBranchTrigger), h(XhTreeBranchText, null, () => 'src')]),
         h(XhTreeBranchContent, null, () => COLLECTION[0]!.children.map(child =>
-          h(XhTreeItem, { key: child.value, value: child.value }, () => h(XhTreeItemText, null, () => child.label)),
-        )),
+          h(XhTreeItem, { key: child.value, value: child.value }, () => h(XhTreeItemText, null, () => child.label)))),
       ]),
     ])),
   })

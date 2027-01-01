@@ -22,8 +22,7 @@ const names = Object.keys(layers)
   const dirs = groups.flatMap(group =>
     readdirSync(`packages/${group}`, { withFileTypes: true })
       .filter(entry => entry.isDirectory())
-      .map(entry => `${group}/${entry.name}`),
-  )
+      .map(entry => `${group}/${entry.name}`))
   const missing = dirs.filter(dir => !names.includes(dir))
   const ghost = names.filter(name => !dirs.includes(name))
   if (missing.length || ghost.length) {

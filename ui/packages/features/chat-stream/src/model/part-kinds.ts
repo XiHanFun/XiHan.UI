@@ -74,16 +74,16 @@ export interface ErrorPart {
   readonly retryable?: boolean
 }
 
-export type UIMessagePart
-  = | TextPart
-    | ReasoningPart
-    | ToolPart
-    | SourceUrlPart
-    | SourceDocumentPart
-    | FilePart
-    | DataPart
-    | StepStartPart
-    | ErrorPart
+export type UIMessagePart =
+  | TextPart
+  | ReasoningPart
+  | ToolPart
+  | SourceUrlPart
+  | SourceDocumentPart
+  | FilePart
+  | DataPart
+  | StepStartPart
+  | ErrorPart
 
 /** 是否正文块。 */
 export function isTextPart(part: UIMessagePart): part is TextPart {

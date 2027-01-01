@@ -67,8 +67,7 @@ function renderNodes(nodes: Node[]): unknown[] {
       : h(XhTreeItem, { key: node.value, value: node.value }, () => [
           h(XhTreeItemText, null, () => node.label),
           h(XhTreeItemIndicator),
-        ]),
-  )
+        ]))
 }
 
 async function mountTree(leafOrientation?: 'horizontal' | 'vertical') {

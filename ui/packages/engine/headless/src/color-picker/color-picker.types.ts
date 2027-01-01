@@ -162,11 +162,11 @@ export interface ColorPickerEyeDropperErrorDetails {
   cause: unknown
 }
 
-export type ColorPickerErrorDetails
-  = | ColorPickerFormatErrorDetails
-    | ColorPickerInputErrorDetails
-    | ColorPickerParseErrorDetails
-    | ColorPickerEyeDropperErrorDetails
+export type ColorPickerErrorDetails =
+  | ColorPickerFormatErrorDetails
+  | ColorPickerInputErrorDetails
+  | ColorPickerParseErrorDetails
+  | ColorPickerEyeDropperErrorDetails
 
 /** 四路错误相互独立；修正一路不会清除另一路的诊断。 */
 export interface ColorPickerErrors {

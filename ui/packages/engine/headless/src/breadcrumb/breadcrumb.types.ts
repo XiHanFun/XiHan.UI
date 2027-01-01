@@ -44,9 +44,9 @@ export interface BreadcrumbNodeMeta {
 }
 
 /** 折叠后序列中的一项：一层路径，或一段被折叠的层级。 */
-export type BreadcrumbItem
-  = | { type: 'node', node: BreadcrumbNodeMeta }
-    | { type: 'ellipsis', nodes: readonly BreadcrumbNodeMeta[] }
+export type BreadcrumbItem =
+  | { type: 'node', node: BreadcrumbNodeMeta }
+  | { type: 'ellipsis', nodes: readonly BreadcrumbNodeMeta[] }
 
 export interface BreadcrumbSchema extends MachineSchema {
   props: {

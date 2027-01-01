@@ -12,12 +12,12 @@ export type FormPath = string | readonly FormPathSegment[]
 export type FormPathKey = string
 
 /** 一组可变行发生的结构变更；下标永远指向变更前的数组。 */
-export type FormArrayMutation
-  = | { type: 'insert', index: number }
-    | { type: 'remove', index: number }
-    | { type: 'move', from: number, to: number }
+export type FormArrayMutation =
+  | { type: 'insert', index: number }
+  | { type: 'remove', index: number }
+  | { type: 'move', from: number, to: number }
   /** 整份替换时按位置保留仍在范围内的子字段，截掉越界行。 */
-    | { type: 'replace', length: number }
+  | { type: 'replace', length: number }
 
 interface PathEntry<T> {
   path: readonly FormPathSegment[]

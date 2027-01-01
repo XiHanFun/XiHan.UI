@@ -95,8 +95,7 @@ async function mountCalendar(): Promise<void> {
               h(XhCalendarPickerGridHead, null, () => h(XhCalendarPickerWeekRow, null, () =>
                 weekDays.map(day => h(XhCalendarPickerWeekDay, { key: day.value, value: day.value })))),
               h(XhCalendarPickerGridBody, null, () => weeks.map(week => h(XhCalendarPickerWeekRow, { key: week[0]!.start }, () => week.map(day =>
-                h(XhCalendarPickerCell, { key: day.start, value: day.start }, () => h(XhCalendarPickerCellTrigger, null, () => String(day.day))),
-              )))),
+                h(XhCalendarPickerCell, { key: day.start, value: day.start }, () => h(XhCalendarPickerCellTrigger, null, () => String(day.day))))))),
             ]),
       ],
     }),

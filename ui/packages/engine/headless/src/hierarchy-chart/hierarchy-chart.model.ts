@@ -194,10 +194,10 @@ export interface HierarchyLayoutOptions {
   readonly orientation: 'vertical' | 'horizontal'
 }
 
-export type HierarchyShape
-  = | { readonly kind: 'rect', readonly x: number, readonly y: number, readonly width: number, readonly height: number }
-    | { readonly kind: 'arc', readonly cx: number, readonly cy: number, readonly innerRadius: number, readonly outerRadius: number, readonly startAngle: number, readonly endAngle: number, readonly padAngle: number }
-    | { readonly kind: 'circle', readonly cx: number, readonly cy: number, readonly r: number }
+export type HierarchyShape =
+  | { readonly kind: 'rect', readonly x: number, readonly y: number, readonly width: number, readonly height: number }
+  | { readonly kind: 'arc', readonly cx: number, readonly cy: number, readonly innerRadius: number, readonly outerRadius: number, readonly startAngle: number, readonly endAngle: number, readonly padAngle: number }
+  | { readonly kind: 'circle', readonly cx: number, readonly cy: number, readonly r: number }
 
 export interface HierarchyLabelLayout {
   readonly text: string

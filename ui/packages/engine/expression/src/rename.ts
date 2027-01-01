@@ -16,9 +16,9 @@ import { collectReferenceNodes } from './references'
 export type ReferenceRename = (path: readonly string[]) => readonly string[] | undefined
 
 /** 改写结果：成功时是新源码与改了几处；解析失败时原样返回源码，并带上第一条问题。 */
-export type RenameReferencesResult
-  = | { readonly ok: true, readonly source: string, readonly renamed: number }
-    | { readonly ok: false, readonly source: string, readonly issue: ExpressionIssue }
+export type RenameReferencesResult =
+  | { readonly ok: true, readonly source: string, readonly renamed: number }
+  | { readonly ok: false, readonly source: string, readonly issue: ExpressionIssue }
 
 /** 引用链上的各段节点：首个是顶层标识符，其后依次是点号成员或字符串下标。 */
 function chainOf(node: ExpressionNode): ExpressionNode[] {

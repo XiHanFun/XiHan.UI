@@ -13,8 +13,7 @@ const samples = rooms.flatMap((room, r) =>
   Array.from({ length: 60 }, (_, i) => ({
     room,
     ms: Math.round(90 + r * 25 + (noise(r * 60 + i) + noise(r * 60 + i + 500)) * (40 + r * 20) + (i % 23 === 0 ? 180 : 0)),
-  })),
-);
+  })));
 
 export default function Demo(): ReactNode {
   const [violin, setViolin] = useState(false);

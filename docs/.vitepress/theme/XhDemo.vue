@@ -117,8 +117,7 @@ const activeName = computed(
 const fallback = computed(() =>
   demoFrameworks.find(
     framework => framework.id !== demoFramework.value && availableIds.value.has(framework.id),
-  ),
-);
+  ));
 
 const vueDemo = computed(() => {
   if (demoFramework.value !== "vue")
@@ -127,14 +126,12 @@ const vueDemo = computed(() => {
   return load ? defineAsyncComponent(load) : undefined;
 });
 const wcHtml = computed(() =>
-  demoFramework.value === "web-components" ? code.value : "",
-);
+  demoFramework.value === "web-components" ? code.value : "");
 // 源码还在路上时不显示「暂无此框架版本」
 const missing = computed(() => !availableIds.value.has(demoFramework.value));
 // 这个目录本就不出当前框架的版本时，把结论摆出来，不说成「还没写」
 const notApplicable = computed(() =>
-  demoNotApplicable(demoFramework.value, props.src),
-);
+  demoNotApplicable(demoFramework.value, props.src));
 
 const wcHost = ref<HTMLElement | null>(null);
 const reactHost = ref<HTMLElement | null>(null);

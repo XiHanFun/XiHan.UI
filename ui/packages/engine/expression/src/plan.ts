@@ -29,10 +29,10 @@ export interface PlanOptions {
  * - `XH_EXPR_DUPLICATE_NAME`：两个条目同名。
  * - `XH_EXPR_CYCLE`：条目之间循环引用，`names` 按引用顺序列出环上的名字。
  */
-export type ExpressionPlanIssue
-  = | { readonly code: ExpressionIssueCode, readonly name: string, readonly start: number, readonly end: number, readonly data?: ExpressionIssueData }
-    | { readonly code: 'XH_EXPR_DUPLICATE_NAME', readonly name: string }
-    | { readonly code: 'XH_EXPR_CYCLE', readonly names: readonly string[] }
+export type ExpressionPlanIssue =
+  | { readonly code: ExpressionIssueCode, readonly name: string, readonly start: number, readonly end: number, readonly data?: ExpressionIssueData }
+  | { readonly code: 'XH_EXPR_DUPLICATE_NAME', readonly name: string }
+  | { readonly code: 'XH_EXPR_CYCLE', readonly names: readonly string[] }
 
 /** 排好序的一步。 */
 export interface ExpressionPlanStep {
@@ -41,14 +41,14 @@ export interface ExpressionPlanStep {
 }
 
 /** 排序结果：全部通过时给出按依赖排好的步骤（被引用的在前），否则给出全部问题。 */
-export type ExpressionPlan
-  = | { readonly ok: true, readonly steps: readonly ExpressionPlanStep[] }
-    | { readonly ok: false, readonly issues: readonly ExpressionPlanIssue[] }
+export type ExpressionPlan =
+  | { readonly ok: true, readonly steps: readonly ExpressionPlanStep[] }
+  | { readonly ok: false, readonly issues: readonly ExpressionPlanIssue[] }
 
 /** 按序求值的结果：成功时是各条目的结果，失败时是第一个求值失败的条目与它的问题。 */
-export type PlanEvaluation
-  = | { readonly ok: true, readonly values: Readonly<Record<string, unknown>> }
-    | { readonly ok: false, readonly name: string, readonly issue: ExpressionIssue }
+export type PlanEvaluation =
+  | { readonly ok: true, readonly values: Readonly<Record<string, unknown>> }
+  | { readonly ok: false, readonly name: string, readonly issue: ExpressionIssue }
 
 /** 生成编译选项：条目名也算已知标识符（条目之间可以相互引用），再叠加调用方额外给的已知名字。 */
 function compileOptions(names: ReadonlySet<string>, options: PlanOptions): EngineCompileOptions {

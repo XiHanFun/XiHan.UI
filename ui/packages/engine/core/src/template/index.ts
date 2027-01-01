@@ -19,9 +19,9 @@ export interface TemplateIssue {
 }
 
 /** 模板片段：原样文本，或一个数据路径占位（`source` 是去掉两侧空白后的占位内容）。 */
-export type TemplateSegment
-  = | { readonly kind: 'text', readonly text: string }
-    | { readonly kind: 'path', readonly path: JsonPath, readonly source: string }
+export type TemplateSegment =
+  | { readonly kind: 'text', readonly text: string }
+  | { readonly kind: 'path', readonly path: JsonPath, readonly source: string }
 
 /** 解析结果：有问题的占位按原样文本保留在片段里。 */
 export interface ParsedTextTemplate {

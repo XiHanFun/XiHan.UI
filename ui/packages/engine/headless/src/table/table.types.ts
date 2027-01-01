@@ -247,11 +247,11 @@ export interface TableColumnBase<TRow extends object = TableRecord, TValue = unk
  *
  * 另起 id 的那一种排在最后：id 写错时类型检查按它报「缺 field」并列出全部字段名，比报「缺 children」好认。
  */
-export type TableColumnDef<TRow extends object = TableRecord>
-  = | { [K in TableField<TRow>]: TableColumnBase<TRow, TableFieldValue<TRow, K>> & { id: K, field?: undefined, children?: undefined } }[TableField<TRow>]
-    | (TableColumnBase<TRow> & { field?: undefined, children: TableColumnDef<TRow>[] })
-    | (TableColumnBase<TRow> & { field: null, children?: undefined })
-    | (TableColumnBase<TRow, TableFieldValue<TRow, TableField<TRow>>> & { field: TableField<TRow>, children?: undefined })
+export type TableColumnDef<TRow extends object = TableRecord> =
+  | { [K in TableField<TRow>]: TableColumnBase<TRow, TableFieldValue<TRow, K>> & { id: K, field?: undefined, children?: undefined } }[TableField<TRow>]
+  | (TableColumnBase<TRow> & { field?: undefined, children: TableColumnDef<TRow>[] })
+  | (TableColumnBase<TRow> & { field: null, children?: undefined })
+  | (TableColumnBase<TRow, TableFieldValue<TRow, TableField<TRow>>> & { field: TableField<TRow>, children?: undefined })
 
 /** 数据驱动模式下一条记录的缺省类型：字段名 → 值。没给行类型时用它，什么字段名都收。 */
 export type TableRecord = Record<string, unknown>
@@ -501,14 +501,14 @@ export interface TableCellProps {
  * 接了按压通道的部件键：单颗的记部件名，逐行 / 逐列的带上行 id 或列 id。
  * 多部件共用一个机器，同一时刻只有一个在按着，按键比对投影。
  */
-export type TablePressedKey
-  = | 'select-all'
-    | 'load-more'
-    | `row-select:${string}`
-    | `column-visibility:${string}`
-    | `expand:${string}`
-    | `row:${string}`
-    | `sort:${string}`
+export type TablePressedKey =
+  | 'select-all'
+  | 'load-more'
+  | `row-select:${string}`
+  | `column-visibility:${string}`
+  | `expand:${string}`
+  | `row:${string}`
+  | `sort:${string}`
 
 /**
  * TRow 是数据驱动模式下记录的类型，只收窄 columns、data 与 rowKey 三项；机器自己按缺省的 TableRecord 跑，

@@ -44,22 +44,22 @@ export interface FieldInferenceOptions {
  * - dictionary：只有 additionalProperties / patternProperties 的对象，不展开；
  * - tuple：按位置给出元素的数组，取第一项。
  */
-export type FieldInferenceNoteCode
-  = | 'invalid-root'
-    | 'invalid-name'
-    | 'mixed-type'
-    | 'all-null'
-    | 'mixed-shape'
-    | 'empty-list'
-    | 'scalar-list'
-    | 'nested-list'
-    | 'depth-limit'
-    | 'sample-limit'
-    | 'unresolved-ref'
-    | 'circular-ref'
-    | 'union'
-    | 'dictionary'
-    | 'tuple'
+export type FieldInferenceNoteCode =
+  | 'invalid-root'
+  | 'invalid-name'
+  | 'mixed-type'
+  | 'all-null'
+  | 'mixed-shape'
+  | 'empty-list'
+  | 'scalar-list'
+  | 'nested-list'
+  | 'depth-limit'
+  | 'sample-limit'
+  | 'unresolved-ref'
+  | 'circular-ref'
+  | 'union'
+  | 'dictionary'
+  | 'tuple'
 
 /** 一条推断说明：文案由界面按 code 与 params 生成。 */
 export interface FieldInferenceNote {

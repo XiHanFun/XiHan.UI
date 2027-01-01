@@ -116,17 +116,17 @@ export interface CalendarWeekDaysOptions {
 }
 
 /** 方向键/翻页键的落点意图。 */
-export type CalendarNavIntent
-  = | 'day.prev'
-    | 'day.next'
-    | 'week.prev'
-    | 'week.next'
-    | 'week.start'
-    | 'week.end'
-    | 'month.prev'
-    | 'month.next'
-    | 'year.prev'
-    | 'year.next'
+export type CalendarNavIntent =
+  | 'day.prev'
+  | 'day.next'
+  | 'week.prev'
+  | 'week.next'
+  | 'week.start'
+  | 'week.end'
+  | 'month.prev'
+  | 'month.next'
+  | 'year.prev'
+  | 'year.next'
 
 /** 只需要读键名与修饰键，形状放宽以便直接传 KeyboardEvent。 */
 export interface CalendarNavKeyEventLike {

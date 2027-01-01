@@ -21,9 +21,9 @@ export type DownloadTriggerContent = Blob | string
  * 提供函数即按需取数：点击时才调用，可返回 Promise。
  * 数据量大或需要请求时使用函数形态，不在渲染期把整份内容保存在内存中。
  */
-export type DownloadTriggerData
-  = | DownloadTriggerContent
-    | (() => DownloadTriggerContent | Promise<DownloadTriggerContent>)
+export type DownloadTriggerData =
+  | DownloadTriggerContent
+  | (() => DownloadTriggerContent | Promise<DownloadTriggerContent>)
 
 export interface DownloadTriggerCompleteDetails {
   /** 本次实际写出的文件名，与 download 属性上的值相同。 */

@@ -27,11 +27,11 @@ interface FieldArrayControl extends HTMLElement {
 }
 
 /** 字段数组一次增删换序的载荷。 */
-type FieldArrayMutation
-  = | { readonly type: 'insert', readonly index: number }
-    | { readonly type: 'remove', readonly index: number }
-    | { readonly type: 'move', readonly from: number, readonly to: number }
-    | { readonly type: 'replace', readonly length: number }
+type FieldArrayMutation =
+  | { readonly type: 'insert', readonly index: number }
+  | { readonly type: 'remove', readonly index: number }
+  | { readonly type: 'move', readonly from: number, readonly to: number }
+  | { readonly type: 'replace', readonly length: number }
 
 /** 字段上受控的错误文案与校验态。 */
 export interface FieldHost extends HTMLElement {

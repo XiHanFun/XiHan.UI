@@ -36,9 +36,9 @@ interface DropLine {
 type DropMark = 'tab' | 'dock' | 'edge'
 
 /** 拖面板时指针下的落点；index 是停进那一栏以后在选项卡里的先后。 */
-export type PanelDrop
-  = | { readonly kind: 'dock', readonly dock: DesignerLayoutDock, readonly index: number, readonly mark: DropMark, readonly line: DropLine }
-    | { readonly kind: 'float', readonly rect: DesignerLayoutRect }
+export type PanelDrop =
+  | { readonly kind: 'dock', readonly dock: DesignerLayoutDock, readonly index: number, readonly mark: DropMark, readonly line: DropLine }
+  | { readonly kind: 'float', readonly rect: DesignerLayoutRect }
 
 /** 量落点要用的：外框 frame、它生成的部件与三栏的面板，拖着的那块面板能做的事，以及此刻的布局与排版。 */
 export interface DropContext {

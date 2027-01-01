@@ -87,13 +87,13 @@ export interface StateFacade<T extends MachineSchema> {
 export type GuardFn<T extends MachineSchema> = (params: Params<T>) => boolean
 export type GuardExpr<T extends MachineSchema> = (Slice<T, 'guard'> & string) | GuardFn<T>
 export type ActionFn<T extends MachineSchema> = (params: Params<T>) => void
-export type ActionsOrFn<T extends MachineSchema>
-  = | Array<Slice<T, 'action'> & string>
-    | ((params: Params<T>) => Array<Slice<T, 'action'> & string> | undefined)
+export type ActionsOrFn<T extends MachineSchema> =
+  | Array<Slice<T, 'action'> & string>
+  | ((params: Params<T>) => Array<Slice<T, 'action'> & string> | undefined)
 export type EffectFn<T extends MachineSchema> = (params: EffectParams<T>) => VoidFunction | undefined | void
-export type EffectsOrFn<T extends MachineSchema>
-  = | Array<Slice<T, 'effect'> & string>
-    | ((params: Params<T>) => Array<Slice<T, 'effect'> & string> | undefined)
+export type EffectsOrFn<T extends MachineSchema> =
+  | Array<Slice<T, 'effect'> & string>
+  | ((params: Params<T>) => Array<Slice<T, 'effect'> & string> | undefined)
 
 /** 交给每个 action/guard/effect 的统一上下文。 */
 export interface Params<T extends MachineSchema> {

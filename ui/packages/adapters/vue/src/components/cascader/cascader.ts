@@ -518,8 +518,7 @@ export const XhCascaderSearchList = defineComponent({
           'div',
           { ...ctx.api.value.getSearchItemProps({ path: result.path }), key: result.key },
           slots.item ? slots.item({ result }) : result.labels.join(' / '),
-        ),
-      )),
+        ))),
       ...bars.render(),
     ]
   },

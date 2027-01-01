@@ -23,8 +23,7 @@ const ALIGNS = ['start', 'center', 'end'] as const
 
 /** 十二种 placement 的完整枚举，center 用无后缀写法。 */
 const PLACEMENTS: Placement[] = SIDES.flatMap(side =>
-  ALIGNS.map(align => (align === 'center' ? side : `${side}-${align}`) as Placement),
-)
+  ALIGNS.map(align => (align === 'center' ? side : `${side}-${align}`) as Placement))
 
 const OFFSET = 8
 

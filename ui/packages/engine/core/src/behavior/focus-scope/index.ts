@@ -230,8 +230,7 @@ export function createFocusScope(o: FocusScopeOptions): FocusScopeHandle {
   /** 这批变更里有没有移除被追踪的焦点路径上的节点（焦点元素自己或它的祖先）。 */
   function removedTrackedPath(records: MutationRecord[]): boolean {
     return records.some(record =>
-      Array.from(record.removedNodes).some(node => trackedFocusPath.has(node)),
-    )
+      Array.from(record.removedNodes).some(node => trackedFocusPath.has(node)))
   }
 
   /** 下一帧的焦点恢复：焦点元素被移除后，仍陷住焦点且焦点没自己落回域内时，把焦点拉回域内。每一步之后都复核没卸载、最后焦点没换；暂停或有更新的域时先留着等待。 */

@@ -86,10 +86,10 @@ interface Parts {
 }
 
 /** 页里出的错：解析失败、文件读不出，或字段来源自己给的话。文案按当时的语言现取。 */
-type PageError
-  = | { readonly kind: 'parse', readonly code: JsonTextErrorCode, readonly line: number, readonly column: number }
-    | { readonly kind: 'read' }
-    | { readonly kind: 'message', readonly text: string }
+type PageError =
+  | { readonly kind: 'parse', readonly code: JsonTextErrorCode, readonly line: number, readonly column: number }
+  | { readonly kind: 'read' }
+  | { readonly kind: 'message', readonly text: string }
 
 /** 预览表里一行的改动：勾没勾、显示名、类型与内容。 */
 interface RowEdit {

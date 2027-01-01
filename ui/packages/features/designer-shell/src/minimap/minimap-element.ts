@@ -13,9 +13,9 @@ import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
 import { BOOLEAN_CONVERTER, emitEvent, GEN_ATTR, SVG_NS, XhReactiveElement } from '@xihan-ui/web-components/authoring'
 
 /** 小地图上的一个图形，世界坐标。 */
-export type DesignerMinimapShape
-  = | { readonly kind: 'rect', readonly rect: Rect, readonly tone?: 'default' | 'muted' }
-    | { readonly kind: 'path', readonly d: string }
+export type DesignerMinimapShape =
+  | { readonly kind: 'rect', readonly rect: Rect, readonly tone?: 'default' | 'muted' }
+  | { readonly kind: 'path', readonly d: string }
 
 /** 小地图派发的事件。 */
 export interface DesignerMinimapEventMap {

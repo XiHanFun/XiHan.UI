@@ -62,12 +62,12 @@ export const BAR_FNC1_CHAR = '\u001D'
  * - `invalid-check-digit`：给出的校验位与算出的不一致；
  * - `invalid-number-system`：UPC-E 的数字系统位不是 0 或 1。
  */
-export type BarCodeValueIssue
-  = | { readonly code: 'unknown-format' }
-    | { readonly code: 'invalid-character', readonly character: string }
-    | { readonly code: 'invalid-length', readonly lengths: readonly number[], readonly length: number }
-    | { readonly code: 'invalid-check-digit', readonly expected: number, readonly actual: number }
-    | { readonly code: 'invalid-number-system', readonly actual: string }
+export type BarCodeValueIssue =
+  | { readonly code: 'unknown-format' }
+  | { readonly code: 'invalid-character', readonly character: string }
+  | { readonly code: 'invalid-length', readonly lengths: readonly number[], readonly length: number }
+  | { readonly code: 'invalid-check-digit', readonly expected: number, readonly actual: number }
+  | { readonly code: 'invalid-number-system', readonly actual: string }
 
 /** 编码器在内容不合码制规则时抛出的错误：`message` 是说明，`issue` 是对应的问题。 */
 export class BarValueError extends Error {

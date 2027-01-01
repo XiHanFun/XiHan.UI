@@ -11,12 +11,12 @@ import type { ControlVariant, MachineSchema, PropTypes, Size, Tone } from '@xiha
  * 前两档与最后两档和 AI 协议中的工具状态四值同形，中间多出 `awaiting-approval` 一档：
  * 协议层的审批只改变审批状态、不改变工具状态，没有该档时等待批准会被视为运行中。
  */
-export type ToolCallPhase
-  = | 'input-streaming'
-    | 'input-available'
-    | 'awaiting-approval'
-    | 'output-available'
-    | 'output-error'
+export type ToolCallPhase =
+  | 'input-streaming'
+  | 'input-available'
+  | 'awaiting-approval'
+  | 'output-available'
+  | 'output-error'
 
 /** 该档是否视为运行中。等待批准是等待，不是运行。 */
 export function isToolCallRunning(phase: ToolCallPhase): boolean {

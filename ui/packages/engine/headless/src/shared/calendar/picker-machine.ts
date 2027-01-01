@@ -33,9 +33,9 @@ export interface DatePickerBaseSchema extends MachineSchema {
 }
 
 /** 这一层的动作读到的两种事件。 */
-type DatePickerBaseEvent
-  = | { type: 'FOCUSED.SET', value: string }
-    | { type: 'VIEW.SET', activeView: CalendarView }
+type DatePickerBaseEvent =
+  | { type: 'FOCUSED.SET', value: string }
+  | { type: 'VIEW.SET', activeView: CalendarView }
 
 /** 聚焦日与钻层两个 cell；机器在 context 里摊开。 */
 export function datePickerBaseContext<S extends DatePickerBaseSchema>(

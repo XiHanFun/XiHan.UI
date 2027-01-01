@@ -23,8 +23,7 @@ function allEnabled(base: FixtureNode): FixtureNode {
   return {
     ...base,
     children: base.children?.map(node =>
-      node.part === 'item' && node.attrs?.value === GREEN ? { ...node, attrs: { value: GREEN } } : node,
-    ),
+      node.part === 'item' && node.attrs?.value === GREEN ? { ...node, attrs: { value: GREEN } } : node),
   }
 }
 

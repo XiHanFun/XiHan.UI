@@ -17,8 +17,8 @@ export interface CitationSourceAnchor {
  * 来源数据的最小结构。SourcePart 可直接赋给本类型，无需复制或转换。
  * URL 与文档统一带 anchors，行内引用据 anchorIndex 找到引文。
  */
-export type CitationSource
-  = | {
+export type CitationSource =
+  | {
     readonly type: 'source-url'
     readonly sourceId: string
     readonly url: string

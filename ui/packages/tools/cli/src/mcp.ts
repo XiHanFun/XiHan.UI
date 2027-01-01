@@ -29,9 +29,9 @@ interface Request {
   readonly params?: unknown
 }
 
-type Response
-  = | { jsonrpc: '2.0', id: Id | null, result: unknown }
-    | { jsonrpc: '2.0', id: Id | null, error: { code: number, message: string } }
+type Response =
+  | { jsonrpc: '2.0', id: Id | null, result: unknown }
+  | { jsonrpc: '2.0', id: Id | null, error: { code: number, message: string } }
 
 class RpcError extends Error {
   readonly code: number

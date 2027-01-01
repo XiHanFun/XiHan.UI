@@ -86,39 +86,39 @@ export type PropertySides = Readonly<Record<PropertySide, number>>
  *   value 是不为空的字符串，children 是下一层的选项，hasChildren 为 true 表示有子项但还没给出。按 findOptionViolation 严格检查，
  *   同一层里 value 不重复，最多 32 层；requireLabel 与 allowDisabled 同 options。
  */
-export type PropertyControl
-  = | { readonly kind: 'text', readonly multiline?: boolean, readonly placeholder?: string, readonly secret?: boolean }
-    | ({ readonly kind: 'number' } & PropertyNumberConstraints)
-    | { readonly kind: 'boolean' }
-    | {
-      readonly kind: 'select'
-      readonly options: readonly PropertyOption[]
-      readonly multiple?: boolean
-      readonly appearance?: 'auto' | 'dropdown' | 'toggle'
-    }
-    | { readonly kind: 'tags' }
-    | { readonly kind: 'color' }
-    | { readonly kind: 'json' }
-    | { readonly kind: 'dataField', readonly fields?: readonly DataField[], readonly kinds?: readonly DataFieldKind[], readonly base?: JsonPath }
-    | ({ readonly kind: 'sides' } & PropertyNumberConstraints)
-    | { readonly kind: 'format', readonly kinds?: readonly FormatSpec['kind'][] }
-    | {
-      readonly kind: 'filter'
-      readonly fields?: readonly FilterField[]
-      readonly parameters?: readonly FilterParameter[]
-      readonly maxDepth?: number
-      readonly ids?: boolean
-    }
-    | {
-      readonly kind: 'swatch'
-      readonly options: readonly PropertySwatchOption[]
-      /** 许填任意颜色：色板下面另有一个颜色框。 */
-      readonly custom?: boolean
-      /** 给了就在色板前多一颗开关钮，文字是它：取值没写时按下，按下即不写值（删掉这个键、回到缺省）。 */
-      readonly none?: string
-    }
-    | { readonly kind: 'options', readonly requireLabel?: boolean, readonly allowDisabled?: boolean, readonly valueType?: PropertyOptionValueType }
-    | { readonly kind: 'treeOptions', readonly requireLabel?: boolean, readonly allowDisabled?: boolean }
+export type PropertyControl =
+  | { readonly kind: 'text', readonly multiline?: boolean, readonly placeholder?: string, readonly secret?: boolean }
+  | ({ readonly kind: 'number' } & PropertyNumberConstraints)
+  | { readonly kind: 'boolean' }
+  | {
+    readonly kind: 'select'
+    readonly options: readonly PropertyOption[]
+    readonly multiple?: boolean
+    readonly appearance?: 'auto' | 'dropdown' | 'toggle'
+  }
+  | { readonly kind: 'tags' }
+  | { readonly kind: 'color' }
+  | { readonly kind: 'json' }
+  | { readonly kind: 'dataField', readonly fields?: readonly DataField[], readonly kinds?: readonly DataFieldKind[], readonly base?: JsonPath }
+  | ({ readonly kind: 'sides' } & PropertyNumberConstraints)
+  | { readonly kind: 'format', readonly kinds?: readonly FormatSpec['kind'][] }
+  | {
+    readonly kind: 'filter'
+    readonly fields?: readonly FilterField[]
+    readonly parameters?: readonly FilterParameter[]
+    readonly maxDepth?: number
+    readonly ids?: boolean
+  }
+  | {
+    readonly kind: 'swatch'
+    readonly options: readonly PropertySwatchOption[]
+    /** 许填任意颜色：色板下面另有一个颜色框。 */
+    readonly custom?: boolean
+    /** 给了就在色板前多一颗开关钮，文字是它：取值没写时按下，按下即不写值（删掉这个键、回到缺省）。 */
+    readonly none?: string
+  }
+  | { readonly kind: 'options', readonly requireLabel?: boolean, readonly allowDisabled?: boolean, readonly valueType?: PropertyOptionValueType }
+  | { readonly kind: 'treeOptions', readonly requireLabel?: boolean, readonly allowDisabled?: boolean }
 
 /** 内建编辑方式的种类。 */
 export type PropertyControlKind = PropertyControl['kind']
@@ -127,13 +127,13 @@ export type PropertyControlKind = PropertyControl['kind']
 export type PropertyOptionValueType = 'string' | 'number' | 'boolean' | 'date' | 'datetime'
 
 /** 显示条件：path 与属性描述的 path 一样相对被编辑的对象，可用 all / any / not 组合。 */
-export type PropertyCondition
-  = | { readonly path: JsonPath, readonly equals: JsonValue }
-    | { readonly path: JsonPath, readonly oneOf: readonly JsonValue[] }
-    | { readonly path: JsonPath, readonly filled: boolean }
-    | { readonly all: readonly PropertyCondition[] }
-    | { readonly any: readonly PropertyCondition[] }
-    | { readonly not: PropertyCondition }
+export type PropertyCondition =
+  | { readonly path: JsonPath, readonly equals: JsonValue }
+  | { readonly path: JsonPath, readonly oneOf: readonly JsonValue[] }
+  | { readonly path: JsonPath, readonly filled: boolean }
+  | { readonly all: readonly PropertyCondition[] }
+  | { readonly any: readonly PropertyCondition[] }
+  | { readonly not: PropertyCondition }
 
 /**
  * 一个可编辑属性。C 是编辑方式，产品可在内建之外扩展自己的种类：
@@ -174,16 +174,16 @@ export interface PropertyGroup<D> {
 }
 
 /** 内建编辑方式的取值问题。 */
-export type PropertyValueIssueCode
-  = | 'invalid-type'
-    | 'invalid-value'
-    | 'out-of-range'
-    | 'not-integer'
-    | 'invalid-option'
-    | 'invalid-color'
-    | 'unknown-key'
-    | 'required'
-    | 'duplicate-value'
+export type PropertyValueIssueCode =
+  | 'invalid-type'
+  | 'invalid-value'
+  | 'out-of-range'
+  | 'not-integer'
+  | 'invalid-option'
+  | 'invalid-color'
+  | 'unknown-key'
+  | 'required'
+  | 'duplicate-value'
 
 /** 取值里的一处问题：path 相对这个值，落在值本身时是 []。 */
 export interface PropertyValueIssue {

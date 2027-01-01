@@ -240,10 +240,10 @@ function spread(el: HTMLElement, props: Record<string, unknown>): void {
 }
 
 /** 结构描述：工具条里除条目外还夹着分隔线与分组，导航必须原样跨过它们。 */
-type Node
-  = | { kind: 'item', value: string, disabled?: boolean }
-    | { kind: 'separator' }
-    | { kind: 'group', children: readonly { value: string, disabled?: boolean }[] }
+type Node =
+  | { kind: 'item', value: string, disabled?: boolean }
+  | { kind: 'separator' }
+  | { kind: 'group', children: readonly { value: string, disabled?: boolean }[] }
 
 interface Toolbar {
   root: HTMLElement

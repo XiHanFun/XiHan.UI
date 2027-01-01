@@ -170,10 +170,10 @@ export interface DesignerExporter<Ctx = unknown> {
 }
 
 /** 字段来源交给导入对话框的内容：一份 JSON 样例、一份 JSON Schema，或已经算好的字段（可以带一份样例）。 */
-export type DesignerFieldSourceContent
-  = | { readonly kind: 'sample', readonly value: JsonValue }
-    | { readonly kind: 'json-schema', readonly value: JsonValue }
-    | { readonly kind: 'fields', readonly fields: readonly DataField[], readonly sample?: JsonValue }
+export type DesignerFieldSourceContent =
+  | { readonly kind: 'sample', readonly value: JsonValue }
+  | { readonly kind: 'json-schema', readonly value: JsonValue }
+  | { readonly kind: 'fields', readonly fields: readonly DataField[], readonly sample?: JsonValue }
 
 /** 导入对话框交给字段来源页的宿主。 */
 export interface DesignerFieldSourceHost {

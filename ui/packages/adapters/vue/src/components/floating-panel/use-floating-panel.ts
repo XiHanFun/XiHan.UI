@@ -73,8 +73,7 @@ export function useFloatingPanel(
   // 先问全局配置的落点，没有才落单一 portal 根
   const xhConfig = useXhConfig()
   const portalTarget = computed<string | Element>(() =>
-    xhConfig.value.portalContainer?.() ?? (typeof document === 'undefined' ? 'body' : ensurePortalRoot(document)),
-  )
+    xhConfig.value.portalContainer?.() ?? (typeof document === 'undefined' ? 'body' : ensurePortalRoot(document)))
 
   return { api, service, contentRef, positionerRef, visible, portalTarget, presence }
 }

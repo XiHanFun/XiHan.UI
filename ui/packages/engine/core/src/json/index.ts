@@ -492,18 +492,18 @@ function collectChanges(before: JsonValue | undefined, after: JsonValue | undefi
 export type JsonTextErrorCode = 'unexpected-end' | 'unexpected-token' | 'invalid-string' | 'invalid-number'
 
 /** parseJsonText 的结果：成功时是解析出的值，失败时是原因码与出错处。 */
-export type JsonTextResult
-  = | { readonly ok: true, readonly value: JsonValue }
-    | {
-      readonly ok: false
-      readonly code: JsonTextErrorCode
-      /** 出错处在文本里的下标，按 UTF-16 码元计。 */
-      readonly offset: number
-      /** 出错处的行号，从 1 起；\r\n、\n、\r 各算一次换行。 */
-      readonly line: number
-      /** 出错处的列号，从 1 起，按 UTF-16 码元计。 */
-      readonly column: number
-    }
+export type JsonTextResult =
+  | { readonly ok: true, readonly value: JsonValue }
+  | {
+    readonly ok: false
+    readonly code: JsonTextErrorCode
+    /** 出错处在文本里的下标，按 UTF-16 码元计。 */
+    readonly offset: number
+    /** 出错处的行号，从 1 起；\r\n、\n、\r 各算一次换行。 */
+    readonly line: number
+    /** 出错处的列号，从 1 起，按 UTF-16 码元计。 */
+    readonly column: number
+  }
 
 /**
  * 按 RFC 8259 严格解析 JSON 文本，失败时给出原因码与出错处，不抛异常。

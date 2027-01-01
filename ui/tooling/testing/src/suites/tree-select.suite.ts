@@ -228,16 +228,13 @@ function withTags(base: FixtureNode): FixtureNode {
                     children: (child.children ?? []).flatMap((grandchild): FixtureNode[] =>
                       grandchild.part === 'value-text'
                         ? [grandchild, { part: 'tag-list', children: [tag('index', 'Index'), tag('dom', 'Dom'), { part: 'overflow-tag' }] }]
-                        : [grandchild],
-                    ),
+                        : [grandchild]),
                   }
-                : child,
-            ),
+                : child),
           },
           tag('index', 'Index', true),
         ]
-      : [node],
-  )
+      : [node])
   return { ...base, children }
 }
 
@@ -250,11 +247,9 @@ function withSearch(base: FixtureNode): FixtureNode {
           children: (node.children ?? []).map(child =>
             child.part === 'content'
               ? { ...child, children: [{ part: 'input', tag: 'input' }, ...(child.children ?? [])] }
-              : child,
-          ),
+              : child),
         }
-      : node,
-  )
+      : node)
   return { ...base, children }
 }
 

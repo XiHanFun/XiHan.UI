@@ -17,12 +17,12 @@ import { isPlainObject } from './value'
  * - `XH_EXPR_FORMAT_CONFLICT`：`decimals` 与 `minDecimals` / `maxDecimals` 同时给出，或 `minDecimals` 大于 `maxDecimals`；
  * - `XH_EXPR_FORMAT_UNKNOWN_KEY`：该种类没有这一项。
  */
-export type FormatSpecIssueCode
-  = | 'XH_EXPR_FORMAT_INVALID_SPEC'
-    | 'XH_EXPR_FORMAT_INVALID_KIND'
-    | 'XH_EXPR_FORMAT_INVALID_OPTION'
-    | 'XH_EXPR_FORMAT_CONFLICT'
-    | 'XH_EXPR_FORMAT_UNKNOWN_KEY'
+export type FormatSpecIssueCode =
+  | 'XH_EXPR_FORMAT_INVALID_SPEC'
+  | 'XH_EXPR_FORMAT_INVALID_KIND'
+  | 'XH_EXPR_FORMAT_INVALID_OPTION'
+  | 'XH_EXPR_FORMAT_CONFLICT'
+  | 'XH_EXPR_FORMAT_UNKNOWN_KEY'
 
 /** 格式说明的一条问题：`path` 是出问题的那一项在格式说明里的键路径，整体问题为空数组。 */
 export interface FormatSpecIssue {

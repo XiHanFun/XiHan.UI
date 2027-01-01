@@ -67,13 +67,10 @@ async function mount(theme: 'light' | 'dark', shape: Shape = 'single', keyboardO
           h(XhDatePickerHeader, null, () => h(XhDatePickerHeading)),
           h(XhDatePickerGrid, null, () => [
             h(XhDatePickerGridHead, null, () => h(XhDatePickerWeekRow, null, () => weekDays.map(day =>
-              h(XhDatePickerWeekDay, { value: day.value }),
-            ))),
+              h(XhDatePickerWeekDay, { value: day.value })))),
             h(XhDatePickerGridBody, null, () => panel.weeks.map(week =>
               h(XhDatePickerWeekRow, null, () => week.map(day =>
-                h(XhDatePickerCell, { value: day.start }, () => h(XhDatePickerCellTrigger, null, () => String(day.day))),
-              )),
-            )),
+                h(XhDatePickerCell, { value: day.start }, () => h(XhDatePickerCellTrigger, null, () => String(day.day))))))),
           ]),
         ])),
         ...(shape === 'show-time' ? [h(XhDatePickerTimePanel), h(XhDatePickerConfirmTrigger, null, () => '确定')] : []),
@@ -149,8 +146,7 @@ describe('日期选择浮层', () => {
     const color = getComputedStyle(expected).color
     const style = getComputedStyle(target)
     const visibleBorders = ['Top', 'Right', 'Bottom', 'Left'].filter(side =>
-      Number.parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0,
-    )
+      Number.parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0)
     expect(visibleBorders.length).toBeGreaterThan(0)
     for (const side of visibleBorders)
       expect(style.getPropertyValue(`border-${side.toLowerCase()}-color`)).toBe(color)

@@ -20,12 +20,12 @@ export interface FilterBuilderValueChangeDetails {
 export type FilterOperandSource = 'value' | 'parameter'
 
 /** 一个操作数位置上的控件：组件名与它的 props。区间是两个，其余是一个。 */
-export type FilterOperandControl
-  = | { readonly instance: 'select', readonly props: Partial<StructureInstanceProps['select']> }
-    | { readonly instance: 'text-field', readonly props: Partial<StructureInstanceProps['text-field']> }
-    | { readonly instance: 'number-field', readonly props: Partial<StructureInstanceProps['number-field']> }
-    | { readonly instance: 'date-field', readonly props: Partial<StructureInstanceProps['date-field']> }
-    | { readonly instance: 'tags-input', readonly props: Partial<StructureInstanceProps['tags-input']> }
+export type FilterOperandControl =
+  | { readonly instance: 'select', readonly props: Partial<StructureInstanceProps['select']> }
+  | { readonly instance: 'text-field', readonly props: Partial<StructureInstanceProps['text-field']> }
+  | { readonly instance: 'number-field', readonly props: Partial<StructureInstanceProps['number-field']> }
+  | { readonly instance: 'date-field', readonly props: Partial<StructureInstanceProps['date-field']> }
+  | { readonly instance: 'tags-input', readonly props: Partial<StructureInstanceProps['tags-input']> }
 
 /** 视图里的一个条件。 */
 export interface FilterBuilderConditionView {

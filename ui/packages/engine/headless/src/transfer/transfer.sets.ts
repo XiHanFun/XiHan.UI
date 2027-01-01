@@ -38,8 +38,7 @@ export function transferVisibleItems(
   const match = filter ?? transferMatchesQuery
   const q = query.trim()
   return items.filter(item =>
-    transferSideOf(value, item.value) === side && (q === '' || match(item, q)),
-  )
+    transferSideOf(value, item.value) === side && (q === '' || match(item, q)))
 }
 
 /** 每页条数的归一：给了能用的正数就取整，其余（没给、0、负数、非有限数）都是不分页。 */

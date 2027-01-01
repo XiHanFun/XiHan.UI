@@ -7,10 +7,10 @@
 // script、style 这类原始文本元素的内容整段作为一个文字单元交出；文字里的字符引用解码。
 
 /** 切分出的一个单元。 */
-export type HtmlToken
-  = | { readonly kind: 'start', readonly name: string, readonly attrs: ReadonlyMap<string, string>, readonly selfClosing: boolean }
-    | { readonly kind: 'end', readonly name: string }
-    | { readonly kind: 'text', readonly text: string, readonly raw: boolean }
+export type HtmlToken =
+  | { readonly kind: 'start', readonly name: string, readonly attrs: ReadonlyMap<string, string>, readonly selfClosing: boolean }
+  | { readonly kind: 'end', readonly name: string }
+  | { readonly kind: 'text', readonly text: string, readonly raw: boolean }
 
 /** 内容按原始文本处理、直到同名结束标签的元素。 */
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext'])

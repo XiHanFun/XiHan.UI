@@ -61,8 +61,8 @@ function usePanelIndex(props: { index?: number | string }): ComputedRef<number> 
 }
 
 /** 默认插槽的载荷：选择器的开合与选中值、内嵌日历的展示数据、段位，以及改写值的句柄。 */
-export type DatePickerRootSlotProps
-  = & Pick<
+export type DatePickerRootSlotProps =
+  & Pick<
     DatePickerApi,
     | 'open'
     | 'value'
@@ -641,8 +641,7 @@ export const XhDatePickerTimePanel = defineComponent({
     const ctx = useDatePickerContext()
     // 时间列整组自动铺：时/分[/秒][/上下午]各一列，选项点按写值；没开 showTime 时整组带 hidden
     return () => ctx.api.value.timeColumns.map(column =>
-      h(XhDatePickerTimeColumn, { unit: column.unit, key: column.unit }),
-    )
+      h(XhDatePickerTimeColumn, { unit: column.unit, key: column.unit }))
   },
 })
 

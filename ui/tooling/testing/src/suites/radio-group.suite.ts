@@ -535,8 +535,7 @@ export const radioGroupSuite: ConformanceSuite = {
       fixture: base => ({
         ...base,
         children: base.children?.map(node =>
-          node.part === 'item' && node.attrs?.value === 'b' ? { ...node, attrs: { value: 'b' } } : node,
-        ),
+          node.part === 'item' && node.attrs?.value === 'b' ? { ...node, attrs: { value: 'b' } } : node),
       }),
       props: { dir: 'rtl', orientation: 'horizontal' },
       steps: [

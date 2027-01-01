@@ -31,9 +31,9 @@ export interface EvaluateOptions {
 }
 
 /** 求值结果：成功时带值，失败时带一条问题。 */
-export type EvaluateResult
-  = | { readonly ok: true, readonly value: ExprValue }
-    | { readonly ok: false, readonly issue: ExpressionIssue }
+export type EvaluateResult =
+  | { readonly ok: true, readonly value: ExprValue }
+  | { readonly ok: false, readonly issue: ExpressionIssue }
 
 /** 求值的输入数据：普通对象或记录，顶层键就是表达式里可用的标识符。 */
 export type EvaluateScope = Readonly<Record<string, unknown>> | ExprRecord

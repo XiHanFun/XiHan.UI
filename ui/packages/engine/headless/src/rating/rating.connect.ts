@@ -18,10 +18,10 @@ const parts = ratingAnatomy.build()
 const ITEM_QUERY: ItemQuery = { scope: ratingAnatomy.name, part: 'item' }
 
 /** 键盘意图：走一档、取下界、取上界。 */
-export type RatingKeyIntent
-  = | { kind: 'step', direction: 1 | -1 }
-    | { kind: 'min' }
-    | { kind: 'max' }
+export type RatingKeyIntent =
+  | { kind: 'step', direction: 1 | -1 }
+  | { kind: 'min' }
+  | { kind: 'max' }
 
 /** 只需要读按键与修饰键，形状放宽以便直接传 KeyboardEvent。 */
 export interface RatingKeyEventLike {

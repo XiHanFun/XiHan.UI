@@ -450,11 +450,11 @@ function readAlpha(args: FunctionArgs): number {
  * rgb 是 0-255 的 sRGB 编码值（hex、rgb()、hsl() 与 color(srgb …) 都落到这里），linear 是线性光，
  * oklab、oklch 照写法原样。
  */
-type ParsedColor
-  = | { readonly space: 'rgb', readonly r: number, readonly g: number, readonly b: number, readonly alpha: number }
-    | { readonly space: 'linear', readonly r: number, readonly g: number, readonly b: number, readonly alpha: number }
-    | { readonly space: 'oklab', readonly l: number, readonly a: number, readonly b: number, readonly alpha: number }
-    | { readonly space: 'oklch', readonly l: number, readonly c: number, readonly h: number, readonly alpha: number }
+type ParsedColor =
+  | { readonly space: 'rgb', readonly r: number, readonly g: number, readonly b: number, readonly alpha: number }
+  | { readonly space: 'linear', readonly r: number, readonly g: number, readonly b: number, readonly alpha: number }
+  | { readonly space: 'oklab', readonly l: number, readonly a: number, readonly b: number, readonly alpha: number }
+  | { readonly space: 'oklch', readonly l: number, readonly c: number, readonly h: number, readonly alpha: number }
 
 /** 把颜色字符串解析成带色彩空间标记的分量，大小写不敏感；写法不合法返回 null。 */
 function parseColorParts(input: string): ParsedColor | null {

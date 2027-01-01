@@ -62,8 +62,7 @@ describe('部件规则不越过 scope', () => {
       h(XhFieldRoot, { required: true }, () => [
         h(XhFieldLabel, null, () => '字段'),
         h(XhSwitch, null, () => '开关文字'),
-      ]),
-    )
+      ]))
 
     const fieldLabel = all('[data-scope="field"][data-part="label"]')[0]!
     const switchLabel = all('[data-scope="switch"][data-part="label"]')[0]!

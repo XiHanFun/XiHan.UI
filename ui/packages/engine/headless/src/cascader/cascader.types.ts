@@ -42,11 +42,11 @@ export interface CascaderNode {
 }
 
 /** 懒分支的取数状态。loaded 的 empty 区分成功取回的空数组；error 保留 loader 给出的原始 error。 */
-export type CascaderBranchLoadSnapshot
-  = | { status: 'idle' }
-    | { status: 'loading' }
-    | { status: 'loaded', empty: boolean }
-    | { status: 'error', error: unknown }
+export type CascaderBranchLoadSnapshot =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'loaded', empty: boolean }
+  | { status: 'error', error: unknown }
 
 /** 一次分支取数。signal 在重试、分支离开展开路径、浮层收起、节点从 collection 移除或组件卸载时中止。 */
 export interface CascaderLoadChildrenRequest {

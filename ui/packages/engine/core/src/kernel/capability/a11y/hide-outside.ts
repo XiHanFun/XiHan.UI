@@ -164,8 +164,7 @@ export function hideOutside(
   /** 增删的节点里是否带豁免标记（含其后代）。 */
   const touchesExempt = (nodes: NodeList): boolean =>
     Array.from(nodes).some(node =>
-      isElement(node) && (node.matches(exemptSelector) || node.querySelector(exemptSelector) != null),
-    )
+      isElement(node) && (node.matches(exemptSelector) || node.querySelector(exemptSelector) != null))
 
   // 祖先链任一层增删子节点、豁免节点增删、层栈变动都重算一次；其余链外子树要么整块已
   // 藏起、要么在 target 内，它们的变动改不了结果，回调里筛一遍就跳过。
@@ -173,8 +172,7 @@ export function hideOutside(
   const observer = new MutationObserver((records) => {
     // 只有祖先链上的容器增删子节点或豁免节点增删才需要重算
     if (records.some(record =>
-      walked.has(record.target) || touchesExempt(record.addedNodes) || touchesExempt(record.removedNodes),
-    )) {
+      walked.has(record.target) || touchesExempt(record.addedNodes) || touchesExempt(record.removedNodes))) {
       sync()
     }
   })

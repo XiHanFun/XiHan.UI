@@ -267,8 +267,7 @@ function TRANSFER(): unknown {
         h(XhTransferList, null, () => TRANSFER_ITEMS.map(item =>
           h(XhTransferItem, { key: item.value, value: item.value }, () => [
             h(XhTransferItemText, null, () => item.label),
-          ]),
-        )),
+          ]))),
       ]),
     ],
   )

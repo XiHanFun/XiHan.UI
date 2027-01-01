@@ -35,24 +35,24 @@ import {
 } from './grid'
 
 /** 两个日历组件的部件名完全相同，皮肤只按 scope 区分；各自的解剖以此类型标注，保证不漂移。 */
-export type CalendarPart
-  = | 'root'
-    | 'header'
-    | 'prev-year-trigger'
-    | 'prev-trigger'
-    | 'next-trigger'
-    | 'next-year-trigger'
-    | 'heading'
-    | 'heading-year-trigger'
-    | 'heading-month-trigger'
-    | 'grid'
-    | 'grid-head'
-    | 'week-day'
-    | 'grid-body'
-    | 'week-row'
-    | 'week-number'
-    | 'cell'
-    | 'cell-trigger'
+export type CalendarPart =
+  | 'root'
+  | 'header'
+  | 'prev-year-trigger'
+  | 'prev-trigger'
+  | 'next-trigger'
+  | 'next-year-trigger'
+  | 'heading'
+  | 'heading-year-trigger'
+  | 'heading-month-trigger'
+  | 'grid'
+  | 'grid-head'
+  | 'week-day'
+  | 'grid-body'
+  | 'week-row'
+  | 'week-number'
+  | 'cell'
+  | 'cell-trigger'
 
 /** 一格与选择模型无关的派生状态。连接层每帧按作者声明现算，不留任何缓存。 */
 export interface CalendarCellBaseState {

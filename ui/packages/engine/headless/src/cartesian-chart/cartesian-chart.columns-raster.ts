@@ -12,8 +12,8 @@ import { bucketOhlc, bucketPeak, bucketSize, decimateLine, nearestIndex, thinPoi
 import { colorPosition } from './cartesian-chart.marks'
 
 /** 画布上一个系列的几何：像素坐标都在类型化数组里，按下标取。 */
-export type CartesianRasterSeries
-  = | {
+export type CartesianRasterSeries =
+  | {
     readonly kind: 'line'
     readonly id: string
     readonly xs: Float32Array

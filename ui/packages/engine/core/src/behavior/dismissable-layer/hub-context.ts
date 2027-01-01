@@ -10,9 +10,9 @@ import type { DismissLayerOptions } from './types'
 
 export type OutsideKind = 'pointer' | 'focus'
 
-export type OutsideEventOptions
-  = | { readonly kind: 'pointer', readonly event: PointerEvent }
-    | { readonly kind: 'focus', readonly event: FocusEvent }
+export type OutsideEventOptions =
+  | { readonly kind: 'pointer', readonly event: PointerEvent }
+  | { readonly kind: 'focus', readonly event: FocusEvent }
 
 /**
  * 派发枢纽持有的共享状态：每个 Document 只有一份，就是枢纽实例本身。

@@ -155,10 +155,10 @@ export type MenuCheckboxItemProps = SharedMenuCheckboxItemProps
 export type MenuRadioItemProps = SharedMenuRadioItemProps
 
 /** 适配器写入条目上下文的已判别声明；kind 不作为各部件自己的公开 prop。 */
-export type MenuAnyItemProps
-  = | (MenuItemProps & { kind?: 'item' })
-    | (MenuCheckboxItemProps & { kind: 'checkbox' })
-    | (MenuRadioItemProps & { kind: 'radio' })
+export type MenuAnyItemProps =
+  | (MenuItemProps & { kind?: 'item' })
+  | (MenuCheckboxItemProps & { kind: 'checkbox' })
+  | (MenuRadioItemProps & { kind: 'radio' })
 
 /** 分组声明的身份：分组标题的 id 由它派生，group 与 group-label 依靠该值互相关联。 */
 export interface MenuGroupProps extends MenuChoiceGroupProps {}

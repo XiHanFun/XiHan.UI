@@ -48,8 +48,7 @@ const visible = computed(() =>
     m =>
       (deptFilter.value.length === 0 || deptFilter.value.includes(m.dept))
       && (cityFilter.value.length === 0 || cityFilter.value.includes(m.city)),
-  ),
-);
+  ));
 
 // 行序的事实源跟着过滤结果走
 const rows = computed(() => visible.value.map(m => ({ id: m.id })));

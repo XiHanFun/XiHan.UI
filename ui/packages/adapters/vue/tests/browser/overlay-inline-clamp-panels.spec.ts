@@ -122,9 +122,7 @@ function cascaderOf(depth: number): () => VNode {
             h(XhCascaderColumn, { key: lv.level, level: lv.level }, () => (lv.items ?? []).map((node: any) =>
               h(XhCascaderItem, { key: node.value, value: node.value }, () => [
                 h(XhCascaderItemText, null, () => node.label),
-              ]),
-            )),
-          )),
+              ]))))),
         ]),
       ],
     },
@@ -148,19 +146,15 @@ function datePickerRange(): VNode {
               h(XhDatePickerGrid, null, () => [
                 h(XhDatePickerGridHead, null, () => [
                   h(XhDatePickerWeekRow, null, () => (weekDays ?? []).map((d: any) =>
-                    h(XhDatePickerWeekDay, { key: d.value, value: d.value }),
-                  )),
+                    h(XhDatePickerWeekDay, { key: d.value, value: d.value }))),
                 ]),
                 h(XhDatePickerGridBody, null, () => (panel.weeks ?? []).map((week: any) =>
                   h(XhDatePickerWeekRow, { key: week[0].start }, () => week.map((day: any) =>
                     h(XhDatePickerCell, { key: day.start, value: day.start }, () => [
                       h(XhDatePickerCellTrigger, null, () => String(day.day)),
-                    ]),
-                  )),
-                )),
+                    ]))))),
               ]),
-            ]),
-          )),
+            ]))),
         ]),
       ],
     },

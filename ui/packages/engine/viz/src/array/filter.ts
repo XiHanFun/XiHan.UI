@@ -18,22 +18,22 @@ import { compareMixed, isMissing, valueKey } from './mixed'
  * - contains / notContains / startsWith / endsWith：字符串匹配；
  * - isEmpty / isNotEmpty：值缺失、不缺失，不需要操作数。
  */
-export type FilterOperator
-  = | 'eq'
-    | 'neq'
-    | 'gt'
-    | 'gte'
-    | 'lt'
-    | 'lte'
-    | 'between'
-    | 'in'
-    | 'notIn'
-    | 'contains'
-    | 'notContains'
-    | 'startsWith'
-    | 'endsWith'
-    | 'isEmpty'
-    | 'isNotEmpty'
+export type FilterOperator =
+  | 'eq'
+  | 'neq'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'between'
+  | 'in'
+  | 'notIn'
+  | 'contains'
+  | 'notContains'
+  | 'startsWith'
+  | 'endsWith'
+  | 'isEmpty'
+  | 'isNotEmpty'
 
 /** 全部筛选运算符。 */
 export const FILTER_OPERATORS: readonly FilterOperator[] = Object.freeze([

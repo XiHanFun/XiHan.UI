@@ -55,9 +55,7 @@ function mount(props: Record<string, unknown>): () => Slot {
                 h(XhTableRow, { key: row.id, value: row.id }, () =>
                   p.columns.map(c =>
                     h(XhTableCell, { key: c.id, value: c.id, row: row.id }, () =>
-                      c.kind === 'index' ? p.rowNumber(row.id) : row.id),
-                  )),
-              )),
+                      c.kind === 'index' ? p.rowNumber(row.id) : row.id))))),
           ]
         },
       }),

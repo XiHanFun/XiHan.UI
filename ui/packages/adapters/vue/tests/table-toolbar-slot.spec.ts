@@ -33,8 +33,7 @@ function mount(props: Record<string, unknown> = {}) {
         return [
           h(XhTableToolbar, null, () => [
             h(XhTableColumnList, null, () => p.columnSettings.map(col =>
-              h(XhTableColumnVisibilityTrigger, { key: col.id, value: col.id }),
-            )),
+              h(XhTableColumnVisibilityTrigger, { key: col.id, value: col.id }))),
           ]),
         ]
       },

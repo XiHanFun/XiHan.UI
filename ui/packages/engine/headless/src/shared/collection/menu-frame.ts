@@ -44,10 +44,10 @@ export interface MenuFrameItem {
 }
 
 /** 适配器写入条目上下文的已判别声明；kind 不作为各部件自己的公开 prop。 */
-export type MenuFrameAnyItem
-  = | (MenuFrameItem & { kind?: 'item' })
-    | (MenuCheckboxItemProps & { kind: 'checkbox' })
-    | (MenuRadioItemProps & { kind: 'radio' })
+export type MenuFrameAnyItem =
+  | (MenuFrameItem & { kind?: 'item' })
+  | (MenuCheckboxItemProps & { kind: 'checkbox' })
+  | (MenuRadioItemProps & { kind: 'radio' })
 
 /** 骨架回查条目元信息时用到的那几样；三个组件的条目元信息都带着。 */
 export type MenuFrameItemMeta = Pick<MenuNodeMeta, 'kind' | 'disabled' | 'tone' | 'keyshortcuts' | 'group' | 'closeOnSelect'>

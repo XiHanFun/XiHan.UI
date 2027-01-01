@@ -37,8 +37,7 @@ function mountWith(as?: 'input' | 'textarea') {
       h(XhMentionInput, as ? { as, 'aria-label': '正文' } : { 'aria-label': '正文' }),
       h(XhMentionPositioner, () => [
         h(XhMentionContent, () => PEOPLE.map(node =>
-          h(XhMentionItem, { key: node.value, value: node.value }, () => [h(XhMentionItemText, () => node.label)]),
-        )),
+          h(XhMentionItem, { key: node.value, value: node.value }, () => [h(XhMentionItemText, () => node.label)]))),
       ]),
     ]),
   }), { attachTo: document.body })

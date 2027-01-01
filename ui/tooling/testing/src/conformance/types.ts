@@ -3,11 +3,11 @@ import type { KeyboardTable } from '@xihan-ui/headless'
 
 export type AdapterName = 'vue' | 'wc' | 'react' | 'blazor'
 export type ModifierKey = 'Shift' | 'Control' | 'Alt' | 'Meta'
-export type KeyName
-  = | 'Enter' | 'Space' | 'Escape' | 'Tab' | 'Home' | 'End'
-    | 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'
-    | 'PageUp' | 'PageDown' | 'Backspace' | 'Delete'
-    | (string & {})
+export type KeyName =
+  | 'Enter' | 'Space' | 'Escape' | 'Tab' | 'Home' | 'End'
+  | 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'
+  | 'PageUp' | 'PageDown' | 'Backspace' | 'Delete'
+  | (string & {})
 
 /** part 引用：单例直接用 part 名，集合类用 'item[2]' 下标寻址。 */
 export type PartRef = string
@@ -119,13 +119,13 @@ export interface SnapshotExpectation {
 // ── 步骤 ──
 
 /** 等待条件：等到某个可观察的 DOM 事实成立。 */
-export type SettleCondition
-  = | { readonly attr: { readonly part: PartRef, readonly name: string, readonly value: string | null } }
-    | { readonly present: PartRef }
-    | { readonly absent: PartRef }
-    | { readonly activeElement: PartRef }
+export type SettleCondition =
+  | { readonly attr: { readonly part: PartRef, readonly name: string, readonly value: string | null } }
+  | { readonly present: PartRef }
+  | { readonly absent: PartRef }
+  | { readonly activeElement: PartRef }
     /** 几条同时成立才算到点：终态落在多个部件上、它们又各自计时时，只等其中一个会停在半路。 */
-    | { readonly all: readonly SettleCondition[] }
+  | { readonly all: readonly SettleCondition[] }
 
 export interface RawStepContext {
   readonly root: HTMLElement
@@ -137,32 +137,32 @@ export interface RawStepContext {
   readonly setProps: (next: Readonly<Record<string, unknown>>) => Promise<void>
 }
 
-export type Step
-  = | { readonly kind: 'click', readonly part: PartRef, readonly modifiers?: readonly ModifierKey[] }
-    | { readonly kind: 'dblclick', readonly part: PartRef }
-    | {
-      readonly kind: 'key'
-      readonly key: KeyName
-      readonly modifiers?: readonly ModifierKey[]
-      readonly repeat?: number
-      /** 派发成输入法组合期间的按键（isComposing 为真，keyCode 229 兼容不上报的输入法）。 */
-      readonly composing?: boolean
-    }
-    | { readonly kind: 'type', readonly text: string }
+export type Step =
+  | { readonly kind: 'click', readonly part: PartRef, readonly modifiers?: readonly ModifierKey[] }
+  | { readonly kind: 'dblclick', readonly part: PartRef }
+  | {
+    readonly kind: 'key'
+    readonly key: KeyName
+    readonly modifiers?: readonly ModifierKey[]
+    readonly repeat?: number
+    /** 派发成输入法组合期间的按键（isComposing 为真，keyCode 229 兼容不上报的输入法）。 */
+    readonly composing?: boolean
+  }
+  | { readonly kind: 'type', readonly text: string }
   /**
    * 程序化聚焦。via 为 keyboard 时模拟 Tab 进来：先在 body 上派发一下 Tab，再聚焦。
    * jsdom 按上一次交互的历史推断程序化聚焦是否 :focus-visible，不声明时结果随前面跑过的用例而变；
    * 焦点环一类只在 :focus-visible 时才出现的部件，用例要写明焦点是键盘带来的。
    */
-    | { readonly kind: 'focus', readonly part: PartRef, readonly via?: 'keyboard' }
-    | { readonly kind: 'blur' }
+  | { readonly kind: 'focus', readonly part: PartRef, readonly via?: 'keyboard' }
+  | { readonly kind: 'blur' }
   /** 点击/按键作用于组件之外（外部关闭、失焦场景）。 */
-    | { readonly kind: 'outside', readonly action: 'click' | 'focus' | 'key', readonly key?: KeyName }
+  | { readonly kind: 'outside', readonly action: 'click' | 'focus' | 'key', readonly key?: KeyName }
   /** 由宿主驱动的 prop 变更（受控模式）。 */
-    | { readonly kind: 'setProps', readonly props: Readonly<Record<string, unknown>> }
-    | { readonly kind: 'settle', readonly until: SettleCondition, readonly timeoutMs?: number }
+  | { readonly kind: 'setProps', readonly props: Readonly<Record<string, unknown>> }
+  | { readonly kind: 'settle', readonly until: SettleCondition, readonly timeoutMs?: number }
   /** 逃生舱口：需写明 why。 */
-    | { readonly kind: 'raw', readonly why: string, readonly run: (ctx: RawStepContext) => void | Promise<void> }
+  | { readonly kind: 'raw', readonly why: string, readonly run: (ctx: RawStepContext) => void | Promise<void> }
 
 export type StepWithExpect = Step & { readonly expect?: SnapshotExpectation }
 

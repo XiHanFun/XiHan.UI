@@ -6,8 +6,7 @@ import { useState } from "react";
 export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
 
   // 取下一页；这里用定时器代替真实请求

@@ -22,17 +22,17 @@ import { isRichAlign, isRichColor, isRichFontFamily, isRichFontSize } from './va
  * - conflicting-marks：上标与下标同时打开；
  * - list-too-deep：列表嵌套超过三层。
  */
-export type RichTextIssueCode
-  = | 'invalid-document'
-    | 'unknown-block'
-    | 'unknown-inline'
-    | 'unknown-mark'
-    | 'unknown-key'
-    | 'missing'
-    | 'invalid-value'
-    | 'unsafe-link'
-    | 'conflicting-marks'
-    | 'list-too-deep'
+export type RichTextIssueCode =
+  | 'invalid-document'
+  | 'unknown-block'
+  | 'unknown-inline'
+  | 'unknown-mark'
+  | 'unknown-key'
+  | 'missing'
+  | 'invalid-value'
+  | 'unsafe-link'
+  | 'conflicting-marks'
+  | 'list-too-deep'
 
 /** 一个问题：path 从文档根算起，指到出问题的字段。 */
 export interface RichTextIssue {

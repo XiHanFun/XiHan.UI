@@ -42,8 +42,7 @@ describe('进度条服务的宿主', () => {
     // 这条守的是实现方式而非表象——部件组件会在渲染期 inject，
     // 而 inject 正是模块重复时会断掉的那一环。宿主直接从 api 渲染就没有这一环。
     const src = await import('node:fs').then(fs =>
-      fs.readFileSync('src/services/loading-bar-service.ts', 'utf8'),
-    )
+      fs.readFileSync('src/services/loading-bar-service.ts', 'utf8'))
     // 查的是依赖而不是字面量：注释里提一嘴组合用法不算依赖
     expect(src.includes(String.raw`from '../components/loading-bar`)).toBe(false)
     expect(src).toContain('connectLoadingBar')

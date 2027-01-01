@@ -189,8 +189,7 @@ function withClearTrigger(base: FixtureNode): FixtureNode {
   const children = (base.children ?? []).map(node =>
     node.part === 'control'
       ? { ...node, children: [...(node.children ?? []), { part: 'clear-trigger', tag: 'button' }] }
-      : node,
-  )
+      : node)
   return { ...base, children }
 }
 
@@ -221,16 +220,13 @@ function withTags(base: FixtureNode): FixtureNode {
                     children: (child.children ?? []).flatMap((grandchild): FixtureNode[] =>
                       grandchild.part === 'value-text'
                         ? [grandchild, { part: 'tag-list', children: [tag(VALUES[0], 'Apple'), tag(VALUES[1], 'Banana'), { part: 'overflow-tag' }] }]
-                        : [grandchild],
-                    ),
+                        : [grandchild]),
                   }
-                : child,
-            ),
+                : child),
           },
           tag(VALUES[0], 'Apple', true),
         ]
-      : [node],
-  )
+      : [node])
   return { ...base, children }
 }
 

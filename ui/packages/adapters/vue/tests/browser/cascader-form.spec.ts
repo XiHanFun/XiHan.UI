@@ -58,9 +58,7 @@ describe('级联真实浏览器表单', () => {
           h(XhCascaderControl, null, () => h(XhCascaderTrigger, null, () => '选择路径')),
           h(XhCascaderPositioner, null, () => h(XhCascaderContent, null, () => current.columns.map(column =>
             h(XhCascaderColumn, { level: column.level }, () => column.items.map(item =>
-              h(XhCascaderItem, { value: item.value }, () => item.label),
-            )),
-          ))),
+              h(XhCascaderItem, { value: item.value }, () => item.label)))))),
         ]
       },
     })]) })

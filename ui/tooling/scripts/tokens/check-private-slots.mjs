@@ -86,8 +86,7 @@ const RUNTIME_READ_SLOTS = new Map(
 )
 
 const files = (await Promise.all(STYLE_DIRS.map(async dir =>
-  (await readdir(dir).catch(() => [])).filter(file => file.endsWith('.css')).map(file => ({ dir, file })),
-))).flat()
+  (await readdir(dir).catch(() => [])).filter(file => file.endsWith('.css')).map(file => ({ dir, file }))))).flat()
 if (files.length === 0) {
   console.error(`[check-private-slots] ✗ ${STYLE_DIRS.join(' / ')} 下一份皮肤都没有，路径变了`)
   process.exit(1)

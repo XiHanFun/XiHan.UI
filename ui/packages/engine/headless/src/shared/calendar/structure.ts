@@ -10,22 +10,22 @@ import type { CalendarWeekDay } from './grid'
 import type { CalendarPanel } from './types'
 
 /** 面板里会产出的日历部件。 */
-export type CalendarStructurePart
-  = | 'header'
-    | 'prev-year-trigger'
-    | 'prev-trigger'
-    | 'heading'
-    | 'heading-year-trigger'
-    | 'heading-month-trigger'
-    | 'next-trigger'
-    | 'next-year-trigger'
-    | 'grid'
-    | 'grid-head'
-    | 'week-row'
-    | 'week-day'
-    | 'grid-body'
-    | 'cell'
-    | 'cell-trigger'
+export type CalendarStructurePart =
+  | 'header'
+  | 'prev-year-trigger'
+  | 'prev-trigger'
+  | 'heading'
+  | 'heading-year-trigger'
+  | 'heading-month-trigger'
+  | 'next-trigger'
+  | 'next-year-trigger'
+  | 'grid'
+  | 'grid-head'
+  | 'week-row'
+  | 'week-day'
+  | 'grid-body'
+  | 'cell'
+  | 'cell-trigger'
 
 /** 铺一个面板要用到的状态，取自日历的 api。 */
 export interface CalendarStructureModel {

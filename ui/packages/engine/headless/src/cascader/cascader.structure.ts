@@ -117,14 +117,14 @@ export function cascaderStructure(model: CascaderStructureModel, options: Cascad
       { key: 'value-text', tag: 'span', part: 'value-text' },
       ...(model.multiple
         ? [{
-          key: 'tag-list',
-          tag: 'span',
-          part: 'tag-list',
-          children: [
-            ...model.tags.map((tag): CascaderNode => ({ key: `tag:${tag.key}`, tag: 'span', component: 'tag', part: 'tag', attrs: { value: tag.key }, text: tag.label })),
-            { key: 'overflow-tag', tag: 'span', component: 'tag', part: 'overflow-tag' },
-          ],
-        } satisfies CascaderNode]
+            key: 'tag-list',
+            tag: 'span',
+            part: 'tag-list',
+            children: [
+              ...model.tags.map((tag): CascaderNode => ({ key: `tag:${tag.key}`, tag: 'span', component: 'tag', part: 'tag', attrs: { value: tag.key }, text: tag.label })),
+              { key: 'overflow-tag', tag: 'span', component: 'tag', part: 'overflow-tag' },
+            ],
+          } satisfies CascaderNode]
         : []),
       { key: 'indicator', tag: 'span', part: 'indicator' },
     ],

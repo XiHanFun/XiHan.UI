@@ -57,8 +57,7 @@ const rows = computed(() =>
     id: task.id,
     parentId: task.parentId ?? undefined,
     expandable: task.group,
-  })),
-);
+  })));
 
 const expanded = ref(["client", "server", "archive"]);
 

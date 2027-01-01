@@ -200,8 +200,7 @@ function select(): VNode {
           h(XhSelectList, null, () => CITIES.map(node =>
             h(XhSelectItem, { key: node.value, value: node.value }, () => [
               h(XhSelectItemText, null, () => node.label),
-            ]),
-          )),
+            ]))),
         ]),
       ]),
     ]),
@@ -216,8 +215,7 @@ function combobox(): VNode {
       h(XhComboboxContent, null, () => CITIES.map(node =>
         h(XhComboboxItem, { key: node.value, value: node.value }, () => [
           h(XhComboboxItemText, null, () => node.label),
-        ]),
-      )),
+        ]))),
     ]),
   ])
 }

@@ -292,8 +292,7 @@ function darkBrandSolidDeclarations(source) {
   const { backgroundColor, color } = source.darkBrandSolid
   return [
     ...DARK_SOLID_STATES.map(state =>
-      `    --xh-_action-variant-bg-${state}: ${backgroundColor[state] ?? backgroundColor.rest};`,
-    ),
+      `    --xh-_action-variant-bg-${state}: ${backgroundColor[state] ?? backgroundColor.rest};`),
     ...DARK_SOLID_STATES.map(state => `    --xh-_action-variant-fg-${state}: ${color};`),
   ].join('\n')
 }
@@ -428,20 +427,17 @@ export function compileActionControlRecipe(source) {
   for (const size of SIZES) {
     const value = source.profiles.text.sizes[size]
     rule(`[data-xh-action-control][data-xh-action-size='${size}']`, SIZE_FIELDS.map(field =>
-      `    --xh-_action-profile-${field.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}: ${value[field]};`,
-    ).join('\n'))
+      `    --xh-_action-profile-${field.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}: ${value[field]};`).join('\n'))
   }
 
   for (const profile of PROFILES) {
     const value = source.profiles[profile]
     const commonFields = SIZE_FIELDS.filter(field =>
-      SIZES.every(size => value.sizes[size][field] === value.sizes[SIZES[0]][field]),
-    )
+      SIZES.every(size => value.sizes[size][field] === value.sizes[SIZES[0]][field]))
     rule(`[data-xh-action-control][data-xh-action-profile='${profile}']`, [
       `    --xh-_action-profile-radius: ${value.layout.radius};`,
       ...commonFields.map(field =>
-        `    --xh-_action-profile-${field.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}: ${value.sizes.xs[field]};`,
-      ),
+        `    --xh-_action-profile-${field.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}: ${value.sizes.xs[field]};`),
       ...(value.layout.faceInset === '0' ? [] : [`    --xh-_action-profile-face-inset: ${value.layout.faceInset};`]),
       ...(value.layout.square
         ? ['    flex: none;', '    inline-size: var(--xh-action-visual-size, var(--xh-_action-profile-visual-size));']
@@ -477,13 +473,11 @@ export function compileActionControlRecipe(source) {
       continue
     for (const size of SIZES) {
       const different = SIZE_FIELDS.filter(field =>
-        !commonFields.includes(field) && value.sizes[size][field] !== source.profiles.text.sizes[size][field],
-      )
+        !commonFields.includes(field) && value.sizes[size][field] !== source.profiles.text.sizes[size][field])
       if (different.length === 0)
         continue
       rule(`[data-xh-action-control][data-xh-action-profile='${profile}'][data-xh-action-size='${size}']`, different.map(field =>
-        `    --xh-_action-profile-${field.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}: ${value.sizes[size][field]};`,
-      ).join('\n'))
+        `    --xh-_action-profile-${field.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}: ${value.sizes[size][field]};`).join('\n'))
     }
   }
 

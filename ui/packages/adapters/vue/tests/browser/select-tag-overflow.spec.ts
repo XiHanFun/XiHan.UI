@@ -101,8 +101,7 @@ async function mountTags(picked: number, width: number, opts: MountOptions = {})
         ]),
         h(XhSelectPositioner, null, () => [
           h(XhSelectContent, null, () => h(XhSelectList, null, () => options.map(o =>
-            h(XhSelectItem, { key: o.value, value: o.value }, () => [h(XhSelectItemText, () => o.label), h(XhSelectItemIndicator)]),
-          ))),
+            h(XhSelectItem, { key: o.value, value: o.value }, () => [h(XhSelectItemText, () => o.label), h(XhSelectItemIndicator)])))),
         ]),
         ...(opts.deletable
           ? [h('div', { 'data-testid': 'row' }, bag.tags.map(t => h(XhSelectTag, { key: t.value, value: t.value }, () => [t.label, h(XhSelectItemDeleteTrigger)])))]

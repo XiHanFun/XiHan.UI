@@ -34,11 +34,9 @@ function mountFromParts(value: string) {
   return mount(defineComponent({
     setup: () => () => h(XhTabsRoot, { value, collection: COLLECTION }, () => [
       h(XhTabsList, () => COLLECTION.map(node =>
-        h(XhTabsTrigger, { key: node.value, value: node.value }, () => node.label ?? node.value),
-      )),
+        h(XhTabsTrigger, { key: node.value, value: node.value }, () => node.label ?? node.value))),
       ...COLLECTION.map(node =>
-        h(XhTabsContent, { key: node.value, value: node.value }, () => [panelText(node.label ?? node.value)]),
-      ),
+        h(XhTabsContent, { key: node.value, value: node.value }, () => [panelText(node.label ?? node.value)])),
     ]),
   }), { attachTo: document.body })
 }

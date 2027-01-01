@@ -66,8 +66,7 @@ function mountFromParts(value: string[]) {
           h(XhComboboxItem, { key: node.value, value: node.value }, () => [
             h(XhComboboxItemText, () => node.label),
             h(XhComboboxItemIndicator),
-          ]),
-        )),
+          ]))),
         h(XhComboboxEmpty, () => '无匹配水果'),
         h(XhComboboxLoading),
       ]),

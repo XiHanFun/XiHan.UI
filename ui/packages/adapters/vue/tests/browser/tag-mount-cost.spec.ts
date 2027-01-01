@@ -46,8 +46,7 @@ describe('标签的挂载开销', () => {
     host?.remove()
 
     const tags = await mountMany(i =>
-      h(XhTagRoot, { key: i, variant: 'subtle', size: 'sm' }, () => [h(XhTagLabel, () => String(i))]),
-    )
+      h(XhTagRoot, { key: i, variant: 'subtle', size: 'sm' }, () => [h(XhTagLabel, () => String(i))]))
     expect(host!.children).toHaveLength(COUNT)
 
     // 只报数，不断言阈值：这条是用来看数的，阈值会随机器与负载漂

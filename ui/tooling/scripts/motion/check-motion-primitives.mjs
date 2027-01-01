@@ -33,8 +33,7 @@ const DELAY_PROPS = new Set(['animation-delay', 'transition-delay'])
 const STAGGER = /var\(\s*--xh-motion-(?:stagger-step|duration-[a-z-]+)\s*[,)]/
 
 const files = (await Promise.all(STYLES_DIRS.map(async dir =>
-  (await readdir(dir)).filter(f => f.endsWith('.css')).sort().map(f => ({ dir, file: dir.endsWith('/family') ? `family/${f}` : f })),
-))).flat()
+  (await readdir(dir)).filter(f => f.endsWith('.css')).sort().map(f => ({ dir, file: dir.endsWith('/family') ? `family/${f}` : f }))))).flat()
 const problems = []
 let timings = 0
 

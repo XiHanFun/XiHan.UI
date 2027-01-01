@@ -64,12 +64,12 @@ export type DateRangePickerPresetProps = DatePickerPresetProps
  * 接了按压通道的部件，按 key 记住正被按住的那一个：清空钮、触发钮、确认钮各一，快捷选项按其值、
  * 时间格按「端:列:值」。日历里的部件由 calendar-range-picker 自己的机器记。
  */
-export type DateRangePickerPressedKey
-  = | 'clear'
-    | 'trigger'
-    | 'confirm'
-    | `preset:${string}`
-    | `time-item:${DateRangePickerEndIndex}:${DatePickerTimeUnit}:${string}`
+export type DateRangePickerPressedKey =
+  | 'clear'
+  | 'trigger'
+  | 'confirm'
+  | `preset:${string}`
+  | `time-item:${DateRangePickerEndIndex}:${DatePickerTimeUnit}:${string}`
 
 /** 时间组声明自己是哪一端。 */
 export interface DateRangePickerColumnGroupProps {

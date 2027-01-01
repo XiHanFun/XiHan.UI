@@ -20,9 +20,9 @@ export interface ParseOptions {
 }
 
 /** 解析结果：成功时带语法树，失败时带第一条问题。 */
-export type ParseResult
-  = | { readonly ok: true, readonly ast: ExpressionNode }
-    | { readonly ok: false, readonly issue: ExpressionIssue }
+export type ParseResult =
+  | { readonly ok: true, readonly ast: ExpressionNode }
+  | { readonly ok: false, readonly issue: ExpressionIssue }
 
 type TokenKind = 'number' | 'string' | 'name' | 'quoted' | 'punct' | 'end'
 

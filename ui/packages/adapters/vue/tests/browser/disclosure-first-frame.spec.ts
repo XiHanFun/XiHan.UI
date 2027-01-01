@@ -54,8 +54,7 @@ function mountAccordion(defaultValue: string[]): { contents: HTMLElement[], trig
       h(XhAccordionItem, { key: value, value }, () => [
         h(XhAccordionHeader, () => [h(XhAccordionTrigger, () => [value, h(XhAccordionIndicator)])]),
         h(XhAccordionContent, () => `${value} 的正文`),
-      ]),
-    )),
+      ]))),
   })
   app.mount(host)
   return {

@@ -219,8 +219,7 @@ const EXTRA: ReadonlyArray<{ name: string, render: () => VNode }> = [
       h(XhAccordionItem, { key: value, value }, () => [
         h(XhAccordionHeader, () => h(XhAccordionTrigger, () => [value, h(XhAccordionIndicator)])),
         h(XhAccordionContent, () => `${value} 的正文`),
-      ]),
-    )),
+      ]))),
   },
   {
     name: 'download-trigger 不写文字时的兜底下载字形',

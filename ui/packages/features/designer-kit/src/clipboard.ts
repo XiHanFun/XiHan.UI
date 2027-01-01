@@ -23,9 +23,9 @@ export interface ClipboardEnvelope<T extends JsonValue = JsonValue> {
 export type ClipboardDecodeError = 'invalid-json' | 'not-clipboard' | 'invalid-envelope' | 'other-product'
 
 /** 解析结果：成功时给出版本与载荷，载荷的结构由产品按版本再校验。 */
-export type ClipboardDecodeResult
-  = | { readonly ok: true, readonly version: number, readonly payload: JsonValue }
-    | { readonly ok: false, readonly reason: ClipboardDecodeError }
+export type ClipboardDecodeResult =
+  | { readonly ok: true, readonly version: number, readonly payload: JsonValue }
+  | { readonly ok: false, readonly reason: ClipboardDecodeError }
 
 const PRODUCT_PATTERN = /^[a-z][a-z0-9-]*$/
 

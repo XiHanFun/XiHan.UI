@@ -33,8 +33,7 @@ function mountWith(as?: 'input' | 'textarea') {
         h(XhComboboxContent, () => COLLECTION.map(node =>
           h(XhComboboxItem, { key: node.value, value: node.value }, () => [
             h(XhComboboxItemText, () => node.label),
-          ]),
-        )),
+          ]))),
       ]),
     ]),
   }), { attachTo: document.body })

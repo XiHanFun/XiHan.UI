@@ -57,6 +57,6 @@ export interface ExpressionCompletionQuery {
  * 宿主补全来源：静态列表由组件按词前缀过滤；函数形式由宿主按查询自己给出并过滤，
  * 例如在 `$row.` 之后列出行内字段。
  */
-export type ExpressionCompletionSource
-  = | readonly ExpressionCompletion[]
-    | ((query: ExpressionCompletionQuery) => readonly ExpressionCompletion[])
+export type ExpressionCompletionSource =
+  | readonly ExpressionCompletion[]
+  | ((query: ExpressionCompletionQuery) => readonly ExpressionCompletion[])

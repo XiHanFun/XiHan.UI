@@ -24,20 +24,20 @@ export interface HeatmapActiveKeyChangeDetails {
  * 与 tone 的六个语气词不同源，也不参与语气层的悬停 / 淡底 / 前景派生。
  * 两者都提供时以色板为准：色板指定了具体颜色，语气只能推导出一个颜色。
  */
-export type HeatmapPalette
-  = | 'red'
-    | 'orange'
-    | 'amber'
-    | 'yellow'
-    | 'lime'
-    | 'green'
-    | 'teal'
-    | 'cyan'
-    | 'blue'
-    | 'indigo'
-    | 'purple'
-    | 'pink'
-    | 'gray'
+export type HeatmapPalette =
+  | 'red'
+  | 'orange'
+  | 'amber'
+  | 'yellow'
+  | 'lime'
+  | 'green'
+  | 'teal'
+  | 'cyan'
+  | 'blue'
+  | 'indigo'
+  | 'purple'
+  | 'pink'
+  | 'gray'
 
 /**
  * 格子的声明：日期形态提供 date，矩阵形态提供 row 与 column。

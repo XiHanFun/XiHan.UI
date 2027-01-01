@@ -28,8 +28,7 @@ function mountPopovers(ids: readonly string[]): Mounted {
               default: () => [h(XhPopoverContent, { 'data-id': id }, () => `内容 ${id}`)],
             }),
           ],
-        }),
-      ),
+        })),
   })
   app.mount(host)
   const unmount = (): void => {

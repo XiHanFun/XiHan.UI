@@ -26,10 +26,10 @@ export type NotificationPauseSource = 'pointer' | 'focus' | 'page-idle' | 'api' 
 export type NotificationPressedPart = 'close' | 'action'
 
 /** 九宫格落位。第一段是纵向、第二段是横向（start/end 跟随文字方向）。 */
-export type NotificationPlacement
-  = | 'top-start' | 'top' | 'top-end'
-    | 'middle-start' | 'middle' | 'middle-end'
-    | 'bottom-start' | 'bottom' | 'bottom-end'
+export type NotificationPlacement =
+  | 'top-start' | 'top' | 'top-end'
+  | 'middle-start' | 'middle' | 'middle-end'
+  | 'bottom-start' | 'bottom' | 'bottom-end'
 
 /**
  * 形态预设：一组缺省值的打包，不是视觉轴。

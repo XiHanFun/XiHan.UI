@@ -93,8 +93,7 @@ function mountMention(withStatus = true, hiddenCandidate = false, theme: 'light'
             'value': node.value,
             'hidden': hiddenCandidate || undefined,
             'data-testid': `item-${node.value}`,
-          }, () => h(XhMentionItemText, null, () => node.label)),
-        )),
+          }, () => h(XhMentionItemText, null, () => node.label)))),
         ...(withStatus
           ? [
               h(XhMentionEmpty, { 'data-testid': 'empty' }, () => '没有匹配的人选'),

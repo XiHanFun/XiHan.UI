@@ -28,10 +28,10 @@ export interface SetupOptions {
   readonly platform: NodeJS.Platform
 }
 
-export type SetupAction
-  = | { readonly kind: 'json', readonly path: string, readonly key: 'mcpServers' | 'servers', readonly entry: Readonly<Record<string, unknown>> }
-    | { readonly kind: 'file', readonly path: string, readonly content: string }
-    | { readonly kind: 'print', readonly target: string, readonly content: string }
+export type SetupAction =
+  | { readonly kind: 'json', readonly path: string, readonly key: 'mcpServers' | 'servers', readonly entry: Readonly<Record<string, unknown>> }
+  | { readonly kind: 'file', readonly path: string, readonly content: string }
+  | { readonly kind: 'print', readonly target: string, readonly content: string }
 
 /** 启动服务端的命令；Windows 上 Claude Code 需要经 cmd /c 调 npx。 */
 export function serverCommand(client: Client, version: string, platform: NodeJS.Platform): { command: string, args: string[] } {

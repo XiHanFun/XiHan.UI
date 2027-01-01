@@ -15,9 +15,9 @@ export interface TreeNavRow {
   readonly parent: string | null
 }
 
-export type TreeArrowIntent
-  = | { readonly kind: 'expand' | 'collapse', readonly value: string }
-    | { readonly kind: 'focus', readonly value: string }
+export type TreeArrowIntent =
+  | { readonly kind: 'expand' | 'collapse', readonly value: string }
+  | { readonly kind: 'focus', readonly value: string }
 
 /**
  * 往里键：收起的分支展开，展开的分支进入首个子项；往外键：展开的分支收起，收起的分支与叶子回到父项。

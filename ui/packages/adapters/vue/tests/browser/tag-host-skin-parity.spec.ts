@@ -328,8 +328,7 @@ async function mountSelect(style = ''): Promise<void> {
       ]),
       h(XhSelectPositioner, null, () => [
         h(XhSelectContent, null, () => h(XhSelectList, null, () => OPTIONS.map(o =>
-          h(XhSelectItem, { key: o.value, value: o.value }, () => [h(XhSelectItemText, () => o.label)]),
-        ))),
+          h(XhSelectItem, { key: o.value, value: o.value }, () => [h(XhSelectItemText, () => o.label)])))),
       ]),
     ],
   }), style)

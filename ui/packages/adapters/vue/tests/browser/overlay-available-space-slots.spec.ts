@@ -112,8 +112,7 @@ function cascader(): VNode {
         h(XhCascaderColumn, { level: 0 }, () => FRUITS.map(node =>
           h(XhCascaderItem, { key: node.value, value: node.value }, () => [
             h(XhCascaderItemText, null, () => node.label),
-          ]),
-        )),
+          ]))),
       ]),
     ]),
   ])

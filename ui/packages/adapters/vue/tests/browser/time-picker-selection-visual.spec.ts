@@ -61,22 +61,19 @@ async function mountTimePicker(dir: 'ltr' | 'rtl' = 'ltr', disableSelected = fal
               'key': preset.value,
               'value': preset.value,
               'data-testid': preset.value === '09:30' ? 'selected-preset' : 'plain-preset',
-            }),
-          )),
+            }))),
           h(XhTimePickerColumn, { unit: 'hour' }, () => ['08', '09', '10'].map(value =>
             h(XhTimePickerItem, {
               'key': value,
               'value': value,
               'data-testid': `hour-${value}`,
-            }, () => h('span', { 'data-testid': `hour-${value}-text` }, value)),
-          )),
+            }, () => h('span', { 'data-testid': `hour-${value}-text` }, value)))),
           h(XhTimePickerColumn, { unit: 'minute' }, () => ['15', '30', '45'].map(value =>
             h(XhTimePickerItem, {
               'key': value,
               'value': value,
               'data-testid': `minute-${value}`,
-            }, () => h('span', null, () => value)),
-          )),
+            }, () => h('span', null, () => value)))),
         ]),
       ]),
     ]),

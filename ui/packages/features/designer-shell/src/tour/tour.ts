@@ -11,17 +11,17 @@ import type { DesignerSettings } from '../settings/model'
 import { DesignerExtensionError } from '@xihan-ui/designer-kit'
 
 /** 一步要高亮的目标。 */
-export type DesignerTourTarget
+export type DesignerTourTarget =
   /** 面板；给了 part 就是面板里 data-part 为它的节点。 */
-  = | { readonly panel: string, readonly part?: string }
-    /** 工具栏上的这条命令；收在「更多」里时指向「更多」钮。 */
-    | { readonly command: string }
-    /** 外框的区（menubar、toolbar、canvas、status）。 */
-    | { readonly region: string }
-    /** 菜单栏上这张菜单的入口（菜单 id，如 file、各款自己的菜单）；窄屏收成「菜单」钮时指向那颗钮。菜单栏上没有这张菜单或菜单栏没显示时跳过。 */
-    | { readonly menubar: string }
-    /** 设计器里的任意节点，各款的专属部件用。 */
-    | { readonly selector: string }
+  | { readonly panel: string, readonly part?: string }
+  /** 工具栏上的这条命令；收在「更多」里时指向「更多」钮。 */
+  | { readonly command: string }
+  /** 外框的区（menubar、toolbar、canvas、status）。 */
+  | { readonly region: string }
+  /** 菜单栏上这张菜单的入口（菜单 id，如 file、各款自己的菜单）；窄屏收成「菜单」钮时指向那颗钮。菜单栏上没有这张菜单或菜单栏没显示时跳过。 */
+  | { readonly menubar: string }
+  /** 设计器里的任意节点，各款的专属部件用。 */
+  | { readonly selector: string }
 
 /** 引导的一步。 */
 export interface DesignerTourStep<Ctx = unknown> {

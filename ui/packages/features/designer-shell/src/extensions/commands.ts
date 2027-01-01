@@ -305,9 +305,9 @@ type MenuHost = XhMenuElement
 type OverlayPlacement = NonNullable<XhPopoverElement['placement']>
 
 /** 开着的弹层或菜单。 */
-type OpenPopup<Ctx>
-  = | { readonly kind: 'panel', readonly id: string, readonly instance: DesignerCommandPanel<Ctx>, readonly observer: MutationObserver | undefined }
-    | { readonly kind: 'menu', readonly id: string, readonly observer: MutationObserver | undefined }
+type OpenPopup<Ctx> =
+  | { readonly kind: 'panel', readonly id: string, readonly instance: DesignerCommandPanel<Ctx>, readonly observer: MutationObserver | undefined }
+  | { readonly kind: 'menu', readonly id: string, readonly observer: MutationObserver | undefined }
 
 /** 建一条命令工具栏；点击按钮执行对应命令，用的是最近一次 update 交来的命令表与上下文。 */
 export function createCommandToolbar<Ctx>(doc: Document, options: CommandToolbarOptions = {}): CommandToolbar<Ctx> {

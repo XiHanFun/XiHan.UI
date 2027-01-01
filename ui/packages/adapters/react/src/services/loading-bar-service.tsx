@@ -21,9 +21,9 @@ import { mountServiceHost } from './mount-host'
 import { createServiceConfig } from './service-config'
 
 /** 文案可以传常量，也可以传取值函数：运行期跟随切换语言。 */
-export type LoadingBarTranslationsSource
-  = | Partial<LoadingBarTranslations>
-    | (() => Partial<LoadingBarTranslations>)
+export type LoadingBarTranslationsSource =
+  | Partial<LoadingBarTranslations>
+  | (() => Partial<LoadingBarTranslations>)
 
 export interface LoadingBarServiceOptions {
   /** 正常收尾的语气，默认 brand。 */

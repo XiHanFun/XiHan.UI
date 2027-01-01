@@ -15,10 +15,10 @@ import { connectToolbar, toolbarMachine, toolbarOverflowMenuProps } from '../src
 type Props = ToolbarSchema['props']
 
 /** 结构描述：条目、分隔线与分组，末尾可带「更多」钮。 */
-type Node
-  = | { kind: 'item', value: string, disabled?: boolean, attrs?: Record<string, string>, text?: string }
-    | { kind: 'separator' }
-    | { kind: 'group', children: readonly { value: string, attrs?: Record<string, string>, text?: string }[] }
+type Node =
+  | { kind: 'item', value: string, disabled?: boolean, attrs?: Record<string, string>, text?: string }
+  | { kind: 'separator' }
+  | { kind: 'group', children: readonly { value: string, attrs?: Record<string, string>, text?: string }[] }
 
 const listeners = new WeakMap<Element, Map<string, EventListener>>()
 const written = new WeakMap<Element, Set<string>>()

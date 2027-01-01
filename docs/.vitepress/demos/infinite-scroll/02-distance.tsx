@@ -17,8 +17,7 @@ export default function Demo(): ReactNode {
   // 滑块的值恒为数组，单滑块取第一项
   const [distance, setDistance] = useState([200]);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
   const [rounds, setRounds] = useState(0);
 

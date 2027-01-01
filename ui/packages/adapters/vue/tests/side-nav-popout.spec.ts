@@ -50,8 +50,7 @@ function mountNav(props: Record<string, unknown> = {}): { select: ReturnType<typ
     h(XhSideNavBranch, { value: v }, () => [
       h(XhSideNavBranchTrigger, () => [h(XhSideNavBranchText, () => v)]),
       h(XhSideNavBranchContent, null, () => links.map(l =>
-        h(XhSideNavItem, { key: l }, () => [h(XhSideNavLink, { value: l }, () => [h(XhSideNavLinkText, () => l)])]),
-      )),
+        h(XhSideNavItem, { key: l }, () => [h(XhSideNavLink, { value: l }, () => [h(XhSideNavLinkText, () => l)])]))),
     ])
   const app = createApp({
     setup: () => () =>

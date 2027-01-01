@@ -57,8 +57,7 @@ describe('点字段的标题', () => {
             ]),
           ]),
         ]),
-      ]),
-    )
+      ]))
 
     clickLabel()
     expect(document.activeElement).toBe(part('select', 'trigger'))
@@ -69,8 +68,7 @@ describe('点字段的标题', () => {
       h(XhFieldRoot, null, () => [
         h(XhFieldLabel, null, () => '姓名'),
         h(XhFieldControl, null, () => [h(XhTextFieldRoot, null, () => [h(XhTextFieldInput)])]),
-      ]),
-    )
+      ]))
 
     clickLabel()
     expect(document.activeElement).toBe(part('text-field', 'input'))
@@ -81,8 +79,7 @@ describe('点字段的标题', () => {
       h(XhFieldRoot, null, () => [
         h(XhFieldLabel, null, () => '邮箱'),
         h(XhFieldControl, null, () => [h('input', { type: 'email' })]),
-      ]),
-    )
+      ]))
 
     // 转交查的是控件根的子节点：根就是那个 input 时查不到东西，库不动手，
     // 焦点该由浏览器的 for 送过去（jsdom 不实现原生激活，所以这里量到的是「没动」）
@@ -95,8 +92,7 @@ describe('点字段的标题', () => {
       h(XhFieldRoot, null, () => [
         h(XhFieldLabel, null, () => '只读展示'),
         h(XhFieldControl, null, () => [h('div', null, '一段文字')]),
-      ]),
-    )
+      ]))
 
     expect(() => clickLabel()).not.toThrow()
   })

@@ -21,11 +21,11 @@ export interface LazyTreeNode {
 export type BranchLoadStatus = 'idle' | 'loading' | 'loaded' | 'error'
 
 /** 分支异步相位；成功空结果与失败是两个独立终态，不能互相降级。 */
-export type BranchLoadSnapshot
-  = | { status: 'idle' }
-    | { status: 'loading' }
-    | { status: 'loaded', empty: boolean }
-    | { status: 'error', error: unknown }
+export type BranchLoadSnapshot =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'loaded', empty: boolean }
+  | { status: 'error', error: unknown }
 
 /** 一次分支取数。signal 会在重试、分支收起、节点从 collection 移除或组件卸载时中止。 */
 export interface BranchLoadRequest<N> {

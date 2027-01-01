@@ -95,15 +95,15 @@ export interface CallNode extends NodeRange {
 }
 
 /** 语法树节点。全部是可 JSON 序列化的普通对象。 */
-export type ExpressionNode
-  = | LiteralNode
-    | NumberNode
-    | ArrayNode
-    | IdentifierNode
-    | MemberNode
-    | IndexNode
-    | UnaryNode
-    | BinaryNode
-    | LogicalNode
-    | ConditionalNode
-    | CallNode
+export type ExpressionNode =
+  | LiteralNode
+  | NumberNode
+  | ArrayNode
+  | IdentifierNode
+  | MemberNode
+  | IndexNode
+  | UnaryNode
+  | BinaryNode
+  | LogicalNode
+  | ConditionalNode
+  | CallNode

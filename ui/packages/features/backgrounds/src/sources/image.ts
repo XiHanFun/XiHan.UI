@@ -12,13 +12,13 @@ import { isSSR } from '@xihan-ui/core'
 import { fitSize, rasterize } from './raster'
 import { sampleImageData } from './sampler'
 
-export type ImageSource
-  = | string
-    | HTMLImageElement
-    | HTMLCanvasElement
-    | HTMLVideoElement
-    | ImageBitmap
-    | Blob
+export type ImageSource =
+  | string
+  | HTMLImageElement
+  | HTMLCanvasElement
+  | HTMLVideoElement
+  | ImageBitmap
+  | Blob
 
 export interface ImageCloudOptions extends SampleOptions {
   /** 光栅化的长边像素上限，默认 320。 */

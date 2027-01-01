@@ -21,9 +21,9 @@ export interface CompileFormPatternOptions {
 }
 
 /** 编译结果。 */
-export type CompiledFormPattern
-  = | { readonly ok: true, readonly regex: RegExp }
-    | { readonly ok: false, readonly code: FormPatternIssueCode }
+export type CompiledFormPattern =
+  | { readonly ok: true, readonly regex: RegExp }
+  | { readonly ok: false, readonly code: FormPatternIssueCode }
 
 /**
  * 编译作者写的正则源码，不抛异常。只检查标志、长度与语法，不判断回溯开销，

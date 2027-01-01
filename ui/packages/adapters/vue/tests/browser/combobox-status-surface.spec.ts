@@ -99,8 +99,7 @@ function mountCombobox() {
           h(XhComboboxItem, { 'key': node.value, 'value': node.value, 'data-testid': `item-${node.value}` }, () => [
             h(XhComboboxItemText, null, () => node.label),
             h(XhComboboxItemIndicator),
-          ]),
-        )),
+          ]))),
         h(XhComboboxEmpty, { 'data-testid': 'empty' }, () => '没有候选，按 Enter 使用当前文字'),
         h(XhComboboxLoading, { 'data-testid': 'loading' }, () => '正在查询候选'),
       ]),

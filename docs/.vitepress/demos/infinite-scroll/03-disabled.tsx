@@ -9,8 +9,7 @@ export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
 
   function onLoadMore(): void {

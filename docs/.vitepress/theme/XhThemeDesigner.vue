@@ -118,8 +118,7 @@ const state = computed<DesignerState>(() => ({
 
 /** 与当前设置完全一致的预设 */
 const activePreset = computed(() =>
-  presets.find(preset => KEYS.every(key => preset[key].toLowerCase() === state.value[key].toLowerCase()))?.id ?? null,
-);
+  presets.find(preset => KEYS.every(key => preset[key].toLowerCase() === state.value[key].toLowerCase()))?.id ?? null);
 
 function apply(next: DesignerState): void {
   seed.value = [next.seed];

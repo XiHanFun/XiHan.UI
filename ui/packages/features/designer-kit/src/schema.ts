@@ -38,20 +38,20 @@ export interface SchemaIssue<C extends string = string> {
 }
 
 /** 读取器与属性检查使用的通用问题码；产品自己的问题码带前缀，如 node.unreachable。 */
-export type CommonIssueCode
-  = | 'required'
-    | 'invalid-type'
-    | 'invalid-value'
-    | 'out-of-range'
-    | 'not-integer'
-    | 'invalid-option'
-    | 'invalid-color'
-    | 'empty'
-    | 'unknown-key'
-    | 'duplicate-key'
-    | 'duplicate-id'
-    | 'duplicate-value'
-    | 'unknown-control'
+export type CommonIssueCode =
+  | 'required'
+  | 'invalid-type'
+  | 'invalid-value'
+  | 'out-of-range'
+  | 'not-integer'
+  | 'invalid-option'
+  | 'invalid-color'
+  | 'empty'
+  | 'unknown-key'
+  | 'duplicate-key'
+  | 'duplicate-id'
+  | 'duplicate-value'
+  | 'unknown-control'
 
 /** 问题的严重程度；没写时为 error。 */
 export function issueSeverity(issue: SchemaIssue): IssueSeverity {

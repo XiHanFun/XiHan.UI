@@ -70,8 +70,7 @@ export const stageAxes: readonly StageAxis[] = [
 
 /** 四个轴是否都停在初始档。 */
 export const stageIsInitial = computed(() =>
-  stageAxes.every(axis => axis.value.value === axis.initial),
-);
+  stageAxes.every(axis => axis.value.value === axis.initial));
 
 const STORAGE_KEY = "xh-demo-stage";
 

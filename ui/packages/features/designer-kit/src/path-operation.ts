@@ -17,20 +17,20 @@ import { applyInSequence } from './history'
  * - remove：删除对象键或数组项。
  * - move：把 path 指向的数组项移到同一数组的 index 处。
  */
-export type PathOperation
-  = | { readonly type: 'set', readonly path: JsonPath, readonly value?: JsonValue, readonly createMissing?: boolean }
-    | { readonly type: 'insert', readonly path: JsonPath, readonly index?: number, readonly value: JsonValue }
-    | { readonly type: 'remove', readonly path: JsonPath }
-    | { readonly type: 'move', readonly path: JsonPath, readonly index: number }
+export type PathOperation =
+  | { readonly type: 'set', readonly path: JsonPath, readonly value?: JsonValue, readonly createMissing?: boolean }
+  | { readonly type: 'insert', readonly path: JsonPath, readonly index?: number, readonly value: JsonValue }
+  | { readonly type: 'remove', readonly path: JsonPath }
+  | { readonly type: 'move', readonly path: JsonPath, readonly index: number }
 
 /** 路径编辑失败的原因。 */
-export type PathOperationErrorCode
-  = | 'invalid-operation'
-    | 'invalid-path'
-    | 'path-not-found'
-    | 'invalid-value'
-    | 'not-an-array'
-    | 'index-out-of-range'
+export type PathOperationErrorCode =
+  | 'invalid-operation'
+  | 'invalid-path'
+  | 'path-not-found'
+  | 'invalid-value'
+  | 'not-an-array'
+  | 'index-out-of-range'
 
 /** 路径编辑失败时抛出，message 即 code；文档保持不变。 */
 export class PathOperationError extends Error {

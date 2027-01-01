@@ -318,8 +318,7 @@ export function compileFieldChromeRecipe(source) {
   for (const size of SIZES) {
     const value = source.sizeValues[size]
     rule(`[data-xh-field-chrome][data-xh-field-size='${size}']`, SIZE_FIELDS.map(field =>
-      `    --xh-_field-size-${kebab(field)}: ${value[field]};`,
-    ).join('\n'))
+      `    --xh-_field-size-${kebab(field)}: ${value[field]};`).join('\n'))
   }
 
   for (const layout of LAYOUTS) {

@@ -15,7 +15,7 @@ allowBuilds:
 # 依赖目录（单一版本事实源）。包内一律用 catalog: 引用，升级只改这里一处。
 # 版本基线截至 2026-07，与消费方 XiHan.BasicApp/frontend 已验证组合对齐。
 catalog:
-  '@antfu/eslint-config': ^10.0.0
+  '@antfu/eslint-config': ^11.0.0
   '@arethetypeswrong/cli': ^0.18.6
   # —— 发布 / 门禁 ——
   '@changesets/cli': ^3.2.0
@@ -64,6 +64,6 @@ catalog:
   size-limit: ^14.3.0
   stylelint: ^18.3.0
   # —— 语言 / 运行时（锁 TS 6：TS 7 无公开编译器 API，vue-tsc 与 typescript-eslint 暂不支持）——
-  turbo: ^2.11.17
+  turbo: ^2.11.19
   typescript: ^6.0.3
   vite: ^8.4.6

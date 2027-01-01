@@ -73,8 +73,7 @@ function mountFromParts(value: string[], portal: HTMLElement = newPortal()) {
               h(XhSelectItem, { key: node.value, value: node.value }, () => [
                 h(XhSelectItemText, () => node.label),
                 h(XhSelectItemIndicator),
-              ]),
-            )),
+              ]))),
             h(XhSelectEmpty),
             h(XhSelectLoading),
             h(XhSelectError),

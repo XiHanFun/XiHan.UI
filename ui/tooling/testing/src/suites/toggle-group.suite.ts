@@ -10,8 +10,7 @@ function allEnabled(base: FixtureNode): FixtureNode {
   return {
     ...base,
     children: base.children?.map(node =>
-      node.part === 'item' && node.attrs?.value === 'center' ? { ...node, attrs: { value: 'center' } } : node,
-    ),
+      node.part === 'item' && node.attrs?.value === 'center' ? { ...node, attrs: { value: 'center' } } : node),
   }
 }
 

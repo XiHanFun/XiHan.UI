@@ -81,8 +81,7 @@ describe('字段标签要念到真控件上', () => {
       h(XhFieldRoot, null, () => [
         h(XhFieldLabel, null, () => '姓名'),
         h(XhFieldControl, null, () => [h(XhTextFieldRoot, null, () => [h(XhTextFieldInput)])]),
-      ]),
-    )
+      ]))
 
     expect(nameOf(part('text-field', 'input'))).toBe('姓名')
   })
@@ -98,8 +97,7 @@ describe('字段标签要念到真控件上', () => {
     await mount(() =>
       h(XhSelectRoot, { collection: [{ value: 'a', label: 'A' }] }, () => [
         h(XhSelectControl, null, () => [h(XhSelectTrigger, null, () => [h(XhSelectValueText)])]),
-      ]),
-    )
+      ]))
     const chain = part('select', 'trigger').getAttribute('aria-labelledby')!
 
     // 没写标题时只剩组件自己在场的值文本，不挂落空的 label id，也没有多出来的前缀

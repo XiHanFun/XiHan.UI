@@ -73,11 +73,11 @@ export interface ChartBaseContext {
  * 绘图区（graphics-document / tree）的名字来源：caption 在场时引用它；
  * 没有 caption 时沿用作者写在根上的 aria-labelledby 或 aria-label；都没有时不写。
  */
-export type ChartPlotName
-  = | { readonly from: 'caption' }
-    | { readonly from: 'labelledby', readonly value: string }
-    | { readonly from: 'label', readonly value: string }
-    | { readonly from: 'none' }
+export type ChartPlotName =
+  | { readonly from: 'caption' }
+  | { readonly from: 'labelledby', readonly value: string }
+  | { readonly from: 'label', readonly value: string }
+  | { readonly from: 'none' }
 
 /** 两个绘图区名字来源是否相同（来源与值都一致）。 */
 function samePlotName(a: ChartPlotName, b: ChartPlotName | undefined): boolean {
@@ -135,49 +135,49 @@ export interface ChartBaseComputed {
 }
 
 /** 各图表都认的事件。 */
-export type ChartBaseEvent
-  = | { type: 'RESIZE', size: ChartSize | null, offset: ChartOffset }
-    | { type: 'METRICS', metrics: ChartMetrics }
-    | { type: 'MEASURER.READY' }
+export type ChartBaseEvent =
+  | { type: 'RESIZE', size: ChartSize | null, offset: ChartOffset }
+  | { type: 'METRICS', metrics: ChartMetrics }
+  | { type: 'MEASURER.READY' }
     /** 指针命中了某个数据：连接层用拾取器算好，连同自变量键一起送进来。 */
-    | { type: 'HOVER', hover: ChartHover, key: ChartKey }
-    | { type: 'HOVER.CLEAR' }
+  | { type: 'HOVER', hover: ChartHover, key: ChartKey }
+  | { type: 'HOVER.CLEAR' }
     /** DOM 焦点落到某个数据上（Tab 进来、方向键、点击）；focus 为真时由机器在提交后把焦点搬过去。 */
-    | { type: 'DATUM.FOCUS', ref: ChartDatumRef, key: ChartKey, focus?: boolean, visible?: boolean }
+  | { type: 'DATUM.FOCUS', ref: ChartDatumRef, key: ChartKey, focus?: boolean, visible?: boolean }
     /** 程序化移动锚点：只改锚点，不动 DOM 焦点，不通知。 */
-    | { type: 'FOCUS.SET', ref: ChartDatumRef | null }
-    | { type: 'PLOT.BLUR', settle?: boolean }
-    | { type: 'DISMISS' }
-    | { type: 'PRESS', details: ChartDatumDetails }
-    | { type: 'LEGEND.TOGGLE', id: string }
-    | { type: 'LEGEND.HOVER', id: string | null }
-    | { type: 'LEGEND.FOCUS', id: string, focus?: boolean }
-    | { type: 'LEGEND.PRESS', id: string | null }
+  | { type: 'FOCUS.SET', ref: ChartDatumRef | null }
+  | { type: 'PLOT.BLUR', settle?: boolean }
+  | { type: 'DISMISS' }
+  | { type: 'PRESS', details: ChartDatumDetails }
+  | { type: 'LEGEND.TOGGLE', id: string }
+  | { type: 'LEGEND.HOVER', id: string | null }
+  | { type: 'LEGEND.FOCUS', id: string, focus?: boolean }
+  | { type: 'LEGEND.PRESS', id: string | null }
     /** 过渡的逐帧推进。 */
-    | { type: 'SCENE.FRAME' }
+  | { type: 'SCENE.FRAME' }
     /** 绘图区的名字来源变了：caption 进出、根上的 aria-label / aria-labelledby 改动。 */
-    | { type: 'NAME', name: ChartPlotName }
+  | { type: 'NAME', name: ChartPlotName }
 
-export type ChartBaseAction
-  = | 'setSize'
-    | 'setMetrics'
-    | 'bumpMeasurer'
-    | 'setHover'
-    | 'clearHover'
-    | 'setFocused'
-    | 'setAnchor'
-    | 'clearFocusWithin'
-    | 'dismiss'
-    | 'invokePress'
-    | 'toggleSeries'
-    | 'setLegendHover'
-    | 'setLegendFocus'
-    | 'setLegendPressed'
-    | 'focusDatum'
-    | 'focusLegendItem'
-    | 'syncTransition'
-    | 'advanceTransition'
-    | 'setPlotName'
+export type ChartBaseAction =
+  | 'setSize'
+  | 'setMetrics'
+  | 'bumpMeasurer'
+  | 'setHover'
+  | 'clearHover'
+  | 'setFocused'
+  | 'setAnchor'
+  | 'clearFocusWithin'
+  | 'dismiss'
+  | 'invokePress'
+  | 'toggleSeries'
+  | 'setLegendHover'
+  | 'setLegendFocus'
+  | 'setLegendPressed'
+  | 'focusDatum'
+  | 'focusLegendItem'
+  | 'syncTransition'
+  | 'advanceTransition'
+  | 'setPlotName'
 
 /**
  * 各图表机器的公共 schema 下界：只钉住 props / context / refs 三片的最小形状，

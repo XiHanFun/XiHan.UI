@@ -185,8 +185,8 @@ export type CartesianSeries = CartesianBarSeries | CartesianLineSeries | Cartesi
  * 注释：画在数据之外、帮读者读数的参照。axis 是 x（自变量轴）或 y（数值轴），与屏幕方向无关；
  * 参考线与参考带的值计入该轴的定义域，数据范围之外的目标值也看得到。标签缺省写值。
  */
-export type CartesianAnnotation
-  = | {
+export type CartesianAnnotation =
+  | {
     /** 参考线：目标、阈值、上一期的水平。 */
     kind: 'line'
     axis: 'x' | 'y'

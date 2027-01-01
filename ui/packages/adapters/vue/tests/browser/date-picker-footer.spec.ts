@@ -65,13 +65,10 @@ async function mount(options: { theme?: 'light' | 'dark', dir?: 'ltr' | 'rtl', s
           h(XhDatePickerHeader, null, () => h(XhDatePickerHeading)),
           h(XhDatePickerGrid, null, () => [
             h(XhDatePickerGridHead, null, () => h(XhDatePickerWeekRow, null, () => weekDays.map(day =>
-              h(XhDatePickerWeekDay, { value: day.value }),
-            ))),
+              h(XhDatePickerWeekDay, { value: day.value })))),
             h(XhDatePickerGridBody, null, () => panel.weeks.map(week =>
               h(XhDatePickerWeekRow, null, () => week.map(day =>
-                h(XhDatePickerCell, { value: day.start }, () => h(XhDatePickerCellTrigger, null, () => String(day.day))),
-              )),
-            )),
+                h(XhDatePickerCell, { value: day.start }, () => h(XhDatePickerCellTrigger, null, () => String(day.day))))))),
           ]),
         ])),
         h(XhDatePickerTimePanel),

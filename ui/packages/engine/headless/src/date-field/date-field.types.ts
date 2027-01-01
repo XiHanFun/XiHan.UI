@@ -10,16 +10,16 @@ import type { ControlVariant, MachineSchema, PropTypes, Size, Tone } from '@xiha
  * 季度与周不另立值形态，各自派生出月与日（季度取该季的首月、周取该周的周首日）。
  * 上下午自身不带独立的量，只改写小时。
  */
-export type DateSegmentType
-  = | 'year'
-    | 'quarter'
-    | 'month'
-    | 'week'
-    | 'day'
-    | 'hour'
-    | 'minute'
-    | 'second'
-    | 'dayPeriod'
+export type DateSegmentType =
+  | 'year'
+  | 'quarter'
+  | 'month'
+  | 'week'
+  | 'day'
+  | 'hour'
+  | 'minute'
+  | 'second'
+  | 'dayPeriod'
 
 /**
  * 一份段集：作者需要哪几段就书写哪几段。

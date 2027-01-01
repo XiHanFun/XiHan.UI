@@ -158,10 +158,10 @@ export interface ContextMenuItemProps {
 
 export type ContextMenuCheckboxItemProps = SharedMenuCheckboxItemProps
 export type ContextMenuRadioItemProps = SharedMenuRadioItemProps
-export type ContextMenuAnyItemProps
-  = | (ContextMenuItemProps & { kind?: 'item' })
-    | (ContextMenuCheckboxItemProps & { kind: 'checkbox' })
-    | (ContextMenuRadioItemProps & { kind: 'radio' })
+export type ContextMenuAnyItemProps =
+  | (ContextMenuItemProps & { kind?: 'item' })
+  | (ContextMenuCheckboxItemProps & { kind: 'checkbox' })
+  | (ContextMenuRadioItemProps & { kind: 'radio' })
 
 /** 分组声明的身份：分组标题的 id 由它派生，group 与 group-label 依靠该值互相关联。 */
 export interface ContextMenuGroupProps extends MenuChoiceGroupProps {}
