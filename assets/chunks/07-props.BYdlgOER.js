@@ -1,0 +1,1 @@
+import{r}from"./statistic.CaAXY1Qy.js";import{n}from"./normalize-props.D8XowaQV.js";var t=n();function e(){return t.jsx(r,{label:`本月新增用户`,value:12480,suffix:`人`,trend:`up`,trendText:`同比 12.4%`})}export{e as default};

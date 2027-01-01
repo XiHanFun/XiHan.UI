@@ -1,1 +1,0 @@
-import{a,n,r,t}from"./typography.W858vD4N.js";import{n as i}from"./normalize-props.BtPvaDhE.js";var e=i();function o(){return e.jsxs(a,{children:[e.jsx(t,{as:`h3`,level:3,children:`构建一致的产品体验`}),e.jsxs(r,{children:[`使用清晰的层级和舒适的行距组织内容。`,e.jsx(n,{href:`#`,children:`阅读设计指南`})]})]})}export{o as default};

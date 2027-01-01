@@ -995,7 +995,7 @@ export default function Demo(): ReactNode {
 
 ### 何时不用
 
-- 标识功能或分类时，使用带底框的[图标](./icon)。
+- 标识功能或分类时，使用[图标](./icon)。
 - 只是展示一张图片时，使用[图片](./image)。
 
 ### 相近组件

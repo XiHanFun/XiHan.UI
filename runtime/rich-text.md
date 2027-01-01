@@ -65,18 +65,18 @@ serializeRichTextHtml(model); // "<p>你好，<strong>世界</strong></p>"
 ```ts
 interface RichTextDocument { blocks: RichBlock[] }
 
-type RichBlock
-  = | { type: "paragraph"; runs: RichInline[]; align?: RichTextAlign } // RichParagraph，runs 为空是一个空行
-    | { type: "heading"; level: 1 | 2 | 3; runs: RichInline[]; align?: RichTextAlign } // RichHeading
-    | { type: "list"; ordered: boolean; start?: number; items: RichListItem[] } // RichList
-    | { type: "divider" }; // RichDivider
+type RichBlock =
+  | { type: "paragraph"; runs: RichInline[]; align?: RichTextAlign } // RichParagraph，runs 为空是一个空行
+  | { type: "heading"; level: 1 | 2 | 3; runs: RichInline[]; align?: RichTextAlign } // RichHeading
+  | { type: "list"; ordered: boolean; start?: number; items: RichListItem[] } // RichList
+  | { type: "divider" }; // RichDivider
 
 interface RichListItem { blocks: RichBlock[] }
 
-type RichInline
-  = | { type: "text"; text: string; marks?: RichMarks } // RichTextRun
-    | { type: "field"; field: string; format?: JsonObject; marks?: RichMarks } // RichFieldRun
-    | { type: "break" }; // RichBreak
+type RichInline =
+  | { type: "text"; text: string; marks?: RichMarks } // RichTextRun
+  | { type: "field"; field: string; format?: JsonObject; marks?: RichMarks } // RichFieldRun
+  | { type: "break" }; // RichBreak
 
 type RichTextAlign = "left" | "center" | "right" | "justify";
 ```

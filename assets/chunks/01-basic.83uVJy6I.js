@@ -1,1 +1,0 @@
-import{d as e}from"./pagination.Cuuz7G7j.js";import{n}from"./normalize-props.BtPvaDhE.js";var t=n();function r(){return t.jsx(e,{count:196,pageSize:10})}export{r as default};

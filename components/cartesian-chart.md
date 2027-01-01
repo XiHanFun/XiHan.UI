@@ -1465,8 +1465,7 @@ const samples = days.flatMap((day, d) =>
   Array.from({ length: 16 }, (_, i) => ({
     day,
     ms: Math.round(120 + d * 18 + noise(d * 16 + i) ** 2 * 260),
-  })),
-);
+  })));
 
 const series = [{ mark: "scatter", x: "day", y: "ms", name: "响应时间", jitter: 0.6 }] as const;
 </script>
@@ -1492,8 +1491,7 @@ const samples = days.flatMap((day, d) =>
   Array.from({ length: 16 }, (_, i) => ({
     day,
     ms: Math.round(120 + d * 18 + noise(d * 16 + i) ** 2 * 260),
-  })),
-);
+  })));
 
 const series = [{ mark: "scatter", x: "day", y: "ms", name: "响应时间", jitter: 0.6 }] as const;
 
@@ -2138,8 +2136,7 @@ const samples = rooms.flatMap((room, r) =>
   Array.from({ length: 60 }, (_, i) => ({
     room,
     ms: Math.round(90 + r * 25 + (noise(r * 60 + i) + noise(r * 60 + i + 500)) * (40 + r * 20) + (i % 23 === 0 ? 180 : 0)),
-  })),
-);
+  })));
 
 const violin = ref(false);
 const series = computed(() => [{ mark: "boxplot", x: "room", y: "ms", name: "耗时", style: violin.value ? "violin" : "box" }] as const);
@@ -2173,8 +2170,7 @@ const samples = rooms.flatMap((room, r) =>
   Array.from({ length: 60 }, (_, i) => ({
     room,
     ms: Math.round(90 + r * 25 + (noise(r * 60 + i) + noise(r * 60 + i + 500)) * (40 + r * 20) + (i % 23 === 0 ? 180 : 0)),
-  })),
-);
+  })));
 
 export default function Demo(): ReactNode {
   const [violin, setViolin] = useState(false);

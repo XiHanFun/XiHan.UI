@@ -316,7 +316,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | surface | 8px（md） | Card、Panel、列表容器、Tabs segmented 的轨道、选择卡片（RadioGroup / CheckboxGroup card 档条目） |
 | overlay | 8px（md） | Popover、Menu、Select / Combobox 等候选面板、Tour 气泡（材质是 sheet，但贴着锚点，圆角留在浮层档）、Tooltip 以外的锚定浮层与无锚弹层（Tooltip 通常只有一行字、高度接近控件，取 control）。令牌层引用 surface：使用者只改承载面圆角时浮层跟着走，面与浮层不各圆各的 |
 | sheet | 10px（lg） | 模态与强反馈面：Dialog、Command（带遮罩、宽度与 Dialog 同一组令牌）、Notification 卡片预设、Drawer 朝向页面的两个角（贴边的两个角不取圆角；Notification 轻提示预设是一行短消息，取 control）。比浮层再圆一档，读得出「这是一张独立的面」 |
-| circle | 50% | 宽高相等的圆形对象：avatar、加了底框的 icon、radio / question-flow 单选指示器及内点、switch / slider / color thumb、steps / timeline indicator、spinner 与全部加载环、色块选中徽标、skeleton circle、Citation 来源列表的序号；以及悬浮于内容之上的单图标动作（FloatButton、BackTop、Carousel 翻页、Log / MessageFeed 回底、ImageViewer 翻页与关闭，走 Action Control `floating` profile）；字段里的清空钮（§8.3）；图表的数据点与端点、关系图节点；日历日视图的 24px 日期格、日期面板的翻页钮与「今天」圆点（月 / 季 / 年格不是一维对象，仍取 control） |
+| circle | 50% | 宽高相等的圆形对象：avatar、radio / question-flow 单选指示器及内点、switch / slider / color thumb、steps / timeline indicator、spinner 与全部加载环、色块选中徽标、skeleton circle、Citation 来源列表的序号；以及悬浮于内容之上的单图标动作（FloatButton、BackTop、Carousel 翻页、Log / MessageFeed 回底、ImageViewer 翻页与关闭，走 Action Control `floating` profile）；字段里的清空钮（§8.3）；图表的数据点与端点、关系图节点；日历日视图的 24px 日期格、日期面板的翻页钮与「今天」圆点（月 / 季 / 年格不是一维对象，仍取 control） |
 | pill | 9999px | 仅两类身份：(a) 状态 chip：Badge（Tag、ToolCall status、Approval result、QuestionFlow result 是方签，取 control）；(b) 一维对象：switch 轨道、slider / progress / strength / upload 的 track 与 range、顶部加载条进度段露出的前端（行首贴边方头）、tick、hairline separator、tabs / anchor / navigation-menu 滑动指示条、resize / drag 手柄、scrollbar thumb、sortable 落点线、位置指示点的当前拉长态、图例的折线色标、图表缩放手柄、不贴边的 liquid 一维栏（§8.5）、随文的引用编号（Citation trigger）、日视图日期区间轨道的两端帽（周期格的帽随端点胶囊取圆角，见 §6.8 日历行） |
 
 强制规则：
@@ -324,8 +324,9 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 - 普通按钮、字段、卡片和浮层不得使用 pill。
 - 正方盒（inline-size 与 block-size 同槽）必须取 circle，不得用 pill 冒充圆。
 - 位置指示点（Carousel indicator、Tour progress-dot）统一为一种语言：6px 圆点（circle）、点距 8px，当前项拉长为 20px 胶囊（pill）。
+- 图标直接显示，不垫圆底或色块：Dialog 语气徽记、写了语气的 EmptyState、Steps 走过那一步的对号与放进圆点的图标、Timeline 圆点里的图标，都只画图形本身，语气由图形的颜色表达；Icon 不提供底框。皮肤保留的底色槽缺省透明，只有使用者给了值才有底。压在任意颜色上的标记（ColorSwatchPicker 的选中徽标）不在此列：底是为了在任何色块上都看得清。
 - 序号状态圆点（Steps / Timeline indicator）取 circle；可点分页按钮（Pagination item）是描边方块，取 surface，二者不互相对齐。
-- 盛内容的圆（Avatar、带框 Icon）直径同一把尺：`--xh-control-h-sm/md/lg`，随密度换档，与同档控件等高；圆里的字形另按字形或指示符档取尺。Avatar 的回退字号取直径的一半，底取 `--xh-bg-subtle-active-opaque`、字取 `--xh-fg-default`；AvatarGroup 三档叠放量同为 8px，「+N」与组里的头像同一副面。Steps 序号圆点是状态圆，取 `--xh-marker-size-sm/md/lg`（24 / 28 / 32px，比同档控件矮一档，随密度换档），圆里的序号 16px（sm 14px）。Timeline 圆点与 Steps 点状形态（`variant="dot"`）的圆点不盛内容，是纯位置标记，走自己的小尺（`--xh-space-*`，不随密度换档）：Timeline 圆点 sm / md / lg = 4 / 6 / 8px，缺省品牌色，圆点里放了图标或加载环时直接显示它本身、不垫圆底，取控件内图标档（§6.5）与圆点同一支语气色，标记列整列按图标留宽，混用的圆点在列内居中；Steps 点状 md 8px、当前步放大一档到 10px（sm 6 / 8px、lg 10 / 12px），每个点都按当前步的直径占位。
+- 盛内容的圆（Avatar）直径同一把尺：`--xh-control-h-sm/md/lg`，随密度换档，与同档控件等高；圆里的字形另按字形或指示符档取尺。Avatar 的回退字号取直径的一半，底取 `--xh-bg-subtle-active-opaque`、字取 `--xh-fg-default`；AvatarGroup 三档叠放量同为 8px，「+N」与组里的头像同一副面。Steps 序号圆点是状态圆，取 `--xh-marker-size-sm/md/lg`（24 / 28 / 32px，比同档控件矮一档，随密度换档），圆里的序号 16px（sm 14px）；圆底只衬序号，对号与放进去的图标直接显示，圆点的盒照旧占位。Timeline 圆点与 Steps 点状形态（`variant="dot"`）的圆点不盛内容，是纯位置标记，走自己的小尺（`--xh-space-*`，不随密度换档）：Timeline 圆点 sm / md / lg = 4 / 6 / 8px，缺省品牌色，圆点里放了图标或加载环时直接显示它本身、不垫圆底，取控件内图标档（§6.5）与圆点同一支语气色，标记列整列按图标留宽，混用的圆点在列内居中；Steps 点状 md 8px、当前步放大一档到 10px（sm 6 / 8px、lg 10 / 12px），每个点都按当前步的直径占位。
 - 组件不得写字面圆角，只引形状角色；角色之外的档（种子的其他倍数）不直接给部件用。
 - 内层圆角不得大于外层圆角减去内边距：surface 8px 轨道内 2px 内衬，滑块取 inset 4px 满足；浮层 8px 内衬 4px，选项行取 inset 4px 满足；字段 8px、有标签时起始内衬 4px，标签取 inset 4px 满足。
 - 相连控件消除相接侧圆角，不使用负 margin 伪造连接。
@@ -563,14 +564,14 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 
 | 组件 | 缺省 | sm / lg |
 | --- | --- | --- |
-| Avatar、AvatarGroup、Icon 底框 | `control-h-md` | `control-h-sm` / `control-h-lg` |
+| Avatar、AvatarGroup | `control-h-md` | `control-h-sm` / `control-h-lg` |
 | Steps 序号圆 | `marker-size-md`（28px），序号 16px | `marker-size-sm` / `marker-size-lg`（24 / 32px），序号 14 / 16px |
 | Steps 点状 | 8px，当前步 10px | 6 / 8px、10 / 12px |
 | Timeline 圆点 | 6px；放图标时图标 18px | 4 / 8px；图标 16 / 20px |
 | Badge 计数 | 最小 20px | 14 / 24px |
 | Badge 圆点 | 8px | 6 / 10px |
 | Spinner | 20px | 16 / 24px |
-| EmptyState 图标 | 40px；媒体区高为图标 2 倍 | 32 / 56px |
+| EmptyState 图标（写不写语气都一样） | 40px；媒体区高为图标 2 倍 | 32 / 56px |
 | Kbd | 高 24px，最小宽 24px | |
 | Skeleton | 圆与矩形 `control-h-lg`；文本条高一行正文行框 `--xh-text-body-line-h`（14 × 1.5 = 21px）、条间距 16px；扫光取 `--xh-bg-subtle` 叠在条底上（浅色暗带、深色亮带） | |
 | Progress | 线形厚 `--xh-track-thickness-md` 8px，带分段色带时 `--xh-track-band-thickness-md` 12px；底槽 `--xh-bg-subtle-hover`；环形直径 7.5rem；环心文字 12px `--xh-fg-muted` | 线形厚 4 / 12px，带色带 8 / 16px |
@@ -596,7 +597,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 
 - 背景：canvas、surface、surface-raised、subtle、overlay。
 - 前景：default、muted、subtle、disabled、inverse。
-- 品牌：brand / fg-on-brand、brand-subtle / fg-on-brand-subtle。brand-subtle 为 12% 品牌拼色（与 tone subtle 同曲线 12 / 20 / 28），专属「选中 / 当前」语义，不再用于 today、open 等未选中语义；Steps 走过的步是唯一登记的例外（§7.3）。
+- 品牌：brand / fg-on-brand、brand-subtle / fg-on-brand-subtle。brand-subtle 为 12% 品牌拼色（与 tone subtle 同曲线 12 / 20 / 28），专属「选中 / 当前」语义，不再用于 today、open 等未选中语义；Steps 走过又写了序号的步是唯一登记的例外（§7.3）。
 - 状态：info、success、warning、danger、neutral。
 - 边界：default（一切根面外边与 raised 面描边）、subtle（仅内部分隔线与分隔伪元素）、strong（仅 contrast-more 与刻意登记的强调边）、control / control-hover / control-focus（字段与焦点边）、danger。
 
@@ -639,7 +640,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | 图例显隐（开是常态） | 图表图例项（`aria-pressed`） | 显示：实心色标 + `--xh-fg-default` 文字；隐藏：空心色标（只留描边）+ `--xh-fg-subtle` 文字 + 删除线；不用品牌淡底，否则整排图例都成了品牌底 | hover 100 → pressed 200（白底承载面阶梯） | 色标 CanvasText；隐藏态保留空心与删除线 |
 
 - 选中又禁用只有一个式子：选中面往承载面兑一半，仍看得出选的是哪一个、又一眼看出动不了；字留选中面的配对前景。品牌实心取 `--xh-bg-brand-disabled`（分段的 `--xh-bg-segment-selected-disabled` 引它），品牌淡底取 `--xh-bg-brand-subtle-disabled`，语气面取语气层的 `--xh-_tone-disabled`；面由形态或作者改写时按同一个式子兑（`color-mix(in oklab, 选中面 50%, var(--xh-bg-surface))`），不另取中性淡底。
-- `--xh-bg-brand-subtle` 退出 today、open 语义：Calendar today 改为数字下方一颗 4px `--xh-fg-brand` 圆点、数字保持正文色（强制色下退出强制换色取 `CanvasText`，打印改由描边画满）。Steps 序号圆点三态都无边无影：没走到的 `--xh-bg-subtle` + `--xh-fg-muted`，当前步实心品牌（格状当前）+ 反白字，走过的步是登记的例外，取 `--xh-bg-brand-subtle` + 品牌对号（走过的步与当前步同属一段已点亮的进度，阶梯 12 → 20 → 28）；标了语气又没走到的步取语气实心 + 反白字（出错的那一步是危险色实心）。标题取 heading-3 字号（sm 收回正文字号），当前步取 heading-3 字重、正文色，走过的步正文色，没走到的步次级色；说明 12px `--xh-fg-subtle`；连接线 1px，没走到的那截 `--xh-border-default`、走过的那截品牌色。点状形态没有放对号的地方，三态改由形状区分：没走到的空心圈、走过的实心标记色（`--xh-fg-brand`）、当前步实心品牌（格状当前）并放大一档。
+- `--xh-bg-brand-subtle` 退出 today、open 语义：Calendar today 改为数字下方一颗 4px `--xh-fg-brand` 圆点、数字保持正文色（强制色下退出强制换色取 `CanvasText`，打印改由描边画满）。Steps 序号圆点三态都无边无影：没走到的 `--xh-bg-subtle` + `--xh-fg-muted`，当前步实心品牌（格状当前）+ 反白字，走过的步是一枚品牌对号、不垫圆底（作者给走过的步写了序号时是登记的例外，取 `--xh-bg-brand-subtle` + 品牌字：走过的步与当前步同属一段已点亮的进度，阶梯 12 → 20 → 28）；标了语气又没走到的步取语气实心 + 反白字（出错的那一步是危险色实心）。圆点里放图标时各态都只显示图标：没走到的 `--xh-fg-muted`，走过的、当前步与标了语气的取强调色的字色，悬停与按下的反馈由承载它的行给。标题取 heading-3 字号（sm 收回正文字号），当前步取 heading-3 字重、正文色，走过的步正文色，没走到的步次级色；说明 12px `--xh-fg-subtle`；连接线 1px，没走到的那截 `--xh-border-default`、走过的那截品牌色。点状形态没有放对号的地方，三态改由形状区分：没走到的空心圈、走过的实心标记色（`--xh-fg-brand`）、当前步实心品牌（格状当前）并放大一档。
 - 集合行不允许零按压反馈；pressed 只换面（§9.2）。
 - 集合行都按 inset 内缩：锚定浮层里的列表（Menu 族、Select、Combobox、TreeSelect、Mention、Cascader 列、日期与时间面板的时间列）、Command 结果列表与 Listbox、Tree 的面板留 `--xh-space-1` 内衬，行取 inset 4px，悬停淡底与选中面随行内缩；Transfer 列表同样侧边内衬 `--xh-space-1`、行取 inset，上下不留内衬。
 - 选中对号一律落在行尾（`indicator` 列），不放行首：行首一格归前导图标、展开箭头、拖拽把手与勾选框；TagGroup 选中标签的对号同样在标签尾部。树族多选的标记不是对号而是勾选框，落 `check` 列，见上表。
@@ -1625,7 +1626,7 @@ Props、事件、插槽、anatomy、键盘表、状态属性、CSS 变量和 CEM
 - 禁止用阴影或淡底充当边界；禁止 `--xh-border-subtle` / `--xh-border-strong` 作根面外边。
 - 禁止字段静息消费 raised 阴影或透明边。
 - 禁止用 `bordered` / `borderless` / `plain|surface` / `primary|secondary` 等私有轴表达有框无框。
-- 禁止 `--xh-bg-brand-subtle` 用于未选中语义（today、open，以及 Steps 以外的 completed）；Steps 走过的步是唯一登记的例外，见 §7.3。
+- 禁止 `--xh-bg-brand-subtle` 用于未选中语义（today、open，以及 Steps 以外的 completed）；Steps 走过又写了序号的步是唯一登记的例外，见 §7.3。
 - 禁止 hover 与 pressed 同档，或在白底上 hover 直接落 200。
 - 禁止除 Button 外的触发器缺省品牌实心。
 - 禁止正方盒取 pill、禁止分页点两种语言。

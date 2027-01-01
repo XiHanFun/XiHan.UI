@@ -132,8 +132,7 @@ const filtered = computed(() => {
 });
 
 const paged = computed(() =>
-  filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize),
-);
+  filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize));
 
 const rows = computed(() => paged.value.map(order => ({ id: order.id })));
 

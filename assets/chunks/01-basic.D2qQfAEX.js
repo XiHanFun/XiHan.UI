@@ -1,0 +1,1 @@
+import{g as e}from"./select.dDI-GAqG.js";import{n}from"./normalize-props.D8XowaQV.js";var t=n(),r=[{value:`apple`,label:`苹果`},{value:`banana`,label:`香蕉`},{value:`blueberry`,label:`蓝莓`},{value:`cherry`,label:`樱桃（缺货）`,disabled:!0},{value:`durian`,label:`榴莲`}];function i(){return t.jsx(e,{collection:r,defaultValue:[`banana`],label:`水果`,placeholder:`请选择`})}export{i as default};

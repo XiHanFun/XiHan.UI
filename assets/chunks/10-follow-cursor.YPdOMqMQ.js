@@ -1,1 +1,0 @@
-import{a,n,o,r,t}from"./tooltip.CfLHT2_2.js";import{n as e}from"./normalize-props.BtPvaDhE.js";var i=e();function s(){return i.jsxs(a,{followCursor:!0,openDelay:0,children:[i.jsx(o,{style:{inlineSize:`100%`,blockSize:`96px`},children:`在这块区域里移动指针`}),i.jsx(r,{children:i.jsxs(n,{children:[`提示跟着指针走`,i.jsx(t,{})]})})]})}export{s as default};

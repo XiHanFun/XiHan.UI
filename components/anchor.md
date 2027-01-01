@@ -684,8 +684,7 @@ const groups = [
 ];
 
 const sections = computed(() =>
-  groups.flatMap(g => [{ value: g.value, label: g.label }, ...g.children]),
-);
+  groups.flatMap(g => [{ value: g.value, label: g.label }, ...g.children]));
 
 const active = ref<string | null>(null);
 const scrollEl = ref<HTMLElement | null>(null);

@@ -33,8 +33,7 @@ const after = `export function clamp(n: number, min: number, max: number) {
 
 // 着色在建模时一次算好：这里手里有完整文本，跨行的记号才切得准
 const model = computed(() =>
-  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }),
-);
+  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }));
 </script>
 
 <template>
@@ -397,8 +396,7 @@ export const client = createClient({ endpoint, timeout })`;
 
 // 词级差异默认就算，wordDiff: false 可以关掉
 const model = computed(() =>
-  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }),
-);
+  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }));
 </script>
 
 <template>

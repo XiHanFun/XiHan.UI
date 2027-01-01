@@ -1,0 +1,1 @@
+import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{rd as i}from"./theme.BHRVmnrg.js";var a=n({__name:`02-kinds`,setup(n){return(n,a)=>(t(),r(e(i),{kinds:[`number`,`percent`],"default-value":{kind:`percent`,decimals:1},"aria-label":`占比格式`}))}});export{a as default};

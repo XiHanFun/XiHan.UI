@@ -81,8 +81,7 @@ export function Done() {
 | `label` | 字符串 | — | 可及名。非空白时输出 `role="img"` 与 `aria-label`；缺席或全空白时输出 `aria-hidden="true"`，按装饰处理 |
 | `size` | `text` / `sm` / `md` / `lg` / `xl` / `2xl` / `3xl` / `4xl` | `md` | 直径档，逐档对应 `--xh-glyph-size-*`；`text` 跟随相邻文字的字号 |
 | `weight` | `light` / `regular` / `bold` | `regular` | 描边粗细，皮肤用 CSS 的 `stroke-width` 覆盖记录里的呈现属性 |
-| `tone` | `brand` / `neutral` / `success` / `warning` / `danger` / `info` | — | 颜色；加了底框时同时决定框的配色 |
-| `frame` | `solid` / `subtle` / `outline` / `ghost` | — | 底框：定直径的圆底座，只是外观，不改变可及名 |
+| `tone` | `brand` / `neutral` / `success` / `warning` / `danger` / `info` | — | 颜色，只作用于图标本身，不带底色 |
 | `rotate` | `90` / `180` / `270` | — | 四分之一圈的整数倍 |
 | `flip` | `horizontal` / `vertical` / `both` | — | 翻转轴；与旋转同时给时叠加 |
 

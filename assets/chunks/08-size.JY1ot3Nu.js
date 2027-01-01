@@ -1,3 +1,0 @@
-import{i,n,o,s,t}from"./code-view.D0EvcGzZ.js";import{n as a}from"./normalize-props.BtPvaDhE.js";var e=a(),r=`export function clamp(n: number, min: number, max: number) {
-  return Math.min(Math.max(n, min), max)
-}`,c=[`sm`,`md`,`lg`];function l(){return e.jsx(`div`,{style:{display:`flex`,flexDirection:`column`,gap:`12px`},children:c.map(a=>e.jsxs(s,{size:a,code:r,lang:`typescript`,fileName:`clamp.${a}.ts`,complete:!0,style:{inlineSize:`100%`},children:[e.jsx(i,{children:e.jsx(n,{})}),e.jsx(o,{children:e.jsx(t,{})})]},a))})}export{l as default};

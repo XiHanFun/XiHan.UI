@@ -1,1 +1,0 @@
-import{a,i,n,t}from"./field.BmLv2N3Y.js";import{n as r}from"./normalize-props.BtPvaDhE.js";var e=r();function o(){return e.jsxs(a,{style:{inlineSize:`280px`},children:[e.jsx(i,{children:`邮箱`}),e.jsx(t,{children:e.jsx(`input`,{type:`email`,placeholder:`you@example.com`})}),e.jsx(n,{children:`用于接收账单与安全提醒`})]})}export{o as default};

@@ -1,1 +1,0 @@
-import{o,r,s,t}from"./list.B1YZjPQn.js";import{n}from"./normalize-props.BtPvaDhE.js";var a=n(),e=[`提交了一次构建`,`合并了一个分支`,`关闭了一个议题`];function i(){return a.jsx(s,{split:!0,style:{maxInlineSize:`360px`},children:e.map(s=>a.jsx(t,{children:a.jsx(r,{children:a.jsx(o,{children:s})})},s))})}export{i as default};

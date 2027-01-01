@@ -1343,8 +1343,7 @@ const rowStyle: CSSProperties = {
 export default function Demo(): ReactNode {
   const ids = useRef({ oldest: 0, newest: 30 });
   const [messages, setMessages] = useState<Message[]>(() =>
-    Array.from({ length: 30 }, (_, id) => ({ id, text: `消息 ${id}` })),
-  );
+    Array.from({ length: 30 }, (_, id) => ({ id, text: `消息 ${id}` })));
 
   // 历史往前插：身份是消息 id，原来视口里第一条留在原处
   const loadOlder = (): void => {

@@ -1,0 +1,1 @@
+import{a,c,i,l,o,r,s}from"./steps.BbsvQHsN.js";import{n}from"./normalize-props.D8XowaQV.js";var t=n(),e=[`提交申请`,`资料初审`,`现场核验`,`复审公示`,`发放证照`];function u(){return t.jsx(o,{variant:`dot`,count:e.length,defaultValue:2,children:t.jsx(a,{children:e.map((a,o)=>t.jsxs(i,{value:o,children:[t.jsxs(l,{children:[t.jsx(r,{}),t.jsx(c,{children:a})]}),t.jsx(s,{})]},a))})})}export{u as default};

@@ -1,0 +1,1 @@
+import{t}from"./color-swatch.BzNIdGW6.js";import{n}from"./normalize-props.D8XowaQV.js";var e=n();function r(){return e.jsxs(`div`,{style:{display:`flex`,alignItems:`center`,gap:`12px`,flexWrap:`wrap`},children:[e.jsx(t,{value:`#3b82f6`,size:`sm`,label:`小`}),e.jsx(t,{value:`#3b82f6`,label:`中`}),e.jsx(t,{value:`#3b82f6`,size:`lg`,label:`大`})]})}export{r as default};

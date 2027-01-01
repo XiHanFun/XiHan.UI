@@ -1,1 +1,0 @@
-import{$t as e,Et as t,dt as n,mt as r,st as i,zt as a}from"./framework.DWLs6qZv.js";import{ha as o}from"./theme.B7hd0UZg.js";var s=r({__name:`07-props`,setup(r){return(r,s)=>(t(),i(e(o),{label:`本月新增用户`,value:12480,trend:`up`,"trend-text":`同比 12.4%`},{suffix:a(()=>[...s[0]||=[n(`人`,-1)]]),_:1}))}});export{s as default};

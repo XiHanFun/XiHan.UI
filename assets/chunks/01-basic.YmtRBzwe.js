@@ -1,1 +1,0 @@
-import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{Cf as i}from"./theme.B7hd0UZg.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(t(),r(e(i),{label:`宽度`,"default-value":`1024`,min:0,name:`width`}))}});export{a as default};

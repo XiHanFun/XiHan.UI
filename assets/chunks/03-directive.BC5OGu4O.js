@@ -1,0 +1,1 @@
+import{t}from"./sound.CDHzcG5X.js";async function e(){t(document.getElementById(`sound-press-default`)),t(document.getElementById(`sound-press-send`),`send`),t(document.getElementById(`sound-press-volume`),{sound:`toggle-on`,volume:.6}),t(document.getElementById(`sound-press-disabled`))}export{e as default};

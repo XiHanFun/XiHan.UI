@@ -68,8 +68,7 @@ import { useState } from "react";
 export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
 
   // 取下一页；这里用定时器代替真实请求
@@ -293,8 +292,7 @@ export default function Demo(): ReactNode {
   // 滑块的值恒为数组，单滑块取第一项
   const [distance, setDistance] = useState([200]);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
   const [rounds, setRounds] = useState(0);
 
@@ -528,8 +526,7 @@ export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
 
   function onLoadMore(): void {
@@ -746,8 +743,7 @@ import { useState } from "react";
 export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -958,8 +954,7 @@ import { useState } from "react";
 export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
 
   // 取下一页；这里用定时器代替真实请求

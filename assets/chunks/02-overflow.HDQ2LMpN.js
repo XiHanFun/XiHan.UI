@@ -1,1 +1,0 @@
-import{r,t}from"./avatar.BccfvXjm.js";import{n,t as e}from"./avatar-group.CBWmwYYL.js";import{n as i}from"./normalize-props.BtPvaDhE.js";var a=i(),o=[`曦`,`寒`,`懿`,`承`,`临`,`旭`],s=4,c=o.slice(0,s),l=o.length-c.length;function u(){return a.jsxs(n,{maxVisible:s,children:[c.map(n=>a.jsx(r,{children:a.jsx(t,{children:n})},n)),l>0&&a.jsx(e,{children:`+${l}`})]})}export{u as default};

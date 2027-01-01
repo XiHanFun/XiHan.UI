@@ -1,0 +1,1 @@
+import{t}from"./kbd.nmXN2oUV.js";import{t as e}from"./react.BtYpAJzN.js";import{n}from"./normalize-props.D8XowaQV.js";var r=e(),i=n();function a(){let[e,n]=r.useState(0);return i.jsxs(i.Fragment,{children:[i.jsx(t,{keys:[`Mod`,`K`],register:!0,onHotkey:()=>n(t=>t+1)}),i.jsx(`output`,{"data-demo-output":!0,children:e?`已触发 ${e} 次`:`按下组合键`})]})}export{a as default};

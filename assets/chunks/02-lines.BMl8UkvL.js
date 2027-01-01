@@ -1,1 +1,0 @@
-import{t}from"./truncate.psbdGBRW.js";import{n}from"./normalize-props.BtPvaDhE.js";var e=n();function r(){return e.jsx(`div`,{style:{inlineSize:`360px`,maxInlineSize:`100%`},children:e.jsx(t,{lines:2,children:`组件状态与无障碍逻辑由无头内核统一管理，Vue、React 与 Web Components 适配器共享同一份行为定义。`})})}export{r as default};

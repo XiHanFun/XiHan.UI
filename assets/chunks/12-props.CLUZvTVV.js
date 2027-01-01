@@ -1,1 +1,0 @@
-import{a as e}from"./tooltip.CfLHT2_2.js";import{n}from"./normalize-props.BtPvaDhE.js";var t=n();function r(){return t.jsx(e,{trigger:`保存`,content:`写入草稿箱，不会发布`})}export{r as default};

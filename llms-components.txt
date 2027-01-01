@@ -4453,8 +4453,7 @@ const groups = [
 ];
 
 const sections = computed(() =>
-  groups.flatMap(g => [{ value: g.value, label: g.label }, ...g.children]),
-);
+  groups.flatMap(g => [{ value: g.value, label: g.label }, ...g.children]));
 
 const active = ref<string | null>(null);
 const scrollEl = ref<HTMLElement | null>(null);
@@ -8706,7 +8705,7 @@ export default function Demo(): ReactNode {
 
 ### 何时不用
 
-- 标识功能或分类时，使用带底框的[图标](./icon)。
+- 标识功能或分类时，使用[图标](./icon)。
 - 只是展示一张图片时，使用[图片](./image)。
 
 ### 相近组件
@@ -20283,8 +20282,7 @@ const samples = days.flatMap((day, d) =>
   Array.from({ length: 16 }, (_, i) => ({
     day,
     ms: Math.round(120 + d * 18 + noise(d * 16 + i) ** 2 * 260),
-  })),
-);
+  })));
 
 const series = [{ mark: "scatter", x: "day", y: "ms", name: "响应时间", jitter: 0.6 }] as const;
 </script>
@@ -20310,8 +20308,7 @@ const samples = days.flatMap((day, d) =>
   Array.from({ length: 16 }, (_, i) => ({
     day,
     ms: Math.round(120 + d * 18 + noise(d * 16 + i) ** 2 * 260),
-  })),
-);
+  })));
 
 const series = [{ mark: "scatter", x: "day", y: "ms", name: "响应时间", jitter: 0.6 }] as const;
 
@@ -20956,8 +20953,7 @@ const samples = rooms.flatMap((room, r) =>
   Array.from({ length: 60 }, (_, i) => ({
     room,
     ms: Math.round(90 + r * 25 + (noise(r * 60 + i) + noise(r * 60 + i + 500)) * (40 + r * 20) + (i % 23 === 0 ? 180 : 0)),
-  })),
-);
+  })));
 
 const violin = ref(false);
 const series = computed(() => [{ mark: "boxplot", x: "room", y: "ms", name: "耗时", style: violin.value ? "violin" : "box" }] as const);
@@ -20991,8 +20987,7 @@ const samples = rooms.flatMap((room, r) =>
   Array.from({ length: 60 }, (_, i) => ({
     room,
     ms: Math.round(90 + r * 25 + (noise(r * 60 + i) + noise(r * 60 + i + 500)) * (40 + r * 20) + (i % 23 === 0 ? 180 : 0)),
-  })),
-);
+  })));
 
 export default function Demo(): ReactNode {
   const [violin, setViolin] = useState(false);
@@ -50763,7 +50758,7 @@ export default function Demo(): ReactNode {
 - 关闭时内容立即失活并退出可访问树，内容与遮罩的退场动画全部完成后再释放模态资源，并发出 `onExitComplete` / `exit-complete`。重开撤销旧退出。
 - `unmountOnExit` 为 false 时，收起由定位层的内联 `display: none` 隐藏、遮罩不留。Web Components 的作者节点一向常驻；写进 content 里一个 `<template>` 的内容按同一规则挂卸：第一次打开克隆，缺省退场播完撤走，`unmount-on-exit="false"` 时克隆一次之后常驻。
 - 确定钮可以挂起异步动作（React 经 `onConfirm`，Web Components 经 `confirmAction`）：挂起期间 Escape 与点外面关不掉，关闭钮随时收得起，挂起中的确认随之作废。手写部件时 `XhDialogConfirmTrigger` / `XhDialogCancelTrigger` 是同一对按钮，组合写法照旧。
-- 另有命令式服务，业务代码一次调用即可弹出。服务与声明式组件共用 `Header / Body / Footer` 三段：标题和徽记在 Header，字符串、函数正文及取值表单在 Body，操作按钮在 Footer。长内容只滚动 Body，头尾保留在面板内。
+- 另有命令式服务，业务代码一次调用即可弹出。服务与声明式组件共用 `Header / Body / Footer` 三段：标题和徽记在 Header，字符串、函数正文及取值表单在 Body，操作按钮在 Footer。长内容只滚动 Body，头尾保留在面板内。徽记只显示图标、颜色随语气，不垫圆底。
 - 命令式服务的 `onOk` 返回 `false` 只阻止关闭；同步抛错或 Promise 拒绝会保持对话框打开，设置独立 `service.actionError` 并触发 `onActionError({ cause })`。`cause` 保留原始异常，不直接转成用户提示。
 - 失败提示与确定 / 取消钮缺省取语言包里 `translations.dialog` 的 `actionError` / `ok` / `cancel`（服务 `config` 里的语言包，自定义元素侧取宿主所在处的全局配置），个别服务用 `actionErrorText` / `okText` / `cancelText` 覆盖：Vue 支持字符串/ref/getter，React 支持字符串/getter，Web Components 使用字符串，与各端按钮文案合同一致；提示位于 Body 的 `role=alert` 实时区。重试先清理旧异常，关闭或切换请求后旧 Promise 不再写回。
 - 服务宿主或函数正文渲染失败会拒绝所属请求，`onActionError` 通知自身失败也会拒绝所属请求；业务需要处理返回 Promise 的拒绝。显式 `target` 必须是当前文档中已经连接的元素，无法展示时不会解析为取消或永久等待。
@@ -51053,7 +51048,7 @@ export default function Demo(): ReactNode {
 | `--xh-dialog-header-pt` | `content`<br>`header` | `padding-block-start` | `has([data-scope='dialog'][data-part='body'])` | `--xh-_dialog-header-pt` | dialog 的 content、header 部件 padding-block-start 覆盖槽。 |
 | `--xh-dialog-header-px` | `content`<br>`header` | `padding-inline` | `has([data-scope='dialog'][data-part='body'])` | `--xh-overlay-sheet-px` | dialog 的 content、header 部件 padding-inline 覆盖槽。 |
 | `--xh-dialog-icon-size` | `close-trigger`<br>`content`<br>`trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-xs` | dialog 的 close-trigger、content、trigger 部件 --xh-icon-size 覆盖槽。 |
-| `--xh-dialog-indicator-bg` | `indicator` | `background` | `default` | `--xh-_tone-subtle` | dialog 的 indicator 部件 background 覆盖槽。 |
+| `--xh-dialog-indicator-bg` | `indicator` | `background` | `default` | `transparent` | dialog 的 indicator 部件 background 覆盖槽。 |
 | `--xh-dialog-indicator-fg` | `indicator` | `color` | `default` | `--xh-_tone-fg` | dialog 的 indicator 部件 color 覆盖槽。 |
 | `--xh-dialog-indicator-mark-size` | `indicator` | `--xh-icon-size` | `default` | `--xh-dialog-indicator-size` | dialog 的 indicator 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-dialog-indicator-radius` | `indicator` | `border-radius` | `default` | `--xh-shape-circle` | dialog 的 indicator 部件 border-radius 覆盖槽。 |
@@ -51122,8 +51117,7 @@ const after = `export function clamp(n: number, min: number, max: number) {
 
 // 着色在建模时一次算好：这里手里有完整文本，跨行的记号才切得准
 const model = computed(() =>
-  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }),
-);
+  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }));
 </script>
 
 <template>
@@ -51486,8 +51480,7 @@ export const client = createClient({ endpoint, timeout })`;
 
 // 词级差异默认就算，wordDiff: false 可以关掉
 const model = computed(() =>
-  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }),
-);
+  computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() }));
 </script>
 
 <template>
@@ -56668,12 +56661,13 @@ export default function Demo(): ReactNode {
 ### 特性
 
 - 图标、标题、描述、操作四段都可选。
+- 写了 `tone` 时图标取语气色，直接显示、不垫圆底，大小与没写时同一档；要圆底时给 `--xh-empty-state-indicator-bg` 与 `--xh-empty-state-indicator-box`。
 - `live` 决定内容出现时读屏如何播报，搜索结果变空时尤其重要。
 - 开幕只在出现时播放：页面加载完成之前挂上或服务端渲染后水合的空状态直接呈现；筛选、删除或新数据带来的出现，以及 root 从 `hidden` 恢复显示，图标、标题、说明、操作依次开幕。
 
 ### 组合
 
-- 图标使用带底框的[图标](./icon)；操作使用[按钮](./button)。
+- 图标位放[图标](./icon)；操作使用[按钮](./button)。
 
 ### 最佳实践
 
@@ -56811,9 +56805,9 @@ WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`ari
 | `--xh-empty-state-description-max-w` | `description` | `max-inline-size` | `default` | `--xh-measure-prose` | empty-state 的 description 部件 max-inline-size 覆盖槽。 |
 | `--xh-empty-state-fg` | `root` | `color` | `default` | `--xh-fg-default` | empty-state 的 root 部件 color 覆盖槽。 |
 | `--xh-empty-state-gap` | `description`<br>`root`<br>`title` | `gap`<br>`margin-block-start` | `default` | `--xh-_empty-state-gap` | empty-state 的 description、root、title 部件 gap、margin-block-start 覆盖槽。 |
-| `--xh-empty-state-icon-size` | `indicator`<br>`root` | `--xh-icon-size`<br>`block-size`<br>`font-size`<br>`inline-size` | `default`<br>`tone` | `--xh-_empty-state-icon-size`<br>`--xh-glyph-size-md` | empty-state 的 indicator、root 部件 --xh-icon-size、block-size、font-size、inline-size 覆盖槽。 |
-| `--xh-empty-state-indicator-bg` | `indicator`<br>`root` | `background` | `tone` | `--xh-_tone-subtle` | empty-state 的 indicator、root 部件 background 覆盖槽。 |
-| `--xh-empty-state-indicator-box` | `indicator`<br>`root` | `block-size`<br>`inline-size` | `tone` | `--xh-control-box-lg` | empty-state 的 indicator、root 部件 block-size、inline-size 覆盖槽。 |
+| `--xh-empty-state-icon-size` | `indicator`<br>`root` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default`<br>`tone` | `--xh-_empty-state-icon-size` | empty-state 的 indicator、root 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
+| `--xh-empty-state-indicator-bg` | `indicator`<br>`root` | `background` | `tone` | `transparent` | empty-state 的 indicator、root 部件 background 覆盖槽。 |
+| `--xh-empty-state-indicator-box` | `indicator`<br>`root` | `block-size`<br>`inline-size` | `tone` | `--xh-empty-state-icon-size` | empty-state 的 indicator、root 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-empty-state-indicator-fg` | `indicator` | `color` | `default` | `--xh-_empty-state-accent` | empty-state 的 indicator 部件 color 覆盖槽。 |
 | `--xh-empty-state-indicator-font-size` | `indicator` | `font-size` | `default` | `--xh-_empty-state-icon-size` | empty-state 的 indicator 部件 font-size 覆盖槽。 |
 | `--xh-empty-state-indicator-radius` | `indicator`<br>`root` | `border-radius` | `tone` | `--xh-shape-circle` | empty-state 的 indicator、root 部件 border-radius 覆盖槽。 |
@@ -58484,8 +58478,7 @@ const headers = ref<Header[]>([
 
 function patch(index: number, key: keyof Header, next: string) {
   headers.value = headers.value.map((row, i) =>
-    i === index ? { ...row, [key]: next } : row,
-  );
+    i === index ? { ...row, [key]: next } : row);
 }
 </script>
 
@@ -78940,96 +78933,11 @@ export default function Demo(): ReactNode {
 <xh-icon size="lg" flip="horizontal"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12H20" /><path d="M14 6L20 12L14 18" /></svg></xh-icon>
 ```
 
-### 底框
-
-用 frame 给图标套一层圆形底框：四种底框形态之外，tone 同时决定底框与图标的配色，sm、md、lg 三档底框与头像同档
-
-```vue
-<script setup lang="ts">
-import { CheckIcon, FolderIcon, StarIcon } from "@xihan-ui/icons";
-import { XhIcon } from "@xihan-ui/vue";
-
-const frames = ["solid", "subtle", "outline", "ghost"] as const;
-const tones = ["brand", "success", "warning", "danger", "info"] as const;
-const sizes = ["sm", "md", "lg"] as const;
-</script>
-
-<template>
-  <div style="display: grid; gap: var(--xh-space-4)">
-    <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
-      <XhIcon v-for="frame in frames" :key="frame" :icon="CheckIcon" :frame="frame" />
-    </div>
-
-    <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
-      <XhIcon v-for="tone in tones" :key="tone" :icon="StarIcon" frame="subtle" :tone="tone" />
-    </div>
-
-    <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
-      <XhIcon v-for="size in sizes" :key="size" :icon="FolderIcon" :size="size" frame="subtle" tone="brand" />
-    </div>
-  </div>
-</template>
-```
-
-```tsx
-import type { ReactNode } from "react";
-import { CheckIcon, FolderIcon, StarIcon } from "@xihan-ui/icons";
-import { XhIcon } from "@xihan-ui/react";
-
-const frames = ["solid", "subtle", "outline", "ghost"] as const;
-const tones = ["brand", "success", "warning", "danger", "info"] as const;
-const sizes = ["sm", "md", "lg"] as const;
-
-export default function Demo(): ReactNode {
-  return (
-    <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-3)" }}>
-        {frames.map(frame => <XhIcon key={frame} icon={CheckIcon} frame={frame} />)}
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-3)" }}>
-        {tones.map(tone => <XhIcon key={tone} icon={StarIcon} frame="subtle" tone={tone} />)}
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-3)" }}>
-        {sizes.map(size => <XhIcon key={size} icon={FolderIcon} size={size} frame="subtle" tone="brand" />)}
-      </div>
-    </div>
-  );
-}
-```
-
-```html
-<div style="display: grid; gap: var(--xh-space-4)">
-  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
-    <xh-icon frame="solid"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12.5L9.5 18L20 6" /></svg></xh-icon>
-    <xh-icon frame="subtle"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12.5L9.5 18L20 6" /></svg></xh-icon>
-    <xh-icon frame="outline"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12.5L9.5 18L20 6" /></svg></xh-icon>
-    <xh-icon frame="ghost"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12.5L9.5 18L20 6" /></svg></xh-icon>
-  </div>
-
-  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
-    <xh-icon frame="subtle" tone="brand"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5L14.12 9.59L20.56 9.72L15.42 13.61L17.29 19.78L12 16.1L6.71 19.78L8.58 13.61L3.44 9.72L9.88 9.59Z" /></svg></xh-icon>
-    <xh-icon frame="subtle" tone="success"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5L14.12 9.59L20.56 9.72L15.42 13.61L17.29 19.78L12 16.1L6.71 19.78L8.58 13.61L3.44 9.72L9.88 9.59Z" /></svg></xh-icon>
-    <xh-icon frame="subtle" tone="warning"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5L14.12 9.59L20.56 9.72L15.42 13.61L17.29 19.78L12 16.1L6.71 19.78L8.58 13.61L3.44 9.72L9.88 9.59Z" /></svg></xh-icon>
-    <xh-icon frame="subtle" tone="danger"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5L14.12 9.59L20.56 9.72L15.42 13.61L17.29 19.78L12 16.1L6.71 19.78L8.58 13.61L3.44 9.72L9.88 9.59Z" /></svg></xh-icon>
-    <xh-icon frame="subtle" tone="info"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5L14.12 9.59L20.56 9.72L15.42 13.61L17.29 19.78L12 16.1L6.71 19.78L8.58 13.61L3.44 9.72L9.88 9.59Z" /></svg></xh-icon>
-  </div>
-
-  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
-    <xh-icon size="sm" frame="subtle" tone="brand"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21.5 18.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9l2 3h8.5a2 2 0 0 1 2 2Z" /></svg></xh-icon>
-    <xh-icon size="md" frame="subtle" tone="brand"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21.5 18.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9l2 3h8.5a2 2 0 0 1 2 2Z" /></svg></xh-icon>
-    <xh-icon size="lg" frame="subtle" tone="brand"><svg data-xh-part="root" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21.5 18.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9l2 3h8.5a2 2 0 0 1 2 2Z" /></svg></xh-icon>
-  </div>
-</div>
-```
-
 ## 设计指引
 
 ### 何时使用
 
 - 为操作、状态或条目提供图形标识。
-- 需要突出功能入口、状态或分类时，用 `frame` 给图标套一层底框。
 
 ### 何时不用
 
@@ -79039,30 +78947,29 @@ export default function Demo(): ReactNode {
 ### 相近组件
 
 - [图片](./image)：显示远端位图，自带加载中占位与失败回退，还能点开预览，而图标是内联 `<svg>`，几何来自传入的 `icon` 数据，不经网络加载，也就没有加载与失败两态；显示照片、截图这类内容图时选它。
-- [头像](./avatar)：标识一个人或组织，优先显示图片、加载失败时回退到文字或图标，而带底框（`frame`）的图标标识的是功能或分类；对象是人或组织时选它。
+- [头像](./avatar)：标识一个人或组织，优先显示图片、加载失败时回退到文字或图标，而图标标识的是功能、状态或分类；对象是人或组织时选它。
 
 ### 特性
 
 - 尺寸八档（`size`），描边粗细三档（`weight`）。
 - Web Components 的 `<xh-icon>` 宿主是一层只包住 `<svg>` 根的行内块，行高归 0，盒子与图标一样大：放进弹性或网格容器居中时与 Vue / React 一样落在中线上，不会在宿主里另起一行按基线排、贴着上沿；在行内文字里与直接渲染的 `<svg>` 落在同一高度。给宿主写了 `display` 时以作者为准。
-- 不加框时颜色只作用于图标前景。
+- 颜色只作用于图标本身，不带底色：图标后面不垫圆底或色块。
 
 ### 组合
 
 - 放入[按钮](./button)作前缀、后缀或图标按钮的图形。
-- 加框的图标常用于[列表](./list)的媒体位和[空状态](./empty-state)。
+- 可放进[列表](./list)的媒体位和[空状态](./empty-state)。
 
 ### 最佳实践
 
 - 图标是页面上唯一表达该信息的元素时写 `label`；旁边已有同义文字、或放进按钮时保持装饰态，名字写在按钮上。
 - 同一操作区域使用一致的描边粗细。
-- 同组加框图标使用一致的尺寸和底框。
-- 加框的图标不承载交互；可点击操作使用[按钮](./button)。
+- 图标不承载交互；可点击操作使用[按钮](./button)。
 
 ### 反模式
 
 - 不要只用图标表达不明确的状态。
-- 不要用加框的图标替代[徽标](./badge)显示计数。
+- 不要用图标替代[徽标](./badge)显示计数。
 
 ## API 参考
 
@@ -79081,12 +78988,11 @@ export default function Demo(): ReactNode {
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `flip` | `IconFlip` |  | 翻转轴：horizontal / vertical / both，不翻转时不写。旋转与翻转同时提供时两者叠加。 |
-| `frame` | `ActionVariant` |  | 底框：solid / subtle / outline / ghost，不写即无框。 加框后图标是一个定直径的圆底座，sm / md / lg 三档与头像同档，图元仍按 size 取字形直径； 框只是外观，可及名与装饰态不因它改变。 |
 | `icon` | `IconRecord` |  | 要绘制的图标。传入的是记录本身而不是名字： 名字需要运行期查表，查表就必须把全表静态引入，摇树完全失效。 |
 | `label` | `string` |  | 可及名。 提供非空白文本 = 该图标是页面上唯一表达该信息的元素，输出 role="img" + aria-label； 缺席或全空白 = 装饰，输出 aria-hidden="true"。没有第三种形态。 |
 | `rotate` | `IconRotate \| string` |  | 旋转档位：90 / 180 / 270，不旋转时不写。 接受字符串是因为 WC 侧的档位来自 DOM 属性；不是这三档的值一律不写出。 |
 | `size` | `IconSize` |  | 直径档位，默认 md；默认档不输出 data-size。 |
-| `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info；加了底框时同时决定框的配色。 |
+| `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info。 |
 | `weight` | `IconWeight` |  | 描边粗细档位，默认 regular；默认档不输出 data-weight。 |
 
 ### connect API
@@ -79135,7 +79041,6 @@ WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与�
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-flip` | 'horizontal' \| 'vertical' \| 'both'（条件成立时才出现） |
-| `root` | `data-frame` | 'outline' \| 'subtle' \| 'ghost' \| 'solid'（条件成立时才出现） |
 | `root` | `data-icon` | icon?.name |
 | `root` | `data-rotate` | rotateAttr(props.rotate) |
 | `root` | `data-size` | 'sm' \| 'md' \| 'lg' \| 'text' \| 'xl' \| '2xl' \| '3xl' \| '4xl'（条件成立时才出现） |
@@ -79149,13 +79054,7 @@ WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与�
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-icon-fg` | `root` | `color` | `default`<br>`frame=ghost`<br>`frame=outline`<br>`frame=solid`<br>`frame=subtle`<br>`tone` | `--xh-_tone-fg`<br>`--xh-_tone-on`<br>`--xh-fg-default`<br>`--xh-fg-on-brand`<br>`currentColor` | icon 的 root 部件 color 覆盖槽。 |
-| `--xh-icon-frame-bg` | `root` | `background` | `frame=solid`<br>`frame=subtle`<br>`tone` | `--xh-_tone`<br>`--xh-_tone-subtle`<br>`--xh-bg-brand`<br>`--xh-bg-subtle` | icon 的 root 部件 background 覆盖槽。 |
-| `--xh-icon-frame-border` | `root` | `border-color` | `frame=outline`<br>`tone` | `--xh-_tone-border-control`<br>`--xh-border-default` | icon 的 root 部件 border-color 覆盖槽。 |
-| `--xh-icon-frame-glyph-size` | `root` | `padding` | `frame`<br>`size=lg`<br>`size=sm` | `--xh-_icon-glyph-step`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-sm` | icon 的 root 部件 padding 覆盖槽。 |
-| `--xh-icon-frame-radius` | `root` | `border-radius` | `frame` | `--xh-shape-circle` | icon 的 root 部件 border-radius 覆盖槽。 |
-| `--xh-icon-frame-shadow` | `root` | `box-shadow` | `frame=solid`<br>`tone` | `--xh-_highlight-brand`<br>`--xh-_highlight-tone` | icon 的 root 部件 box-shadow 覆盖槽。 |
-| `--xh-icon-frame-size` | `root` | `block-size`<br>`inline-size`<br>`padding` | `frame`<br>`size=lg`<br>`size=sm` | `--xh-_icon-frame-step`<br>`--xh-control-h-lg`<br>`--xh-control-h-sm` | icon 的 root 部件 block-size、inline-size、padding 覆盖槽。 |
+| `--xh-icon-fg` | `root` | `color` | `default`<br>`tone` | `--xh-_tone-fg`<br>`currentColor` | icon 的 root 部件 color 覆盖槽。 |
 | `--xh-icon-shift` | `root` | `vertical-align` | `default` | `--xh-glyph-baseline-shift` | icon 的 root 部件 vertical-align 覆盖槽。 |
 | `--xh-icon-size` | `autoplay-trigger`<br>`branch-error`<br>`branch-indicator`<br>`branch-loading`<br>`branch-trigger`<br>`cancel-trigger`<br>`caps-lock-indicator`<br>`close-trigger`<br>`comment-trigger`<br>`edit-trigger`<br>`indicator`<br>`item`<br>`item-indicator`<br>`item-preview`<br>`line-content`<br>`line-fold-trigger`<br>`loading`<br>`next-trigger`<br>`path`<br>`path-item`<br>`prev-trigger`<br>`root`<br>`scroll-to-end-trigger`<br>`status`<br>`submit-trigger`<br>`toolbar`<br>`trend`<br>`truncation`<br>`viewport`<br>`visibility-trigger` | `block-size`<br>`column-gap`<br>`inline-size` | `default`<br>`empty`<br>`error`<br>`folded`<br>`has(> [data-part='unread-count']:only-child)`<br>`is([data-part='edit-trigger'], [data-part='submit-trigger'], [data-part='cancel-trigger'])`<br>`mode=stop`<br>`not([data-part='status'])`<br>`not([data-variant='dot'])`<br>`not([data-xh-check-mark])`<br>`preset=toast`<br>`size=2xl`<br>`size=3xl`<br>`size=4xl`<br>`size=lg`<br>`size=md`<br>`size=sm`<br>`size=text`<br>`size=xl`<br>`state=completed`<br>`trend`<br>`variant=dot`<br>`xh-check-mark` | `--xh-_color-swatch-picker-mark`<br>`--xh-glyph-size-2xl`<br>`--xh-glyph-size-3xl`<br>`--xh-glyph-size-4xl`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm`<br>`--xh-glyph-size-text`<br>`--xh-glyph-size-xl` | icon 的 autoplay-trigger、branch-error、branch-indicator、branch-loading、branch-trigger、cancel-trigger、caps-lock-indicator、close-trigger、comment-trigger、edit-trigger、indicator、item、item-indicator、item-preview、line-content、line-fold-trigger、loading、next-trigger、path、path-item、prev-trigger、root、scroll-to-end-trigger、status、submit-trigger、toolbar、trend、truncation、viewport、visibility-trigger 部件 block-size、column-gap、inline-size 覆盖槽。 |
 | `--xh-icon-stroke` | `root` | `stroke-width` | `default`<br>`weight=bold`<br>`weight=light` | `--xh-glyph-stroke-bold`<br>`--xh-glyph-stroke-light`<br>`--xh-glyph-stroke-regular` | icon 的 root 部件 stroke-width 覆盖槽。 |
@@ -83514,8 +83413,7 @@ import { useState } from "react";
 export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
 
   // 取下一页；这里用定时器代替真实请求
@@ -83739,8 +83637,7 @@ export default function Demo(): ReactNode {
   // 滑块的值恒为数组，单滑块取第一项
   const [distance, setDistance] = useState([200]);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
   const [rounds, setRounds] = useState(0);
 
@@ -83974,8 +83871,7 @@ export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
 
   function onLoadMore(): void {
@@ -84192,8 +84088,7 @@ import { useState } from "react";
 export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -84404,8 +84299,7 @@ import { useState } from "react";
 export default function Demo(): ReactNode {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState(() =>
-    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
-  );
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
   const [loading, setLoading] = useState(false);
 
   // 取下一页；这里用定时器代替真实请求
@@ -88698,7 +88592,7 @@ export default function Demo(): ReactNode {
 
 ### 组合
 
-- 媒体位放[头像](./avatar)或带底框的[图标](./icon)；操作位放[按钮](./button)或[菜单](./menu)；末尾接[分页](./pagination)或[无限滚动](./infinite-scroll)。
+- 媒体位放[头像](./avatar)或[图标](./icon)；操作位放[按钮](./button)或[菜单](./menu)；末尾接[分页](./pagination)或[无限滚动](./infinite-scroll)。
 
 ### 最佳实践
 
@@ -144753,7 +144647,8 @@ export default function Demo(): ReactNode {
 ### 特性
 
 - 已完成、当前、未完成三种状态清晰区分；被退回或需要留意的步骤用 `tones`（或 collection 的 `tone`）标记语气，与状态互不相关。
-- 序号圆点 28px（sm 24px、lg 32px，比同档控件矮一档），圆里的序号 16px（sm 14px）：没走到的中性淡底配次级字色，当前步品牌实心配反白字，走过的步品牌淡底配品牌对号，三态都无边无影；标了 `danger` 等语气又没走到的步是语气实心配反白字。
+- 序号圆点 28px（sm 24px、lg 32px，比同档控件矮一档），圆里的序号 16px（sm 14px）：没走到的中性淡底配次级字色，当前步品牌实心配反白字，走过的步是一枚品牌色对号、不垫圆底，三态都无边无影；标了 `danger` 等语气又没走到的步是语气实心配反白字。
+- 圆点里放图标时直接显示图标，不垫圆底，颜色随状态与语气；要圆底时在根上给 `--xh-steps-indicator-bg`、`--xh-steps-indicator-bg-completed` 或 `--xh-steps-indicator-bg-current`。
 - 标题取区块标题档（16px，sm 14px）：当前步取区块标题的字重、正文色，走过的步标题正文色，没走到的步标题次级色；说明 12px、弱化色。连接线 1px，没走到的那截取装饰边色，走过的那截点亮成品牌色。
 - `variant="dot"` 的圆点直径走空间尺（md 8px、当前步 10px；sm 6 / 8px；lg 10 / 12px），不随密度换档，每个点都按当前步的直径占位，换步不挪版面。
 - `percent` 的进度环离序号圆点一道缝，从 12 点顺时针走（不随书写方向镜像），已完成那段取强调色、其余取连接线的底色；环落在触发器的内衬里，不挤版面；比例变化时弧平滑走到新值，首帧直接落位。
@@ -145011,27 +144906,27 @@ export default function Demo(): ReactNode {
 | `--xh-steps-description-font-size` | `description` | `font-size` | `default` | `--xh-text-caption-size` | steps 的 description 部件 font-size 覆盖槽。 |
 | `--xh-steps-gap` | `root` | `gap` | `default` | `--xh-stack-gap-md` | steps 的 root 部件 gap 覆盖槽。 |
 | `--xh-steps-icon-size` | `root` | `--xh-icon-size` | `default`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | steps 的 root 部件 --xh-icon-size 覆盖槽。 |
-| `--xh-steps-indicator-bg` | `indicator` | `background` | `default`<br>`variant=dot` | `--xh-bg-subtle`<br>`transparent` | steps 的 indicator 部件 background 覆盖槽。 |
+| `--xh-steps-indicator-bg` | `indicator` | `background` | `default`<br>`variant=dot` | `--xh-_steps-face`<br>`transparent` | steps 的 indicator 部件 background 覆盖槽。 |
 | `--xh-steps-indicator-bg-completed` | `indicator`<br>`trigger` | `background`<br>`border-color` | `not([data-state='incomplete'])`<br>`state=completed`<br>`state=incomplete`<br>`variant=dot` | `--xh-_steps-accent-mark`<br>`--xh-_steps-accent-subtle` | steps 的 indicator、trigger 部件 background、border-color 覆盖槽。 |
 | `--xh-steps-indicator-bg-completed-hover` | `indicator`<br>`trigger` | `background` | `disabled`<br>`hover`<br>`not([data-disabled], [data-readonly])`<br>`not([data-variant='dot'])`<br>`readonly`<br>`state=completed`<br>`variant=dot` | `--xh-_steps-accent-subtle-hover` | steps 的 indicator、trigger 部件 background 覆盖槽。 |
 | `--xh-steps-indicator-bg-completed-pressed` | `indicator`<br>`trigger` | `background` | `disabled`<br>`is(:active, [data-pressed])`<br>`not([data-disabled], [data-readonly])`<br>`not([data-variant='dot'])`<br>`pressed`<br>`readonly`<br>`state=completed`<br>`variant=dot` | `--xh-_steps-accent-subtle-active` | steps 的 indicator、trigger 部件 background 覆盖槽。 |
-| `--xh-steps-indicator-bg-current` | `indicator`<br>`trigger` | `background`<br>`border-color` | `not([data-state='incomplete'])`<br>`state=current`<br>`state=incomplete`<br>`variant=dot` | `--xh-_steps-accent` | steps 的 indicator、trigger 部件 background、border-color 覆盖槽。 |
-| `--xh-steps-indicator-bg-current-pressed` | `indicator`<br>`item`<br>`trigger` | `background`<br>`border-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`not([data-disabled], [data-readonly])`<br>`not([data-state='incomplete'])`<br>`not([data-variant='dot'])`<br>`pressed`<br>`readonly`<br>`state=current`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_tone-active` | steps 的 indicator、item、trigger 部件 background、border-color 覆盖槽。 |
-| `--xh-steps-indicator-bg-disabled` | `indicator`<br>`item`<br>`trigger` | `background`<br>`border-color` | `disabled`<br>`not([data-state='incomplete'])`<br>`state=incomplete`<br>`variant=dot` | `--xh-bg-subtle`<br>`--xh-fg-disabled` | steps 的 indicator、item、trigger 部件 background、border-color 覆盖槽。 |
+| `--xh-steps-indicator-bg-current` | `indicator`<br>`trigger` | `background`<br>`border-color` | `not([data-state='incomplete'])`<br>`state=current`<br>`state=incomplete`<br>`variant=dot` | `--xh-_steps-accent`<br>`--xh-_steps-face-solid` | steps 的 indicator、trigger 部件 background、border-color 覆盖槽。 |
+| `--xh-steps-indicator-bg-current-pressed` | `indicator`<br>`item`<br>`trigger` | `background`<br>`border-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`not([data-disabled], [data-readonly])`<br>`not([data-state='incomplete'])`<br>`not([data-variant='dot'])`<br>`pressed`<br>`readonly`<br>`state=current`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_steps-face-solid-pressed`<br>`--xh-_tone-active` | steps 的 indicator、item、trigger 部件 background、border-color 覆盖槽。 |
+| `--xh-steps-indicator-bg-disabled` | `indicator`<br>`item`<br>`trigger` | `background`<br>`border-color` | `disabled`<br>`not([data-state='incomplete'])`<br>`state=incomplete`<br>`variant=dot` | `--xh-_steps-face`<br>`--xh-fg-disabled` | steps 的 indicator、item、trigger 部件 background、border-color 覆盖槽。 |
 | `--xh-steps-indicator-bg-hover` | `indicator`<br>`trigger` | `background` | `disabled`<br>`hover`<br>`not([data-disabled], [data-readonly])`<br>`readonly`<br>`state=incomplete` | `--xh-_steps-host-bg-hover` | steps 的 indicator、trigger 部件 background 覆盖槽。 |
 | `--xh-steps-indicator-bg-pressed` | `indicator`<br>`trigger` | `background` | `disabled`<br>`is(:active, [data-pressed])`<br>`not([data-disabled], [data-readonly])`<br>`pressed`<br>`readonly`<br>`state=incomplete` | `--xh-_steps-host-bg-pressed` | steps 的 indicator、trigger 部件 background 覆盖槽。 |
-| `--xh-steps-indicator-bg-toned` | `indicator`<br>`item`<br>`trigger` | `background` | `not([data-variant='dot'])`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_steps-accent`<br>`--xh-_tone-subtle` | steps 的 indicator、item、trigger 部件 background 覆盖槽。 |
+| `--xh-steps-indicator-bg-toned` | `indicator`<br>`item`<br>`trigger` | `background` | `not([data-variant='dot'])`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_steps-face-solid`<br>`--xh-_tone-subtle` | steps 的 indicator、item、trigger 部件 background 覆盖槽。 |
 | `--xh-steps-indicator-border` | `indicator` | `border`<br>`border-color` | `default`<br>`variant=dot` | `--xh-fg-muted`<br>`transparent` | steps 的 indicator 部件 border、border-color 覆盖槽。 |
 | `--xh-steps-indicator-border-completed` | `indicator` | `border-color` | `state=completed` | `transparent` | steps 的 indicator 部件 border-color 覆盖槽。 |
-| `--xh-steps-indicator-border-current` | `indicator` | `border-color` | `state=current` | `--xh-_steps-accent` | steps 的 indicator 部件 border-color 覆盖槽。 |
-| `--xh-steps-indicator-border-disabled` | `indicator`<br>`item` | `border-color` | `disabled`<br>`variant=dot` | `--xh-border-default`<br>`--xh-fg-disabled` | steps 的 indicator、item 部件 border-color 覆盖槽。 |
-| `--xh-steps-indicator-border-toned` | `indicator`<br>`item`<br>`trigger` | `border-color` | `not([data-variant='dot'])`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_steps-accent` | steps 的 indicator、item、trigger 部件 border-color 覆盖槽。 |
+| `--xh-steps-indicator-border-current` | `indicator` | `border-color` | `state=current` | `--xh-_steps-face-solid` | steps 的 indicator 部件 border-color 覆盖槽。 |
+| `--xh-steps-indicator-border-disabled` | `indicator`<br>`item` | `border-color` | `disabled`<br>`variant=dot` | `--xh-_steps-edge-disabled`<br>`--xh-fg-disabled` | steps 的 indicator、item 部件 border-color 覆盖槽。 |
+| `--xh-steps-indicator-border-toned` | `indicator`<br>`item`<br>`trigger` | `border-color` | `not([data-variant='dot'])`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_steps-accent`<br>`--xh-_steps-face-solid` | steps 的 indicator、item、trigger 部件 border-color 覆盖槽。 |
 | `--xh-steps-indicator-fg` | `indicator` | `color` | `default` | `--xh-fg-muted` | steps 的 indicator 部件 color 覆盖槽。 |
 | `--xh-steps-indicator-fg-completed` | `indicator` | `color` | `state=completed` | `--xh-_steps-accent-mark` | steps 的 indicator 部件 color 覆盖槽。 |
-| `--xh-steps-indicator-fg-current` | `indicator` | `color` | `state=current` | `--xh-_steps-on-accent` | steps 的 indicator 部件 color 覆盖槽。 |
+| `--xh-steps-indicator-fg-current` | `indicator` | `color` | `state=current` | `--xh-_steps-on-face` | steps 的 indicator 部件 color 覆盖槽。 |
 | `--xh-steps-indicator-fg-disabled` | `indicator`<br>`item` | `color` | `disabled` | `--xh-fg-disabled` | steps 的 indicator、item 部件 color 覆盖槽。 |
 | `--xh-steps-indicator-fg-hover` | `indicator`<br>`trigger` | `color` | `disabled`<br>`hover`<br>`not([data-disabled], [data-readonly])`<br>`readonly`<br>`state=incomplete` | `--xh-fg-default` | steps 的 indicator、trigger 部件 color 覆盖槽。 |
-| `--xh-steps-indicator-fg-toned` | `indicator`<br>`item`<br>`trigger` | `color` | `not([data-variant='dot'])`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_steps-on-accent` | steps 的 indicator、item、trigger 部件 color 覆盖槽。 |
+| `--xh-steps-indicator-fg-toned` | `indicator`<br>`item`<br>`trigger` | `color` | `not([data-variant='dot'])`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_steps-on-face` | steps 的 indicator、item、trigger 部件 color 覆盖槽。 |
 | `--xh-steps-indicator-font-size` | `indicator` | `font-size` | `default` | `--xh-_steps-indicator-font-size` | steps 的 indicator 部件 font-size 覆盖槽。 |
 | `--xh-steps-indicator-mark-size` | `indicator` | `--xh-icon-size` | `default` | `--xh-control-indicator-size` | steps 的 indicator 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-steps-indicator-radius` | `indicator` | `border-radius` | `default` | `--xh-shape-circle` | steps 的 indicator 部件 border-radius 覆盖槽。 |
@@ -149147,8 +149042,7 @@ const visible = computed(() =>
     m =>
       (deptFilter.value.length === 0 || deptFilter.value.includes(m.dept))
       && (cityFilter.value.length === 0 || cityFilter.value.includes(m.city)),
-  ),
-);
+  ));
 
 // 行序的事实源跟着过滤结果走
 const rows = computed(() => visible.value.map(m => ({ id: m.id })));
@@ -151693,8 +151587,7 @@ const rows = computed(() =>
     id: task.id,
     parentId: task.parentId ?? undefined,
     expandable: task.group,
-  })),
-);
+  })));
 
 const expanded = ref(["client", "server", "archive"]);
 
@@ -195860,8 +195753,7 @@ const rowStyle: CSSProperties = {
 export default function Demo(): ReactNode {
   const ids = useRef({ oldest: 0, newest: 30 });
   const [messages, setMessages] = useState<Message[]>(() =>
-    Array.from({ length: 30 }, (_, id) => ({ id, text: `消息 ${id}` })),
-  );
+    Array.from({ length: 30 }, (_, id) => ({ id, text: `消息 ${id}` })));
 
   // 历史往前插：身份是消息 id，原来视口里第一条留在原处
   const loadOlder = (): void => {

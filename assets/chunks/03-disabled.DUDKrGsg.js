@@ -1,1 +1,0 @@
-import{a,i,n,t}from"./field.BmLv2N3Y.js";import{n as r}from"./normalize-props.BtPvaDhE.js";var e=r();function o(){return e.jsxs(a,{disabled:!0,style:{inlineSize:`280px`},children:[e.jsx(i,{children:`登录账号`}),e.jsx(t,{children:e.jsx(`input`,{defaultValue:`zhaifanhua`,disabled:!0})}),e.jsx(n,{children:`账号创建后不可更改`})]})}export{o as default};

@@ -1,1 +1,0 @@
-import{$t as e,Et as t,ft as n,lt as r,mt as i}from"./framework.DWLs6qZv.js";import{Ff as a}from"./theme.B7hd0UZg.js";var o={style:{width:`100%`,"max-width":`480px`}},s=i({__name:`01-basic`,setup(i){return(i,s)=>(t(),r(`div`,o,[n(e(a),{label:`附件`})]))}});export{s as default};

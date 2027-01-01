@@ -344,9 +344,9 @@ interface ExpressionEngine {
   compile: (source: string, options?: { identifiers?: Iterable<string> | ((name: string) => boolean) }) => EngineCompileResult;
 }
 
-type EngineCompileResult
-  = | { ok: true; references: readonly string[]; evaluate: (scope: Readonly<Record<string, unknown>>) => EngineEvaluation }
-    | { ok: false; issues: readonly ExpressionIssue[] };
+type EngineCompileResult =
+  | { ok: true; references: readonly string[]; evaluate: (scope: Readonly<Record<string, unknown>>) => EngineEvaluation }
+  | { ok: false; issues: readonly ExpressionIssue[] };
 
 type EngineEvaluation = { ok: true; value: unknown } | { ok: false; issue: ExpressionIssue };
 ```

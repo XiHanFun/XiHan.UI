@@ -1,0 +1,1 @@
+import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{Pa as i}from"./theme.BHRVmnrg.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(t(),r(e(i),{label:`音量`,"default-value":[40],"large-step":10,name:`volume`,style:{"inline-size":`320px`}}))}});export{a as default};

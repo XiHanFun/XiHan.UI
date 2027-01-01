@@ -1,1 +1,0 @@
-import{$t as e,Et as t,mt as n,ot as r,st as i,zt as a}from"./framework.DWLs6qZv.js";import{fy as o}from"./theme.B7hd0UZg.js";var s=n({__name:`01-basic`,setup(n){return(n,s)=>(t(),i(e(o),{ratio:16/9},{default:a(()=>[...s[0]||=[r(`span`,{"data-demo-block":``,"data-tone":`brand`,style:{"--xh-demo-block-block-size":`100%`}},null,-1)]]),_:1}))}});export{s as default};

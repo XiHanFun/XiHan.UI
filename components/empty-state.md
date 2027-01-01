@@ -999,12 +999,13 @@ export default function Demo(): ReactNode {
 ### 特性
 
 - 图标、标题、描述、操作四段都可选。
+- 写了 `tone` 时图标取语气色，直接显示、不垫圆底，大小与没写时同一档；要圆底时给 `--xh-empty-state-indicator-bg` 与 `--xh-empty-state-indicator-box`。
 - `live` 决定内容出现时读屏如何播报，搜索结果变空时尤其重要。
 - 开幕只在出现时播放：页面加载完成之前挂上或服务端渲染后水合的空状态直接呈现；筛选、删除或新数据带来的出现，以及 root 从 `hidden` 恢复显示，图标、标题、说明、操作依次开幕。
 
 ### 组合
 
-- 图标使用带底框的[图标](./icon)；操作使用[按钮](./button)。
+- 图标位放[图标](./icon)；操作使用[按钮](./button)。
 
 ### 最佳实践
 
@@ -1142,9 +1143,9 @@ WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`ari
 | `--xh-empty-state-description-max-w` | `description` | `max-inline-size` | `default` | `--xh-measure-prose` | empty-state 的 description 部件 max-inline-size 覆盖槽。 |
 | `--xh-empty-state-fg` | `root` | `color` | `default` | `--xh-fg-default` | empty-state 的 root 部件 color 覆盖槽。 |
 | `--xh-empty-state-gap` | `description`<br>`root`<br>`title` | `gap`<br>`margin-block-start` | `default` | `--xh-_empty-state-gap` | empty-state 的 description、root、title 部件 gap、margin-block-start 覆盖槽。 |
-| `--xh-empty-state-icon-size` | `indicator`<br>`root` | `--xh-icon-size`<br>`block-size`<br>`font-size`<br>`inline-size` | `default`<br>`tone` | `--xh-_empty-state-icon-size`<br>`--xh-glyph-size-md` | empty-state 的 indicator、root 部件 --xh-icon-size、block-size、font-size、inline-size 覆盖槽。 |
-| `--xh-empty-state-indicator-bg` | `indicator`<br>`root` | `background` | `tone` | `--xh-_tone-subtle` | empty-state 的 indicator、root 部件 background 覆盖槽。 |
-| `--xh-empty-state-indicator-box` | `indicator`<br>`root` | `block-size`<br>`inline-size` | `tone` | `--xh-control-box-lg` | empty-state 的 indicator、root 部件 block-size、inline-size 覆盖槽。 |
+| `--xh-empty-state-icon-size` | `indicator`<br>`root` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default`<br>`tone` | `--xh-_empty-state-icon-size` | empty-state 的 indicator、root 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
+| `--xh-empty-state-indicator-bg` | `indicator`<br>`root` | `background` | `tone` | `transparent` | empty-state 的 indicator、root 部件 background 覆盖槽。 |
+| `--xh-empty-state-indicator-box` | `indicator`<br>`root` | `block-size`<br>`inline-size` | `tone` | `--xh-empty-state-icon-size` | empty-state 的 indicator、root 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-empty-state-indicator-fg` | `indicator` | `color` | `default` | `--xh-_empty-state-accent` | empty-state 的 indicator 部件 color 覆盖槽。 |
 | `--xh-empty-state-indicator-font-size` | `indicator` | `font-size` | `default` | `--xh-_empty-state-icon-size` | empty-state 的 indicator 部件 font-size 覆盖槽。 |
 | `--xh-empty-state-indicator-radius` | `indicator`<br>`root` | `border-radius` | `tone` | `--xh-shape-circle` | empty-state 的 indicator、root 部件 border-radius 覆盖槽。 |

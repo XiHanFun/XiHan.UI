@@ -1,1 +1,0 @@
-import{t}from"./button.gvdNRb26.js";import{n}from"./normalize-props.BtPvaDhE.js";var e=n();function r(){return e.jsx(t,{as:`a`,href:`/introduction`,children:`了解更多`})}export{r as default};
