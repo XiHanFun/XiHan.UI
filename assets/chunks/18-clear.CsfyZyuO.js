@@ -1,0 +1,1 @@
+import{g as e}from"./select.CsRA7lwX.js";import{n}from"./normalize-props.CEOpO_6k.js";var t=n(),r=[{value:`design`,label:`设计组`},{value:`frontend`,label:`前端组`},{value:`server`,label:`服务端组`}];function i(){return t.jsx(e,{collection:r,defaultValue:[`frontend`],translations:{clearTrigger:`清空所选`},clearable:!0,label:`所属小组`,placeholder:`选一个组`})}export{i as default};

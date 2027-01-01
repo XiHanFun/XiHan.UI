@@ -1,0 +1,1 @@
+import{$t as e,Et as t,ft as n,lt as r,mt as i,tt as a,zt as o}from"./framework.DWLs6qZv.js";import{Ca as s,Sa as c}from"./theme.lm1gK6R1.js";var l=i({__name:`03-label`,setup(i){return(i,l)=>(t(),r(a,null,[n(e(c),{label:`正在加载数据`},{default:o(()=>[n(e(s))]),_:1}),n(e(c),{translations:{label:`正在提交表单`}},{default:o(()=>[n(e(s))]),_:1})],64))}});export{l as default};

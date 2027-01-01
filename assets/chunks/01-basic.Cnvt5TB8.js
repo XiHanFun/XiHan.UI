@@ -1,1 +1,0 @@
-import{n,t}from"./skeleton.BKWSA-kd.js";import{n as e}from"./normalize-props.D8XowaQV.js";var r=e();function i(){return r.jsxs(n,{style:{inlineSize:`260px`},children:[r.jsx(t,{shape:`rect`,style:{"--xh-skeleton-rect-min-h":`120px`}}),r.jsx(t,{style:{inlineSize:`60%`}}),r.jsx(t,{style:{inlineSize:`80%`}}),r.jsx(t,{style:{inlineSize:`40%`}})]})}export{i as default};

@@ -1,0 +1,1 @@
+import{a,t}from"./typography.BBB8p280.js";import{n}from"./normalize-props.CEOpO_6k.js";var r=n(),i=[{level:1,label:`一级标题`},{level:2,label:`二级标题`},{level:3,label:`三级标题`},{level:4,label:`四级标题`},{level:5,label:`五级标题`},{level:6,label:`六级标题`}];function e(){return r.jsx(a,{children:i.map(a=>r.jsx(t,{level:a.level,children:a.label},a.level))})}export{e as default};

@@ -1,0 +1,1 @@
+import{$t as e,Et as t,ft as n,lt as r,mt as i}from"./framework.DWLs6qZv.js";import{ms as a}from"./theme.lm1gK6R1.js";var o={style:{width:`100%`,display:`grid`,gap:`12px`}},s=i({__name:`01-basic`,setup(i){return(i,s)=>(t(),r(`div`,o,[n(e(a),{value:30}),n(e(a),{value:72}),n(e(a),{value:3,max:4})]))}});export{s as default};

@@ -1,1 +1,0 @@
-import{$t as e,Et as t,ft as n,mt as r,st as i,zt as a}from"./framework.DWLs6qZv.js";import{Ha as o,Ja as s,Ka as c}from"./theme.BHRVmnrg.js";var l=r({__name:`01-basic`,setup(r){return(r,l)=>(t(),i(e(s),{style:{"max-inline-size":`22rem`}},{default:a(()=>[n(e(o),null,{default:a(()=>[n(e(c))]),_:1})]),_:1}))}});export{l as default};

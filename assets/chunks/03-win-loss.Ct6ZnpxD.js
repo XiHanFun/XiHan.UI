@@ -1,0 +1,1 @@
+import{t}from"./sparkline.BJ-8QqL7.js";import{n}from"./normalize-props.CEOpO_6k.js";var e=n(),r=[120,-40,85,60,-15,-80,0,45,30,90,-25,70,55,-60,20,110];function i(){return e.jsx(t,{data:r,variant:`win-loss`,"aria-label":`近 16 个交易日盈亏`})}export{i as default};

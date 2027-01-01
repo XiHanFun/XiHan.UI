@@ -1,0 +1,1 @@
+import{a,c,i,n,o,r,t}from"./slider.BmpacXSX.js";import{n as s}from"./normalize-props.CEOpO_6k.js";var e=s();function l(){return e.jsx(a,{defaultValue:[30],orientation:`vertical`,children:({value:a})=>e.jsxs(e.Fragment,{children:[e.jsx(r,{children:`亮度：${a[0]}`}),e.jsxs(t,{children:[e.jsx(c,{children:e.jsx(i,{})}),e.jsx(o,{children:e.jsx(n,{})})]})]})})}export{l as default};

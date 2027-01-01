@@ -1,0 +1,1 @@
+import{t}from"./button.BTzoB-oP.js";import{n}from"./normalize-props.CEOpO_6k.js";var e=n();function r(){return e.jsx(t,{children:`按钮`})}export{r as default};

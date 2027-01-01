@@ -1,0 +1,1 @@
+import{n,r,t}from"./button.BTzoB-oP.js";import{t as e}from"./react.BtYpAJzN.js";import{n as i}from"./normalize-props.CEOpO_6k.js";var a=e(),o=i();function s(){let[e,i]=a.useState(!1);return o.jsxs(t,{loading:e,onClick:async function(){i(!0),await new Promise(n=>setTimeout(n,1200)),i(!1)},children:[o.jsx(n,{}),o.jsx(r,{children:`保存`})]})}export{s as default};

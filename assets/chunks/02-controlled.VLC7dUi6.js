@@ -1,1 +1,0 @@
-import{t}from"./switch.B8xZdGQt.js";import{t as e}from"./react.BtYpAJzN.js";import{n}from"./normalize-props.D8XowaQV.js";var r=e(),i=n();function a(){let[e,n]=r.useState(!0);return i.jsxs(i.Fragment,{children:[i.jsx(t,{checked:e,onCheckedChange:t=>n(t.checked)}),i.jsxs(`span`,{"data-demo-output":!0,children:[`当前：`,e?`开`:`关`]})]})}export{a as default};

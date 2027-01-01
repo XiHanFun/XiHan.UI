@@ -1,1 +1,0 @@
-import{n}from"./toggle-group.KhUL4gmT.js";import{n as t}from"./normalize-props.D8XowaQV.js";var e=t(),r=[{value:`list`,label:`列表`},{value:`grid`,label:`网格`},{value:`board`,label:`看板`}];function i(){return e.jsx(`div`,{style:{inlineSize:`min(100%, 360px)`},children:e.jsx(n,{collection:r,defaultValue:`list`,fullWidth:!0})})}export{i as default};

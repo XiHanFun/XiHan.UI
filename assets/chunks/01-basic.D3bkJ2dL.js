@@ -1,1 +1,0 @@
-import{$t as e,Et as t,mt as n,st as r}from"./framework.DWLs6qZv.js";import{vr as i}from"./theme.BHRVmnrg.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(t(),r(e(i),{"auto-start":``}))}});export{a as default};

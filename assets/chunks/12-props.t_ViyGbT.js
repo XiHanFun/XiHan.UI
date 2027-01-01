@@ -1,0 +1,1 @@
+import{a as e}from"./tooltip.B3i-eTvF.js";import{n}from"./normalize-props.CEOpO_6k.js";var t=n();function r(){return t.jsx(e,{trigger:`保存`,content:`写入草稿箱，不会发布`})}export{r as default};

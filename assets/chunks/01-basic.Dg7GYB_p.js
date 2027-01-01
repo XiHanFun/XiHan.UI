@@ -1,0 +1,1 @@
+import{p as e}from"./theme.lm1gK6R1.js";import{t}from"./icon.B_i7iPVy.js";import{n}from"./normalize-props.CEOpO_6k.js";var r=n();function i(){return r.jsx(t,{icon:e})}export{i as default};

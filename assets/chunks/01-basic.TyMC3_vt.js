@@ -1,0 +1,1 @@
+import{i as e}from"./timer.Bj7a20wY.js";import{n}from"./normalize-props.CEOpO_6k.js";var t=n();function r(){return t.jsx(e,{autoStart:!0})}export{r as default};

@@ -11,6 +11,21 @@
 
 只记录使用者能感知的变更，按 **新增 / 调整 / 优化 / 修复 / 移除** 排列。需要改代码的写在各版的「升级须知」里；逐条细节见各包随 npm 发布的 `CHANGELOG.md`。
 
+## v6.4.0 (2027-01-02)
+
+Dialog、EmptyState、Steps 里的图标不再垫圆底，只显示图标本身，颜色仍随语气。
+
+::: warning 升级须知
+含一处破坏性变更，按次版本发布：
+
+- **Icon**：底框属性 `frame`、状态属性 `data-frame` 与 `--xh-icon-frame-*` 六个覆盖槽已移除，删掉这些写法即可；需要底座时，在图标外面自己包一层带底色的元素
+:::
+
+- **调整** Dialog 的标题徽记与四种提示框直接显示图标，由 10px 放大到 18px；要保留圆底，给 `--xh-dialog-indicator-bg`、`--xh-dialog-indicator-size` 与 `--xh-dialog-indicator-mark-size`。见[对话框](./components/dialog)
+- **调整** 写了 `tone` 的 EmptyState 图标随 `size` 为 32 / 40 / 56px，原先固定 18px；要保留圆底，给 `--xh-empty-state-indicator-bg` 与 `--xh-empty-state-indicator-box`。见[空状态](./components/empty-state)
+- **调整** Steps 走过的步直接显示对号，放了图标的步直接显示图标；要保留圆底，在根上给 `--xh-steps-indicator-bg` 及其 `-completed`、`-current` 两支。见[步骤条](./components/steps)
+- **修复** 系统开了「减少动态效果」、`<html>` 又写了 `data-density="comfortable"` 时，对话框、抽屉等浮层仍播完整动画
+
 ## v6.3.5 (2026-12-30)
 
 - **新增** Timeline 的 `--xh-timeline-icon-size`，单独改圆点里图标的大小

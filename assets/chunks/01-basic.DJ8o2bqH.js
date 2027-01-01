@@ -1,0 +1,1 @@
+import{t}from"./kbd.C_O--NN7.js";import{n}from"./normalize-props.CEOpO_6k.js";var e=n();function r(){return e.jsxs(`div`,{style:{display:`flex`,alignItems:`center`,gap:`12px`},children:[e.jsx(t,{keys:[`Escape`]}),e.jsx(t,{keys:[`Mod`,`K`]})]})}export{r as default};

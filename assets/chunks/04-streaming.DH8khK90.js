@@ -1,0 +1,4 @@
+import{o,s,t}from"./code-view.X04H24XT.js";import{t as r}from"./react.BtYpAJzN.js";import{n}from"./normalize-props.CEOpO_6k.js";var a=r(),e=n(),i=`async function load(id: string) {
+  const res = await fetch(\`/api/items/\${id}\`)
+  return res.json()
+}`;function c(){let[r,n]=a.useState(``),[c,l]=a.useState(!1);return a.useEffect(()=>{if(r.length>=i.length){l(!0);return}let o=window.setTimeout(()=>n(i.slice(0,r.length+2)),60);return()=>window.clearTimeout(o)},[r]),e.jsx(s,{code:r,complete:c,lang:`typescript`,style:{inlineSize:`100%`},children:e.jsx(o,{children:e.jsx(t,{})})})}export{c as default};

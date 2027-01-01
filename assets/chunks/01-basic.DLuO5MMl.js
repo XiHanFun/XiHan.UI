@@ -1,0 +1,1 @@
+import{a,i,n,o,t}from"./card.CF_6vT2z.js";import{n as e}from"./normalize-props.CEOpO_6k.js";var r=e();function s(){return r.jsxs(a,{style:{inlineSize:`360px`,maxInlineSize:`100%`},children:[r.jsxs(i,{children:[r.jsx(o,{children:`本月账单`}),r.jsx(n,{children:`账期 7 月 1 日至 7 月 31 日`})]}),r.jsx(t,{children:`共 128 笔支出，合计 3,240.00 元。`})]})}export{s as default};

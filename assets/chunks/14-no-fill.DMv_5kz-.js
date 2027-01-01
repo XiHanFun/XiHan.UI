@@ -1,1 +1,0 @@
-import{a,c,i,o,r,t}from"./slider.D0kVR2vi.js";import{n}from"./normalize-props.D8XowaQV.js";var s=n();function e(){return s.jsxs(a,{defaultValue:[0],min:-50,max:50,trackFill:!1,style:{inlineSize:`320px`},children:[s.jsx(r,{children:`声道平衡`}),s.jsxs(t,{children:[s.jsx(c,{children:s.jsx(i,{})}),s.jsx(o,{})]})]})}export{e as default};
