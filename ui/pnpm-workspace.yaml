@@ -65,5 +65,5 @@ catalog:
   stylelint: ^18.3.0
   # —— 语言 / 运行时（锁 TS 6：TS 7 无公开编译器 API，vue-tsc 与 typescript-eslint 暂不支持）——
   turbo: ^2.11.19
-  typescript: ^6.0.3
+  typescript: ^7.1.2
   vite: ^8.4.6
