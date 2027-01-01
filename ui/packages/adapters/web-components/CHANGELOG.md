@@ -1,5 +1,25 @@
 # @xihan-ui/web-components
 
+## 6.4.0
+
+### Minor Changes
+
+- dd45217: **移除** `Icon` 的底框属性 `frame`（取值 `solid`、`subtle`、`outline`、`ghost`），连同状态属性 `data-frame` 与六个覆盖槽 `--xh-icon-frame-size`、`--xh-icon-frame-glyph-size`、`--xh-icon-frame-radius`、`--xh-icon-frame-bg`、`--xh-icon-frame-border`、`--xh-icon-frame-shadow`。图标一律只显示图形本身，颜色用 `tone` 给。升级时删掉 `frame` 与这几个覆盖槽即可；确实需要底座的地方，在图标外面自己包一层带底色的元素。
+- 6e948a7: **调整** 图标后面不再垫圆底，只显示图标本身，颜色仍随语气：
+
+  - `Dialog` 的标题徽记（命令式对话框的 `badge`，以及 `info`、`success`、`warning`、`error` 四种提示框）：图标由 10px 放大到占满 18px。要保留圆底，给 `--xh-dialog-indicator-bg`，并用 `--xh-dialog-indicator-size` 与 `--xh-dialog-indicator-mark-size` 调圆底与图标的大小。
+  - 写了 `tone` 的 `EmptyState`：图标大小与没写 `tone` 时一致，`sm` / `md` / `lg` 为 32 / 40 / 56px，原先固定 18px。要保留圆底，给 `--xh-empty-state-indicator-bg` 与 `--xh-empty-state-indicator-box`，图标大小用 `--xh-empty-state-icon-size` 改。
+  - `Steps` 走过的步直接显示对号；圆点里放了图标的步也直接显示图标。写着序号的圆点不变。要保留圆底，在根上给 `--xh-steps-indicator-bg`、`--xh-steps-indicator-bg-completed` 或 `--xh-steps-indicator-bg-current`。
+
+### Patch Changes
+
+- Updated dependencies [dd45217]
+  - @xihan-ui/headless@6.4.0
+  - @xihan-ui/core@6.4.0
+  - @xihan-ui/expression@6.4.0
+  - @xihan-ui/pointer@6.4.0
+  - @xihan-ui/position@6.4.0
+
 ## 6.3.5
 
 ### Patch Changes

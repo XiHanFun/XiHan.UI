@@ -1,5 +1,19 @@
 # @xihan-ui/headless
 
+## 6.4.0
+
+### Minor Changes
+
+- dd45217: **移除** `Icon` 的底框属性 `frame`（取值 `solid`、`subtle`、`outline`、`ghost`），连同状态属性 `data-frame` 与六个覆盖槽 `--xh-icon-frame-size`、`--xh-icon-frame-glyph-size`、`--xh-icon-frame-radius`、`--xh-icon-frame-bg`、`--xh-icon-frame-border`、`--xh-icon-frame-shadow`。图标一律只显示图形本身，颜色用 `tone` 给。升级时删掉 `frame` 与这几个覆盖槽即可；确实需要底座的地方，在图标外面自己包一层带底色的元素。
+
+### Patch Changes
+
+- @xihan-ui/core@6.4.0
+  - @xihan-ui/expression@6.4.0
+  - @xihan-ui/motion@6.4.0
+  - @xihan-ui/pointer@6.4.0
+  - @xihan-ui/viz@6.4.0
+
 ## 6.3.5
 
 ### Patch Changes

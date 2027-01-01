@@ -1,5 +1,11 @@
 # @xihan-ui/core
 
+## 6.4.0
+
+### Patch Changes
+
+- @xihan-ui/motion@6.4.0
+
 ## 6.3.5
 
 ### Patch Changes
