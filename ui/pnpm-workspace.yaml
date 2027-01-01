@@ -54,7 +54,7 @@ catalog:
   vitest: ^5.1.2
   '@vitest/coverage-v8': ^5.1.2
   # 停在 31.2：jsdom 31.3 挪了内部文件，Vitest 5.1 读不到 Blob 的内容（vitest-dev/vitest#12288），Vitest 出修复版后放开
-  jsdom: ~31.2.0
+  jsdom: ~31.3.0
   # —— 真实浏览器测试：无障碍与视觉时序断言只在 Chromium 里跑，jsdom 不参与 ——
   '@vitest/browser': ^5.1.2
   '@vitest/browser-playwright': ^5.1.2
